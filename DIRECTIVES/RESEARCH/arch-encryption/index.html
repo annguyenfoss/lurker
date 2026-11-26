@@ -1,0 +1,1041 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encryption tools on Arch Linux</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --background: light-dark(#f4f7f7, #12191d);
+    --surface: light-dark(#fff, #182126);
+    --text: light-dark(#172a31, #edf4f5);
+    --muted: light-dark(#425860, #b3c8ce);
+    --line: light-dark(#dce4e6, #34454d);
+    --accent: light-dark(#09665b, #90d9c9);
+    --tag: light-dark(#edf3f4, #26363e);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font: 1rem/1.5 system-ui, sans-serif;
+  }
+
+  header, main {
+    width: min(68rem, calc(100% - 2 * clamp(1rem, 4vw, 2.5rem)));
+    margin-inline: auto;
+  }
+
+  header {
+    padding-block: clamp(2rem, 6vw, 4rem) 1.75rem;
+  }
+
+  h1, h2, h3, p { margin: 0; }
+
+  h1 {
+    font-size: clamp(1.95rem, 5vw, 3.5rem);
+    letter-spacing: -.045em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+
+  header > p {
+    margin-top: .55rem;
+    color: var(--muted);
+  }
+
+  nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem 1.25rem;
+    padding: 0;
+    margin: 1.25rem 0 0;
+    list-style: none;
+  }
+
+  a {
+    color: var(--accent);
+    text-underline-offset: .22em;
+  }
+
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: .22em; }
+
+  main { padding-bottom: 3rem; }
+
+  main > section {
+    margin-top: 2.75rem;
+    scroll-margin-top: 1rem;
+  }
+
+  main > section:first-child { margin-top: 0; }
+
+  h2 {
+    padding-top: .9rem;
+    border-top: 2px solid var(--accent);
+    font-size: clamp(1.45rem, 3.5vw, 2rem);
+    letter-spacing: -.025em;
+    line-height: 1.25;
+  }
+
+  h3 {
+    margin-block: 1.45rem .55rem;
+    font-size: 1.08rem;
+    line-height: 1.3;
+  }
+
+  .tools {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: .5rem;
+  }
+
+  .tool {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+    align-items: start;
+    gap: .2rem 1.1rem;
+    padding: .65rem .9rem;
+    overflow-wrap: anywhere;
+  }
+
+  .tool + .tool { border-top: 1px solid var(--line); }
+
+  dt {
+    grid-row: span 2;
+    font-weight: 650;
+  }
+
+  dd { margin: 0; }
+
+  .description {
+    color: var(--text);
+    font-size: .92rem;
+  }
+
+  .packages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .18rem .35rem;
+    color: var(--muted);
+    font-size: .82rem;
+  }
+
+  code {
+    max-width: 100%;
+    padding: .03rem .3rem;
+    border-radius: .22rem;
+    background: var(--tag);
+    font: .76rem/1.45 ui-monospace, monospace;
+  }
+
+  @media (max-width: 38rem) {
+    .tool { grid-template-columns: minmax(0, 1fr); }
+    dt { grid-row: auto; }
+  }
+
+  @media print {
+    :root { color-scheme: light; }
+    body { background: white; }
+    header, main { width: 100%; }
+    header { padding-block: 0 1rem; }
+    nav { display: none; }
+    h2, h3 { break-after: avoid; }
+    .tool { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Encryption tools on Arch Linux</h1>
+  <p>Official repositories and the AUR · <time datetime="2026-11-25">25 November 2026</time></p>
+  <nav aria-label="Survey lists">
+    <ul>
+      <li><a href="#catalog">Main catalog</a></li>
+      <li><a href="#legacy">Legacy and migration tools</a></li>
+      <li><a href="#candidates">Candidates with limited evidence</a></li>
+    </ul>
+  </nav>
+</header>
+<main>
+  <section id="catalog" aria-labelledby="catalog-heading">
+    <h2 id="catalog-heading">Main catalog</h2>
+    <section aria-labelledby="catalog-disk-and-encrypted-containers">
+      <h3 id="catalog-disk-and-encrypted-containers">Disk and encrypted containers</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>dm-crypt / LUKS2 and LUKS1</dt>
+          <dd class="description">Linux block encryption for disks, partitions and file-backed volumes.</dd>
+          <dd class="packages"><code>core/cryptsetup</code> <code>core/linux</code> <code>core/linux-lts</code></dd>
+        </div>
+        <div class="tool">
+          <dt>VeraCrypt</dt>
+          <dd class="description">Mountable encrypted volumes and file containers.</dd>
+          <dd class="packages"><code>extra/veracrypt</code> <code>AUR/veracrypt-console-bin</code></dd>
+        </div>
+        <div class="tool">
+          <dt>TCG Opal / self-encrypting drives</dt>
+          <dd class="description">Hardware encryption management for compatible drives.</dd>
+          <dd class="packages"><code>core/cryptsetup</code> <code>AUR/sedutil</code> <code>extra/nvme-cli</code></dd>
+        </div>
+        <div class="tool">
+          <dt>LTO tape-drive encryption</dt>
+          <dd class="description">Hardware encryption for compatible SCSI and LTO tape drives.</dd>
+          <dd class="packages"><code>AUR/stenc</code></dd>
+        </div>
+        <div class="tool">
+          <dt>BitLocker interoperability</dt>
+          <dd class="description">Open supported BitLocker volumes on Linux.</dd>
+          <dd class="packages"><code>core/cryptsetup</code> <code>AUR/dislocker</code></dd>
+        </div>
+        <div class="tool">
+          <dt>FileVault 2 interoperability</dt>
+          <dd class="description">Open supported FileVault 2 volumes using CoreStorage and HFS+.</dd>
+          <dd class="packages"><code>core/cryptsetup</code></dd>
+        </div>
+        <div class="tool">
+          <dt>TCRYPT and Loop-AES interoperability</dt>
+          <dd class="description">Open supported TrueCrypt, VeraCrypt and Loop-AES volumes.</dd>
+          <dd class="packages"><code>core/cryptsetup</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="catalog-native-filesystem-and-dataset-encryption">
+      <h3 id="catalog-native-filesystem-and-dataset-encryption">Native filesystem and dataset encryption</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>Linux fscrypt</dt>
+          <dd class="description">Native filename and content encryption for supported directory trees.</dd>
+          <dd class="packages"><code>extra/fscrypt</code> <code>AUR/fscryptctl-git</code> <code>core/e2fsprogs</code> <code>extra/f2fs-tools</code></dd>
+        </div>
+        <div class="tool">
+          <dt>OpenZFS native encryption</dt>
+          <dd class="description">Per-dataset encryption and raw encrypted replication.</dd>
+          <dd class="packages"><code>AUR/zfs-utils</code> <code>AUR/zfs-dkms</code> <code>AUR/zfs-linux</code> <code>AUR/zfs-linux-lts</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Encrypted home directories with systemd-homed</dt>
+          <dd class="description">Encrypted home directories using LUKS2 or fscrypt.</dd>
+          <dd class="packages"><code>core/systemd</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="catalog-mountable-encrypted-directories-and-vaults">
+      <h3 id="catalog-mountable-encrypted-directories-and-vaults">Mountable encrypted directories and vaults</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>gocryptfs</dt>
+          <dd class="description">FUSE overlay with encrypted names and an optional reverse mode.</dd>
+          <dd class="packages"><code>extra/gocryptfs</code></dd>
+        </div>
+        <div class="tool">
+          <dt>CryFS</dt>
+          <dd class="description">Cloud-oriented FUSE vault that obscures file sizes and directory structure.</dd>
+          <dd class="packages"><code>extra/cryfs</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Cryptomator</dt>
+          <dd class="description">Mountable desktop vault for syncing encrypted files and names.</dd>
+          <dd class="packages"><code>AUR/cryptomator</code> <code>AUR/cryptomator-bin</code></dd>
+        </div>
+        <div class="tool">
+          <dt>securefs</dt>
+          <dd class="description">Encrypted FUSE overlay with lite and full layouts.</dd>
+          <dd class="packages"><code>AUR/securefs</code> <code>AUR/securefs-bin</code></dd>
+        </div>
+        <div class="tool">
+          <dt>rclone crypt</dt>
+          <dd class="description">Mountable client-side encryption over local or remote storage.</dd>
+          <dd class="packages"><code>extra/rclone</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="catalog-encryption-frontends-and-orchestration">
+      <h3 id="catalog-encryption-frontends-and-orchestration">Encryption frontends and orchestration</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>Tomb</dt>
+          <dd class="description">Automation wrapper for file-backed LUKS vaults.</dd>
+          <dd class="packages"><code>AUR/tomb</code> <code>AUR/tomb-kdf</code></dd>
+        </div>
+        <div class="tool">
+          <dt>ZuluCrypt / ZuluMount</dt>
+          <dd class="description">CLI and GUI for opening and managing encrypted volumes.</dd>
+          <dd class="packages"><code>AUR/zulucrypt</code></dd>
+        </div>
+        <div class="tool">
+          <dt>cryptmount</dt>
+          <dd class="description">Administrator-configured dm-crypt mounts for ordinary users.</dd>
+          <dd class="packages"><code>AUR/cryptmount</code></dd>
+        </div>
+        <div class="tool">
+          <dt>UDisks / GNOME Disks / KDE Partition Manager</dt>
+          <dd class="description">Block-device API and desktop tools for encrypted volumes.</dd>
+          <dd class="packages"><code>extra/udisks2</code> <code>extra/gnome-disk-utility</code> <code>extra/partitionmanager</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Plasma Vault</dt>
+          <dd class="description">KDE desktop frontend for mountable vaults.</dd>
+          <dd class="packages"><code>extra/plasma-vault</code></dd>
+        </div>
+        <div class="tool">
+          <dt>SiriKali</dt>
+          <dd class="description">Multi-engine GUI for encrypted directories.</dd>
+          <dd class="packages"><code>AUR/sirikali</code> <code>AUR/sirikali-bin</code></dd>
+        </div>
+        <div class="tool">
+          <dt>LUKS2 token enrollment and boot unlock</dt>
+          <dd class="description">TPM2, FIDO2, PKCS#11 and recovery-key enrollment for LUKS2.</dd>
+          <dd class="packages"><code>core/systemd</code> <code>core/mkinitcpio</code> <code>extra/dracut</code> <code>extra/booster</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Clevis / Tang</dt>
+          <dd class="description">Automated LUKS unlock using TPM2 or a network service.</dd>
+          <dd class="packages"><code>extra/clevis</code> <code>extra/tang</code></dd>
+        </div>
+        <div class="tool">
+          <dt>YubiKey LUKS unlocking</dt>
+          <dd class="description">YubiKey challenge-response unlocking for existing LUKS volumes.</dd>
+          <dd class="packages"><code>extra/yubikey-full-disk-encryption</code> <code>AUR/mkinitcpio-ykfde</code></dd>
+        </div>
+        <div class="tool">
+          <dt>pam_mount</dt>
+          <dd class="description">Open and mount configured encrypted volumes at login.</dd>
+          <dd class="packages"><code>extra/pam_mount</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="catalog-general-purpose-file-and-envelope-encryption">
+      <h3 id="catalog-general-purpose-file-and-envelope-encryption">General-purpose file and envelope encryption</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>age</dt>
+          <dd class="description">Authenticated file and stream encryption with recipient or passphrase modes.</dd>
+          <dd class="packages"><code>extra/age</code></dd>
+        </div>
+        <div class="tool">
+          <dt>rage</dt>
+          <dd class="description">Rust implementation of the age format.</dd>
+          <dd class="packages"><code>extra/rage-encryption</code></dd>
+        </div>
+        <div class="tool">
+          <dt>GnuPG</dt>
+          <dd class="description">OpenPGP encryption, CMS/S/MIME and encrypted tar archives.</dd>
+          <dd class="packages"><code>core/gnupg</code> <code>AUR/gnupg-largekeys</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Sequoia PGP</dt>
+          <dd class="description">OpenPGP CLI, stateless interface and GnuPG compatibility frontend.</dd>
+          <dd class="packages"><code>extra/sequoia-sq</code> <code>extra/sequoia-sop</code> <code>extra/sequoia-chameleon-gnupg</code></dd>
+        </div>
+        <div class="tool">
+          <dt>RNP</dt>
+          <dd class="description">Independent OpenPGP file encryption and key management.</dd>
+          <dd class="packages"><code>AUR/rnp</code></dd>
+        </div>
+        <div class="tool">
+          <dt>GopenPGP SOP and rPGP SOP</dt>
+          <dd class="description">Stateless OpenPGP tools for automation and smart-card workflows.</dd>
+          <dd class="packages"><code>extra/gosop</code> <code>extra/rsop</code> <code>extra/rsop-oct</code></dd>
+        </div>
+        <div class="tool">
+          <dt>OpenSSL CMS</dt>
+          <dd class="description">Certificate-based CMS envelopes with an authenticated AES-GCM option.</dd>
+          <dd class="packages"><code>core/openssl</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Mozilla NSS CMS tools</dt>
+          <dd class="description">CMS encryption and password-protected PKCS#12 exchange.</dd>
+          <dd class="packages"><code>core/nss</code></dd>
+        </div>
+        <div class="tool">
+          <dt>scrypt CLI</dt>
+          <dd class="description">Authenticated password-based file and stream encryption.</dd>
+          <dd class="packages"><code>extra/scrypt</code></dd>
+        </div>
+        <div class="tool">
+          <dt>AES Crypt</dt>
+          <dd class="description">Commercial desktop and CLI tools for password-protected files.</dd>
+          <dd class="packages"><code>AUR/aescrypt_cli</code> <code>AUR/aescrypt_gui</code> <code>AUR/aescrypt_cli-bin</code> <code>AUR/aescrypt_gui-bin</code></dd>
+        </div>
+        <div class="tool">
+          <dt>File Lock PEA</dt>
+          <dd class="description">Password-based desktop encryption for files and directories.</dd>
+          <dd class="packages"><code>AUR/file-lock-pea</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="catalog-raw-cryptography-and-specialist-command-line-interfaces">
+      <h3 id="catalog-raw-cryptography-and-specialist-command-line-interfaces">Raw cryptography and specialist command-line interfaces</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>OpenSSL enc</dt>
+          <dd class="description">Low-level symmetric encryption with no authenticated mode.</dd>
+          <dd class="packages"><code>core/openssl</code></dd>
+        </div>
+        <div class="tool">
+          <dt>OpenSSL pkeyutl and PKCS#8</dt>
+          <dd class="description">Bounded public-key operations and encrypted private-key files.</dd>
+          <dd class="packages"><code>core/openssl</code></dd>
+        </div>
+        <div class="tool">
+          <dt>LibreSSL command-line tools</dt>
+          <dd class="description">LibreSSL implementation of cipher and message-format commands.</dd>
+          <dd class="packages"><code>extra/libressl</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Botan</dt>
+          <dd class="description">Raw cipher operations, AEAD and hybrid file encryption.</dd>
+          <dd class="packages"><code>extra/botan</code></dd>
+        </div>
+        <div class="tool">
+          <dt>JOSE / JWE</dt>
+          <dd class="description">JSON Web Encryption for compatible application payloads.</dd>
+          <dd class="packages"><code>extra/jose</code></dd>
+        </div>
+        <div class="tool">
+          <dt>OpenSC, TPM2 tools and YubiHSM Shell</dt>
+          <dd class="description">Encryption and key wrapping with supported tokens, TPMs and HSMs.</dd>
+          <dd class="packages"><code>extra/opensc</code> <code>extra/tpm2-tools</code> <code>extra/yubihsm-shell</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="catalog-encrypted-archives-and-document-formats">
+      <h3 id="catalog-encrypted-archives-and-document-formats">Encrypted archives and document formats</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>7-Zip</dt>
+          <dd class="description">AES-encrypted 7z and ZIP archives. 7z can hide filenames.</dd>
+          <dd class="packages"><code>extra/7zip</code></dd>
+        </div>
+        <div class="tool">
+          <dt>RAR</dt>
+          <dd class="description">RAR5 creation and extraction with optional header encryption.</dd>
+          <dd class="packages"><code>AUR/rar</code> <code>extra/unrar</code></dd>
+        </div>
+        <div class="tool">
+          <dt>libarchive and libzip command-line tools</dt>
+          <dd class="description">Command-line tools for AES-encrypted ZIP entries.</dd>
+          <dd class="packages"><code>core/libarchive</code> <code>extra/libzip</code></dd>
+        </div>
+        <div class="tool">
+          <dt>PeaZip, Ark, File Roller and Engrampa</dt>
+          <dd class="description">Desktop archivers. Encryption depends on format and backend.</dd>
+          <dd class="packages"><code>extra/peazip</code> <code>extra/ark</code> <code>extra/file-roller</code> <code>extra/engrampa</code></dd>
+        </div>
+        <div class="tool">
+          <dt>QPDF, Coherent PDF and PoDoFo</dt>
+          <dd class="description">PDF-native password encryption and decryption.</dd>
+          <dd class="packages"><code>extra/qpdf</code> <code>AUR/cpdf</code> <code>extra/podofo-tools</code></dd>
+        </div>
+        <div class="tool">
+          <dt>LibreOffice and msoffcrypto-tool</dt>
+          <dd class="description">Office document encryption and compatibility reads.</dd>
+          <dd class="packages"><code>extra/libreoffice-fresh</code> <code>extra/libreoffice-still</code> <code>AUR/python-msoffcrypto-tool</code></dd>
+        </div>
+        <div class="tool">
+          <dt>DigiDoc4</dt>
+          <dd class="description">Recipient-based document encryption for Estonian eID workflows.</dd>
+          <dd class="packages"><code>AUR/qdigidoc4</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Zed!</dt>
+          <dd class="description">Encrypted document containers for file exchange.</dd>
+          <dd class="packages"><code>AUR/zedle</code> <code>AUR/zedpro</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Shaka Packager, GPAC MP4Box and Bento4</dt>
+          <dd class="description">Media track encryption for CENC and related formats.</dd>
+          <dd class="packages"><code>AUR/shaka-packager-bin</code> <code>extra/gpac</code> <code>AUR/bento4</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Vim</dt>
+          <dd class="description">Built-in editor file encryption, including XChaCha20 modes.</dd>
+          <dd class="packages"><code>extra/vim</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="catalog-file-encryption-frontends-and-extensions">
+      <h3 id="catalog-file-encryption-frontends-and-extensions">File encryption frontends and extensions</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>Kleopatra and KGpg</dt>
+          <dd class="description">KDE frontends for OpenPGP file encryption and S/MIME workflows.</dd>
+          <dd class="packages"><code>extra/kleopatra</code> <code>extra/kgpg</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Hardware and external identities for age</dt>
+          <dd class="description">age plugins for PIV YubiKeys, TPMs and FIDO2 devices.</dd>
+          <dd class="packages"><code>extra/age-plugin-yubikey</code> <code>extra/age-plugin-tpm</code> <code>AUR/age-plugin-fido2-hmac</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="catalog-encrypted-backups-and-synchronization">
+      <h3 id="catalog-encrypted-backups-and-synchronization">Encrypted backups and synchronization</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>BorgBackup</dt>
+          <dd class="description">Optional client-side authenticated encryption for deduplicated backups.</dd>
+          <dd class="packages"><code>extra/borg</code></dd>
+        </div>
+        <div class="tool">
+          <dt>restic</dt>
+          <dd class="description">Authenticated encrypted backup repositories on local or remote storage.</dd>
+          <dd class="packages"><code>extra/restic</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Kopia</dt>
+          <dd class="description">Client-side encrypted snapshots with local and cloud backends.</dd>
+          <dd class="packages"><code>AUR/kopia</code> <code>AUR/kopia-bin</code> <code>AUR/kopia-ui-bin</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Duplicity</dt>
+          <dd class="description">GnuPG-encrypted incremental backups.</dd>
+          <dd class="packages"><code>extra/duplicity</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Duplicati</dt>
+          <dd class="description">Incremental backups with optional AES or GnuPG encryption.</dd>
+          <dd class="packages"><code>AUR/duplicati-bin</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Duplicacy</dt>
+          <dd class="description">Deduplicated backups with optional encryption.</dd>
+          <dd class="packages"><code>AUR/duplicacy</code> <code>AUR/duplicacy-web</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Tarsnap</dt>
+          <dd class="description">Client-side encrypted backups for the hosted Tarsnap service.</dd>
+          <dd class="packages"><code>extra/tarsnap</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Proxmox Backup Client</dt>
+          <dd class="description">AES-GCM backup encryption on the client.</dd>
+          <dd class="packages"><code>AUR/proxmox-backup-client</code> <code>AUR/proxmox-backup-client-bin</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Bacula and Bareos</dt>
+          <dd class="description">Client-side backup-file encryption. Metadata remains visible.</dd>
+          <dd class="packages"><code>AUR/bacula-client</code> <code>AUR/bacula-fd</code> <code>AUR/bareos-filedaemon</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Veeam Agent for Linux</dt>
+          <dd class="description">Optional backup encryption on the client or destination.</dd>
+          <dd class="packages"><code>AUR/veeam</code></dd>
+        </div>
+        <div class="tool">
+          <dt>DAR</dt>
+          <dd class="description">Split or incremental archives with symmetric or GnuPG encryption.</dd>
+          <dd class="packages"><code>AUR/dar</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Amanda</dt>
+          <dd class="description">Network backup with client-side or server-side encryption hooks.</dd>
+          <dd class="packages"><code>AUR/amanda</code></dd>
+        </div>
+        <div class="tool">
+          <dt>FSArchiver</dt>
+          <dd class="description">Filesystem backup archives with optional password encryption.</dd>
+          <dd class="packages"><code>extra/fsarchiver</code></dd>
+        </div>
+        <div class="tool">
+          <dt>pgBackRest</dt>
+          <dd class="description">Optional encryption for PostgreSQL backup repositories.</dd>
+          <dd class="packages"><code>extra/pgbackrest</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Percona XtraBackup</dt>
+          <dd class="description">Optional encryption for MySQL-family physical backup files.</dd>
+          <dd class="packages"><code>extra/xtrabackup</code></dd>
+        </div>
+        <div class="tool">
+          <dt>rclone crypt</dt>
+          <dd class="description">Client-side encryption for files on local or remote backends.</dd>
+          <dd class="packages"><code>extra/rclone</code></dd>
+        </div>
+        <div class="tool">
+          <dt>S3cmd client-side encryption</dt>
+          <dd class="description">GnuPG file encryption before S3 upload.</dd>
+          <dd class="packages"><code>extra/s3cmd</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Nextcloud end-to-end encryption</dt>
+          <dd class="description">Client-side encryption for designated Nextcloud folders.</dd>
+          <dd class="packages"><code>extra/nextcloud</code> <code>extra/nextcloud-client</code> <code>AUR/nextcloud-app-end_to_end_encryption</code></dd>
+        </div>
+        <div class="tool">
+          <dt>CryptPad</dt>
+          <dd class="description">End-to-end encrypted documents and collaborative storage.</dd>
+          <dd class="packages"><code>AUR/cryptpad</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Synology recovery utilities</dt>
+          <dd class="description">Read and restore encrypted Synology backups and sync exports.</dd>
+          <dd class="packages"><code>AUR/synology-cloud-sync-decryption-tool</code> <code>AUR/synology-hyper-backup-explorer</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Filen, MEGA, Tresorit and pCloud Crypto</dt>
+          <dd class="description">Vendor-specific encrypted cloud storage. pCloud uses its designated Crypto Folder.</dd>
+          <dd class="packages"><code>AUR/filen-desktop-bin</code> <code>AUR/megasync</code> <code>AUR/megacmd</code> <code>AUR/tresorit</code> <code>AUR/pcloud-drive</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Backup frontends</dt>
+          <dd class="description">Automation and desktop frontends for Borg, restic and Duplicity.</dd>
+          <dd class="packages"><code>extra/borgmatic</code> <code>extra/vorta</code> <code>extra/pika-backup</code> <code>extra/deja-dup</code> <code>AUR/resticprofile</code> <code>AUR/backrest</code> <code>AUR/duply</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="catalog-configuration-git-credentials-and-encryption-services">
+      <h3 id="catalog-configuration-git-credentials-and-encryption-services">Configuration, Git, credentials, and encryption services</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>SOPS</dt>
+          <dd class="description">Structured secrets encrypted with age, OpenPGP or cloud KMS.</dd>
+          <dd class="packages"><code>extra/sops</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Ansible Vault</dt>
+          <dd class="description">Password-based encryption for files and playbook values.</dd>
+          <dd class="packages"><code>extra/ansible-core</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Sealed Secrets and Helm Secrets</dt>
+          <dd class="description">Kubernetes secret encryption and a Helm secrets integration.</dd>
+          <dd class="packages"><code>extra/kubeseal</code> <code>AUR/helm-secrets</code></dd>
+        </div>
+        <div class="tool">
+          <dt>git-secret</dt>
+          <dd class="description">GnuPG wrapper for selected files in a Git repository.</dd>
+          <dd class="packages"><code>AUR/git-secret</code></dd>
+        </div>
+        <div class="tool">
+          <dt>git-remote-gcrypt</dt>
+          <dd class="description">GnuPG encryption for a supported Git remote.</dd>
+          <dd class="packages"><code>AUR/git-remote-gcrypt</code></dd>
+        </div>
+        <div class="tool">
+          <dt>git-annex</dt>
+          <dd class="description">Optional encryption of annex objects on special remotes.</dd>
+          <dd class="packages"><code>extra/git-annex</code></dd>
+        </div>
+        <div class="tool">
+          <dt>chezmoi and yadm</dt>
+          <dd class="description">Dotfile managers with explicit encryption workflows.</dd>
+          <dd class="packages"><code>extra/chezmoi</code> <code>extra/yadm</code></dd>
+        </div>
+        <div class="tool">
+          <dt>OpenTofu</dt>
+          <dd class="description">At-rest encryption for infrastructure state and plans.</dd>
+          <dd class="packages"><code>extra/opentofu</code></dd>
+        </div>
+        <div class="tool">
+          <dt>systemd-creds</dt>
+          <dd class="description">Authenticated encryption for service credentials, with host key and TPM options.</dd>
+          <dd class="packages"><code>core/systemd</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Vault and OpenBao Transit</dt>
+          <dd class="description">Service-managed encryption, decryption and key rotation.</dd>
+          <dd class="packages"><code>extra/vault</code> <code>extra/openbao</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Cloud KMS clients</dt>
+          <dd class="description">Encryption and key management commands for AWS, Azure and Google Cloud.</dd>
+          <dd class="packages"><code>extra/aws-cli-v2</code> <code>extra/azure-cli</code> <code>extra/google-cloud-cli</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="catalog-encrypted-credential-stores">
+      <h3 id="catalog-encrypted-credential-stores">Encrypted credential stores</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>KeePass-family apps and Password Safe</dt>
+          <dd class="description">Encrypted KeePass databases and Bruce Schneier’s separate Password Safe format.</dd>
+          <dd class="packages"><code>extra/keepass</code> <code>extra/keepassxc</code> <code>extra/secrets</code> <code>AUR/passwordsafe</code></dd>
+        </div>
+        <div class="tool">
+          <dt>pass and gopass</dt>
+          <dd class="description">Individually encrypted password records with CLI and GUI frontends.</dd>
+          <dd class="packages"><code>extra/pass</code> <code>extra/gopass</code> <code>extra/qtpass</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Bitwarden / Vaultwarden, 1Password, Proton Pass and Keeper</dt>
+          <dd class="description">Encrypted credential vaults and compatible services.</dd>
+          <dd class="packages"><code>extra/bitwarden</code> <code>extra/bitwarden-cli</code> <code>AUR/bitwarden-bin</code> <code>extra/vaultwarden</code> <code>AUR/1password</code> <code>AUR/1password-cli</code> <code>AUR/proton-pass</code> <code>AUR/proton-pass-cli</code> <code>AUR/keeper-password-manager</code></dd>
+        </div>
+        <div class="tool">
+          <dt>GNOME Keyring and KWallet</dt>
+          <dd class="description">Desktop credential stores with session unlock integration.</dd>
+          <dd class="packages"><code>extra/gnome-keyring</code> <code>extra/kwallet</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="catalog-database-and-distributed-storage-encryption">
+      <h3 id="catalog-database-and-distributed-storage-encryption">Database and distributed storage encryption</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>SQLCipher</dt>
+          <dd class="description">Encrypted SQLite database pages with integrity checks.</dd>
+          <dd class="packages"><code>extra/sqlcipher</code></dd>
+        </div>
+        <div class="tool">
+          <dt>PostgreSQL pgcrypto</dt>
+          <dd class="description">SQL functions for encrypting selected PostgreSQL data.</dd>
+          <dd class="packages"><code>extra/postgresql</code></dd>
+        </div>
+        <div class="tool">
+          <dt>MariaDB and Percona Server for MySQL</dt>
+          <dd class="description">At-rest encryption for supported database tables and logs.</dd>
+          <dd class="packages"><code>extra/mariadb</code> <code>extra/percona-server</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Ceph</dt>
+          <dd class="description">LUKS for supported OSDs and image encryption for RBD.</dd>
+          <dd class="packages"><code>AUR/ceph</code> <code>AUR/ceph-bin</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="catalog-encrypted-transfer-and-messaging">
+      <h3 id="catalog-encrypted-transfer-and-messaging">Encrypted transfer and messaging</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>OpenSSH, WireGuard, OpenVPN, stunnel</dt>
+          <dd class="description">Encrypted remote access, VPNs and TCP tunnels.</dd>
+          <dd class="packages"><code>core/openssh</code> <code>extra/wireguard-tools</code> <code>extra/openvpn</code> <code>extra/stunnel</code></dd>
+        </div>
+        <div class="tool">
+          <dt>IPsec and managed or overlay VPNs</dt>
+          <dd class="description">IPsec, supported VPN protocols and encrypted overlays.</dd>
+          <dd class="packages"><code>extra/strongswan</code> <code>AUR/libreswan</code> <code>extra/openconnect</code> <code>extra/tailscale</code> <code>extra/nebula</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Magic Wormhole, Wormhole William, Rymdport and croc</dt>
+          <dd class="description">Code-mediated encrypted file transfer.</dd>
+          <dd class="packages"><code>extra/magic-wormhole</code> <code>AUR/wormhole-william</code> <code>AUR/rymdport</code> <code>extra/croc</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Thunderbird, Evolution, KMail, Mailvelope</dt>
+          <dd class="description">OpenPGP or S/MIME message encryption.</dd>
+          <dd class="packages"><code>extra/thunderbird</code> <code>extra/evolution</code> <code>extra/kmail</code> <code>extra/firefox-extension-mailvelope</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Standard Notes and Notesnook</dt>
+          <dd class="description">End-to-end encrypted note storage.</dd>
+          <dd class="packages"><code>AUR/standardnotes</code> <code>AUR/notesnook</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Signal and Delta Chat</dt>
+          <dd class="description">End-to-end encrypted messaging. Coverage varies by application and chat type.</dd>
+          <dd class="packages"><code>extra/signal-desktop</code> <code>extra/deltachat-desktop</code></dd>
+        </div>
+      </dl>
+    </section>
+  </section>
+  <section id="legacy" aria-labelledby="legacy-heading">
+    <h2 id="legacy-heading">Legacy and migration tools</h2>
+    <section aria-labelledby="legacy-disk-volumes-and-filesystems">
+      <h3 id="legacy-disk-volumes-and-filesystems">Disk, volumes and filesystems</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>TrueCrypt</dt>
+          <dd class="description">Discontinued volume encryption. Final release intended for migration.</dd>
+          <dd class="packages">No standalone package found</dd>
+        </div>
+        <div class="tool">
+          <dt>tc-play and old VeraCrypt fork</dt>
+          <dd class="description">Older TrueCrypt implementation and a stale VeraCrypt fork.</dd>
+          <dd class="packages"><code>extra/tcplay</code> <code>AUR/tcplay-veracrypt</code></dd>
+        </div>
+        <div class="tool">
+          <dt>EncFS 1.9.x, Cryptkeeper, and EncFS UI</dt>
+          <dd class="description">Retired C++ overlay and its frontends.</dd>
+          <dd class="packages"><code>extra/encfs</code> <code>AUR/cryptkeeper</code> <code>AUR/encfsui</code></dd>
+        </div>
+        <div class="tool">
+          <dt>eCryptfs</dt>
+          <dd class="description">Deprecated kernel-stacked encryption used by older Linux home directories.</dd>
+          <dd class="packages"><code>extra/ecryptfs-utils</code> <code>AUR/ecryptfs-simple</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Loop-AES</dt>
+          <dd class="description">Historical loop-device encryption format with continued compatibility support.</dd>
+          <dd class="packages"><code>AUR/loop-aes</code> <code>AUR/loop-aes-dkms</code></dd>
+        </div>
+        <div class="tool">
+          <dt>stegfs</dt>
+          <dd class="description">Historical experimental steganographic filesystem.</dd>
+          <dd class="packages"><code>AUR/stegfs</code></dd>
+        </div>
+        <div class="tool">
+          <dt>go-luks-suspend</dt>
+          <dd class="description">Dormant integration for protecting LUKS volumes during suspend.</dd>
+          <dd class="packages"><code>AUR/go-luks-suspend</code> <code>AUR/go-luks-suspend-git</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="legacy-files-streams-and-archives">
+      <h3 id="legacy-files-streams-and-archives">Files, streams, and archives</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>Original Picocrypt</dt>
+          <dd class="description">Archived original file encryptor.</dd>
+          <dd class="packages"><code>AUR/picocrypt</code> <code>AUR/picocrypt-bin</code></dd>
+        </div>
+        <div class="tool">
+          <dt>GnuPG 1.4 and old GnuPG Git recipe</dt>
+          <dd class="description">Classic GnuPG for old formats and a stale Git recipe.</dd>
+          <dd class="packages"><code>AUR/gnupg1</code> <code>AUR/gnupg1-extended</code> <code>AUR/gnupg-git</code></dd>
+        </div>
+        <div class="tool">
+          <dt>OpenSSL 1.0.2 and 1.1.1</dt>
+          <dd class="description">Branches past public upstream support.</dd>
+          <dd class="packages"><code>AUR/openssl-1.0</code> <code>AUR/openssl-1.1</code></dd>
+        </div>
+        <div class="tool">
+          <dt>OpenSSL smime and rsautl</dt>
+          <dd class="description">Older PKCS#7 and deprecated RSA command paths.</dd>
+          <dd class="packages"><code>core/openssl</code></dd>
+        </div>
+        <div class="tool">
+          <dt>mcrypt and libmcrypt</dt>
+          <dd class="description">Dormant file encryptor and its compatibility library.</dd>
+          <dd class="packages"><code>AUR/mcrypt</code> <code>extra/libmcrypt</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Traditional Unix crypt</dt>
+          <dd class="description">Obsolete rotor-based file cipher.</dd>
+          <dd class="packages"><code>AUR/crypt</code></dd>
+        </div>
+        <div class="tool">
+          <dt>aespipe</dt>
+          <dd class="description">Historical AES stream format requiring separate integrity protection.</dd>
+          <dd class="packages"><code>AUR/aespipe</code></dd>
+        </div>
+        <div class="tool">
+          <dt>ccrypt and qccrypt</dt>
+          <dd class="description">Legacy file format with no ciphertext authentication.</dd>
+          <dd class="packages"><code>AUR/ccrypt</code> <code>AUR/qccrypt</code></dd>
+        </div>
+        <div class="tool">
+          <dt>miniLock format and mikrolock</dt>
+          <dd class="description">Older native reader and writer for miniLock files.</dd>
+          <dd class="packages"><code>AUR/mikrolock</code></dd>
+        </div>
+        <div class="tool">
+          <dt>rsyncrypto</dt>
+          <dd class="description">Synchronization-friendly encryption that leaks similarities between file versions.</dd>
+          <dd class="packages"><code>AUR/rsyncrypto</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Traditional ZipCrypto with Info-ZIP</dt>
+          <dd class="description">ZipCrypto compatibility for older ZIP archives.</dd>
+          <dd class="packages"><code>extra/zip</code> <code>extra/unzip</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Old p7zip variants</dt>
+          <dd class="description">Older Linux 7-Zip ports and variants.</dd>
+          <dd class="packages"><code>AUR/p7zip-gui</code> <code>AUR/p7zip-natspec</code> <code>AUR/p7zip-full-bin</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Legacy PDF and editor modes</dt>
+          <dd class="description">Older PDF RC4 and Vim Zip or Blowfish modes.</dd>
+          <dd class="packages"><code>extra/qpdf</code> <code>extra/vim</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="legacy-backup-git-and-credentials">
+      <h3 id="legacy-backup-git-and-credentials">Backup, Git and credentials</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>GNOME Seahorse file-manager extensions</dt>
+          <dd class="description">Archived Nautilus integrations for GnuPG.</dd>
+          <dd class="packages"><code>AUR/seahorse-nautilus</code> <code>AUR/seahorse-nautilus-ext</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Back In Time EncFS profile</dt>
+          <dd class="description">Deprecated encryption feature in an otherwise maintained backup tool.</dd>
+          <dd class="packages"><code>AUR/backintime</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Stack Exchange BlackBox</dt>
+          <dd class="description">Abandoned GnuPG wrapper for version-controlled secrets.</dd>
+          <dd class="packages"><code>AUR/blackbox-vcs</code></dd>
+        </div>
+        <div class="tool">
+          <dt>transcrypt</dt>
+          <dd class="description">Git filters using deterministic unauthenticated AES-CBC by default.</dd>
+          <dd class="packages"><code>AUR/transcrypt</code></dd>
+        </div>
+        <div class="tool">
+          <dt>KeePassX and pash</dt>
+          <dd class="description">Archived password managers with different formats.</dd>
+          <dd class="packages"><code>AUR/keepassx</code> <code>AUR/keepassx2</code> <code>AUR/pash</code></dd>
+        </div>
+        <div class="tool">
+          <dt>MinIO community server</dt>
+          <dd class="description">Archived community object storage server with legacy encryption deployments.</dd>
+          <dd class="packages"><code>AUR/minio</code></dd>
+        </div>
+        <div class="tool">
+          <dt>pwsafe CLI</dt>
+          <dd class="description">Former official package for older Password Safe databases.</dd>
+          <dd class="packages"><code>AUR/pwsafe</code></dd>
+        </div>
+      </dl>
+    </section>
+  </section>
+  <section id="candidates" aria-labelledby="candidates-heading">
+    <h2 id="candidates-heading">Candidates with limited evidence</h2>
+    <section aria-labelledby="candidates-storage-engines-readers-and-frontends">
+      <h3 id="candidates-storage-engines-readers-and-frontends">Storage engines, readers, and frontends</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>Bcachefs encryption</dt>
+          <dd class="description">Actively developed encrypted filesystem. Requires an out-of-tree Arch module.</dd>
+          <dd class="packages"><code>extra/bcachefs-tools</code> <code>extra/bcachefs-dkms</code></dd>
+        </div>
+        <div class="tool">
+          <dt>EncFS 2.0 Rust rewrite</dt>
+          <dd class="description">Beta Rust rewrite with a new format.</dd>
+          <dd class="packages">No separate package found</dd>
+        </div>
+        <div class="tool">
+          <dt>APFS and encrypted DMG readers</dt>
+          <dd class="description">Experimental APFS readers and an encrypted DMG utility.</dd>
+          <dd class="packages"><code>AUR/apfs-fuse-git</code> <code>AUR/vfdecrypt</code> <code>extra/linux-apfs-rw-dkms</code> <code>extra/apfsprogs</code></dd>
+        </div>
+        <div class="tool">
+          <dt>libbde, libfvde and NTFS EFS tooling</dt>
+          <dd class="description">Specialized BitLocker, FileVault and NTFS EFS recovery tools.</dd>
+          <dd class="packages"><code>AUR/libbde</code> <code>AUR/libfvde-git</code> <code>extra/ntfsprogs</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Cryptomator CLI</dt>
+          <dd class="description">Headless unlock tool. The AUR recipe trails upstream.</dd>
+          <dd class="packages"><code>AUR/cryptomator-cli</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Vaults, gocryptfs UI and Cryptor</dt>
+          <dd class="description">Smaller GUI frontends for mountable encrypted directories.</dd>
+          <dd class="packages"><code>AUR/vaults</code> <code>AUR/gocryptfs-ui</code> <code>AUR/cryptor</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Other overlay and synchronization engines</dt>
+          <dd class="description">Experimental or specialized overlays and ciphertext synchronization.</dd>
+          <dd class="packages"><code>AUR/rencfs-bin</code> <code>AUR/sqlfuse-git</code> <code>AUR/gocryptfs-standalone</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Small volume and unlock wrappers</dt>
+          <dd class="description">Alternative LUKS and volume wrappers with limited production evidence.</dd>
+          <dd class="packages"><code>AUR/casket</code> <code>AUR/cryptobox</code> <code>AUR/cryptsetup-gui</code> <code>AUR/cryptboot</code> <code>AUR/cryptsetup-vault</code> <code>AUR/fido2luks</code> <code>AUR/luksipc-git</code> <code>AUR/usbunker</code> <code>AUR/ctmg</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Legacy key utilities</dt>
+          <dd class="description">Utilities for volume keys and LUKS1 header metadata.</dd>
+          <dd class="packages"><code>extra/volume_key</code> <code>extra/luksmeta</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="candidates-file-archive-and-stream-tools">
+      <h3 id="candidates-file-archive-and-stream-tools">File, archive and stream tools</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>Picocrypt NG</dt>
+          <dd class="description">Active fork. Surveyed builds predate keyfile integrity changes.</dd>
+          <dd class="packages"><code>AUR/picocrypt-ng-bin</code> <code>AUR/picocrypt-ng-cli-bin</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Kryptor</dt>
+          <dd class="description">File encryption with an unstable format specification.</dd>
+          <dd class="packages"><code>AUR/kryptor</code> <code>AUR/kryptor-bin</code></dd>
+        </div>
+        <div class="tool">
+          <dt>ANSSI Multi Layer Archive</dt>
+          <dd class="description">Encrypted archives. The available recipe predates the assessed 2.x code.</dd>
+          <dd class="packages"><code>AUR/mlar</code></dd>
+        </div>
+        <div class="tool">
+          <dt>encpipe</dt>
+          <dd class="description">Small libhydrogen stream filter with limited interoperability evidence.</dd>
+          <dd class="packages"><code>extra/encpipe</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Experimental or narrow OpenPGP tools</dt>
+          <dd class="description">Specialist OpenPGP command-line, GUI and editor tools.</dd>
+          <dd class="packages"><code>extra/rpgp</code> <code>extra/hopenpgp-tools</code> <code>AUR/gpgfrontend</code> <code>AUR/encryptpad</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Age identity plugins</dt>
+          <dd class="description">Niche token, keyring and recipient plugins.</dd>
+          <dd class="packages"><code>extra/age-plugin-tkey</code> <code>AUR/age-plugin-openpgp-card</code> <code>AUR/age-plugin-keystore</code> <code>AUR/age-plugin-sshagent</code> <code>AUR/age-plugin-xwing</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Alternate recipient and specialist file formats</dt>
+          <dd class="description">Alternative file formats and recipient workflows with limited assurance evidence.</dd>
+          <dd class="packages"><code>AUR/enchive</code> <code>AUR/ssh-vault</code> <code>AUR/cloaker-bin</code> <code>AUR/sear</code> <code>AUR/gisp</code> <code>AUR/abcrypt-cli-bin</code> <code>AUR/sse-file-pc</code> <code>AUR/opmsg</code> <code>AUR/dkgpg</code> <code>AUR/dexios-bin</code> <code>AUR/wolfclu</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Other packaged file encryptors</dt>
+          <dd class="description">Additional packaged file encryptors with limited production evidence.</dd>
+          <dd class="packages"><code>AUR/cryptyrust</code> <code>AUR/cryptare-bin</code> <code>AUR/concryptor</code> <code>AUR/filewarden</code> <code>AUR/cryptique-git</code> <code>AUR/eddy</code> <code>AUR/eclipselock</code> <code>AUR/encrypt0r-bin</code> <code>AUR/mlp-bin</code> <code>AUR/nacrypt</code> <code>AUR/obscura</code> <code>AUR/opaquefiles</code> <code>AUR/pegh</code> <code>AUR/shrike-encryptor</code> <code>AUR/filecryptify</code> <code>AUR/pqp-crypto</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Older or custom cipher projects</dt>
+          <dd class="description">Historical or custom cryptography projects with uncertain support.</dd>
+          <dd class="packages"><code>AUR/codecrypt</code> <code>AUR/sencrypt</code> <code>AUR/c-lcrypt</code> <code>AUR/finalcrypt</code> <code>AUR/aes</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Steganography with optional encryption</dt>
+          <dd class="description">Steganographic payload embedding with an optional older cipher design.</dd>
+          <dd class="packages"><code>AUR/steghide</code></dd>
+        </div>
+      </dl>
+    </section>
+    <section aria-labelledby="candidates-backups-secrets-and-services">
+      <h3 id="candidates-backups-secrets-and-services">Backups, secrets, and services</h3>
+      <dl class="tools">
+        <div class="tool">
+          <dt>Bupstash, Rustic, Vykar and Borg 2</dt>
+          <dd class="description">Beta or pre-production backup and repository formats.</dd>
+          <dd class="packages"><code>extra/bupstash</code> <code>extra/rustic</code> <code>AUR/vykar</code> <code>AUR/borg2</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Plakar</dt>
+          <dd class="description">Upstream is active. The AUR release lags security fixes.</dd>
+          <dd class="packages"><code>AUR/plakar</code> <code>AUR/plakar-git</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Box Backup and BURP</dt>
+          <dd class="description">Specialist backups with limited evidence for encrypted recovery.</dd>
+          <dd class="packages"><code>AUR/boxbackup-client</code> <code>AUR/boxbackup-server</code> <code>AUR/burp-backup</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Syncthing Receive Encrypted</dt>
+          <dd class="description">Encrypted storage on untrusted receiving peers. Upstream marks it beta.</dd>
+          <dd class="packages"><code>extra/syncthing</code></dd>
+        </div>
+        <div class="tool">
+          <dt>git-crypt, git-age and agebox</dt>
+          <dd class="description">Git filters and age wrappers with documented maturity or support limits.</dd>
+          <dd class="packages"><code>extra/git-crypt</code> <code>AUR/git-age</code> <code>AUR/agebox</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Smaller secrets and UI integrations</dt>
+          <dd class="description">Smaller wrappers for managing secrets in specific workflows.</dd>
+          <dd class="packages"><code>AUR/cottage-bin</code> <code>AUR/fnox</code> <code>AUR/lockenv-bin</code> <code>AUR/ksops-bin</code> <code>AUR/lock</code> <code>AUR/lockit</code> <code>AUR/encpass.sh</code></dd>
+        </div>
+        <div class="tool">
+          <dt>Alternate sync clients and encrypted sharing tools</dt>
+          <dd class="description">Newer transfer tools and independent service clients.</dd>
+          <dd class="packages"><code>extra/sendme</code> <code>AUR/yeetfile</code> <code>AUR/proton-drive-for-linux</code> <code>AUR/proton-drive-cli</code></dd>
+        </div>
+      </dl>
+    </section>
+  </section>
+</main>
+</body>
+</html>
