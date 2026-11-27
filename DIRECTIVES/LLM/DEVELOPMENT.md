@@ -104,6 +104,19 @@ finished unless the user explicitly starts a deferred job. Current exceptions
 are recorded in the round's `BRIEF.md`; they do not authorize experimental
 kernel development.
 
+For OS/filesystem pair handoffs, include the exact established prerequisite
+before scheduling kernel/module/configuration work: upstream/mainstream source
+and version, published patch or documented procedure, patch hash or configuration
+diff, affected source domain and reproducible build/application steps. Reuse the
+previous provenance assessment where its exact inputs still apply. A locally
+invented repair does not become eligible because it is conventional, small,
+passes our tests or could be proposed upstream. No Lurker-maintained kernel
+implementation, ABI, lifecycle hook or experimental kernel port is permitted.
+Normal application/helper integration with existing facilities remains distinct.
+See `DIRECTIVES/PLAN/KERNEL_SCOPE_RECONCILIATION_20261128.md` for the reconciliation
+of completed configured routes and historical cut work; do not restart cut work
+from stale pending/deferred notes.
+
 When a scope audit finds out-of-scope work, document completed experiments:
 what was changed, how it was developed and how far it progressed. Cut all
 partially completed, in-progress and planned out-of-scope work now. Stop its
