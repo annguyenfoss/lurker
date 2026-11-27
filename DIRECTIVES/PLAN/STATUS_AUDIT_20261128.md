@@ -37,23 +37,38 @@ These are counts of assessments, not an average product-completion percentage.
 Support scores apply to the named native routes/configurations. They do not
 qualify every encryption method, credential, source kind or current-HEAD package.
 
-In the complete matrix below, each cell is **Completion / Filesystem support**.
-`F` means FINISHED; other numbers are out of 5. For example, `3/4` means
-Completion 3/5 and support 4/5. `F/0` is a completed unavailable-route assessment.
+Completion and filesystem support are shown separately below. Every numeric
+score is out of 5; FINISHED applies only to work completion. All 110 pairs are
+included, grouped where their current scores match.
 
-| Host | ext4 | btrfs | xfs | apfs | ufs1 | ufs2 | hammer2 | ntfs | exfat | zfs |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| archlinux | 4/4 | 4/4 | 4/4 | 4/4 | F/5 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 |
-| debian | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 3/3 | 4/4 | 4/4 | 4/4 | 4/4 |
-| ubuntu | 4/4 | 4/4 | 4/4 | 4/4 | F/5 | 3/3 | 4/4 | 4/4 | 4/4 | 4/4 |
-| fedora | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 3/3 | 4/4 | 4/4 | 4/4 | 4/4 |
-| opensuse | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 |
-| gentoo | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 |
-| freebsd | 3/4 | 3/2 | 3/2 | F/1 | 3/4 | 3/4 | 3/4 | 3/4 | 3/4 | 3/4 |
-| openbsd | F/1 | F/0 | F/1 | F/1 | 4/4 | 4/4 | F/0 | 4/4 | 4/4 | F/0 |
-| netbsd | 4/4 | F/0 | F/0 | F/0 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/3 |
-| dragonflybsd | 3/4 | F/0 | F/1 | F/1 | 3/4 | F/0 | 3/4 | 3/4 | 3/4 | F/0 |
-| macos | 4/4 | 2/2 | 2/2 | 4/4 | F/0 | 4/4 | F/0 | 4/4 | 4/4 | 4/4 |
+| OS | Filesystems | Completion | Filesystem support |
+| --- | --- | --- | --- |
+| Arch Linux | ext4, Btrfs, XFS, APFS, UFS2, HAMMER2, NTFS, exFAT, ZFS | 4/5 | 4/5 |
+| Arch Linux | UFS1 | FINISHED | 5/5 |
+| Debian | ext4, Btrfs, XFS, APFS, UFS1, HAMMER2, NTFS, exFAT, ZFS | 4/5 | 4/5 |
+| Debian | UFS2 | 3/5 | 3/5 |
+| Ubuntu | ext4, Btrfs, XFS, APFS, HAMMER2, NTFS, exFAT, ZFS | 4/5 | 4/5 |
+| Ubuntu | UFS1 | FINISHED | 5/5 |
+| Ubuntu | UFS2 | 3/5 | 3/5 |
+| Fedora | ext4, Btrfs, XFS, APFS, UFS1, HAMMER2, NTFS, exFAT, ZFS | 4/5 | 4/5 |
+| Fedora | UFS2 | 3/5 | 3/5 |
+| openSUSE | ext4, Btrfs, XFS, APFS, UFS1, UFS2, HAMMER2, NTFS, exFAT, ZFS | 4/5 | 4/5 |
+| Gentoo | ext4, Btrfs, XFS, APFS, UFS1, UFS2, HAMMER2, NTFS, exFAT, ZFS | 4/5 | 4/5 |
+| FreeBSD | ext4, UFS1, UFS2, HAMMER2, NTFS, exFAT, ZFS | 3/5 | 4/5 |
+| FreeBSD | Btrfs, XFS | 3/5 | 2/5 |
+| FreeBSD | APFS | FINISHED | 1/5 |
+| OpenBSD | ext4, XFS, APFS | FINISHED | 1/5 |
+| OpenBSD | Btrfs, HAMMER2, ZFS | FINISHED | 0/5 |
+| OpenBSD | UFS1, UFS2, NTFS, exFAT | 4/5 | 4/5 |
+| NetBSD | ext4, UFS1, UFS2, HAMMER2, NTFS, exFAT | 4/5 | 4/5 |
+| NetBSD | Btrfs, XFS, APFS | FINISHED | 0/5 |
+| NetBSD | ZFS | 4/5 | 3/5 |
+| DragonFly BSD | ext4, UFS1, HAMMER2, NTFS, exFAT | 3/5 | 4/5 |
+| DragonFly BSD | Btrfs, UFS2, ZFS | FINISHED | 0/5 |
+| DragonFly BSD | XFS, APFS | FINISHED | 1/5 |
+| macOS | ext4, APFS, UFS2, NTFS, exFAT, ZFS | 4/5 | 4/5 |
+| macOS | Btrfs, XFS | 2/5 | 2/5 |
+| macOS | UFS1, HAMMER2 | FINISHED | 0/5 |
 
 ## Evidence standard and independent checks
 
@@ -123,10 +138,12 @@ the old receipt timestamps are not presented as new executions.
 
 Arch, Debian, Ubuntu, Fedora and Gentoo have extensive positive payload and
 namespace evidence. However, an executed unrelated-user denial was not located
-for the pairs now scored 4/4. Owner 0700 metadata and caller I/O do not fill this
-requirement. Arch and Ubuntu UFS1 are distinct: their actual UID 65534 tests use
+for the pairs now scored Completion 4/5 and Filesystem support 4/5. Owner 0700
+metadata and caller I/O do not fill this requirement. Arch and Ubuntu UFS1 are
+distinct: their actual UID 65534 tests use
 searchable ancestors and the mounted filesystem's own private root. Those
-FINISHED/support 5 assessments are supported by direct receipts.
+Completion FINISHED and Filesystem support 5/5 assessments are supported by
+direct receipts.
 
 Arch Btrfs has a standalone older host-driver FUSE denial control, but it does
 not identify a current encrypted-product chain. It is retained as useful partial
@@ -193,7 +210,8 @@ hdiutil manual offers `-owners on|off`. APFS behavior therefore needs mounting-
 policy assessment before being called an unavoidable OS limitation. No owners-
 enabled correction has been tested. ZFS's selected inner route now has stronger
 full namespace/permission proof, but broader directory-plaintext closeout remains
-separate. Existing six-pair aggregate scores stay 4/4 with these explicit scopes.
+separate. The six existing pairs retain Completion 4/5 and Filesystem support 4/5
+with these explicit scopes.
 
 There is also an architecture mismatch: current Btrfs create/detection dispatch
 still reaches `macos/vm_filesystem.rs`, whose availability check tests anylinuxfs,
@@ -244,7 +262,8 @@ OpenBSD's old closeout explicitly said a per-filesystem rename/delete benchmark
 was not required. Its main payload scripts do not execute that benchmark.
 Representative UFS2 conformance proves file rename/truncate, and a plain exFAT
 clone has a native unlink control, but neither fills all retained encrypted-
-product namespace gaps. UFS1/UFS2/NTFS become 4/4; exFAT becomes Completion 4/5
+product namespace gaps. UFS1/UFS2/NTFS become
+Completion 4/5 and Filesystem support 4/5; exFAT becomes Completion 4/5
 while retaining support 4/5. The separate CryFS/exFAT publication restriction stays
 a closed limitation. Six unavailable/reader assessments remain FINISHED.
 
