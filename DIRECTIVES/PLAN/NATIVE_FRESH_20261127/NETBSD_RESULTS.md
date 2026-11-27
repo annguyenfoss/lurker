@@ -219,7 +219,20 @@ The one owned pool/CGD/vnd remains mounted for review; no worker is running,
 no hook/reboot was performed and the old failed active fixture is untouched.
 A source-only exact-alias binding proposal retains the native-fault-tested
 Guardian unchanged and adds held-directory-FD/readlinkat/block-FD/native-chain
-checks under the same core flock. It has not been copied or executed.
+checks under the same core flock. Independent source review passed exact worker
+`8d96d3b36ff10cec63324b0050c27f64a6d7cfde9cf6c8419cc7f9d4094b9774`
+and same-fixture continuation controller
+`7daee841799eacee0127767990a6fdfc2cb520965a3d27ccbbd949a7dc8d4590`.
+The controller refreshes complete alias/session/FSID identities after each reopen,
+adds four alias mismatch controls to the ten chain controls, and proves actual
+core-flock coupling using a bad session digest that cannot authorize export.
+Failure handling retains the owned busy consumer's normal release/reap authority;
+worker status, exit code, child termination, stream EOF and lock release must
+agree. Earlier source drafts are preserved. These corrected sources have not
+been copied or executed; the separately required engineering execution release
+is pending. No additional fixture was created. The review receipt is
+`hosts/netbsd/build/zfs-cgd-shutdown-config-proof/coordinator-openbsd-resume-v4-source-review.json`,
+SHA-256 `a4a9a83f4a85f9607288fadaaf1f35cd32a524dd6926a18cc057b3cbbb297b43`.
 
 A separate source-only namespace plan/controller covers six CGD native
 filesystems and five healthy CryFS backings. It clones closed NTFS/exFAT images
