@@ -1280,3 +1280,46 @@ its setting is automatic zero, effective maximum about 3.172GB. A supported
 runtime-parameter-only ARC cap is proposed, not applied. Actual pilot remains
 held. Guardian service source work has begun in the owned header, but its
 constructor/controls remain incomplete and no phase-A native gate has run.
+
+### Guardian service phase-A source candidate
+
+- Purpose/input: compose completed native primitives with unchanged common
+  codec/runtime, under the coordinator-approved service plan `e868bd14...`.
+- Source work: new `native/freebsd/lkl/guardian-service.h` and focused control;
+  directly required platform glue preserves partial authenticated frames across
+  bounded service turns. Actual owned wait remains in shared lfgr. Known
+  publication/status errors retain custody and withhold BIND.
+- Planned checks: eleven regular-file/dummy-child cases cover queued progress,
+  busy retry, public loss/refusal, private/startup/completion timeouts, bad READY,
+  exit1, late persistence failure and initial startup refusal. Source/native
+  command and immutable input refs are in `build/guardian-service-phase-a-1/`.
+- Outcome: source candidate only; no compile, native service test, LKL/FUSE,
+  device, mount or pilot operation. RETIRED remains replayable. Standalone
+  finalization, external bootstrap, privileged transitions and actual native
+  lifecycle/admission remain explicit dependencies. Native host has no new job.
+
+### Ordinary VM memory maintenance; pilot remains unstarted
+
+- Purpose: resolve the measured runtime memory refusal with standard VM resource
+  configuration. The proposed ARC cap is not applied; `vfs.zfs.arc.max` stays 0.
+- Inputs/commands: coordinator-reviewed memory-only XML `09785797...` increases
+  memory/currentMemory from 4 to 8GiB. Fresh native process/mount/pool/MD/ELI and
+  artifact/link baselines are durably collected off-host before the one normal
+  `/sbin/shutdown -p now` (exit0, PID4946). A preliminary sudo-path query exits127
+  before correction to native `/usr/local/bin/sudo`; it makes no change.
+- Outcome: coordinator confirms actual shutoff, verifies unchanged old XML,
+  defines the reviewed memory-only XML and cold-starts the same UUID and five
+  copied disks. Native new boot is `1795775080.353206`; physical memory is
+  8,541,143,040 bytes. All five disk capacities/sectors/serials, 291 image files,
+  21 symlinks, controller/helper/image/launcher hashes and Rustup compatibility
+  link remain unchanged. Only the base root/build pools are active; no test
+  Java/FUSE/MD/ELI job remains. Automatic fusefs/user-mount/device prerequisites
+  pass; the earlier opt-in shutdown service activation remains absent.
+- Resource check: actual free+inactive is 7,985,643,520 bytes, leaving
+  7,683,653,632 after the 288MiB heap budget, above the required 2GiB. Root/tmp
+  free is 2,187,378,688 bytes and needs a fresh check before launch.
+- Evidence/limits: `validation/memory-resource-20261127/` retains reviewed/actual
+  XML, command results, pre-shutdown and postboot baselines and native device
+  metadata. This is resource maintenance, not product reboot qualification.
+  No pilot, Java initialization, native channel, mount or service test runs.
+  Actual Cryptomator runtime still awaits its separate engineering release.
