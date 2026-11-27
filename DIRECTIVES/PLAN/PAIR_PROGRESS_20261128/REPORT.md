@@ -1,0 +1,492 @@
+# Independent unfinished OS/filesystem assessments — 2026-11-28
+
+One independent subagent assessed each of 48 initially unfinished pairs. All 48 performed their own SSH inspection. 3 are now FINISHED; 45 remain unfinished. The 62 previously FINISHED pairs were not reopened.
+
+Scores below are Completion only. Filesystem support is copied unchanged from the last snapshot and is not a progress metric. FINISHED means all retained work is complete; 5/5 permits only documentation/report consolidation, with no code or engineering tests remaining.
+
+No new engineering tests, builds, mounts, host changes or code fixes were performed. Assessments use current relevant code/history, raw local/remote records and live host observations. Per-pair reports contain evidence identities, completed scope, job state and limits. Matching tags connect each remaining item to its complexity explanation.
+
+## Newly finished
+
+- [macOS / UFS2](macos/ufs2.md): The retained UFS2 namespace/privacy supplement is complete in its selected native regular-file scope. The latest UFS2 case passed rename/unlink/rmdir and normal close/reopen absence/hash checks; foreign access was blocked at macFUSE mount admission. Apple mapped-device synchronization and broader metadata/permission semantics remain documented capability limits, not retained engineering tasks. Other filesystems' later failures do not establish a UFS2 defect.
+- [macOS / NTFS](macos/ntfs.md): Retained representative namespace/deletion/privacy batch has terminal inner-NTFS and Cryptomator-on-NTFS outcomes. This committed pair report completes evidence consolidation. Native TT mode limits and newly observed FUSE-T plaintext noowners behavior are explicit limitations; no secure/fixed claim or remaining NTFS engineering case.
+- [macOS / ZFS](macos/zfs.md): The retained representative ZFS privacy/deletion sample passed and the original five packaged native cells and helper scope remain qualified. No pair-specific technical or reporting work remains after this report; unrelated ext4/exFAT failures do not reopen ZFS.
+
+## All remaining unfinished pairs
+
+**Arch Linux:**
+
+- **[NTFS](archlinux/ntfs.md):**
+  - Completion: **4/5**
+  - Completion judgement: Shared code correction exists and is separately qualified on openSUSE; Arch still installs e927 and has neither affected corrected-product qualification nor its four retained namespace scopes. Bounded deployment/qualification remains, so this is minor technical work rather than documentation-only 5/5.
+  - Remaining works:
+    - **NTFS-CANDIDATE:** Deploy the existing corrected native Arch package through trusted paths; retain exact CLI/helper/package hashes and qualify fresh-create caller/foreign privacy plus preservation of existing metadata on ordinary open.
+    - **NTFS-NAMESPACE:** Complete the four retained corrected NTFS native/backing namespace scopes with successful caller workers, protected data, normal product closes and evidence/retained-work closeout.
+  - Complexity:
+    - **NTFS-CANDIDATE — Moderate:** Existing implementation and demonstrated procedure; package provenance, trusted deployment, CLI/helper and native privacy/ordinary-open compatibility checks need care, without new engine or kernel design.
+    - **NTFS-NAMESPACE — Low:** Four bounded scopes using the existing identity-checked namespace harness and ordinary lifecycle; preserve fixtures and receipts.
+
+**Debian:**
+
+- **[UFS2](debian/ufs2.md):**
+  - Completion: **3/5**
+  - Completion judgement: Substantial diagnosis and affected-route qualification remain: the ordinary deletion-action failure and lost FUSE daemon have no confirmed cause or corrective candidate. Earlier 12 payload passes and cleanup do not clear this failure.
+  - Remaining works:
+    - **UFS2-UNLINK-DIAGNOSIS:** Establish the failing operation and actual daemon exit/cause in a separately authorized bounded investigation; resolve through an eligible userspace correction or a precise demonstrated limitation while preserving the failed fixture.
+    - **UFS2-REQUALIFICATION:** After resolving the driver failure, complete the failed native namespace scope and three quarantined directory-engine scopes on Debian, verify protected data and normal close/reopen, and recheck affected product routes against identified candidate/prerequisite bytes.
+  - Complexity:
+    - **UFS2-UNLINK-DIAGNOSIS — High:** No daemon exit/backtrace or syscall-level failure receipt exists; the action includes unlink, directory fsync and an absence check, and competing allocator/metadata hypotheses remain.
+    - **UFS2-REQUALIFICATION — Medium:** Existing identified native mount/UID and payload harnesses can be reused, but four scopes depend on a resolved provider failure plus affected persistence/close qualification.
+- **[HAMMER2](debian/hammer2.md):**
+  - Completion: **4/5**
+  - Completion judgement: Four unexecuted supplemental namespace scopes require the already-qualified alternate kernel cohort. This is bounded technical qualification, not documentation-only work; no HAMMER2 code defect was established.
+  - Remaining works:
+    - **HAMMER2-NAMESPACE:** Coordinate the retained official 7.3.4/matching external module window; finish native inner, gocryptfs, CryFS and Cryptomator eleven-action namespace scopes with actual caller, protected-data, worker-zero-exit and normal-close evidence. Preserve other drivers' default 6.12 cohort.
+  - Complexity:
+    - **HAMMER2-NAMESPACE — Moderate:** Existing proven driver/product/harness inputs reduce this to four scoped live checks, but scheduling an alternate kernel and obtaining valid retained/fresh folder fixtures is required. No new kernel implementation or full-matrix rerun is established.
+- **[NTFS](debian/ntfs.md):**
+  - Completion: **4/5**
+  - Completion judgement: The shared fresh-root fix is implemented and qualified separately on openSUSE, while Debian still runs e927 and its four NTFS namespace scopes remain explicitly held. Local and freshly re-read remote receipts show the older Debian NTFS3 device root was mode 0777 despite successful payload persistence. Remaining work is bounded package deployment and affected functional/privacy/namespace validation, not substantial filesystem integration or documentation alone.
+  - Remaining works:
+    - **NTFS-DEPLOY:** Produce and install/release the Debian package containing the committed fresh-root correction, with full-component provenance and the affected package/helper checks. The current e927 installation does not contain it.
+    - **NTFS-PRIVACY:** Run bounded Debian affected fresh-create/read-write/normal-close/reopen checks for the native encryption methods and helper path, prove caller ownership/mode and unrelated-user denial without test-side root chmod, and preserve existing NTFS metadata on ordinary open.
+    - **NTFS-NAMESPACE:** Complete the four explicitly held namespace scopes: one native NTFS inner mount plus gocryptfs, CryFS and Cryptomator on native NTFS backings, with protected data and successful normal close.
+  - Complexity:
+    - **NTFS-DEPLOY — Low:** Existing Debian packaging and the merged shared correction are available; this is controlled artifact production/deployment, with no identified source redesign or driver work.
+    - **NTFS-PRIVACY — Moderate:** Existing product/foreign-user harnesses can verify the small fix, but must correlate newly created NTFS roots, native driver identity, helper privileges and retained-image metadata on this host.
+    - **NTFS-NAMESPACE — Low:** Four small sessions use the existing eleven-action mounted-namespace harness and qualified native/backing routes; no new implementation is presently indicated.
+
+**Ubuntu:**
+
+- **[UFS2](ubuntu/ufs2.md):**
+  - Completion: **3/5**
+  - Completion judgement: Substantial diagnosis and affected product qualification remain: actual Cryptomator unlink EIO and backing-daemon loss persist without captured cause or qualified remedy. Earlier payload/reboot and three namespace profiles remain scoped successes.
+  - Remaining works:
+    - **UFS2-UNLINK-DIAGNOSIS:** Capture the actual backing-daemon failure and establish its relationship to the Cryptomator unlink on safe disposable fixtures; preserve the failed original and choose an eligible remedy or precise retained limitation.
+    - **UFS2-REQUALIFICATION:** After diagnosis/disposition, qualify the affected installed Ubuntu product/backing paths for deletion, protected-data integrity and ordinary close/reopen; integrate any required prerequisite/product correction and preserve original result identities.
+  - Complexity:
+    - **UFS2-UNLINK-DIAGNOSIS — High:** The action crosses Cryptomator, FUSE and UFS allocation paths. No actual daemon exit/assertion/backtrace was retained, and the allocator source hypothesis has not been confirmed.
+    - **UFS2-REQUALIFICATION — Medium:** Existing installed lifecycle/reboot and namespace infrastructure is reusable, but affected actual product execution is required against the chosen prerequisite/artifact; driver primitives and other distributions cannot clear this case.
+- **[NTFS](ubuntu/ntfs.md):**
+  - Completion: **4/5**
+  - Completion judgement: Minor technical delivery and affected qualification remain. The new-root application fix is already present in source, but Ubuntu still runs e927e40 and all four NTFS namespace scopes are expressly held. Historical payload/device/reboot passes remain valid within their original identities; this is more than documentation-only work.
+  - Remaining works:
+    - **NTFS-CANDIDATE:** Release/install an Ubuntu native package containing 4cdd3e6 and bind the deployed CLI/helper/desktop hashes to its source; installed e927e40 predates the fix.
+    - **NTFS-VERIFY:** Complete bounded Ubuntu affected-product checks for newly formatted NTFS root privacy, caller and foreign-user access, normal close/reopen and preservation of existing metadata on ordinary open, using the corrected package.
+    - **NTFS-NAMESPACE:** Complete the four explicitly held native/gocryptfs/CryFS/Cryptomator mounted namespace scopes with the existing eleven-action probe and exact corrected candidate identities.
+  - Complexity:
+    - **NTFS-CANDIDATE — Low:** The shared application fix is committed; native package delivery and artifact/source verification use the existing Ubuntu packaging path.
+    - **NTFS-VERIFY — Moderate:** Bounded security and persistence qualification must distinguish caller/foreign I/O, new-root initialization and existing-root preservation across actual CLI/helper/native driver routes; no new filesystem implementation is indicated.
+    - **NTFS-NAMESPACE — Low:** Four known scopes reuse the frozen eleven-action probe and established folder engines; admission, mount/process identities and normal closes still need real receipts.
+
+**Fedora:**
+
+- **[UFS2](fedora/ufs2.md):**
+  - Completion: **3/5**
+  - Completion judgement: Substantial diagnosis and qualification remain: actual ordinary-unlink EIO and daemon disappearance, no captured daemon exit cause, no implemented remedy, four quarantined namespace scopes. Earlier payload/reboot passes remain valid.
+  - Remaining works:
+    - **UFS2-UNLINK-CAUSE:** Confirm actual filesystem-daemon failure/exit cause with a bounded disposable-fixture investigation when authorized; preserve original failed evidence and distinguish allocator hypothesis from cause.
+    - **UFS2-ROUTE-RESOLUTION:** Apply an eligible confirmed driver/application remedy or complete a precise bounded limitation assessment with exact inputs/provenance; do not resume excluded kernel work.
+    - **UFS2-NAMESPACE-REQUALIFICATION:** After resolution, complete four native-inner/directory-backing namespace scopes, protected-byte checks and ordinary product close, plus input-affected lifecycle qualification, or explicitly close excluded scope under the evidenced limitation.
+  - Complexity:
+    - **UFS2-UNLINK-CAUSE — High:** No daemon wait status/backtrace; several allocator/bitmap assertions and layout dependence remain plausible.
+    - **UFS2-ROUTE-RESOLUTION — High:** No confirmed repair or selected ready-made remedy; change size and eligible scope depend on diagnosis.
+    - **UFS2-NAMESPACE-REQUALIFICATION — Medium:** Four defined scopes and existing harnesses; dependent on resolving common backing-driver failure and verifying normal close.
+- **[NTFS](fedora/ntfs.md):**
+  - Completion: **4/5**
+  - Completion judgement: A shared fix is implemented and scoped elsewhere, but Fedora delivery/affected technical verification and four explicitly held namespace scopes remain. This is minor technical work, not documentation only.
+  - Remaining works:
+    - **NTFS-CANDIDATE:** Deliver an identified Fedora candidate containing 4cdd3e6 and complete affected fresh-create CLI/helper, caller/foreign-user, private-root persistence and existing-metadata-preservation checks within the established packaging scope.
+    - **NTFS-NAMESPACE:** Complete the four retained eleven-action NTFS scopes: LUKS2 inner plus gocryptfs/CryFS/Cryptomator on native NTFS backing, including identity/protected-data/normal-close gates.
+  - Complexity:
+    - **NTFS-CANDIDATE — Low:** The shared ordinary application fix exists and has a scoped native reference; packaging/deployment and focused Fedora verification remain without driver/kernel/crypto work.
+    - **NTFS-NAMESPACE — Low:** Reuse the committed probe and retained scope plan for four explicitly unattempted scopes after candidate admission.
+
+**openSUSE:**
+
+- **[ext4](opensuse/ext4.md):**
+  - Completion: **4/5**
+  - Completion judgement: Create/read-write/persistence and four representative owner/foreign-user scopes pass; four retained mounted namespace scopes still require execution. Minor qualification remains, not documentation only.
+  - Remaining works:
+    - **EXT4-NAMESPACE:** Execute the existing identity-checked eleven-action namespace benchmark on native encrypted ext4 plus gocryptfs, CryFS and Cryptomator backed by ext4; preserve protected data, close normally, and reconcile existing passing permission receipts.
+  - Complexity:
+    - **EXT4-NAMESPACE — Low:** Existing common harness and qualified ext4 lifecycles/permission samples make this four bounded native cases plus evidence reconciliation; no current ext4 defect or prerequisite implementation was demonstrated.
+- **[Btrfs](opensuse/btrfs.md):**
+  - Completion: **4/5**
+  - Completion judgement: Ordinary lifecycle, persistence and representative permissions are complete. Four explicitly retained Btrfs namespace scopes require minor live qualification; this is more than documentation consolidation.
+  - Remaining works:
+    - **BTRFS-NAMESPACE:** Execute and consolidate four retained eleven-action namespace scopes as UID 1300: one native Btrfs mount plus gocryptfs, CryFS and Cryptomator plaintext on Btrfs; verify mount/source identity, protected bytes/metadata, worker exit zero and normal closes.
+  - Complexity:
+    - **BTRFS-NAMESPACE — Low:** Four bounded sessions reuse qualified Btrfs product routes and the committed shared namespace harness. No implementation repair, new prerequisite, full matrix repeat or reboot identified.
+- **[XFS](opensuse/xfs.md):**
+  - Completion: **4/5**
+  - Completion judgement: Original native/container/device and e927 unprivileged XFS lifecycles are established; explicitly retained small namespace and caller/foreign-user supplements require live product sessions. No XFS implementation defect identified; these are technical checks rather than documentation-only work.
+  - Remaining works:
+    - **XFS-NAMESPACE:** Complete the retained eleven-action namespace supplement on one native XFS mount and each of gocryptfs, CryFS and Cryptomator backed by XFS, binding actual caller/mount identity, preserved payload, successful worker exit and normal product close.
+    - **XFS-PERMISSIONS:** Close uncovered XFS-specific owner access and unrelated-user denial with traversable ancestor controls and actual credentials; reconcile native and directory-backing scope without treating other-filesystem checks as XFS passes.
+  - Complexity:
+    - **XFS-NAMESPACE — Low:** Four bounded mounted scopes can reuse the existing namespace probe and qualified routes. No new filesystem integration, driver or kernel work is indicated.
+    - **XFS-PERMISSIONS — Low:** Existing credential and owner/foreign controllers supply the machinery. Remaining work is scoped runtime verification and diagnosis only if an actual failure is exposed.
+- **[APFS](opensuse/apfs.md):**
+  - Completion: **4/5**
+  - Completion judgement: Original native APFS lifecycles pass. The explicitly retained four-scope namespace and actual caller/foreign-user APFS supplement remain minor live qualification work; no APFS implementation defect was established.
+  - Remaining works:
+    - **APFS-NAMESPACE:** Execute the retained native APFS plus three directory-plaintext namespace scopes with protected-data checks, caller identity and normal closes.
+    - **APFS-PERMISSIONS:** Resolve the retained APFS caller/foreign-user coverage with actual owner I/O and denial attempts under traversable ancestors, preserving existing ACL limits.
+  - Complexity:
+    - **APFS-NAMESPACE — Low:** Existing eleven-action identity-bound harness and established writable APFS provider are available; no implementation change is presently established.
+    - **APFS-PERMISSIONS — Low:** Reuse the established separate-UID/traversal-control method and reconcile the bounded APFS routes; no new permission defect is assumed.
+- **[UFS1](opensuse/ufs1.md):**
+  - Completion: **4/5**
+  - Completion judgement: Original twelve UFS1 lifecycles passed. The retained four-scope mounted namespace supplement and uncovered UFS1 caller/foreign-access observations remain minor technical verification, not documentation-only consolidation. No new implementation defect was established.
+  - Remaining works:
+    - **UFS1-NAMESPACE:** Complete the existing eleven-action mounted namespace supplement on one native UFS1 mount and gocryptfs, CryFS and Cryptomator plaintext mounts backed by UFS1; bind actual caller, provider and mount identities, protect existing payload and record normal closes.
+    - **UFS1-PERMISSIONS:** Resolve uncovered UFS1 caller/foreign-user observations using real owner/foreign processes with independently traversable ancestors and recorded capabilities. Reconcile representative coverage without inventing an exhaustive backend matrix.
+  - Complexity:
+    - **UFS1-NAMESPACE — Low:** Four bounded sessions use a qualified writable packaged UFS provider and existing namespace harness. Backend/protected-data identity and normal closes need care; no new code or broad matrix is presently indicated.
+    - **UFS1-PERMISSIONS — Low:** Reuse established owner/foreign-process procedure on missing UFS1 scope, with actual traversal and identity evidence. No new kernel work or permission mechanism is indicated.
+- **[UFS2](opensuse/ufs2.md):**
+  - Completion: **4/5**
+  - Completion judgement: Basic product integration, create/read/write/persistence and prerequisite controls are complete in their recorded scope. The shared-driver applicability assessment and small held namespace/permission supplement remain technical work, so this is not documentation-only 5/5 or FINISHED. No openSUSE unlink failure has been established.
+  - Remaining works:
+    - **UFS2-APPLICABILITY:** Resolve applicability of the shared ordinary-unlink/daemon-loss finding to the retained openSUSE driver and layouts before releasing the hold. No openSUSE failure or confirmed crash cause is currently established.
+    - **UFS2-NAMESPACE:** After the applicability hold is resolved, finish the retained native UFS2 and three UFS2-backed directory-engine namespace scopes, including real unlink/rmdir, worker exit and normal close evidence; reconcile their exact source/driver scope.
+    - **UFS2-PERMISSIONS:** Finish the already prepared, unstarted LUKS1/UFS2 representative caller/foreign-user permission sample and report its scope, without duplicating completed other-filesystem samples.
+  - Complexity:
+    - **UFS2-APPLICABILITY — Moderate:** The same allocator source is retained, but failures elsewhere are layout-dependent and lack captured daemon exit/backtrace. Source matching establishes exposure to the hypothesis, not its runtime cause or openSUSE applicability.
+    - **UFS2-NAMESPACE — Low, conditional:** The eleven-action harness and prior fixtures/provenance exist; four bounded scopes remain after the hold. Any newly observed failure would require separate diagnosis rather than a presumed pass.
+    - **UFS2-PERMISSIONS — Low, conditional:** The approved single representative has an existing plan and controller; it was never launched. Actual owner/foreign calls with traversable ancestors are still needed, rather than metadata inference.
+- **[HAMMER2](opensuse/hammer2.md):**
+  - Completion: **4/5**
+  - Completion judgement: Original native integration and twelve container/device/backing lifecycles pass; retained HAMMER2 namespace/permission supplement remains unexecuted, a minor technical verification task.
+  - Remaining works:
+    - **HAMMER2-SUPPLEMENT:** Execute the retained representative native inner plus three directory-engine namespace scopes using the existing harness; bind caller/mount/artifact identities, settle the retained permission evidence, preserve protected data and prove normal closes.
+  - Complexity:
+    - **HAMMER2-SUPPLEMENT — Low:** Existing native driver, formatter, product integration and eleven-action harness are available; bounded verification and evidence reconciliation remain, with no identified HAMMER2 implementation or kernel change.
+- **[NTFS](opensuse/ntfs.md):**
+  - Completion: **4/5**
+  - Completion judgement: The fresh-root fix, native full-six candidate stage and targeted product/component/NTFS namespace qualification are complete. Actual installed RPM remains e927; release/install integration and affected installed verification remain minor technical work.
+  - Remaining works:
+    - **NTFS-RELEASE:** Integrate the qualified correction into the released/native installed artifact with explicit source/component identity, then finish affected installed-path verification; reuse matching completed candidate gates and preserve ordinary-open metadata.
+  - Complexity:
+    - **NTFS-RELEASE — Low:** Reuse completed native builds, full-six staging and targeted product/component/namespace gates. Work is bounded package/install integration and affected verification, with no new driver/kernel/backend design established as necessary.
+- **[exFAT](opensuse/exfat.md):**
+  - Completion: **4/5**
+  - Completion judgement: Minor live testing remains: the explicitly retained four exFAT mounted namespace scopes are unexecuted. Original twelve lifecycle rows and representative inner-route owner/foreign access proof passed. Existing NTFS namespace work does not close this pair, so this is not documentation-only closeout.
+  - Remaining works:
+    - **EXFAT-NAMESPACE:** Run the existing eleven-action probe as the intended caller on one normally opened native exFAT encrypted filesystem and gocryptfs, CryFS, Cryptomator backed by exFAT; bind mount/backing identity, require normal zero worker exits, unchanged protected data and normal closes,then consolidate the four receipts. Preserve established representative permission scope; no broad matrix repetition is required.
+  - Complexity:
+    - **EXFAT-NAMESPACE — Low:** Four bounded sessions reuse a working native driver and qualified existing harness. No new kernel, formatter or encryption implementation was identified; live rename/unlink/rmdir proof remains technical work.
+- **[ZFS](opensuse/zfs.md):**
+  - Completion: **4/5**
+  - Completion judgement: Native route and ordinary container/device payload qualification are complete; the retained four-scope namespace supplement requires engineering execution. No new ZFS product defect was established.
+  - Remaining works:
+    - **ZFS-NAMESPACE:** Complete the retained four-scope eleven-action namespace supplement on one encrypted native ZFS mount and gocryptfs/CryFS/Cryptomator on ZFS backing, preserving caller/mount identity, ownership/permission observations, protected data, normal worker exit and normal closes.
+  - Complexity:
+    - **ZFS-NAMESPACE — Low:** Four bounded scopes use the existing qualified harness and demonstrated native/engine routes; fixture selection and guarded functional execution remain, without indicated kernel or product design work.
+
+**Gentoo:**
+
+- **[NTFS](gentoo/ntfs.md):**
+  - Completion: **4/5**
+  - Completion judgement: Shared correction is implemented, but installed Gentoo e927 lacks it and retained affected runtime/namespace qualification remains. This is a small technical deployment/verification batch, not documentation-only work. The old hold is scheduling state rather than a demonstrated namespace defect.
+  - Remaining works:
+    - **NTFS-CANDIDATE:** Prepare/deploy an identified Gentoo candidate containing 4cdd3e6 with applicable build/package checks and recorded source/component identities; preserve ordinary-open metadata.
+    - **NTFS-VERIFY:** Run the retained affected fresh-root CLI/helper, owner/foreign permission, normal persistence and existing-metadata preservation checks, then the four held NTFS native/directory namespace scopes and consolidate receipts.
+  - Complexity:
+    - **NTFS-CANDIDATE — Low:** Existing native build/package workflow; the shared single-file correction is already implemented, with no new kernel/filesystem design.
+    - **NTFS-VERIFY — Low:** Reuse existing focused payload/permission and frozen namespace harnesses; bind exact artifacts, caller identities and native mounts. No unchanged broad matrix rerun is identified.
+
+**FreeBSD:**
+
+- **[ext4](freebsd/ext4.md):**
+  - Completion: **3/5**
+  - Completion judgement: Installed native/file/device and PEFS/gocryptfs/CryFS ext4 lifecycles pass, but actual Cryptomator lifecycle/admission and affected delivery checks remain substantial; broader shutdown also retains a real GELI/ext4 writable-reopen failure. This is engineering work, not evidence-only consolidation.
+  - Remaining works:
+    - **FREEBSD-CRYPTOMATOR-EXT4:** Complete the shared real native Cryptomator pilot and managed close/busy retry, ordinary core/build admission, then actual ext4 backing qualification; refresh disk/memory admission first.
+    - **EXT4-SHUTDOWN:** Complete retained broader shutdown qualification, including the actual GELI/ext4 writable-reopen failure and three blocked directory backings, using eligible application/configuration work while preserving failed fixtures.
+    - **EXT4-DELIVERY:** Qualify affected methods, canonical package and CLI/helper/desktop after the retained changes; preserve prior passes under their original identities.
+  - Complexity:
+    - **FREEBSD-CRYPTOMATOR-EXT4 — High:** Real native Java/FUSE/provider lifecycle and authenticated close authority remain unexercised together; ordinary support and build factory still exclude FreeBSD.
+    - **EXT4-SHUTDOWN — High:** A broader cohort stalled and ext4 subsequently refused writable reopening; the separate ZFS/gocryptfs service reboot does not establish ext4 recovery or cause.
+    - **EXT4-DELIVERY — Medium:** Established package/frontend machinery can be reused, but changed lifecycle/backend behavior needs a frozen candidate and coordinated native replay.
+- **[Btrfs](freebsd/btrfs.md):**
+  - Completion: **3/5**
+  - Completion judgement: 3/5: a native writable external driver and extensive custody/IPC primitives are demonstrated, but the service candidate is uncompiled source and standalone lifecycle, real worker/core-session admission and encrypted product/package qualification remain substantial engineering.
+  - Remaining works:
+    - **BTRFS-SERVICE-COMPOSITION:** Review and commit the preserved phase-A guardian source, compile it natively and execute its eleven dummy-worker cases plus affected primitive regressions. No native service compilation/result currently exists.
+    - **BTRFS-CUSTODY-LIFECYCLE:** Implement standalone bootstrap/finalization and ACK policy, root-to-caller worker transition, character-provider custody, actual native ready/global-FSID-absence callbacks, and integration with the real LKL worker. Keep failed wait, flush, close and persistence results sticky and retain custody.
+    - **BTRFS-CORE-ADMISSION:** Wire the guardian binding and authenticated live completion into the shared BSD Session/Registry and create/mount/normal-close/recovery lifecycle, with source/provider/process/status/boot identities and trusted external FUSE provider validation. Replace the existing guarded path only after this authority is demonstrated.
+    - **BTRFS-PRODUCT-QUALIFICATION:** Qualify actual encrypted Btrfs creation and read/write lifecycles through the applicable GELI/VeraCrypt container routes, followed by scoped device routes, ordinary reboot persistence, caller access and affected failure cases. Existing standalone/GELI driver controls do not qualify these product paths.
+    - **BTRFS-RELEASE-FRONTENDS:** Stage and qualify the resulting exact candidate package, CLI and desktop/helper flows with documented administrator-installed prerequisites, and reconcile guarded/stale product wording with the admitted behavior.
+  - Complexity:
+    - **BTRFS-SERVICE-COMPOSITION — Medium:** The composition and focused test source already exist with frozen hashes, so the first step is a bounded native integration gate; failures may still expose state-machine or credential-stream defects.
+    - **BTRFS-CUSTODY-LIFECYCLE — High:** The source currently accepts only login-user regular files and has no standalone exit/ACK contract. Real provider custody and privilege changes must preserve owned wait and storage ordering across failures.
+    - **BTRFS-CORE-ADMISSION — High:** The current Rust module supplies auxiliary status leases only. Journal recovery and authenticated guardian RPC must be integrated without releasing an encrypted mapping from clean-looking status bytes or vanished processes.
+    - **BTRFS-PRODUCT-QUALIFICATION — High:** A representative native driver route is proven, but actual product lifecycle, encryption/source-kind integration and reboot/failure behavior must be exercised against one candidate; this is substantial qualification, not a receipt edit.
+    - **BTRFS-RELEASE-FRONTENDS — Medium:** The architecture and packaging machinery exist; package/source provenance and helper/UI lifecycle checks follow the changed admission path and cannot be credited from the older installed binaries.
+- **[XFS](freebsd/xfs.md):**
+  - Completion: **3/5**
+  - Completion judgement: Native writable driver and guardian primitives are established, but uncompiled service composition, real worker/provider custody, core/session admission and product qualification remain substantial userspace engineering.
+  - Remaining works:
+    - **XFS-GUARDIAN:** Finish and natively qualify service composition, standalone bootstrap/finalization/ACK, real worker progress, and native READY/global absence callbacks.
+    - **XFS-CORE-CUSTODY:** Integrate trusted driver and live completion negotiation with persisted BSD session identities, root-to-caller transitions, GEOM provider custody, create/open/close/recovery and guarded admission.
+    - **XFS-ENCRYPTED-QUALIFICATION:** Qualify approved encrypted containers and applicable devices through the actual product, caller payload/namespace persistence, controls, normal closure, recovery and ordinary guest reboot.
+    - **XFS-PACKAGE-FRONTENDS:** Qualify installed CLI and desktop/helper, external host prerequisites, artifact provenance and affected packaging/install checks; reconcile documentation from results.
+  - Complexity:
+    - **XFS-GUARDIAN — High:** Native primitives exist, but the uncompiled service still needs real worker and mount callbacks, owned exit, failure retention and terminal protocol composition.
+    - **XFS-CORE-CUSTODY — High:** Cross-process persistent authority must preserve source/status/mount/process identities across privilege and GEOM lifetime boundaries and recovery.
+    - **XFS-ENCRYPTED-QUALIFICATION — High:** Multiple encryption and storage lifecycles remain unexecuted through the product; native diagnostics do not cover product shutdown and recovery.
+    - **XFS-PACKAGE-FRONTENDS — Medium:** Reuse existing package/frontend tooling while qualifying a newly integrated lifecycle and separately administrator-installed filesystem prerequisite.
+- **[UFS1](freebsd/ufs1.md):**
+  - Completion: **3/5**
+  - Completion judgement: Existing UFS1 native and directory routes have installed normal lifecycle passes; substantial shared FreeBSD real Cryptomator integration, affected product qualification and broader shutdown work remain. This is engineering work, not documentation-only consolidation.
+  - Remaining works:
+    - **FREEBSD-CRYPTOMATOR-REAL:** Refresh the narrow disk/resource preflight and execute the retained real Cryptomator pilot; prove actual provider mount, payload persistence, native FSID normal close and busy retry. Prepared images, fake-resource interop and compile/list-only results do not cover this.
+    - **UFS1-CRYPTOMATOR-PRODUCT:** After the real pilot establishes the route, finish retained Cryptomator integration and qualification on UFS1 directory backings, including the affected shipped package and CLI/helper/desktop behavior; ordinary FreeBSD Cryptomator admission is still disabled.
+    - **FREEBSD-SHUTDOWN:** Finish retained broader ordinary shutdown qualification for the applicable native/directory cohort, including UFS1. Keep the failed 33-fixture stock shutdown and the successful explicitly configured single VeraCrypt/ZFS plus gocryptfs cohort separate.
+  - Complexity:
+    - **FREEBSD-CRYPTOMATOR-REAL — High:** First genuine mounted execution crosses Java FFM/FUSE, CryptoFS, authenticated Rust/Java close and native FSID ownership; existing tests use fake resources or only compile/list. Memory is sufficient but root/tmp have little margin.
+    - **UFS1-CRYPTOMATOR-PRODUCT — High:** Provider/control code exists, but admission, real UFS1 backing behavior, backend packaging and both frontend paths must agree on normal and failed lifecycle behavior; no current product pass covers Cryptomator.
+    - **FREEBSD-SHUTDOWN — High:** An actual broader shutdown stalled with a suspended VeraCrypt/ZFS pool. Correct ordering of nested folder, filesystem and encryption teardown must be established with ordinary documented configuration; one small configured reboot does not establish cohort coverage.
+- **[UFS2](freebsd/ufs2.md):**
+  - Completion: **3/5**
+  - Completion judgement: Installed native UFS2 methods pass, while real Cryptomator lifecycle, ordinary admission, affected product qualification and broader shutdown remain substantial technical work.
+  - Remaining works:
+    - **UFS2-CRYPTOMATOR:** Refresh admission and run the actual native mounted Cryptomator pilot; resolve demonstrated lifecycle failures and admit ordinary UFS2 backing use.
+    - **UFS2-PRODUCT:** Complete affected UFS2 method/source-kind, frontend/helper and installed package qualification after real Cryptomator integration; preserve existing qualified methods.
+    - **UFS2-SHUTDOWN:** Finish retained broader ordinary/configured shutdown and postboot persistence qualification across affected UFS2 chains; single ZFS service proof is insufficient.
+  - Complexity:
+    - **UFS2-CRYPTOMATOR — High:** Actual Java/FUSE storage ownership, native FSID unmount and authenticated close remain unexercised together.
+    - **UFS2-PRODUCT — Medium:** Existing harnesses are reusable, but new backend admission must be qualified across sources, frontends and installed artifacts.
+    - **UFS2-SHUTDOWN — High:** Nested directory/filesystem/encryption teardown must survive actual OS shutdown; the broad failure and narrow pass remain separate.
+- **[HAMMER2](freebsd/hammer2.md):**
+  - Completion: **3/5**
+  - Completion judgement: Existing HAMMER2 disk and directory methods are qualified within their recorded scope, but real FreeBSD Cryptomator integration/admission and affected candidate qualification remain substantial, together with retained broader ordinary shutdown qualification. This is technical work, not documentation-only closeout.
+  - Remaining works:
+    - **HAMMER2-CRYPTOMATOR:** Run the retained genuine FreeBSD Cryptomator mount/managed-normal-close/busy-retry pilot after fresh resource checks, resolve any actual runtime failures, then qualify HAMMER2 backing and complete ordinary core/builder admission. The native provider and client controls do not establish this product route.
+    - **HAMMER2-CANDIDATE:** After native Cryptomator admission, finish its affected method, package and CLI/helper/desktop qualification using an identified candidate. Preserve the existing d601bc5 HAMMER2 passes and the separately tested PEFS placement guard; do not relabel them as results for new binaries.
+    - **HAMMER2-SHUTDOWN:** Finish the retained broader ordinary shutdown/reopen qualification covering the HAMMER2 native and directory methods with explicitly documented host setup. The one configured VeraCrypt/ZFS plus gocryptfs reboot does not cover that cohort; the failed stock shutdown and recovery remain separate.
+  - Complexity:
+    - **HAMMER2-CRYPTOMATOR — High:** Actual native FileStore/FUSE creation, authenticated live completion, owned normal-unmount worker exit, JVM lifetime and busy retention must work together before enabling the presently excluded platform.
+    - **HAMMER2-CANDIDATE — Medium:** Existing package/frontends and mounted harnesses are reusable, but the new provider/runtime and core admission change shipped inputs and require focused native product validation.
+    - **HAMMER2-SHUTDOWN — High:** The original mixed-method shutdown stalled; orderly close sequencing and persisted HAMMER2 results need real multi-method qualification. Existing application/service integration is in scope; novel kernel repair is excluded.
+- **[NTFS](freebsd/ntfs.md):**
+  - Completion: **3/5**
+  - Completion judgement: Existing NTFS routes are usable and settled PEFS/CryFS limitations stay closed; real Cryptomator integration, affected product delivery and broader shutdown qualification remain substantial technical work.
+  - Remaining works:
+    - **NTFS-CRYPTOMATOR:** Refresh capacity; run the retained real managed-close pilot, resolve demonstrated application integration failures, and qualify actual Cryptomator on NTFS backing before product admission.
+    - **NTFS-DELIVERY:** Qualify affected CLI/helper/desktop and packaged artifacts against a frozen integrated candidate; preserve existing installed-method passes.
+    - **NTFS-SHUTDOWN:** Finish retained broader ordinary shutdown/reopen qualification for applicable NTFS methods using the reviewed administrator setup; the small ZFS/gocryptfs reboot is scoped separately.
+  - Complexity:
+    - **NTFS-CRYPTOMATOR — High:** Native ABI/provider and managed-close components exist but no real vault has proved startup ownership, payload persistence, busy retention and worker/engine disposal together.
+    - **NTFS-DELIVERY — Medium:** Established stager/install/frontend paths can be reused after integration; affected frozen-candidate validation remains.
+    - **NTFS-SHUTDOWN — High:** The original 33-fixture shutdown stalled; the later configured two-layer reboot does not cover NTFS/all retained methods.
+- **[exFAT](freebsd/exfat.md):**
+  - Completion: **3/5**
+  - Completion judgement: Substantial Cryptomator native mounted integration and qualification remain; core admission is still disabled, no real pilot ran, and broader shutdown plus subsequent candidate qualification are retained. Existing exFAT GELI/VeraCrypt/gocryptfs lifecycles already pass. Settled PEFS/CryFS restrictions and cut kernel invention are excluded from new tasks.
+  - Remaining works:
+    - **EXFAT-CRYPTOMATOR:** Run the prepared real native pilot after refreshing resource admission; resolve mounted provider/normal-close/busy-retry findings, finish ordinary core/provider admission, and qualify retained exFAT backing workflows.
+    - **EXFAT-SHUTDOWN:** Complete retained broader ordinary shutdown and reopen qualification for eligible exFAT methods with supported administrator setup; preserve failed full-cohort and passing small configured-cohort results separately.
+    - **EXFAT-CANDIDATE:** Freeze the changed native candidate, complete affected method/CLI/helper/desktop/package qualification, and consolidate the report while retaining earlier passing artifact identities.
+  - Complexity:
+    - **EXFAT-CRYPTOMATOR — High:** Native ABI and fake controls exist, but real mounted lifecycle, direct native FSID close, authenticated worker completion, failure retention, and Rust/Java product admission still cross multiple components.
+    - **EXFAT-SHUTDOWN — Medium:** Existing normal-close service and configured reboot provide a route, but broader backend/dependency order and persisted caller data require qualification; busy refusal cannot veto OS shutdown.
+    - **EXFAT-CANDIDATE — Medium:** Reuse existing native build, package and frontend procedures, but exercise the changed backend with consistent final artifacts rather than transferring old passes.
+- **[ZFS](freebsd/zfs.md):**
+  - Completion: **3/5**
+  - Completion judgement: 3/5: Existing GELI/VeraCrypt inner-ZFS and PEFS/gocryptfs/CryFS ZFS-backing product lifecycles are well advanced. Real Cryptomator/product admission and broader shutdown qualification remain substantial engineering; RAM maintenance removed the old memory hold but did not execute that work.
+  - Remaining works:
+    - **ZFS-CRYPTOMATOR:** Run the retained real managed Cryptomator pilot on native ZFS backing, resolve any actual lifecycle findings, then finish ordinary product admission and affected ZFS method, installed-package, helper and desktop qualification.
+    - **ZFS-SHUTDOWN:** Finish the retained ZFS method/layer shutdown integration and qualification beyond the single configured VeraCrypt/ZFS plus gocryptfs cohort; preserve the stock-shutdown failure and use documented administrator prerequisites without inventing kernel repairs.
+  - Complexity:
+    - **ZFS-CRYPTOMATOR — High:** ABI/provider, authenticated managed-close and controller pieces exist, but no real mounted pilot has run and ordinary FreeBSD Cryptomator remains disabled. Actual JVM/FUSE drain, busy retention, successful worker exit, reopen and product/package/frontend admission form a substantial dependent integration batch.
+    - **ZFS-SHUTDOWN — Moderate to high:** A normal explicit pool close and one configured reboot are proven. The earlier 33-fixture ordinary shutdown suspended the VeraCrypt/ZFS pool; the remaining method/layer cohort needs controlled native lifecycle qualification and any ordinary userspace/configuration correction it exposes, not merely report editing.
+
+**NetBSD:**
+
+- **[ext4](netbsd/ext4.md):**
+  - Completion: **4/5**
+  - Completion judgement: Installed CGD and CryFS container/GPT payload, permissions, normal-close and representative reboot evidence pass. Two explicitly retained small mounted-deletion/absence scopes have never executed; finite stale ledger correction also remains. No ext4 implementation defect is indicated, but remaining storage work rules out5/5.
+  - Remaining works:
+    - **NETBSD-EXT4-DELETE:** Execute the two retained actual-UID1300 mounted unlink/rmdir/absence scopes on CGD ext4 and CryFS plaintext backed by ext4, with sync, normal close/reopen and protected hashes. Requires a replacement minimal ext4 container and coordinated normal resolution of the separately owned mounted ZFS review fixture before the all-maps-idle gate.
+    - **NETBSD-EXT4-LEDGER:** Correct stale ext4 CGD source/package/CLI/receipt pointers and CryFS engine identity in cases/applicability-final.json against installed8e receipts; consolidate eventual deletion results.
+  - Complexity:
+    - **NETBSD-EXT4-DELETE — Low:** Bounded existing controller and identity checks; no ext4 code or kernel repair indicated. Storage execution remains unstarted and depends on the separate fixture owner restoring idle maps.
+    - **NETBSD-EXT4-LEDGER — Low:** Known finite field/pointer replacement and receipt reconciliation, with historical identities preserved.
+- **[UFS1](netbsd/ufs1.md):**
+  - Completion: **4/5**
+  - Completion judgement: Installed CGD container/GPT and CryFS UFS1-backing lifecycles are proven; only the retained focused mounted deletion/absence supplement and finite stale-ledger repair remain. This includes engineering verification, so it is not 5/5.
+  - Remaining works:
+    - **UFS1-NAMESPACE:** Execute the UFS1 CGD and CryFS scopes of the frozen eleven-scope namespace supplement as actual UID/EUID1300: own-file unlink and own-directory rmdir, sync, absence after normal close/reopen, and unchanged protected hashes. Its all-CGD/vnd-idle preflight currently depends on separately resolving the retained ZFS fixture.
+    - **UFS1-LEDGER:** Correct UFS1 CGD source/binary/package/receipt references and CryFS engine reference in applicability-final.json to the actual installed8e evidence, then consolidate the namespace outcome.
+  - Complexity:
+    - **UFS1-NAMESPACE — Low:** Finite verification on two already working native paths with a frozen controller and no demonstrated deletion failure; it needs a fresh small UFS1 fixture and scoped CryFS host prerequisites. Retained ZFS state is a sequencing dependency, not UFS1 implementation work.
+    - **UFS1-LEDGER — Low:** Deterministic evidence-reference correction: the reason names installed8e while CGD fields still identify dac5010; CryFS native_engine_sha256 names an earlier engine instead of the proven e1b3f3c identity.
+- **[UFS2](netbsd/ufs2.md):**
+  - Completion: **4/5**
+  - Completion judgement: Two small explicitly retained mounted deletion scopes remain unexecuted, plus finite ledger corrections; installed CGD and CryFS container/device payload/permission/normal-close qualification and representative UFS2 CGD reboot are complete. This is minor technical verification, not documentation-only 5/5.
+  - Remaining works:
+    - **UFS2-DELETE:** Run the two retained UID/EUID 1300 mounted deletion/absence-after-reopen scopes on native CGD/UFS2 and CryFS plaintext over UFS2 after the separately owned ZFS fixture permits the all-maps-idle precondition; protect baseline hashes and restore scoped prerequisites.
+    - **UFS2-LEDGER:** Correct the UFS2 applicability/source/package/engine and receipt pointers to installed 8e09ac8 and record the supplement outcomes while preserving prior evidence identities.
+  - Complexity:
+    - **UFS2-DELETE — Low:** Two bounded existing-operation scopes with a frozen sequential harness; no code/kernel/driver implementation is identified. Guest-idle coordination and a minimal fresh UFS2 fixture are needed.
+    - **UFS2-LEDGER — Low:** Finite known artifact and receipt metadata corrections plus supplement indexing.
+- **[HAMMER2](netbsd/hammer2.md):**
+  - Completion: **4/5**
+  - Completion judgement: Minor retained live namespace qualification remains for CGD/HAMMER2 and CryFS-on-HAMMER2; concrete stale ledger provenance also needs correction. Existing payload/persistence/reboot qualification remains valid.
+  - Remaining works:
+    - **HAMMER2-NAMESPACE:** Execute retained CGD/HAMMER2 and CryFS-on-HAMMER2 UID/EUID1300 unlink/rmdir/absence and normal-close/reopen proof with protected hashes/native identities. Use minimal fresh1.25GiB fixture after the separate retained ZFS fixture permits all-maps-idle preflight.
+    - **HAMMER2-LEDGER:** Correct stale HAMMER2 applicability source, CLI, engine and receipt pointers to installed8e and consolidate the eventual namespace result.
+  - Complexity:
+    - **HAMMER2-NAMESPACE — Low:** Two bounded scopes have prepared controller/helper and already qualified native route; careful host-state coordination remains, no new filesystem code indicated.
+    - **HAMMER2-LEDGER — Low:** Finite correction of two cells and exact receipt association; documentation only.
+- **[NTFS](netbsd/ntfs.md):**
+  - Completion: **4/5**
+  - Completion judgement: Installed ordinary workflows are established; explicit retained mounted deletion/reopen-absence supplement remains unexecuted, followed by finite ledger correction. Minor technical verification remains.
+  - Remaining works:
+    - **NTFS-DELETE:** Run retained CGD NTFS and CryFS-on-NTFS actual UID/EUID1300 synced unlink/rmdir/absence plus normal reopen and protected-hash checks after coordinated all-maps-idle preflight; preserve original fixture.
+    - **NTFS-LEDGER:** Correct stale NTFS source/binary/engine/receipt references and link successful continuation plus eventual supplement while retaining original failures.
+  - Complexity:
+    - **NTFS-DELETE — Low:** Prepared bounded two-scope native verification using retained 256MiB NTFS fixture; current separate ZFS mapping blocks idle gate. No backend/driver implementation indicated.
+    - **NTFS-LEDGER — Low:** Finite manifest and evidence-pointer reconciliation.
+- **[exFAT](netbsd/exfat.md):**
+  - Completion: **4/5**
+  - Completion judgement: Installed CGD container/device actual-user payload and persistence passes stand; bounded live namespace deletion proof and stale ledger correction remain. More than documentation remains, so 5/5 is not justified.
+  - Remaining works:
+    - **NETBSD-EXFAT-NAMESPACE:** Run retained CGD-only actual-user synced deletion/rmdir/absence and normal-reopen proof on a clone after the shared idle gate is available; preserve original payload hashes and fixtures.
+    - **NETBSD-EXFAT-LEDGER:** Correct stale dac5010/old engine artifact pointers in exFAT applicability entries to actual installed8e continuation/device/failure evidence; consolidate namespace result without changing support.
+  - Complexity:
+    - **NETBSD-EXFAT-NAMESPACE — Low:** Prepared bounded case on a working 256 MiB CGD image; no demonstrated implementation change. The separately retained ZFS fixture blocks host readiness.
+    - **NETBSD-EXFAT-LEDGER — Low:** Finite evidence/artifact-reference correction; no code or host-prerequisite changes.
+- **[ZFS](netbsd/zfs.md):**
+  - Completion: **4/5**
+  - Completion judgement: Focused technical qualification remains: the reviewed alias continuation has never run, and the configured graceful reboot has only been proved on an unencrypted vdev. Existing installed CGD/ZFS creation, caller payload and normal close/reopen passes make this 4/5 rather than substantial new integration; live engineering cases prevent 5/5 or FINISHED.
+  - Remaining works:
+    - **ZFS-ALIAS-CONTINUATION:** Execute the exact reviewed same-fixture alias continuation: actual core-flock coupling, UID/EUID 1300 payload and deletion persistence, normal CLI reopen/append, busy export, fourteen identity mismatch controls, authenticated export and ordinary CLI mapping cleanup. Preserve the current fixture until that controlled continuation is released.
+    - **ZFS-CGD-REBOOT:** After phase A closes successfully, complete the separately reviewed configured encrypted-CGD shutdown batch: exact identity-bound hook export, one ordinary shutdown reboot, exported-label verification before import, normal non-forced CLI reopen and payload/append verification, then matching-hook removal and terminal inventory/report reconciliation.
+  - Complexity:
+    - **ZFS-ALIAS-CONTINUATION — Medium:** Bounded qualification of an existing adapter and frozen reviewed controller. The hard part is proving alias/session/native-chain agreement under the real registry lock without accidentally exporting or detaching unrelated storage; no new filesystem or kernel implementation is indicated.
+    - **ZFS-CGD-REBOOT — Medium:** The documented shutdown hook already passed on an unencrypted vdev. The remaining case must bind that mechanism to the real CGD/vnd chain across boot, retain credentials and recovery metadata correctly, and distinguish normal export from stale ACTIVE labels. It is a focused but privileged multi-stage persistence case.
+
+**DragonFly BSD:**
+
+- **[ext4](dragonflybsd/ext4.md):**
+  - Completion: **3/5**
+  - Completion judgement: Native ext4 LUKS1 and VeraCrypt container/device routes are mature and retained; three directory engines still need substantial native userspace integration and product qualification, beyond minor technical work or report consolidation.
+  - Remaining works:
+    - **GOCRYPTFS-PORT:** Finish the retained 27-file userspace Go-FUSE/gocryptfs port, native ABI/syscall semantics and trusted transport/normal-close integration.
+    - **CRYFS-BROKER:** Finish safe caller-I/O, confinement and authorized native mounting while preserving memory locking and caller ownership.
+    - **CRYPTOMATOR-PROVIDER:** Implement and qualify the missing DragonFly native FUSE/JVM provider and managed lifecycle.
+    - **EXT4-DIRECTORY-QUALIFICATION:** Qualify each retained engine on actual ext4 backing storage, with caller/privacy, payload/namespace persistence, close/reopen/reboot and installed CLI/helper/desktop paths.
+  - Complexity:
+    - **GOCRYPTFS-PORT — High:** C layout proof does not validate the uncompiled Go port, optional syscall policies, directory cookies, unsafe marshalling or transport ownership.
+    - **CRYFS-BROKER — High:** UID 1300 fails mlock and FUSE setup needs privilege; safe caller I/O, confinement and shutdown must work together.
+    - **CRYPTOMATOR-PROVIDER — High:** No admitted native provider or mounted product pilot exists; substantive provider/lifecycle integration remains.
+    - **EXT4-DIRECTORY-QUALIFICATION — Medium:** Existing disk/harness work is reusable but actual engine/backing-storage, frontend and package executions are still required.
+- **[UFS1](dragonflybsd/ufs1.md):**
+  - Completion: **3/5**
+  - Completion judgement: Native disk UFS1 scope is complete; substantial retained directory-engine port, safe privilege/managed lifecycle and product qualification remain.
+  - Remaining works:
+    - **DFLY-GOCRYPTFS-PORT:** Review, format and build the retained 27-file gocryptfs/Go-FUSE userspace draft against the frozen native ABI; resolve actual compile/marshalling failures before transport admission.
+    - **DFLY-DIRECTORY-BROKER:** Implement the trusted native mount broker, caller/held-directory checks, FUSE-FD ownership, INIT/FSID readiness, native process identity and managed normal/busy/signal/failed-close retention.
+    - **DFLY-CRYFS-CALLER:** Complete the retained CryFS caller-safe privilege/confinement design and proof. The proposed locked-key bootstrap/arena and permanent credential drop are source-only; root-only controls do not qualify the product.
+    - **DFLY-CRYPTOMATOR-PROVIDER:** Resolve the retained DragonFly native FUSE/JVM provider and JDK prerequisite gap before Cryptomator can be admitted; no native provider or product pass is established.
+    - **DFLY-UFS1-DIRECTORY-QUALIFICATION:** After safe engine admission, qualify UFS1 as directory backing storage with caller/foreign-user controls, payload and namespace operations, normal close/reopen/append, lifecycle failures and persistence, then private packaging and CLI/desktop-helper paths.
+  - Complexity:
+    - **DFLY-GOCRYPTFS-PORT — High:** Native dirent/stat/wire layouts differ from FreeBSD. The draft has never been compiled and contains explicit transport refusal stubs; passing the C probe alone removes no Go or live-I/O gate.
+    - **DFLY-DIRECTORY-BROKER — High:** Native mounting requires privileged mediation while encryption and caller data access remain confined. Readiness, directory-swap races, exact process/FSID identities and safe resource retention cross core, helper and engine boundaries.
+    - **DFLY-CRYFS-CALLER — High:** Actual UID1300 startup fails mlock with EPERM. A prelocked arena and permanent caller drop need secure allocation lifetime/wipe/exhaustion and foreground/no-fork proof, plus ordinary mount and close integration.
+    - **DFLY-CRYPTOMATOR-PROVIDER — High:** A DragonFly FUSE2/JVM provider is absent from the qualified product route; another OS provider is not ABI-compatible evidence. Provider/runtime integration precedes lifecycle validation.
+    - **DFLY-UFS1-DIRECTORY-QUALIFICATION — Medium:** The native UFS1 backing facility already works. Once engine/broker work lands, the remaining effort is a bounded real-product matrix and packaging/frontend integration, with failures assessed against pinned upstream controls.
+- **[HAMMER2](dragonflybsd/hammer2.md):**
+  - Completion: **3/5**
+  - Completion judgement: Native HAMMER2 disk-encryption work remains complete. Substantial retained directory-engine port, privilege/close integration and product qualification remain; the durable C ABI control does not finish those routes.
+  - Remaining works:
+    - **DF-GOCRYPTFS-PORT:** Review and compile the retained 27-file gocryptfs/Go-FUSE userspace draft, then implement and qualify the native broker, INIT readiness and checked normal-close transport without changing the kernel.
+    - **DF-CRYFS-CALLER:** Complete the safe CryFS caller/confinement and native mount broker design, preserving locked key material and caller-owned ciphertext/state; prove checked process/mount identity and normal close.
+    - **DF-CRYPTOMATOR-PROVIDER:** Supply and qualify a native DragonFly JVM/FUSE provider and suitable JDK runtime, with real callback, ownership, readiness and close behavior.
+    - **DF-DIRECTORY-PRODUCT:** Integrate the completed directory routes into shared core capabilities, private builders/staging and CLI/helper/desktop workflows; qualify HAMMER2 backing storage with caller payload/privacy, persistence, normal close and relevant failure cases.
+  - Complexity:
+    - **DF-GOCRYPTFS-PORT — High:** The draft is uncompiled and deliberately rejects mounting. Native ABI marshaling, no-follow operations, unsupported optional operations, readiness and process/FD lifetime must agree before real transport can be admitted.
+    - **DF-CRYFS-CALLER — High:** The engine builds and root-only payload control passes, but UID 1300 fails mlock; native FUSE mounting also needs authorization. Resolving these while retaining confinement and locked secrets requires ordinary userspace privilege/lifecycle engineering.
+    - **DF-CRYPTOMATOR-PROVIDER — High:** No DragonFly provider or target runtime is admitted. Native FUSE structures/callbacks, JVM foreign access and teardown need platform integration; FreeBSD adapters cannot establish DragonFly correctness.
+    - **DF-DIRECTORY-PRODUCT — Medium:** Existing shared lifecycle and HAMMER2 disk receipts are reusable, but each retained directory backend still needs explicit capability/package/frontend admission and a native product qualification batch after its transport is safe.
+- **[NTFS](dragonflybsd/ntfs.md):**
+  - Completion: **3/5**
+  - Completion judgement: Native LUKS1/VeraCrypt NTFS container/device routes retain their completed qualification. The uncompiled 27-file Go-FUSE/gocryptfs port, CryFS confinement/privilege broker and Cryptomator provider/admission remain substantial engineering, followed by NTFS directory-backing qualification.
+  - Remaining works:
+    - **NTFS-GOCRYPTFS-PORT:** Finish the retained ordinary userspace Go-FUSE/gocryptfs DragonFly port, native ABI/semantics review, trusted FUSE broker and checked readiness/close integration. The 27 draft files are uncompiled and unapplied on DragonFly.
+    - **NTFS-CRYFS-BROKER:** Integrate safe caller I/O and confinement with native mlock/FUSE privilege requirements, precise process/mount identities and checked close. The completed root-only HAMMER2 control is not a login-user product route.
+    - **NTFS-CRYPTOMATOR-PROVIDER:** Resolve retained DragonFly native FUSE/JVM provider integration and admission; current provider selection, runtime build and package gates exclude DragonFly.
+    - **NTFS-DIRECTORY-QUALIFICATION:** After admission, qualify retained directory engines using NTFS backing through packaged CLI/helper paths, including caller I/O, close/reopen, payload persistence and applicable lifecycle cases.
+  - Complexity:
+    - **NTFS-GOCRYPTFS-PORT — High:** Native dirent/stat/wire layouts differ; the draft transport deliberately refuses mount/unmount. Real broker, readiness and close implementation remains beyond C ABI proof.
+    - **NTFS-CRYFS-BROKER — High:** UID 1300 mlock and native inherited-FD mount both fail EPERM. A confined privilege boundary and completion authority must preserve caller ownership.
+    - **NTFS-CRYPTOMATOR-PROVIDER — High:** Native FUSE/JVM ABI and lifecycle integration remain beyond packaging an existing qualified binary; no DragonFly provider is selected by the launcher or builder.
+    - **NTFS-DIRECTORY-QUALIFICATION — Medium:** The backing NTFS driver and disk routes are already qualified. Directory-engine workflows need native runtime evidence after their shared engineering gates pass.
+- **[exFAT](dragonflybsd/exfat.md):**
+  - Completion: **3/5**
+  - Completion judgement: Native exFAT LUKS1/VeraCrypt disk work is complete. Retained directory-engine work still requires an uncompiled userspace port, the first safe caller mount/broker/close integration and actual backing-filesystem/product qualification. This is substantial engineering, not only documentation or a small verification batch.
+  - Remaining works:
+    - **GOC-PORT:** Review and finish the retained 27-file gocryptfs/Go-FUSE userspace draft, then perform the bounded native formatting/build and pure ABI checks; no live transport is currently admitted.
+    - **DIR-BROKER-CLOSE:** Implement and qualify the trusted native FUSE broker, caller/target/source identity checks, protocol readiness and managed normal/busy/signal/failure close with an unprivileged engine.
+    - **DIR-EXFAT-QUALIFY:** After a safe directory route exists, qualify it over the existing exFAT backing route with caller/foreign-user I/O, payload/reopen/append, no-clobber/durability, package and desktop/helper checks.
+  - Complexity:
+    - **GOC-PORT — Substantial:** The native C layouts are measured, but Go file selection, unsafe marshalling, directory-entry bounds, native syscall adapters and optional operation semantics remain uncompiled.
+    - **DIR-BROKER-CLOSE — Complex:** Upstream adopted-FD WaitMount omits readiness probing and its SIGTERM path exits after Unmount refuses that FD form; a precise privileged broker/unprivileged-engine lifecycle and failure retention are required.
+    - **DIR-EXFAT-QUALIFY — Substantial:** Real mounted directory-engine acceptance and delivered frontend/package behavior cannot be inferred from disk-encryption receipts or C ABI controls; the same shared integration must be exercised on exFAT.
+
+**macOS:**
+
+- **[ext4](macos/ext4.md):**
+  - Completion: **4/5**
+  - Completion judgement: Existing encrypted-image, directory-payload and helper/package qualification is retained. The newer inner-ext4 namespace/deleted-absence sample passed, but actual gocryptfs-on-ext4 empty-directory ENOTEMPTY needs a bounded technical disposition and targeted verification; this is not documentation-only or a full implementation project.
+  - Remaining works:
+    - **EXT4-GOCRYPTFS-RMDIR:** Attribute plaintext empty-directory ENOTEMPTY with an equivalent pinned upstream/native-driver control, resolve any eligible application integration fault or document the demonstrated configuration/workload limitation, then verify the supported namespace/normal-close/reopen/deleted-absence boundary without blanket AppleDouble deletion.
+  - Complexity:
+    - **EXT4-GOCRYPTFS-RMDIR — Medium:** Small reproducible operation and retained fixture bound the work, but gocryptfs, Darwin transport and macFUSE ext4 backing require comparison before causal attribution; sidecar correlation is insufficient.
+- **[Btrfs](macos/btrfs.md):**
+  - Completion: **2/5**
+  - Completion judgement: Major engineering remains before a first safe native encrypted product route: the formatter/older driver prove component functionality, while current released-library/guardian evidence stops at compilation and refusal. Supervisor, provider and core implementation plus native package qualification remain, rather than documentation-only closeout.
+  - Remaining works:
+    - **BTRFS-GUARDIAN:** Complete public supervisor/caller and final RETIRE acknowledgement/exit policy; qualify valid worker BIND, released-library initialization, native mounted identity, checked drain, sticky errors and custody using existing interfaces.
+    - **BTRFS-PRODUCT:** Integrate native Create/open/close into core sessions with actual VeraCrypt decrypted-file provider controls, fresh-root ownership and trusted host tools; reconcile reachable ineligible VM/SSHFS path. Mapped-provider admission separately requires geometry, identity and flush proof.
+    - **BTRFS-QUALIFICATION:** Qualify the resulting exact CLI and desktop/helper package through native encrypted payload, normal-close/reopen/append, permission/refusal/recovery and applicable backing/source-kind scopes; document retained limits using extra reopen, never a Buran reboot.
+  - Complexity:
+    - **BTRFS-GUARDIAN — High:** Live peer/process identity, actual owned worker wait, filesystem drain, backing custody and replayable RPC must agree. Real valid startup against the released library and final service exit remain unqualified.
+    - **BTRFS-PRODUCT — High:** Core still uses VM transport; the new guardian owns exact regular-file descriptors. Crypto provider, formatter, initialization and durable session integration need product code, with mapped devices a separate boundary.
+    - **BTRFS-QUALIFICATION — High:** Host-tool success must become an encrypted product/frontend/package result. Old installed v13, private checked-halt v14 and current released-library guardian have distinct identities and evidence scopes.
+- **[XFS](macos/xfs.md):**
+  - Completion: **2/5**
+  - Completion judgement: Major implementation remains before the first safe encrypted product route. Native formatter/RW controls and dummy guardian controls are substantial completed prerequisites, but current XFS dispatch refuses operations; the released-library real-worker candidate has only compile/refusal evidence and no valid BIND, initialization or storage execution.
+  - Remaining works:
+    - **MAC-XFS-SERVICE:** Finish the standalone public guardian entry and checked RETIRE/final service exit acknowledgement. The finalization proposal is source-only; preserve live correlated storage authority and failure custody.
+    - **MAC-XFS-NATIVE-PILOT:** Exercise valid BIND, actual native identities, released-library initialization and mounted RW/drain/fault controls on the exact guardian candidate. Carry old library/driver controls under their original identities.
+    - **MAC-XFS-CORE-CREATE:** Integrate core/session/capability fencing and owned-session close, narrowly initialize new filesystem ownership, and qualify actual encrypted VeraCrypt views plus any retained Apple/mapped-provider route with checked geometry, flush and identity.
+    - **MAC-XFS-INSTALLED:** Qualify administrator-controlled external prerequisites and one frozen installed CLI/helper/desktop package through create, RW payload, normal closes/reopens and scoped lifecycle/failure controls; retain Buran reboot as unexercised.
+  - Complexity:
+    - **MAC-XFS-SERVICE — High:** A real long-lived service must complete metadata retirement without claiming worker/provider success from files or disappearance; terminal acknowledgement is still only a design proposal.
+    - **MAC-XFS-NATIVE-PILOT — High:** The selected released library has never initialized in these receipts; real worker/FUSE identity and failure-retention composition must first be demonstrated.
+    - **MAC-XFS-CORE-CREATE — High:** Changes cross core dispatch, persisted source/process/status identity, crypto-provider teardown, fresh-root ownership and legacy-helper fences. Regular-file prototype assumptions do not cover mapped providers.
+    - **MAC-XFS-INSTALLED — Moderate:** A bounded native installation/frontend acceptance batch is defined once integration is stable, but it is actual technical qualification rather than report consolidation.
+- **[APFS](macos/apfs.md):**
+  - Completion: **4/5**
+  - Completion judgement: Mounted deletion/normal reopen is complete; a bounded plaintext mount-policy isolation investigation and affected regression remain, so this is minor technical work rather than documentation-only.
+  - Remaining works:
+    - **APFS-MOUNT-PRIVACY:** Resolve observed noowners foreign read/write against ordinary native mounting policy, apply any required userspace correction and run the smallest affected denial/close/reopen check; distinguish integration choice from settled limitation.
+  - Complexity:
+    - **APFS-MOUNT-PRIVACY — Low:** Existing create/write/persistence routes pass; established native policy evaluation and focused regression remain. No kernel work, full matrix repeat or new USB mutation is inferred.
+- **[exFAT](macos/exfat.md):**
+  - Completion: **4/5**
+  - Completion judgement: One bounded CryFS directory-preparation EIO still needs technical attribution and disposition, followed by the affected namespace/persistence closeout. Existing complete lifecycle cells remain closed; no new filesystem integration is required.
+  - Remaining works:
+    - **CRYFS-EXFAT-EIO:** Attribute the first CryFS plaintext mkdir/chmod-boundary EIO using an equivalent unmodified-upstream control on the recorded native backing/transport; exact failing syscall is unknown. Correct ordinary integration if implicated or document a demonstrated bounded limitation, then close the affected namespace/normal-close/reopen check.
+  - Complexity:
+    - **CRYFS-EXFAT-EIO — Moderate:** The scope is small with retained fixtures, but plaintext CryFS via FUSE-T/FSKit and ciphertext exFAT via macFUSE are separate layers. The serialized error and successful cleanup do not establish cause; no equivalent upstream control was located.
+
+## Evidence index and scope
+
+Private consolidated records and read-only observations: `target/goal-validation/pair-progress-20261128/`. `consolidated-assessments.json` lists all 48 pair reports, their commits/hashes, individual assessment hashes, SSH status and exact remaining/complexity tags.
+
+The live observations belong to their recorded UTC timestamps. No persisted running label was accepted as an active engineering job without process identity; known retained NetBSD CGD/ZFS storage remains distinct from a running job. Shared implementation/host dependencies appear in multiple pair assessments and are not instructions to perform duplicate builds or conflicting host operations.

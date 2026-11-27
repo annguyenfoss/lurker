@@ -1,5 +1,10 @@
 # Current code and eleven-host status audit — 2026-11-28
 
+Later independent pair reassessment:
+[PAIR_PROGRESS_20261128/REPORT.md](PAIR_PROGRESS_20261128/REPORT.md).
+That report supersedes this audit's Completion counts and remaining-work list;
+the historical observations and finalized support scores below remain recorded.
+
 This report compares the current codebase, retained coordinator/host evidence and
 live SSH observations with `LAST_STATUS_BEFORE_GOL_CRASH.md`. Eleven host agents
 were assigned, one per build host. All eleven hosts were reached. The coordinator

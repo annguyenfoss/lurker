@@ -6,8 +6,8 @@ host state; one subagent per pair. Write individual assessments here and produce
 an OS → filesystem report with Completion, Completion judgement, Remaining works
 and Complexity. This is an assessment, not implementation or new engineering tests.
 
-Starting scope:48 unfinished pairs across ten hosts, recorded in the private
-`target/goal-validation/pair-progress-20261128/input-manifest.json`. The62 already
+Starting scope: 48 unfinished pairs across ten hosts, recorded in the private
+`target/goal-validation/pair-progress-20261128/input-manifest.json`. The 62 already
 FINISHED pairs stay closed. Starting scores and previous audits locate evidence;
 they do not determine the new independent progress judgement.
 
@@ -94,3 +94,12 @@ checks, which include unrelated pre-existing patch whitespace.
 Final agent response: pair, Completion, concise judgement, remaining tags,
 actual job state, report path, private JSON path and commit. Keep context small;
 do not dump raw logs or entire histories back to the coordinator.
+
+## Completed assessment round
+
+All 48 independent reports and SSH observations are recorded. See [INDEX.md](INDEX.md)
+for the individual report commits and [REPORT.md](REPORT.md) for every remaining
+pair in the requested nested format. macOS NTFS, UFS2 and ZFS completed their
+retained scope; 45 pairs remain unfinished. No pair is documentation-only 5/5.
+The global view now has 65 FINISHED pairs, with all filesystem support scores
+unchanged. Assessment did not execute new engineering tests or change hosts.
