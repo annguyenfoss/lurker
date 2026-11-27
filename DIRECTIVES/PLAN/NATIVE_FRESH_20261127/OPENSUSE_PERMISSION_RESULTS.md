@@ -1,6 +1,6 @@
 # openSUSE independent caller permission follow-up
 
-Status: **original NTFS3 failure reproduced; fresh-create correction passed its first product gate**. Six representative retained routes passed unrelated-user denial; the seventh exposed a real privacy failure. The planned independent UFS2 sample remains held. Original observations below retain their unchanged e927 identity; the later candidate and its native build have separate evidence.
+Status: **fresh-create NTFS correction passed the targeted product, positive-permission and NTFS namespace gates**. Six representative retained routes passed unrelated-user denial; the seventh exposed a real privacy failure. The planned independent UFS2 sample remains held. Original observations below retain their unchanged e927 identity; the later candidate and its native build have separate evidence.
 
 Product: unchanged installed `e927e40bb235815343302677531d48f1afa4f939`, CLI SHA-256 `37d8ce2814df48218719001f869fcde6b5eaebbac5aa4b80b555856f834df8ab`, helper `2e4407f4fcc7fd3e156dc53b63187a0206d0793c65f4a5dd0435a56566a4eb68`. Native host: Leap 16.1, packaged kernel `7.3.6-lp160.4.gf857b30-default`, unchanged boot `4f2b5d8f-8d91-4705-8dfb-b7776e3ba4ab`. The original 576/678/e927 evidence retains its original scope; these new observations do not relabel prior tests.
 
@@ -64,3 +64,84 @@ The first-product archive is `683a077f8d9470564fe1be99f1d7ad347621f29cd67df32177
 This is the bounded first gate, not qualification of all six backends or all
 Linux distributions. Full-component staging, remaining namespace checks and
 affected-host qualification remain separate.
+
+## Completed component and namespace follow-up
+
+The executed correction remains base `e71db1bd6b2d76567fbf0e61cb826a88fa6df817`
+plus the frozen overlay above. Its exact `linux_workflow.rs` bytes match later
+commit `4cdd3e6ddd9fb728e12e4260c4e227bddfb34e1c`; this single-file equivalence
+is recorded separately and does not relabel the earlier build or runtime as an
+execution of that later commit. All 636 frozen source files still matched at
+the final audit. Installed e927 and its RPM inventory remain unchanged.
+
+Three unchanged kernel-disk permission routes passed again on the candidate:
+retained LUKS2/Btrfs, LUKS1/ext4 and VeraCrypt/exFAT. Owner access before/after,
+foreign list/read/write/create refusals, original appended PDF/text hashes and
+ordinary-reboot marker hashes passed, followed by normal closes.
+
+The full-six stage initially rejected the older Cryptomator source
+inventory. A fresh SDK was then built **on Debian**, using its existing tools,
+and imported under its original donor identity. No JDK, Maven or dependency
+bootstrap occurred on openSUSE. Donor archive SHA-256 is
+`2e3ea3d71652932c79c724872fdbec4680eb9440defea6c58fd1c27e39c4657a`;
+manifest `221618253157369d50264bedb777b0e48eea159c46a900bfc55d9a7ac7d05325`.
+All 176 inventory files, 37 exact e71 source-kit files and 27 locked dependency
+JARs verified. The donor's 16 JUnit tests passed with no failures/skips; native
+openSUSE version/capabilities and strict source, patch, license, ELF and host
+loader staging passed. Helper JAR SHA-256 is
+`216831ca8a3b8abadf2d5118056768423e20779ea3e788c9c68e3698dde2d65f`.
+
+The new root-controlled full-six prefix is
+`/usr/local/lib/lurker-native-fresh-20261127-opensuse-ntfs-candidate-1-full6-v7`.
+Package SHA-256 is `d9412f6dc0eacd3981f9aa4f1ef2b45cfd79f2b5796729267175f335340af42f`.
+Gocryptfs, CryFS and current-SDK Cryptomator then passed the three remaining
+retained ext4 permission routes, with actual candidate engine paths/PIDs/hashes,
+owner I/O, four foreign refusals each and unchanged original payload/marker
+hashes. A reused harness had initially rejected Cryptomator's virtual root mode
+0755 before probing I/O. That same mode was present in its original successful
+e927 receipt; FUSE's owner-only mount policy enforces its actual isolation.
+The failed wrapper is retained. A separately hashed continuation bound the
+same live PID/start time/source/mount, performed the actual owner/foreign
+checks without chmod/chown, and closed normally. The strict 0700 requirement for
+fresh native NTFS roots was never relaxed.
+
+The shared namespace harness is frozen at
+`0071bd80c7e9d45e37a163630836b78f6a0d8cf9`, script SHA-256
+`9d4d6cc09d8b87e5503c7a6129554470017821f0f76b6fd8a5fd289ebaef11a6`.
+Four scopes passed all **44** actions: the candidate-created private
+VeraCrypt/NTFS backing, plus actual gocryptfs, CryFS and Cryptomator vaults on
+that backing. Native mount IDs/sources/types, caller UID 1300, backing identity
+and engine provenance were bound explicitly. Every worker exited normally with
+status zero; all original protected bytes/ownership/modes remained unchanged.
+Only each newly generated test namespace was removed. All folder and backing
+closes were normal. The first four payload cases were not repeated, and no
+second rename/delete harness was invented.
+
+Staging-wrapper failures are preserved separately: the old Crypto4 envelope
+was copied and input-verified before recording a candidate-specific envelope
+on the new copy; the original artifact stayed unchanged. Full-six Java source
+mismatch blocked rather than being relabeled. A wrapper's `cp -a` of the
+stager's atomic relative symlink produced a broken new prefix; the verified
+resolved directory was delivered to a different root-controlled prefix before
+any execution. None of these failures is counted as a product pass.
+
+Final read-only audit passed: no affected mounts, mapper devices or live
+candidate processes remain; retained source locks are available; original
+failed ciphertext/key hashes and installed e927/RPM hashes are unchanged.
+The audit recorded 8,560,680,960 bytes free on root and 37,308,276,736 on utility, above the continuous
+2 GiB floor. Sources, passing/failed fixtures, old clones, namespace vaults and
+private credentials remain retained. The UFS2 permission sample remains
+**unstarted on coordinator hold**, not a discovered openSUSE failure. No UFS2,
+other-filesystem namespace sweep, device matrix, reboot, driver/kernel build or
+unchanged encryption-profile suite was added to this follow-up.
+
+Private final evidence is under
+`hosts/opensuse/build/ntfs-root-candidate-1/`: `final-audit.json`,
+`source-equivalence-4cdd3e6.json`, the first-product archive and
+`candidate1-full6-runtime-followup-evidence.tar.gz` (148 verified members,
+SHA-256 `026120997685c4656b22a1068fbc87cba255679a3fc3baf9435b7214a1d8b6c6`).
+Native before/after inventory, every archived hash/size/mode and full gzip CRC
+matched. The follow-up archive includes the full-six package, original SDK
+archive, raw operation/action receipts/controllers, and the encrypted NTFS
+backing with its namespace factors. Historical 576/678/e927 matrices and
+ordinary-reboot audits keep their original source/artifact identities and scope.
