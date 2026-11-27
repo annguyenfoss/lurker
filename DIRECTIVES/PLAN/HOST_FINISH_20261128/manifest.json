@@ -1,0 +1,824 @@
+{
+  "prepared_baseline": "56587611dfe5f10a61f552d515701d29e43131f1",
+  "execution_started": false,
+  "launch_requested_now": false,
+  "host_count": 11,
+  "remaining_pair_count": 45,
+  "closed_pair_count": 65,
+  "support_policy": "immutable snapshot; only completion changes",
+  "hosts": [
+    {
+      "host": "archlinux",
+      "ssh": "adjutant@archlinux-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/archlinux.md",
+      "remaining_pairs": [
+        {
+          "filesystem": "ntfs",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "NTFS-CANDIDATE",
+            "NTFS-NAMESPACE"
+          ]
+        }
+      ],
+      "closed_pairs": [
+        {
+          "filesystem": "ext4",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "btrfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "xfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "apfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "ufs1",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "ufs2",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "hammer2",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "exfat",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "zfs",
+          "fixed_support": "5/5"
+        }
+      ],
+      "plan_commit": "f54c195b3bfa61e21d048df096f00b30d3612f16",
+      "plan_sha256": "3d4542002a12cad9752fd64f10842a9bacd4018d20e8544e0361ea5b27bbecac"
+    },
+    {
+      "host": "debian",
+      "ssh": "adjutant@debian-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian.md",
+      "remaining_pairs": [
+        {
+          "filesystem": "ufs2",
+          "completion": "3/5",
+          "fixed_support": "3/5",
+          "tags": [
+            "UFS2-UNLINK-DIAGNOSIS",
+            "UFS2-REQUALIFICATION"
+          ]
+        },
+        {
+          "filesystem": "hammer2",
+          "completion": "4/5",
+          "fixed_support": "5/5",
+          "tags": [
+            "HAMMER2-NAMESPACE"
+          ]
+        },
+        {
+          "filesystem": "ntfs",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "NTFS-DEPLOY",
+            "NTFS-PRIVACY",
+            "NTFS-NAMESPACE"
+          ]
+        }
+      ],
+      "closed_pairs": [
+        {
+          "filesystem": "ext4",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "btrfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "xfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "apfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "ufs1",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "exfat",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "zfs",
+          "fixed_support": "5/5"
+        }
+      ],
+      "plan_commit": "c619cce02133012601b458b38b589bae51bd90c1",
+      "plan_sha256": "9e87ea11d88374aa2ee462438fa8368b980ae428679e839d173a4149f1bbaf18"
+    },
+    {
+      "host": "ubuntu",
+      "ssh": "adjutant@ubuntu-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/ubuntu.md",
+      "remaining_pairs": [
+        {
+          "filesystem": "ufs2",
+          "completion": "3/5",
+          "fixed_support": "3/5",
+          "tags": [
+            "UFS2-UNLINK-DIAGNOSIS",
+            "UFS2-REQUALIFICATION"
+          ]
+        },
+        {
+          "filesystem": "ntfs",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "NTFS-CANDIDATE",
+            "NTFS-VERIFY",
+            "NTFS-NAMESPACE"
+          ]
+        }
+      ],
+      "closed_pairs": [
+        {
+          "filesystem": "ext4",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "btrfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "xfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "apfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "ufs1",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "hammer2",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "exfat",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "zfs",
+          "fixed_support": "5/5"
+        }
+      ],
+      "plan_commit": "ba1f55e7f08ef16e12590636882c803c2343edf0",
+      "plan_sha256": "caf63540b6837fd5e8fd0db123dc24b5f7b01656620fe118167d1f686b24b34d"
+    },
+    {
+      "host": "fedora",
+      "ssh": "adjutant@fedora-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/fedora.md",
+      "remaining_pairs": [
+        {
+          "filesystem": "ufs2",
+          "completion": "3/5",
+          "fixed_support": "3/5",
+          "tags": [
+            "UFS2-UNLINK-CAUSE",
+            "UFS2-ROUTE-RESOLUTION",
+            "UFS2-NAMESPACE-REQUALIFICATION"
+          ]
+        },
+        {
+          "filesystem": "ntfs",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "NTFS-CANDIDATE",
+            "NTFS-NAMESPACE"
+          ]
+        }
+      ],
+      "closed_pairs": [
+        {
+          "filesystem": "ext4",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "btrfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "xfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "apfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "ufs1",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "hammer2",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "exfat",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "zfs",
+          "fixed_support": "5/5"
+        }
+      ],
+      "plan_commit": "eaad6a5a35b0e84571653036269a3855cd551d7b",
+      "plan_sha256": "689ec2fdaa03d260566a86341002e6ae1971120f1a29a24eb51dd3e44cafb3f8"
+    },
+    {
+      "host": "opensuse",
+      "ssh": "adjutant@opensuse-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/opensuse.md",
+      "remaining_pairs": [
+        {
+          "filesystem": "ext4",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "EXT4-NAMESPACE"
+          ]
+        },
+        {
+          "filesystem": "btrfs",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "BTRFS-NAMESPACE"
+          ]
+        },
+        {
+          "filesystem": "xfs",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "XFS-NAMESPACE",
+            "XFS-PERMISSIONS"
+          ]
+        },
+        {
+          "filesystem": "apfs",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "APFS-NAMESPACE",
+            "APFS-PERMISSIONS"
+          ]
+        },
+        {
+          "filesystem": "ufs1",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "UFS1-NAMESPACE",
+            "UFS1-PERMISSIONS"
+          ]
+        },
+        {
+          "filesystem": "ufs2",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "UFS2-APPLICABILITY",
+            "UFS2-NAMESPACE",
+            "UFS2-PERMISSIONS"
+          ]
+        },
+        {
+          "filesystem": "hammer2",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "HAMMER2-SUPPLEMENT"
+          ]
+        },
+        {
+          "filesystem": "ntfs",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "NTFS-RELEASE"
+          ]
+        },
+        {
+          "filesystem": "exfat",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "EXFAT-NAMESPACE"
+          ]
+        },
+        {
+          "filesystem": "zfs",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "ZFS-NAMESPACE"
+          ]
+        }
+      ],
+      "closed_pairs": [],
+      "plan_commit": "b043b770b8dfd3ccc9e0aaaedd5607dfef4b8523",
+      "plan_sha256": "271ba4e644ca9d029d31ca63cb3ad6863470d32ae9d6c753056c9ef3321e9a77"
+    },
+    {
+      "host": "gentoo",
+      "ssh": "adjutant@gentoo-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/gentoo.md",
+      "remaining_pairs": [
+        {
+          "filesystem": "ntfs",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "NTFS-CANDIDATE",
+            "NTFS-VERIFY"
+          ]
+        }
+      ],
+      "closed_pairs": [
+        {
+          "filesystem": "ext4",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "btrfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "xfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "apfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "ufs1",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "ufs2",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "hammer2",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "exfat",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "zfs",
+          "fixed_support": "5/5"
+        }
+      ],
+      "plan_commit": "8f30e56fcd3444ef5dfc7fe5e7cb7600d52e8b8d",
+      "plan_sha256": "49f905d81691ad386e1364291272973541d0ddac685eec149f941788f525d85d"
+    },
+    {
+      "host": "freebsd",
+      "ssh": "adjutant@freebsd-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/freebsd.md",
+      "remaining_pairs": [
+        {
+          "filesystem": "ext4",
+          "completion": "3/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "FREEBSD-CRYPTOMATOR-EXT4",
+            "EXT4-SHUTDOWN",
+            "EXT4-DELIVERY"
+          ]
+        },
+        {
+          "filesystem": "btrfs",
+          "completion": "3/5",
+          "fixed_support": "2/5",
+          "tags": [
+            "BTRFS-SERVICE-COMPOSITION",
+            "BTRFS-CUSTODY-LIFECYCLE",
+            "BTRFS-CORE-ADMISSION",
+            "BTRFS-PRODUCT-QUALIFICATION",
+            "BTRFS-RELEASE-FRONTENDS"
+          ]
+        },
+        {
+          "filesystem": "xfs",
+          "completion": "3/5",
+          "fixed_support": "2/5",
+          "tags": [
+            "XFS-GUARDIAN",
+            "XFS-CORE-CUSTODY",
+            "XFS-ENCRYPTED-QUALIFICATION",
+            "XFS-PACKAGE-FRONTENDS"
+          ]
+        },
+        {
+          "filesystem": "ufs1",
+          "completion": "3/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "FREEBSD-CRYPTOMATOR-REAL",
+            "UFS1-CRYPTOMATOR-PRODUCT",
+            "FREEBSD-SHUTDOWN"
+          ]
+        },
+        {
+          "filesystem": "ufs2",
+          "completion": "3/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "UFS2-CRYPTOMATOR",
+            "UFS2-PRODUCT",
+            "UFS2-SHUTDOWN"
+          ]
+        },
+        {
+          "filesystem": "hammer2",
+          "completion": "3/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "HAMMER2-CRYPTOMATOR",
+            "HAMMER2-CANDIDATE",
+            "HAMMER2-SHUTDOWN"
+          ]
+        },
+        {
+          "filesystem": "ntfs",
+          "completion": "3/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "NTFS-CRYPTOMATOR",
+            "NTFS-DELIVERY",
+            "NTFS-SHUTDOWN"
+          ]
+        },
+        {
+          "filesystem": "exfat",
+          "completion": "3/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "EXFAT-CRYPTOMATOR",
+            "EXFAT-SHUTDOWN",
+            "EXFAT-CANDIDATE"
+          ]
+        },
+        {
+          "filesystem": "zfs",
+          "completion": "3/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "ZFS-CRYPTOMATOR",
+            "ZFS-SHUTDOWN"
+          ]
+        }
+      ],
+      "closed_pairs": [
+        {
+          "filesystem": "apfs",
+          "fixed_support": "1/5"
+        }
+      ],
+      "plan_commit": "e282d2db64846366d7d5f5353712a3672218600d",
+      "plan_sha256": "846e76f6f6ef3531443361d163504c3e978a9164ec309b00fba90a61844afba2"
+    },
+    {
+      "host": "netbsd",
+      "ssh": "adjutant@netbsd-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/netbsd.md",
+      "remaining_pairs": [
+        {
+          "filesystem": "ext4",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "NETBSD-EXT4-DELETE",
+            "NETBSD-EXT4-LEDGER"
+          ]
+        },
+        {
+          "filesystem": "ufs1",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "UFS1-NAMESPACE",
+            "UFS1-LEDGER"
+          ]
+        },
+        {
+          "filesystem": "ufs2",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "UFS2-DELETE",
+            "UFS2-LEDGER"
+          ]
+        },
+        {
+          "filesystem": "hammer2",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "HAMMER2-NAMESPACE",
+            "HAMMER2-LEDGER"
+          ]
+        },
+        {
+          "filesystem": "ntfs",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "NTFS-DELETE",
+            "NTFS-LEDGER"
+          ]
+        },
+        {
+          "filesystem": "exfat",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "NETBSD-EXFAT-NAMESPACE",
+            "NETBSD-EXFAT-LEDGER"
+          ]
+        },
+        {
+          "filesystem": "zfs",
+          "completion": "4/5",
+          "fixed_support": "3/5",
+          "tags": [
+            "ZFS-ALIAS-CONTINUATION",
+            "ZFS-CGD-REBOOT"
+          ]
+        }
+      ],
+      "closed_pairs": [
+        {
+          "filesystem": "btrfs",
+          "fixed_support": "0/5"
+        },
+        {
+          "filesystem": "xfs",
+          "fixed_support": "0/5"
+        },
+        {
+          "filesystem": "apfs",
+          "fixed_support": "0/5"
+        }
+      ],
+      "plan_commit": "f734db2c5f9e05c6b580c0104b34a3947e1f9fa9",
+      "plan_sha256": "5aa8b035e3d6540e95c767c982bfffd1d85f5c5400840e7588f58e6724d9d44d"
+    },
+    {
+      "host": "openbsd",
+      "ssh": "adjutant@openbsd-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/openbsd.md",
+      "remaining_pairs": [],
+      "closed_pairs": [
+        {
+          "filesystem": "ext4",
+          "fixed_support": "1/5"
+        },
+        {
+          "filesystem": "btrfs",
+          "fixed_support": "0/5"
+        },
+        {
+          "filesystem": "xfs",
+          "fixed_support": "1/5"
+        },
+        {
+          "filesystem": "apfs",
+          "fixed_support": "1/5"
+        },
+        {
+          "filesystem": "ufs1",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "ufs2",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "hammer2",
+          "fixed_support": "0/5"
+        },
+        {
+          "filesystem": "ntfs",
+          "fixed_support": "5/5"
+        },
+        {
+          "filesystem": "exfat",
+          "fixed_support": "4/5"
+        },
+        {
+          "filesystem": "zfs",
+          "fixed_support": "0/5"
+        }
+      ],
+      "plan_commit": "bca6f97b44e1b90cda64e636a78db2efe3c28929",
+      "plan_sha256": "2d94295ba779a6d51d69a6431ca61ab404b9bf9dfedcdddfe9536def4fdcd7a1"
+    },
+    {
+      "host": "dragonflybsd",
+      "ssh": "adjutant@dragonflybsd-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/dragonflybsd.md",
+      "remaining_pairs": [
+        {
+          "filesystem": "ext4",
+          "completion": "3/5",
+          "fixed_support": "5/5",
+          "tags": [
+            "GOCRYPTFS-PORT",
+            "CRYFS-BROKER",
+            "CRYPTOMATOR-PROVIDER",
+            "EXT4-DIRECTORY-QUALIFICATION"
+          ]
+        },
+        {
+          "filesystem": "ufs1",
+          "completion": "3/5",
+          "fixed_support": "5/5",
+          "tags": [
+            "DFLY-GOCRYPTFS-PORT",
+            "DFLY-DIRECTORY-BROKER",
+            "DFLY-CRYFS-CALLER",
+            "DFLY-CRYPTOMATOR-PROVIDER",
+            "DFLY-UFS1-DIRECTORY-QUALIFICATION"
+          ]
+        },
+        {
+          "filesystem": "hammer2",
+          "completion": "3/5",
+          "fixed_support": "5/5",
+          "tags": [
+            "DF-GOCRYPTFS-PORT",
+            "DF-CRYFS-CALLER",
+            "DF-CRYPTOMATOR-PROVIDER",
+            "DF-DIRECTORY-PRODUCT"
+          ]
+        },
+        {
+          "filesystem": "ntfs",
+          "completion": "3/5",
+          "fixed_support": "5/5",
+          "tags": [
+            "NTFS-GOCRYPTFS-PORT",
+            "NTFS-CRYFS-BROKER",
+            "NTFS-CRYPTOMATOR-PROVIDER",
+            "NTFS-DIRECTORY-QUALIFICATION"
+          ]
+        },
+        {
+          "filesystem": "exfat",
+          "completion": "3/5",
+          "fixed_support": "5/5",
+          "tags": [
+            "GOC-PORT",
+            "DIR-BROKER-CLOSE",
+            "DIR-EXFAT-QUALIFY"
+          ]
+        }
+      ],
+      "closed_pairs": [
+        {
+          "filesystem": "btrfs",
+          "fixed_support": "0/5"
+        },
+        {
+          "filesystem": "xfs",
+          "fixed_support": "1/5"
+        },
+        {
+          "filesystem": "apfs",
+          "fixed_support": "1/5"
+        },
+        {
+          "filesystem": "ufs2",
+          "fixed_support": "0/5"
+        },
+        {
+          "filesystem": "zfs",
+          "fixed_support": "0/5"
+        }
+      ],
+      "plan_commit": "09c511bd5bdf1f09e5c715557614eb80dd1d8086",
+      "plan_sha256": "42a1914c4755091889413e6b3181c1c935a24dc9d58b6cc094e9906611c87ab5"
+    },
+    {
+      "host": "macos",
+      "ssh": "adjutant@buran",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/macos.md",
+      "remaining_pairs": [
+        {
+          "filesystem": "ext4",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "EXT4-GOCRYPTFS-RMDIR"
+          ]
+        },
+        {
+          "filesystem": "btrfs",
+          "completion": "2/5",
+          "fixed_support": "2/5",
+          "tags": [
+            "BTRFS-GUARDIAN",
+            "BTRFS-PRODUCT",
+            "BTRFS-QUALIFICATION"
+          ]
+        },
+        {
+          "filesystem": "xfs",
+          "completion": "2/5",
+          "fixed_support": "2/5",
+          "tags": [
+            "MAC-XFS-SERVICE",
+            "MAC-XFS-NATIVE-PILOT",
+            "MAC-XFS-CORE-CREATE",
+            "MAC-XFS-INSTALLED"
+          ]
+        },
+        {
+          "filesystem": "apfs",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "APFS-MOUNT-PRIVACY"
+          ]
+        },
+        {
+          "filesystem": "exfat",
+          "completion": "4/5",
+          "fixed_support": "4/5",
+          "tags": [
+            "CRYFS-EXFAT-EIO"
+          ]
+        }
+      ],
+      "closed_pairs": [
+        {
+          "filesystem": "ufs1",
+          "fixed_support": "0/5"
+        },
+        {
+          "filesystem": "ufs2",
+          "fixed_support": "4/5"
+        },
+        {
+          "filesystem": "hammer2",
+          "fixed_support": "0/5"
+        },
+        {
+          "filesystem": "ntfs",
+          "fixed_support": "4/5"
+        },
+        {
+          "filesystem": "zfs",
+          "fixed_support": "4/5"
+        }
+      ],
+      "plan_commit": "2fd61a1c52a230c78525ba8eceb0b7d64a27139b",
+      "plan_sha256": "59eaf0a81cfc624072629557cd5aecfb63da383ea7b9010407a331a90546eea1"
+    }
+  ],
+  "validation": {
+    "standalone_host_plans": 11,
+    "remaining_pairs": 45,
+    "protected_finished_pairs": 65,
+    "remaining_tags": 108,
+    "support_matches_final_snapshot": true,
+    "preexisting_work_preserved": true,
+    "engineering_tests_run": false,
+    "remote_host_changes": false,
+    "subagents_launched": false
+  }
+}
