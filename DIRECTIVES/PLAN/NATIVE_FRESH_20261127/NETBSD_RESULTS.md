@@ -1,10 +1,16 @@
 # NetBSD fresh qualification — 2026-11-27
 
-Status: ordinary native qualification is complete on exact installed source
+Status: the recorded ordinary payload qualification is complete on exact installed source
 `8e09ac8779bfd022bff05a8753d351db5611a552`. The 130-cell applicability ledger
 contains 12 passed, 2 blocked, 56 unavailable and 60 OS-bound not-applicable cells.
 The blocked cells are CGD/ZFS mounted-reboot persistence and CryFS on exFAT.
-Prior-round receipts are not fresh passes.
+Prior-round receipts are not fresh passes. Against the reusable filesystem
+benchmark, explicit mounted deletion/absence proof is still missing for the six
+ordinary usable rows; this is a minor proof supplement, not a demonstrated
+filesystem deletion failure. Their current completion/support scores are 4/5
+and 4/5. ZFS remains completion 4/5/support 3/5 pending its real CGD configured
+reboot; Btrfs/XFS/APFS unavailable-route assessments are FINISHED/support 0/5.
+Cut invented kernel work is excluded from remaining work.
 
 ## Final installed-artifact result
 
@@ -201,7 +207,28 @@ inventories match the prior mounts/flags and all unused CGD/vnd units. Root
 headroom is separately 1,965,296 KiB, with 3,716,630 KiB free on the work FFS.
 The complete fault evidence archive has SHA-256
 `96bcc848078e23b16707040fea5a95a97b283a5e82fd2dc529b0f67fc1be895f`.
-A fresh encrypted lifecycle still requires separate engineering release.
+The first fresh 512 MiB encrypted lifecycle was then released. Native CGD/vnd
+queries passed for the actual new image/mandatory parameters, AES-XTS 512-bit
+key, 16-byte kernel block, encblkno1 and bounded ZFS a-partition. The installed
+CLI created and mounted the expected native ZFS pool. Before any payload,
+namespace operation or export worker, the strict literal-device topology guard
+rejected the actual core-created private import symlink. The first receipt,
+raw status, symlink/parent inode/ownership and target block-node/rdev evidence
+are preserved. This is a guard compatibility stop, not a pool-I/O regression.
+The one owned pool/CGD/vnd remains mounted for review; no worker is running,
+no hook/reboot was performed and the old failed active fixture is untouched.
+A source-only exact-alias binding proposal retains the native-fault-tested
+Guardian unchanged and adds held-directory-FD/readlinkat/block-FD/native-chain
+checks under the same core flock. It has not been copied or executed.
+
+A separate source-only namespace plan/controller covers six CGD native
+filesystems and five healthy CryFS backings. It clones closed NTFS/exFAT images
+and preserves originals/failed vaults; removed successful images require minimal
+new fixtures. It tests only actual UID/EUID 1300 own-file/directory sync,
+unlink/rmdir/absence, normal close/reopen and protected prior hashes. The
+ordinary namespace batch has not started and requires all maps idle first.
+ExFAT CryFS remains a recorded native publication limitation; finished
+unavailable Btrfs/XFS/APFS rows are not reopened.
 The initial empty-pool `zpool list -H` uninitialized-return failure, unsupported
 `status -P` option and mistaken busy-probe payload path were preserved; only the
 harness was corrected, and no second fixture or kernel fix was introduced.
