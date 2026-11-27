@@ -77,11 +77,13 @@ test-only cleanup must not become ordinary-close or automatic-recovery passes.
 
 ## Two-axis status reports
 
-Keep work completion and filesystem support separate. Filesystem support is the
-capability assessment for the recorded routes, not a progress score, evidence-
-collection score or target that must eventually reach 5/5. Use the following
-English tags under each OS/filesystem pair; group pairs only when their
-assessments match.
+Keep work completion and filesystem support separate. The user has confirmed
+that **all filesystem support scores in
+`DIRECTIVES/PLAN/LAST_STATUS_BEFORE_GOL_CRASH.md` are final and concrete**. They
+record the carefully researched highest attainable capability for each pair.
+They cannot progress or regress during this work. Only Completion changes.
+Use the following English tags under each OS/filesystem pair; group pairs only
+when their assessments match.
 
 - **Completion:** `FINISHED` when all retained in-scope work is actually complete;
   `5/5` when only report/evidence consolidation or documentation remains;
@@ -90,14 +92,15 @@ assessments match.
   `1/5` for early actionable feasibility work; `0/5` when nothing has been done.
 - **Completion note:** Explain only the remaining work, its size and why that
   justifies the completion score. Count deferred work; exclude cut work.
-- **Filesystem support:** Score demonstrated functionality against this benchmark:
-  `5/5` for the complete benchmark on the qualified native routes; `4/5` for a
-  usable route with specific gaps; `3/5` for a partial or unreliable lifecycle;
-  `2/5` for experimental/incomplete write capability; `1/5` for reader-only
-  capability; `0/5` when no usable native route has been qualified.
-- **Support note:** Explain tested capabilities, missing benchmark operations,
-  backend/source-kind coverage and any required driver/configuration. Do not
-  turn native controls or prototype evidence into a complete Lurker pass.
+- **Filesystem support:** Copy the pair's finalized score from
+  `LAST_STATUS_BEFORE_GOL_CRASH.md`; do not recalculate it from current code,
+  unfinished integration, testing progress or audit coverage. `5/5` means all
+  desired features are attainable. Lower scores record the researched capability
+  ceiling and its settled limitations, not unfinished progress toward 5/5.
+- **Support note:** Explain the finalized capability ceiling, its settled
+  limitations, backend/source-kind scope and required driver/configuration.
+  Report current implementation/test status separately; do not turn native
+  controls or prototype evidence into a complete Lurker pass.
 - **Status:** State the current practical capability concisely.
 - **Completed:** State the work and evidence achieved.
 - **In progress:** Name actual active work; distinguish queued work and say
@@ -111,11 +114,13 @@ The same separation applies at every support level. Explain the capability
 limitation; do not create more implementation or testing work solely to raise
 the support score. Actual retained development tasks affect Completion only.
 
-Carry forward finalized support scores and previously FINISHED work within their
-recorded scope. Change a capability assessment only when concrete new evidence
-establishes a different capability or an error in that assessment, with an
-explicit explanation of the affected route. Do not present an audit's incomplete
-receipt search or missing supplemental observation as a functional regression.
+Carry forward the finalized support scores unchanged, including when new code,
+tests or audit findings arrive. Actual implementation failures, fixes and missing
+verification concern the implementation and retained work, not a change to the
+researched capability ceiling. Record their facts without changing that score.
+Previously FINISHED work stays closed within its agreed scope; an incomplete
+receipt search or missing supplemental observation does not establish a
+functional regression or authorize reopening it.
 
 An unlocated receipt, incomplete evidence index or different audit interpretation
 is an evidence-review limitation. Record what was and was not independently
