@@ -67,9 +67,10 @@ its 512 MiB LUKS2 image exposed 520093696 bytes after the 16 MiB crypto offset.
 Arch's four safe UFS2 namespace receipts pass all eleven actions as UID/EUID 1300,
 using `fuse.ufs`. Each protects one sentinel, whereas Fedora's failed gocryptfs
 scope retained its older full downloaded-payload backing. This is an observed
-layout difference, not proof of causation. Gentoo's reported successes and exact
-source/geometry comparison await retained artifact pointers. No fresh host
-queries were requested. Only explicitly selected namespace JSON members were
+layout difference, not proof of causation. Gentoo's four safe receipts also pass
+all eleven actions: its native scope protects five entries and each
+directory-engine scope protects one sentinel. Exact driver source/formatter
+comparisons await owner provenance pointers. No fresh host queries were requested. Only explicitly selected namespace JSON members were
 read from Arch's archive; credential and raw-image members were not opened.
 
 Public upstream review checked main, the latest 30 commits and the first 100
@@ -110,9 +111,10 @@ normal exact unmount is conditional on reviewed known-terminal/healthy state.
 No force, signal, repair, original-driver restart or speculative assertion
 removal is included. Actual failure evidence must precede a userspace fix.
 
-`safe-operation-comparison.json`, SHA-256
-`d092e73707ef4d5cd37c00dd94178725b97f40857257e358da4933d462db1e92`,
-records only selected safe receipt metadata and hashes. Source preparation
+`safe-operation-comparison-v2.json`, SHA-256
+`f95f05cedfbc0f8accb02e2e1c7a971d50b51d350f9729b53bbe1b8bd4c3b49c`,
+adds the four Gentoo receipts to the preserved original comparison; both
+record only selected safe receipt metadata and hashes. Source preparation
 retained the original archive; a strict symlink check initially rejected its two
 README links, a second attempt found the empty destination already present,
 and extraction then selected 59 regular/directory members while skipping those
