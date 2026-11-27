@@ -77,8 +77,11 @@ test-only cleanup must not become ordinary-close or automatic-recovery passes.
 
 ## Two-axis status reports
 
-Keep work completion and filesystem support separate. Use the following English
-tags under each OS/filesystem pair; group pairs only when their assessments match.
+Keep work completion and filesystem support separate. Filesystem support is the
+capability assessment for the recorded routes, not a progress score, evidence-
+collection score or target that must eventually reach 5/5. Use the following
+English tags under each OS/filesystem pair; group pairs only when their
+assessments match.
 
 - **Completion:** `FINISHED` when all retained in-scope work is actually complete;
   `5/5` when only report/evidence consolidation or documentation remains;
@@ -100,6 +103,26 @@ tags under each OS/filesystem pair; group pairs only when their assessments matc
 - **In progress:** Name actual active work; distinguish queued work and say
   `None` when inactive.
 - **Remaining:** Name actionable retained work or state that none remains.
+
+## Final support assessments and subsequent audits
+
+A final support assessment of 4/5 can stay 4/5 when the work reaches FINISHED.
+The same separation applies at every support level. Explain the capability
+limitation; do not create more implementation or testing work solely to raise
+the support score. Actual retained development tasks affect Completion only.
+
+Carry forward finalized support scores and previously FINISHED work within their
+recorded scope. Change a capability assessment only when concrete new evidence
+establishes a different capability or an error in that assessment, with an
+explicit explanation of the affected route. Do not present an audit's incomplete
+receipt search or missing supplemental observation as a functional regression.
+
+An unlocated receipt, incomplete evidence index or different audit interpretation
+is an evidence-review limitation. Record what was and was not independently
+verified without inventing a pass. That alone does not lower finalized filesystem
+support or automatically reopen FINISHED work. Keep any explicitly retained
+review task separate from capability and report it under Completion/Remaining
+only when it is actually part of the agreed work.
 
 An unavailable capability can have **Completion: FINISHED** when its bounded
 assessment, safe handling and documentation are complete, while its filesystem
