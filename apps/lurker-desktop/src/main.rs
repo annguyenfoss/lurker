@@ -113,6 +113,19 @@ fn bind_callbacks(window: &MainWindow, state: &AppState) {
                         .ok_or_else(|| "Choose HAMMER2 or FAT32.".to_string())?,
                 );
             }
+            if cfg!(target_os = "macos")
+                && command.volume_type == lurker_core::VolumeType::Veracrypt
+                && command.source_kind == lurker_core::SourceKind::File
+            {
+                command.filesystem = Some(
+                    lurker_core::CreateFilesystem::parse(&w.get_create_filesystem())
+                        .filter(|filesystem| matches!(filesystem,
+                            lurker_core::CreateFilesystem::Exfat |
+                            lurker_core::CreateFilesystem::Btrfs |
+                            lurker_core::CreateFilesystem::Xfs))
+                        .ok_or_else(|| "Choose exFAT, Btrfs or XFS.".to_string())?,
+                );
+            }
             logic::with_create_members(command, &w.get_create_peer_source(), std::env::consts::OS)
         }) {
             Ok(command) => {
@@ -667,6 +680,11 @@ mod tests {
             assert!(cfg!(target_os = "linux") && backend == lurker_core::VolumeType::Veracrypt);
         }
         let mirrored = backend == lurker_core::VolumeType::Raid1c;
+        let native_filesystem = std::env::var("LURKER_DESKTOP_NATIVE_FILESYSTEM").ok();
+        if let Some(filesystem) = &native_filesystem {
+            assert!(cfg!(target_os = "macos") && backend == lurker_core::VolumeType::Veracrypt);
+            assert!(matches!(filesystem.as_str(), "btrfs" | "xfs"));
+        }
         let uid = lurker_core::effective_uid();
         if let Ok(expected) = std::env::var("LURKER_DESKTOP_NATIVE_EXPECT_UID") {
             assert_eq!(uid, expected.parse::<u32>().expect("expected test uid"));
@@ -828,7 +846,11 @@ mod tests {
                 ui.set_create_peer_source(peer.to_string_lossy().as_ref().into());
             }
             ui.set_create_size(
-                if cfg!(target_os = "dragonfly") && backend == lurker_core::VolumeType::Veracrypt {
+                if native_filesystem.as_deref() == Some("btrfs") {
+                    "2200"
+                } else if native_filesystem.as_deref() == Some("xfs") {
+                    "768"
+                } else if cfg!(target_os = "dragonfly") && backend == lurker_core::VolumeType::Veracrypt {
                     "260"
                 } else if cfg!(target_os = "linux") {
                     "256"
@@ -837,6 +859,9 @@ mod tests {
                 }
                 .into(),
             );
+            if let Some(filesystem) = &native_filesystem {
+                ui.set_create_filesystem(filesystem.as_str().into());
+            }
             ui.set_create_size_unit("MB".into());
             ui.set_create_passphrase(fixture_password.as_str().into());
             ui.set_create_confirm(fixture_password.as_str().into());
@@ -903,6 +928,12 @@ mod tests {
                     .any(|volume| owns_volume(volume)));
             };
             mount(true);
+            if native_filesystem.is_some() {
+                use std::os::unix::fs::{MetadataExt, PermissionsExt};
+                let metadata = std::fs::metadata(&mountpoint).unwrap();
+                assert_eq!(metadata.uid(), uid);
+                assert_eq!(metadata.permissions().mode() & 0o777, 0o700);
+            }
             if !backend.is_directory() && !cfg!(target_os = "macos") {
                 use std::os::unix::fs::{MetadataExt, PermissionsExt};
                 let filesystem = std::fs::metadata(&mountpoint).unwrap();
@@ -930,12 +961,49 @@ mod tests {
             std::io::Write::write_all(&mut file, &payload).unwrap();
             file.sync_all().unwrap();
             drop(file);
+            let inputs = std::env::var_os("LURKER_DESKTOP_NATIVE_PAYLOAD_DIR").map(|path| {
+                let directory = std::path::PathBuf::from(path).canonicalize().unwrap();
+                ["bitcoin.pdf", "ethereum.pdf", "transformer.pdf", "page.txt"].into_iter()
+                    .map(|name| (name, std::fs::read(directory.join(name)).unwrap()))
+                    .collect::<Vec<_>>()
+            });
+            if let Some(inputs) = &inputs {
+                for (name, bytes) in inputs {
+                    let mut file = std::fs::File::create(mountpoint.join(name)).unwrap();
+                    file.write_all(bytes).unwrap();
+                    file.sync_all().unwrap();
+                }
+            }
             unmount();
             mount(false);
             assert_eq!(
                 std::fs::read(mountpoint.join("payload.bin")).unwrap(),
                 payload
             );
+            if let Some(inputs) = &inputs {
+                for (name, bytes) in inputs {
+                    assert_eq!(std::fs::read(mountpoint.join(name)).unwrap(), *bytes);
+                }
+                let mut page = std::fs::OpenOptions::new().append(true).open(mountpoint.join("page.txt")).unwrap();
+                page.write_all(b"\nAppended after a normal encrypted-container reopen.\n").unwrap();
+                page.sync_all().unwrap();
+                drop(page);
+                let mut second = std::fs::File::create(mountpoint.join("second.txt")).unwrap();
+                second.write_all(b"Created during the second mount.\n").unwrap();
+                second.sync_all().unwrap();
+                drop(second);
+                unmount();
+                mount(false);
+                for (name, bytes) in inputs {
+                    let mut expected = bytes.clone();
+                    if *name == "page.txt" {
+                        expected.extend_from_slice(b"\nAppended after a normal encrypted-container reopen.\n");
+                    }
+                    assert_eq!(std::fs::read(mountpoint.join(name)).unwrap(), expected);
+                }
+                assert_eq!(std::fs::read(mountpoint.join("second.txt")).unwrap(), b"Created during the second mount.\n");
+                eprintln!("native GUI five payloads verified through normal close/reopen/append/close/reopen: {:?}", native_filesystem);
+            }
             unmount();
         }));
         // Prefer the listed source identity. Linux native rows expose only the
@@ -1476,6 +1544,7 @@ fn configure_platform(window: &MainWindow, os: &str) {
     window.set_platform_os(os.into());
     window.set_is_macos(os == "macos");
     window.set_backend_label(os.to_uppercase().into());
+    window.set_create_filesystem(if os == "macos" { "exfat" } else { "hammer2" }.into());
     set_create_formats(window, os, false);
     let format = logic::create_formats(os, false)
         .first()

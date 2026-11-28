@@ -87,6 +87,18 @@ export component CreateView inherits Card {
         }
     }
 
+    if root.is-macos && root.format == "vera" && root.target-kind == "file": CardSection {
+        SectionHead { title: "FILESYSTEM"; hint: "Btrfs and XFS require separately installed native filesystem tools"; }
+        Segmented {
+            value <=> root.filesystem;
+            options: [
+                { value: "exfat", label: "exFAT" },
+                { value: "btrfs", label: "Btrfs" },
+                { value: "xfs", label: "XFS" },
+            ];
+        }
+    }
+
     // ── Target section ────────────────────────────────────────────────
     CardSection {
         SectionHead { title: "TARGET"; hint: root.directory-format ? "encrypted directory · grows with your files" : root.supports-partition ? "file or partition" : "file container"; }
