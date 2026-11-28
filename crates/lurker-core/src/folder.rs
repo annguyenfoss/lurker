@@ -25,6 +25,8 @@ mod managed;
 mod fence;
 #[cfg(target_os = "netbsd")]
 mod netbsd_process;
+#[cfg(target_os = "dragonfly")]
+mod dragonfly_process;
 #[cfg(target_os = "openbsd")]
 mod openbsd_process;
 #[cfg(target_os = "openbsd")]
@@ -515,6 +517,8 @@ fn linux_stat_process_absent(error: &std::io::Error) -> bool {
 // Distinguish a confirmed exit from an inspection/permission failure. An
 // unreadable process must never authorize recovery of an unreadable mount.
 fn process_snapshot(pid: u32) -> AppResult<Option<Process>> {
+    #[cfg(target_os = "dragonfly")]
+    return dragonfly_process::snapshot(pid);
     #[cfg(target_os = "openbsd")]
     return openbsd_process::snapshot(pid);
     #[cfg(target_os = "netbsd")]
@@ -647,7 +651,7 @@ fn process_snapshot(pid: u32) -> AppResult<Option<Process>> {
         }
         unreachable!("bounded process query always returns on its final attempt")
     }
-    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd")))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd", target_os = "dragonfly")))]
     {
         let _ = pid;
         Err(AppError::new(
