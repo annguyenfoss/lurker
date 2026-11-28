@@ -53,7 +53,7 @@ new NTFS kernel driver was built; actual mounts were native `ntfs3` on
 | Installed desktop SHA256 | `7f63366816001c7b6da87f78d6bb9245671b750b3799b2dfd292999f63cd6abc` |
 | Rust workspace run | `20261128T072646Z-c1e1bd8a` |
 | Successful native packaging run | `20261128T073130Z-1f14df9f`, harness `5ecbf2a4716fcc6e8340602fc166db9225d2a554` |
-| Installed storage acceptance run | `20261128T073524Z-c49a307d`, harness `81e390931f`; install/privacy/old-metadata/namespace passed |
+| Installed storage acceptance run | `20261128T073524Z-c49a307d`, harness `81e390931fac3f875f0124507f40af26833249af`; install/privacy/old-metadata/namespace passed |
 | Installed desktop/final audit run | `20261128T073946Z-03775591`, harness `931db718ff6cc4fe921b08fa8d562ed2663337d4`; both stages passed |
 | Frozen namespace probe | `0071bd80c7e9d45e37a163630836b78f6a0d8cf9`, script SHA256 `9d4d6cc09d8b87e5503c7a6129554470017821f0f76b6fd8a5fd289ebaef11a6` |
 
@@ -109,16 +109,38 @@ bsize32768/fsize4096, native `fuse.ufs` mapper mount with
 FUSE3 3.18.3-1. Exact controller and per-action receipts preserve native →
 gocryptfs → CryFS → Cryptomator ordering.
 
-Fedora reports daemon exit101 and a fragment-boundary allocator assertion, with
-unlink returning EIO before parent fsync, on its own installed-driver
-reproduction. This is shared investigation evidence, not an Ubuntu reproduction,
-a demonstrated upstream cause or a qualified remedy.
+Fedora's installed-driver reproduction and completed unmodified-upstream control
+were inspected directly, beyond its older coordination status. Upstream run
+`20261128T073210Z-eafb50c2` uses source
+`6f4f247c413339bb58edcc5d52eefdb2a2de1648`; the unmodified external driver pin is
+`ee5c4a447da98220a11edb69a225d51379afc4fb`, source archive SHA256
+`e1b1a38aec115fa4777d0a59d6150a64727223ded0bfaa032a9c402ee94fc7d3`,
+binary SHA256
+`237e0467fa4da053c721dd171b71243aee4c7e056a9b66054d6e4ed938c70f30`.
+
+The upstream control's actual `unlinkat(5, "child.bin", 0)` returns EIO before
+parent fsync; the driver exits101. Its retained log/backtrace reaches
+`blk_free(bno=4176,size=32768)` and the fragment-boundary assertion at
+`rufs/src/ufs/balloc.rs:125` through inode_free/unlink/FUSE dispatch. This narrows
+the previous grouped-action ambiguity for that control; the probe worker's
+exit1 is separately recorded. Logs and all receipt/source hashes were collected
+under `dependency-observations/summary.json`.
+
+The control is a Fedora login-user raw512MiB UFS2 regular-file FUSE mount with
+32768/4096 geometry and the frozen eleven-action worker. It does not include the
+historical Ubuntu privileged mapper or Cryptomator layers. It demonstrates the
+same unlink/allocator failure on unmodified upstream under the stated native
+control; it does not retroactively establish the original Ubuntu daemon exit,
+qualify an Ubuntu installed remedy or clear the original protected-data unknown.
+Fedora remains the shared remedy/disposition owner; no named candidate is yet
+published. This is ordinary log and offline-backtrace inspection, with no
+memory debugging or kernel operation.
 
 **Still remaining:**
 
 | Assigned tag | Exact outstanding dependency/work |
 | --- | --- |
-| UFS2-UNLINK-DIAGNOSIS | Fedora's equivalent unmodified-upstream comparison, agreed remedy/provenance or precise disposition, then Ubuntu verification of the identified candidate. The historical Ubuntu daemon exit is unknown. No independent allocator patch will be developed. |
+| UFS2-UNLINK-DIAGNOSIS | Shared unmodified-upstream failure control is now directly verified. Fedora's agreed remedy/provenance or precise disposition remains required, followed by Ubuntu verification of that named candidate. The historical Ubuntu daemon exit is unknown. No independent allocator patch will be developed. |
 | UFS2-REQUALIFICATION | After that remedial gate, qualify native plus three directory-engine backing scopes, protected data, ordinary closes/reopens and installed Ubuntu paths. Remains held; no unknown cause is marked fixed. |
 
 No deep-memory inspection, kernel injection/debugging or additional fault
