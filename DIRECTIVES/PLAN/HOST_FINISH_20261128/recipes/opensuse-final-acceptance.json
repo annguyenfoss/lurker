@@ -3,7 +3,7 @@
   "privilege_route": "installed-cli-helper-native",
   "stages": [
     {
-      "name": "retained-full-backing-reopens-and-GIDs",
+      "name": "retained-full-backing-reopens-and-gids",
       "commands": [
         [
           "{python}",
