@@ -50,6 +50,24 @@ static void persisted_binding_controls(void) {
         CHECK(lfg_decode(&foreign,changed,sizeof(changed))!=LFG_OK || lfbd_expected_match(&expected,&foreign)<0);
     }
     CHECK(lfbd_expected_match(&current,&current)<0); /* completion cannot seed new authority */
+    struct lfg_message request=expected,ack;
+    request.kind=LFG_HELLO;request.state=LFG_REQUEST;request.sequence=2;
+    request.native_id[0]=request.native_id[1]=0;
+    ack=request;ack.kind=LFG_REPLY;ack.state=LFG_STARTING;
+    CHECK(!lfbw_mount_match(&request,&ack));
+    struct lfg_message changed=ack;
+    changed.request_nonce[0]^=1;CHECK(lfbw_mount_match(&request,&changed)<0);
+    changed=ack;changed.sequence=3;CHECK(lfbw_mount_match(&request,&changed)<0);
+    changed=ack;changed.wait_kind=LFG_WAIT_EXITED;CHECK(lfbw_mount_match(&request,&changed)<0);
+    changed=ack;changed.state=LFG_RUNNING;CHECK(lfbw_mount_match(&request,&changed)<0);
+    changed=ack;changed.native_id[0]=1;CHECK(lfbw_mount_match(&request,&changed)<0);
+    changed=ack;changed.source_ino++;CHECK(lfbw_mount_match(&request,&changed)<0);
+    changed=ack;changed.component_sha256[0]^=1;CHECK(lfbw_mount_match(&request,&changed)<0);
+    struct lfg_message missing=request;missing.worker_pid=0;
+    changed=missing;changed.kind=LFG_REPLY;changed.state=LFG_STARTING;
+    CHECK(lfbw_mount_match(&missing,&changed)<0);
+    CHECK(lfbw_request_native_mount()<0 && errno==EPERM && !lfbw.mount_requested);
+    CHECK(lfbw_await_native_mount()<0 && errno==EPERM && !lfbw.mount_acknowledged);
     for(unsigned variant=0;variant<4;++variant) {
         int pipefd[2];CHECK(!pipe(pipefd));
         size_t length=variant==1?LFG_FRAME_SIZE-1:LFG_FRAME_SIZE;

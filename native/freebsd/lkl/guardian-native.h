@@ -13,7 +13,7 @@
 struct lfbn_watch {
     char target[PATH_MAX],source[MNAMELEN];
     int underlay_fd,captured;
-    uid_t owner;
+    uid_t owner,mount_owner;
     struct stat underlay;
     struct statfs mount;
 };
@@ -53,7 +53,7 @@ static inline int lfbn_init_owner(struct lfbn_watch *w,const char *target,const 
         errno=EINVAL;return -1;
     }
     if(getuid()!=owner && getuid()!=0){errno=EPERM;return -1;}
-    memset(w,0,sizeof(*w));w->underlay_fd=-1;w->owner=owner;
+    memset(w,0,sizeof(*w));w->underlay_fd=-1;w->owner=w->mount_owner=owner;
     if(!realpath(target,w->target) || strcmp(target,w->target)) {errno=EPERM;return -1;}
     memcpy(w->source,source,strlen(source)+1);
     w->underlay_fd=open(target,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
@@ -83,7 +83,7 @@ static inline int lfbn_capture(struct lfbn_watch *w) {
         ++matches;
         if(strcmp(rows[i].f_fstypename,"fusefs") ||
             strcmp(rows[i].f_mntfromname,w->source) ||
-            rows[i].f_owner!=w->owner || (rows[i].f_flags&MNT_RDONLY) ||
+            rows[i].f_owner!=w->mount_owner || (rows[i].f_flags&MNT_RDONLY) ||
             (!rows[i].f_fsid.val[0] && !rows[i].f_fsid.val[1]) ||
             (w->captured && memcmp(&w->mount.f_fsid,&rows[i].f_fsid,sizeof(fsid_t)))) {
             free(rows);errno=ESTALE;return -1;

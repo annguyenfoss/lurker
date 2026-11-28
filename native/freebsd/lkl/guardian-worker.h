@@ -51,11 +51,11 @@ static inline int lfbw_uid(const char *text,uid_t *out) {
  * lookup descriptors, and drop all real/effective/saved IDs before BIND/LKL.
  * No caller-supplied GID, group vector, executable or environment is accepted.
  */
-static inline int lfbw_drop(const char *uid_text) {
+static inline int lfbw_drop_native(const char *uid_text,int native_mount) {
     uid_t uid;
     if(getuid()!=0 || geteuid()!=0 || getgid()!=getegid() || lfbw_uid(uid_text,&uid)<0 ||
-        lfbg_worker_fds_prepare()<0)return -1;
-    errno=0;if(fcntl(5,F_GETFD)>=0 || errno!=EBADF){errno=EPERM;return -1;}
+        lfbg_worker_fds_prepare_native(native_mount)<0)return -1;
+    errno=0;if(fcntl(native_mount?6:5,F_GETFD)>=0 || errno!=EBADF){errno=EPERM;return -1;}
     struct lfbw_executable self;
     if(lfbw_self(&self)<0 || close(self.fd)<0)return -1;
     struct passwd pw,*found=NULL;size_t size=16384;char *buffer=NULL;
@@ -72,7 +72,7 @@ static inline int lfbw_drop(const char *uid_text) {
     char name[256];memcpy(name,pw.pw_name,strlen(pw.pw_name)+1);gid_t gid=pw.pw_gid;free(buffer);
     if(initgroups(name,gid)<0)return -1;
     endpwent();endgrent();
-    closefrom(5); /* no root account/service descriptor may reach the engine */
+    closefrom(native_mount?6:5); /* no account/service descriptor may reach the engine */
     if(setresgid(gid,gid,gid)<0 || setresuid(uid,uid,uid)<0)return -1;
     uid_t real,effective,saved;gid_t real_group,effective_group,saved_group;
     if(getresuid(&real,&effective,&saved)<0 || getresgid(&real_group,&effective_group,&saved_group)<0 ||
@@ -85,11 +85,14 @@ static inline int lfbw_drop(const char *uid_text) {
     if(!primary){errno=EPERM;return -1;}
     return 0;
 }
+static inline int lfbw_drop(const char *uid_text) {return lfbw_drop_native(uid_text,0);}
 struct lfbw_worker {
     int active,ready,error_sent,source_taken;
+    int native_mount,mount_requested,mount_acknowledged;
     atomic_int sticky_error;
     uint64_t completed;
     struct lfg_message identity;
+    struct lfg_message mount_request;
     struct lfbg_stream progress;
     struct lfbn_watch native;
     pthread_mutex_t lock;
@@ -101,8 +104,8 @@ static inline void lfbw_latch(int error) {
 }
 static inline int lfbw_bind(const char *source,const char *target,const char *type) {
     if(!getuid() || getuid()!=geteuid() || getgid()!=getegid() || !lfbw_filesystem(type) ||
-        lfbg_worker_fds_prepare()<0)return -1;
-    errno=0;if(fcntl(5,F_GETFD)>=0 || errno!=EBADF){errno=EPERM;return -1;}
+        lfbg_worker_fds_prepare_native(lfbw.native_mount)<0)return -1;
+    errno=0;if(fcntl(lfbw.native_mount?6:5,F_GETFD)>=0 || errno!=EBADF){errno=EPERM;return -1;}
     struct lfbg_process guardian,own;struct lfbw_executable executable;
     if(lfbg_process_capture(getppid(),&guardian)<0 ||
         lfbg_process_capture(getpid(),&own)<0 || lfbw_self(&executable)<0)return -1;
@@ -114,7 +117,7 @@ static inline int lfbw_bind(const char *source,const char *target,const char *ty
         lfbg_stream_init(&lfbw.progress,3,&guardian,LFBG_PUBLIC_LIVE)<0 ||
         lfbg_deadline(5000,&deadline)<0 || lfbg_receive_until(&lfbw.progress,&m,deadline)!=1)goto done;
     if(held.kind==LFG_SOURCE_REGULAR) {
-        if(guardian.real_uid!=getuid() || guardian.effective_uid!=getuid() ||
+        if(lfbw.native_mount || guardian.real_uid!=getuid() || guardian.effective_uid!=getuid() ||
             lfbg_private_regular(4,NULL)<0 || flock(4,LOCK_EX|LOCK_NB)<0)goto done;
     } else if(held.kind!=LFG_SOURCE_CHAR_PROVIDER || guardian.real_uid || guardian.effective_uid ||
         metadata.st_uid || (metadata.st_mode&0022) || held.logical_sector!=512 || held.physical_sector) {
@@ -137,6 +140,7 @@ static inline int lfbw_bind(const char *source,const char *target,const char *ty
         (fcntl(4,F_GETFL)&(O_ACCMODE|O_APPEND))!=O_RDWR) {
         errno=ESTALE;goto done;
     }
+    if(lfbw.native_mount)lfbw.native.mount_owner=0;
     lfbw.identity=m;lfbw.active=1;rc=0;
 done:
     error=errno;
@@ -154,6 +158,57 @@ static inline int lfbw_send_locked(uint16_t kind,uint16_t state) {
     }
     return 0;
 }
+/* Private native bootstrap uses existing v2 kinds, not a public mount RPC.
+ * HELLO requests the fixed root mount operation only after LKL/constructors.
+ * Its authenticated STARTING reply means the guardian obtained its own helper
+ * wait0. Worker wait fields remain unknown: the filesystem worker is alive.
+ */
+static inline int lfbw_mount_match(const struct lfg_message *request,const struct lfg_message *reply) {
+    if(!request || !reply || lfg_validate(request)!=LFG_OK || lfg_validate(reply)!=LFG_OK ||
+        request->kind!=LFG_HELLO || request->state!=LFG_REQUEST || request->sequence!=2 ||
+        !lfg_full_binding(request) || !request->uid || request->source_kind!=LFG_SOURCE_CHAR_PROVIDER ||
+        request->source_logical_sector!=512 || request->source_physical_sector ||
+        reply->kind!=LFG_REPLY || reply->state!=LFG_STARTING || reply->sequence!=request->sequence ||
+        request->flags || request->error || request->latched_error || request->error_stage ||
+        request->completed_checks || request->wait_kind || request->wait_value ||
+        request->required_checks!=LFG_C_ALL || request->native_id[0] || request->native_id[1] ||
+        !request->native_id[2] || !request->native_id[3] ||
+        reply->flags || reply->error || reply->latched_error || reply->error_stage ||
+        reply->completed_checks || reply->wait_kind || reply->wait_value ||
+        !lfg_same_binding(request,reply) ||
+        memcmp(request->native_id,reply->native_id,sizeof(request->native_id)) ||
+        memcmp(request->request_nonce,reply->request_nonce,sizeof(request->request_nonce))) {
+        errno=ESTALE;return -1;
+    }
+    return 0;
+}
+static inline int lfbw_request_native_mount(void) {
+    if(!lfbw.active || !lfbw.native_mount){errno=EPERM;return -1;}
+    int e=pthread_mutex_lock(&lfbw.lock);if(e){lfbw_latch(e);return -1;}
+    int rc=-1;int64_t deadline;
+    if(!lfbw.sticky_error && !lfbw.ready && !lfbw.mount_requested && lfbw.identity.sequence==1) {
+        struct lfg_message request=lfbw.identity;
+        request.kind=LFG_HELLO;request.state=LFG_REQUEST;request.sequence=++lfbw.identity.sequence;
+        arc4random_buf(request.request_nonce,sizeof(request.request_nonce));
+        if(lfbg_deadline(2000,&deadline)==0 && lfbg_send_until(&lfbw.progress,&request,deadline)==0) {
+            lfbw.mount_request=request;lfbw.mount_requested=1;rc=0;
+        }
+    }
+    if(rc)lfbw_latch(errno?errno:EPROTO);
+    if(pthread_mutex_unlock(&lfbw.lock)){lfbw_latch(EIO);rc=-1;}
+    return rc;
+}
+static inline int lfbw_await_native_mount(void) {
+    if(!lfbw.active || !lfbw.native_mount){errno=EPERM;return -1;}
+    int e=pthread_mutex_lock(&lfbw.lock);if(e){lfbw_latch(e);return -1;}
+    struct lfg_message reply;int64_t deadline;int rc=-1;
+    if(!lfbw.sticky_error && lfbw.mount_requested &&
+        lfbg_deadline(30000,&deadline)==0 && lfbg_receive_until(&lfbw.progress,&reply,deadline)==1 &&
+        lfbw_mount_match(&lfbw.mount_request,&reply)==0){lfbw.mount_acknowledged=1;rc=0;}
+    if(rc)lfbw_latch(errno?errno:EPROTO);
+    if(pthread_mutex_unlock(&lfbw.lock)){lfbw_latch(EIO);rc=-1;}
+    return rc;
+}
 static inline void lfbw_fail(int error) {
     if(!lfbw.active)return;
     int e=pthread_mutex_lock(&lfbw.lock);if(e){lfbw_latch(e);return;}
@@ -165,7 +220,8 @@ static inline int lfbw_ready(void) {
     if(!lfbw.active)return 0;
     int e=pthread_mutex_lock(&lfbw.lock);if(e){lfbw_latch(e);return -1;}
     int rc=-1;
-    if(!lfbw.sticky_error && !lfbw.ready && lfbn_capture(&lfbw.native)==0) {
+    if(!lfbw.sticky_error && !lfbw.ready && (!lfbw.native_mount || lfbw.mount_acknowledged) &&
+        lfbn_capture(&lfbw.native)==0) {
         lfbw.identity.native_id[0]=(uint32_t)lfbw.native.mount.f_fsid.val[0];
         lfbw.identity.native_id[1]=(uint32_t)lfbw.native.mount.f_fsid.val[1];
         rc=lfbw_send_locked(LFG_READY,LFG_RUNNING);if(!rc)lfbw.ready=1;

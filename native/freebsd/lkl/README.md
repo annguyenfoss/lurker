@@ -463,3 +463,14 @@ read-write FUSE character descriptor, distinct from every input. The private
 worker must seal all three before account lookup/drop; no descriptor6 or higher
 may reach the engine. The default spawn/prepare wrappers still inherit only3/4.
 This primitive alone does not enable a privileged mount or change admission.
+
+Worker bootstrap preparation distinguishes payload/underlay UID from native
+mount owner. The opt-in root-mount role seals FUSE5 before account lookup, keeps
+only3/4/5 after dropping every host ID, and uses existing v2 HELLO(request) and
+REPLY(STARTING) on the authenticated private channel. The worker requests a fixed
+native mount only after constructors/LKL startup and requires the exact bound,
+nonce-correlated acknowledgement before READY. No worker wait/clean flags are
+borrowed to describe the live helper. The guardian must independently supervise
+its own native helper and actual mount. Default roles and common v2 stay
+unchanged; the privileged mount runtime/entry point is not enabled by this
+preparation alone.
