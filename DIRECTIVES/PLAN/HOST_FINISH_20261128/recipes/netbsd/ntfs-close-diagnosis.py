@@ -26,12 +26,14 @@ P = Path('/opt/lurker-native-fresh-20261127-netbsd/installed-8e09ac8')
 B = P / 'bin/lurker'
 ENGINE = P / 'libexec/lurker/backends/cryfs'
 mode = sys.argv[1]
-followup = sys.argv[2:3] in [['--followup-idle'], ['--followup-delay'], ['--followup-immediate']]
+followup = sys.argv[2:3] in [['--followup-idle'], ['--followup-delay'], ['--followup-immediate'], ['--followup-stock']]
 if followup:
     assert mode == 'native'
     label = sys.argv[2].removeprefix('--followup-')
     D = BASE / 'netbsd-close-04' / ('ntfs-' + label)
     T = Path('/tmp/lurker-close-04') / ('ntfs-' + label)
+    if label == 'stock':
+        os.environ['LD_LIBRARY_PATH'] = str(C / 'stock-libs')
 assert mode in ['cli', 'native']
 resume = sys.argv[2:] == ['--resume-mounted']
 inspect_vnodes = sys.argv[2:] == ['--inspect-vnodes-last']
@@ -243,11 +245,19 @@ try:
         time.sleep(.05)
     r['outer_identity'] = observed
     assert r['outer_identity']['source'] == '/dev/cgd0a' and r['outer_identity']['type'] == 'puffs|perfuse|fuseblk'
+    if followup and label == 'stock':
+        r['stock_ldd'] = cmd(['/usr/bin/ldd', '/usr/pkg/bin/ntfs-3g'])
+        lines = cmd(['/bin/ps','-axww','-o','pid,args'])['stdout'].splitlines()
+        for line in lines:
+            if str(outer) in line and ('ntfs-3g ' in line or 'perfused' in line):
+                cmd(['/usr/bin/pmap', line.split()[0]])
     name = '.namespace-delete-' + uuid.uuid4().hex
     for i in range(0 if followup and label == 'idle' else 3):
         if resume and i == 0: pass
         elif mode == 'cli': assert cli('mount', [vault, inner], True) == 0
         else: process, output = native_inner_mount()
+        if followup and label == 'stock':
+            r['stock_inner_identity'] = identity(inner); save()
         proof = workload(inner, inner_protected, name, i == 1)
         if mode == 'cli': assert cli('unmount', [inner], True) == 0
         else:
@@ -274,7 +284,21 @@ try:
         cmd(['/sbin/cgdconfig', '-u', '/dev/rcgd0d']); cmd(['/usr/sbin/vndconfig', '-u', 'vnd0'])
     idle(); r['status'] = 'completed-diagnosis'; r['closed_sha256'] = sha(source)
 except BaseException as e:
-    r.update(status='failed-preserved', error=repr(e)); raise
+    r.update(status='failed-preserved', error=repr(e)); save()
+    if followup and label == 'stock' and 'stock_inner_identity' in r:
+        assert identity(inner) == r['stock_inner_identity']
+        assert user(lambda: dict(rc=subprocess.run(['/sbin/umount', str(inner)],capture_output=True,timeout=30).returncode))['rc'] == 0
+        r['stock_cleanup_backend_exit'] = process.wait(timeout=20); output.close()
+        assert r['stock_cleanup_backend_exit'] == 0
+        assert identity(outer) == r['outer_identity']
+        r['stock_cleanup_first_outer'] = cmd(['/sbin/umount', outer],check=False)['rc']
+        if r['stock_cleanup_first_outer']:
+            assert identity(outer) == r['outer_identity']
+            assert cmd(['/sbin/umount', outer],check=False)['rc'] == 0
+        cmd(['/sbin/cgdconfig','-u','/dev/rcgd0d']); cmd(['/usr/sbin/vndconfig','-u','vnd0']); idle()
+        r['stock_cleanup'] = 'ordinary unmount and natural exit; maps idle; workload failure retained'
+        save()
+    raise
 finally:
     assert node.stat().st_ino == policy['inode']
     os.chown(node, policy['uid'], policy['gid']); node.chmod(policy['mode'])
