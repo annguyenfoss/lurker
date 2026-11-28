@@ -176,8 +176,12 @@ try:
         assert identity(outer) == r['outer_identity']
         current_inner = identity(inner)
         assert current_inner['type'].startswith('puffs|cryfs@') and current_inner['owner'] == 1300
-        chain = json.loads(cmd([C / 'cgd-chain-probe', '0', '0'])['stdout'])
-        assert chain['vnd_source_inode'] == source.stat().st_ino and sha(params) == row['params_sha256']
+        records = [json.loads(p.read_text()) for p in Path('/var/run/lurker-bsd').glob('*.json')]
+        owned = [x for x in records if x['source'] == str(source)]
+        assert len(owned) == 1 and owned[0]['identity'] == dict(dev=source.stat().st_dev, ino=source.stat().st_ino)
+        assert owned[0]['mapped'] == '/dev/cgd0d' and owned[0]['backing'] == '/dev/vnd0d'
+        assert sha(params) == row['params_sha256']
+        r['resume_native_maps'] = [cmd(['/sbin/cgdconfig', '-lv']), cmd(['/usr/sbin/vndconfig', '-lv'])]
     os.chown(node, 0, 1300); node.chmod(0o660); cmd(['/sbin/sysctl', '-w', 'vfs.generic.usermount=1'])
     if resume: pass
     elif mode == 'cli':
