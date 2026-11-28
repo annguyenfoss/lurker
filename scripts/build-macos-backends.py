@@ -22,7 +22,7 @@ def main():
     parser.add_argument("--output-dir", type=Path, default=ROOT / "target/release/macos-backends")
     parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 2))
     parser.add_argument("--offline", action="store_true")
-    parser.add_argument("--fuse-runtime", choices=sorted(FUSE_RUNTIMES), default="fuse-t",
+    parser.add_argument("--fuse-runtime", choices=sorted(FUSE_RUNTIMES), default="macfuse",
                         help="Separately installed transport; macfuse requires its approved kernel extension")
     args = parser.parse_args()
     if sys.platform != "darwin" or os.geteuid() == 0:
