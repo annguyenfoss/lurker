@@ -60,8 +60,8 @@ def capture():
   directory=REG/('zfs-'+pool);adfd=os.open(directory,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
   blockfd=None
   try:
-   blockfd=os.open(e['pool_vdev'],os.O_RDONLY|os.O_NONBLOCK|os.O_NOFOLLOW)
-   e['import_alias']={'path':str(directory/'device'),'target':os.readlink('device',dir_fd=adfd),'directory':w.alias_node_metadata(os.fstat(adfd)),'link':w.alias_node_metadata(os.stat('device',dir_fd=adfd,follow_symlinks=False)),'node':w.alias_node_metadata(os.fstat(blockfd))}
+   node=os.stat(e['pool_vdev'],follow_symlinks=False);assert stat.S_ISBLK(node.st_mode)
+   e['import_alias']={'path':str(directory/'device'),'target':os.readlink('device',dir_fd=adfd),'directory':w.alias_node_metadata(os.fstat(adfd)),'link':w.alias_node_metadata(os.stat('device',dir_fd=adfd,follow_symlinks=False)),'node':w.alias_node_metadata(node)}
    alias=w.verify_import_alias(e)
   finally:
    if blockfd is not None:os.close(blockfd)
@@ -125,7 +125,7 @@ def trusted(path):
   st=os.lstat(item);assert not stat.S_ISLNK(st.st_mode) and st.st_uid==0 and not st.st_mode&0o022,item
 
 def load_modules():
- for path,want in [(B,'29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'),(C/'test-filesystem-cli.py','540a21224474a8be240a314bb4dae67eaf1011434a5eec446b586bad586a50a1'),(C/'export-cgd-worker.py','f79d31c86bae8a03e5aef471767f06ca316452a7b05945f3fc86594a40b97a2f'),(C/'namespace_ops.py','52e75304efc3a1d47701e502a4d3b8972a1dc2419613bd6088babdc7ab070b36'),(C/'cgd-chain-probe','7cb5ce8a88c676756642012cb0586061155a025aa920206869d1d081b5aeccd9'),(C/'mount-identity','42f0f6955f8a96ab26685525ce3502c84b2e1ecbcd0f7e6f883657b6c1868de9')]:
+ for path,want in [(B,'29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'),(C/'test-filesystem-cli.py','540a21224474a8be240a314bb4dae67eaf1011434a5eec446b586bad586a50a1'),(C/'export-cgd-worker.py','47c6d5eed2e163e91d4cff227bad931724341b229d05acbc77e840bdf44b0b11'),(C/'namespace_ops.py','52e75304efc3a1d47701e502a4d3b8972a1dc2419613bd6088babdc7ab070b36'),(C/'cgd-chain-probe','7cb5ce8a88c676756642012cb0586061155a025aa920206869d1d081b5aeccd9'),(C/'mount-identity','42f0f6955f8a96ab26685525ce3502c84b2e1ecbcd0f7e6f883657b6c1868de9')]:
   trusted(path);assert sha(path)==want,path
  for name,path in [('h',C/'test-filesystem-cli.py'),('w',C/'export-cgd-worker.py'),('ns',C/'namespace_ops.py')]:
   trusted(path)
@@ -159,7 +159,7 @@ def phase_a():
   assert os.getuid()==0 and sys.flags.optimize==0
   assert not os.path.lexists('/etc/rc.shutdown.final')
   assert sha(B)=='29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'
-  assert sha(C/'export-cgd-worker.py')=='f79d31c86bae8a03e5aef471767f06ca316452a7b05945f3fc86594a40b97a2f'
+  assert sha(C/'export-cgd-worker.py')=='47c6d5eed2e163e91d4cff227bad931724341b229d05acbc77e840bdf44b0b11'
   assert sha(C/'cgd-chain-probe')=='7cb5ce8a88c676756642012cb0586061155a025aa920206869d1d081b5aeccd9'
   assert sha(C/'test-filesystem-cli.py')=='540a21224474a8be240a314bb4dae67eaf1011434a5eec446b586bad586a50a1'
   assert sha(C/'namespace_ops.py')=='52e75304efc3a1d47701e502a4d3b8972a1dc2419613bd6088babdc7ab070b36'
@@ -223,8 +223,26 @@ def phase_a():
   r['final_mounts']=cmd(['/sbin/mount'],False);r['hook_absent']=not os.path.lexists('/etc/rc.shutdown.final');save();print(json.dumps({'status':r['status'],'receipt':str(D/RECEIPT),'error':r.get('error')}),flush=True)
  raise SystemExit(0 if r['status'].startswith('passed-') else 1)
 
+def freeze_created():
+ global secret
+ assert not (D/'created-fixture.json').exists()
+ prior=json.loads((D/'create.json').read_text())
+ actions=[x for x in prior['operations'] if x.get('cli_action')]
+ assert [x['cli_action'] for x in actions]==['create','mount']
+ assert all(x['exit_code']==0 and not x['timed_out'] for x in actions)
+ old_chain=[json.loads(x['stdout']) for x in prior['operations'] if x.get('argv',[None])[0]=='/opt/lurker-host-finish-20261128-netbsd/finish-02/cgd-chain-probe']
+ old_guid=[x['stdout'].strip() for x in prior['operations'] if x.get('argv',[])[:2]==['/sbin/zpool','get']]
+ assert len(old_chain)==len(old_guid)==1
+ load_modules();secret=(D/'fixture-password').read_text().strip();identity=capture()
+ assert identity['chain']==old_chain[0] and identity['pool_guid']==old_guid[0]
+ frozen={'status':'created-frozen-mounted-no-payload','current_identity':identity,'namespace_relative':'.lurker-delete-'+uuid.uuid4().hex,'prior_creation_receipt_sha256':sha(D/'create.json'),'boot':cmd(['/sbin/sysctl','-n','kern.boottime'])['stdout'],'fixture_substitution':'Original failed image preserved; fresh fixture retained across first capture EBUSY; no create/mount rerun.'}
+ write_json(D/'created-fixture.json',frozen)
+ print(json.dumps({'status':frozen['status'],'pool':identity['pool'],'guid':identity['pool_guid']}),flush=True)
+
 if __name__=='__main__':
  if sys.argv[1:]==['create']:
   RECEIPT='create.json';create_fixture()
  elif sys.argv[1:]==['phase-a']:phase_a()
+ elif sys.argv[1:]==['freeze-created']:
+  RECEIPT='freeze-created.json';freeze_created()
  else:raise SystemExit('expected create or phase-a')

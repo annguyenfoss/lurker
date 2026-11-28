@@ -67,16 +67,20 @@ def verify_import_alias(e):
         assert stat.S_ISLNK(link.st_mode) and link.st_uid==0 and not link.st_mode&0o022 and link.st_nlink==1
         assert alias_node_metadata(link)==a['link']
         assert os.readlink('device',dir_fd=fd)==e['pool_vdev']
-        targetfd=os.open(e['pool_vdev'],os.O_RDONLY|os.O_NONBLOCK|os.O_NOFOLLOW)
-        target=os.fstat(targetfd);assert stat.S_ISBLK(target.st_mode)
+        # NetBSD refuses a second block open while ZFS holds the mounted vdev.
+        # The independent raw-device ioctl probe already authenticates its CGD
+        # chain under this same core flock; inspect the root-owned block node
+        # without opening a competing device consumer.
+        target=os.stat(e['pool_vdev'],follow_symlinks=False);assert stat.S_ISBLK(target.st_mode)
         expected={k:e['pool_vdev_metadata'][k] for k in alias_node_metadata(target)}
         assert alias_node_metadata(target)==a['node']==expected
         assert alias_node_metadata(os.stat('device',dir_fd=fd))==expected
         assert alias_node_metadata(os.stat('device',dir_fd=fd,follow_symlinks=False))==a['link']
         assert os.readlink('device',dir_fd=fd)==e['pool_vdev']
+        assert alias_node_metadata(os.stat(e['pool_vdev'],follow_symlinks=False))==expected
         assert alias_node_metadata(os.lstat(directory))==alias_node_metadata(before)
         return {'path':str(path),'directory':a['directory'],'link':a['link'],
-                'target':e['pool_vdev'],'node':expected,'method':'held directory FD/readlinkat/fstatat + separately opened nofollow block FD + native CGD chain; core flock held'}
+                'target':e['pool_vdev'],'node':expected,'method':'held directory FD/readlinkat/fstatat + repeated nofollow block-node metadata + independent raw-device CGD ioctl chain; core flock held'}
     finally:
         if targetfd is not None:os.close(targetfd)
         os.close(fd)
