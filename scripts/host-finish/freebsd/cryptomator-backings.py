@@ -16,6 +16,7 @@ import tempfile
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--filesystem', required=True,
                     choices=('ext4', 'ufs1', 'ufs2', 'hammer2', 'ntfs', 'exfat', 'zfs'))
+parser.add_argument('--attempt', type=int, default=1)
 args = parser.parse_args()
 assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
@@ -28,7 +29,8 @@ spec = importlib.util.spec_from_file_location('payload_suite', source / 'scripts
 suite = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(suite)
 base = Path('/srv/lurker-fresh-20261127')
-output = base / ('host-finish-20261128-cryptomator-backing-' + args.filesystem + '-01')
+assert 1 <= args.attempt <= 99
+output = base / ('host-finish-20261128-cryptomator-backing-' + args.filesystem + f'-{args.attempt:02d}')
 output.mkdir(mode=0o700)
 image = base / 'host-finish-20261128-cryptomator-image-01'
 frozen = base / 'host-finish-20261128-cryptomator-product-01/binaries'
@@ -58,7 +60,7 @@ def run(argv, name, timeout=30, required=True):
 
 
 def terminal(action, operands, password, root=False, name=None):
-    argv = (['sudo', '-n'] if root else []) + [str(prefix / 'bin/lurker'), action,
+    argv = (['/usr/local/bin/sudo', '-n'] if root else []) + [str(prefix / 'bin/lurker'), action,
             '--type', 'geli' if root else 'cryptomator', '--color=never'] + list(map(str, operands))
     name = name or f'{len(report["commands"]):02d}-{action}'
     result = suite.terminal(argv, password, 180, output / (name + '.log'))
