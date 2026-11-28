@@ -447,6 +447,22 @@
 +}
 +func unmount(_ string, _ *MountOptions) error { return errDragonFlyTransportUnqualified }
 +func fusermountBinary() (string,error) { return "",errDragonFlyTransportUnqualified }
+--- a/fuse/opcode.go
++++ b/fuse/opcode.go
+@@ -216,6 +216,13 @@
+ 		req.inPayloadOne[0] = req.inPayload
+ 		data = req.inPayloadOne[:]
+ 	}
++    // DragonFly sends a full backing-buffer payload while WriteIn.Size is
++    // trimmed to the true EOF (stock fuse_vnops.c::fuse_io_callback). Honor the
++    // declared bytes, as libfuse does; the packet's transport padding is not data.
++    if runtime.GOOS == "dragonfly" {
++        if uint64(in.Size) > uint64(iovLen(data)) { req.status = EIO; return }
++        data = sliceIov(data, 0, int(in.Size))
++    }
+ 	o.Size, req.status = server.fileSystem.Writev(&req.ctx, in, data)
+ 	if req.status != ENOSYS {
+ 		return
 --- /dev/null
 +++ b/fuse/print_dragonfly.go
 @@ -0,0 +1,3 @@

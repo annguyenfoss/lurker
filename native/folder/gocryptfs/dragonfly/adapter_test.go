@@ -4,6 +4,7 @@
 package dragonflycheck
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"encoding/json"
@@ -188,6 +189,69 @@ func TestNativeInitProtocol(t *testing.T) {
 	for _, b := range out[48:] { // Native unused[8], not newer Linux fields.
 		if b != 0 {
 			t.Fatalf("nonzero native INIT reserved bytes: %x", out[48:])
+		}
+	}
+}
+
+type nativeWriteCapture struct {
+	fuse.RawFileSystem
+	vectored bool
+	data     []byte
+	calls    int
+}
+
+func (c *nativeWriteCapture) Writev(_ context.Context, _ *fuse.WriteIn, data [][]byte) (uint32, fuse.Status) {
+	if !c.vectored {
+		return 0, fuse.ENOSYS
+	}
+	c.calls++
+	for _, part := range data {
+		c.data = append(c.data, part...)
+	}
+	return uint32(len(c.data)), fuse.OK
+}
+
+func (c *nativeWriteCapture) Write(_ context.Context, _ *fuse.WriteIn, data []byte) (uint32, fuse.Status) {
+	c.calls++
+	c.data = append(c.data, data...)
+	return uint32(len(c.data)), fuse.OK
+}
+
+func TestNativePaddedWriteProtocol(t *testing.T) {
+	for _, vectored := range []bool{false, true} {
+		for _, split := range []bool{false, true} {
+			for _, declared := range []int{1674, 4097} {
+				// Stock DragonFly's buffer callback allocates a full page in
+				// the packet but sets fuse_write_in.size to actual EOF bytes.
+				in := make([]byte, 80+4096)
+				binary.LittleEndian.PutUint32(in[0:], uint32(len(in)))
+				binary.LittleEndian.PutUint32(in[4:], 16) // FUSE_WRITE
+				binary.LittleEndian.PutUint64(in[8:], 99)
+				binary.LittleEndian.PutUint64(in[16:], 1)
+				binary.LittleEndian.PutUint64(in[40:], 9)
+				binary.LittleEndian.PutUint32(in[56:], uint32(declared))
+				copy(in[80:], bytes.Repeat([]byte{0x43}, 1674))
+				iov := [][]byte{in}
+				if split {
+					iov = [][]byte{in[:80+1000], in[80+1000:]}
+				}
+				capture := &nativeWriteCapture{RawFileSystem: fuse.NewDefaultRawFileSystem(), vectored: vectored}
+				server := fuse.NewProtocolServer(capture, &fuse.MountOptions{})
+				out := make([]byte, 24)
+				n, status := server.HandleRequest(iov, [][]byte{out})
+				if status != fuse.OK {
+					t.Fatalf("transport: %v", status)
+				}
+				if declared > 4096 {
+					if n != 16 || int32(binary.LittleEndian.Uint32(out[4:])) != -int32(fuse.EIO) || capture.calls != 0 {
+						t.Fatalf("short WRITE accepted: %x calls=%d", out, capture.calls)
+					}
+				} else if n != 24 || binary.LittleEndian.Uint32(out[16:]) != uint32(declared) ||
+					capture.calls != 1 || !bytes.Equal(capture.data, in[80:80+declared]) {
+					t.Fatalf("transport padding became file data: vectored=%v split=%v captured=%d declared=%d n=%d out=%x",
+						vectored, split, len(capture.data), declared, n, out)
+				}
+			}
 		}
 	}
 }

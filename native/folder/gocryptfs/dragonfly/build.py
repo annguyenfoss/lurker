@@ -99,7 +99,7 @@ def main():
             if event.get("Test") and event.get("Action") in counts:
                 counts[event["Action"]] += 1
         result["native_test_counts"] = counts
-        if counts != {"pass": 5, "fail": 0, "skip": 0}:
+        if counts != {"pass": 6, "fail": 0, "skip": 0}:
             raise RuntimeError("required native adapter tests did not all execute")
         run(["cc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-I" + str(base / "base-source/sys"),
              Path(__file__).with_name("broker.c").resolve(), "-o", work / "broker"])
