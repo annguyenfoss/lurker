@@ -17,7 +17,7 @@ assert json.loads((job.parents[1] / 'active-job/owner.json').read_text())['job']
 base = Path('/srv/lurker-fresh-20261127')
 qualified_job = Path('/tmp/lurker-matrix-1300/runs/20261128T124320Z-ee9b6778-freebsd')
 source = qualified_job / 'source'
-output = base / 'host-finish-20261128-package-desktop-01'
+output = base / 'host-finish-20261128-package-desktop-02'
 output.mkdir(mode=0o700)
 candidate = json.loads((base / 'host-finish-20261128-canonical-package-02/result.json').read_text())
 assert candidate['status'] == 'passed'
@@ -98,13 +98,13 @@ build = run(['cargo', 'test', '-p', 'lurker-desktop', '--no-run', '--locked', '-
             'desktop-test-build', timeout=1200, environment=environment)
 artifacts = [Path(v['executable']) for line in build.stdout.decode().splitlines()
              if (v := json.loads(line)).get('reason') == 'compiler-artifact'
-             and v.get('target', {}).get('name') == 'lurker_desktop' and v.get('profile', {}).get('test') and v.get('executable')]
+             and v.get('target', {}).get('name') == 'lurker-desktop' and v.get('profile', {}).get('test') and v.get('executable')]
 assert len(artifacts) == 1
 test = artifacts[0]
 report.update(desktop_test=str(test), desktop_test_sha256=suite.file_hash(test), products=candidate['products'])
-fixture = Path('/tmp/lurker-host-finish-package-desktop-20261128-01')
+fixture = Path('/tmp/lurker-host-finish-package-desktop-20261128-02')
 fixture.mkdir(mode=0o700)
-parent = Path('/mnt/lurker-host-finish-desktop-20261128-01')
+parent = Path('/mnt/lurker-host-finish-desktop-20261128-02')
 trusted(parent.parent)
 root(['/bin/mkdir', '-m', '0711', parent], 'native-mount-parent')
 trusted(parent)
