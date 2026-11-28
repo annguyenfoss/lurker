@@ -31,6 +31,7 @@ resume = sys.argv[2:] == ['--resume-mounted']
 inspect_vnodes = sys.argv[2:] == ['--inspect-vnodes-last']
 reuse_closed = sys.argv[2:] == ['--resume-native-closed'] or inspect_vnodes
 assert not sys.argv[2:] or (resume and mode == 'cli') or (reuse_closed and mode == 'native')
+receipt_name = 'native-vnodes' if inspect_vnodes else mode
 r = dict(mode=mode, status='running', operations=[], cycles=[])
 
 
@@ -40,13 +41,13 @@ def sha(p):
 
 
 def save():
-    tmp = D / (mode + '.tmp')
+    tmp = D / (receipt_name + '.tmp')
     with tmp.open('w') as f:
         json.dump(r, f, indent=2)
         f.write('\n')
         f.flush()
         os.fsync(f.fileno())
-    tmp.replace(D / (mode + '.json'))
+    tmp.replace(D / (receipt_name + '.json'))
 
 
 def cmd(argv, secret=None, check=True):
@@ -243,7 +244,7 @@ try:
     r['outer_protected'] = workload(outer, protected, row['CGD_reopen_absence']['result']['absent'], False)
     if inspect_vnodes: vnode_snapshot('before-close')
     if mode == 'cli': rc = cli('unmount', [outer], trace=True)
-    else: rc = cmd(['/usr/bin/ktrace', '-i', '-t', 'cn', '-f', case / 'close.ktrace', '/sbin/umount', outer], check=False)['rc']
+    else: rc = cmd(['/usr/bin/ktrace', '-i', '-t', 'cn', '-f', case / ('close-vnodes.ktrace' if inspect_vnodes else 'close.ktrace'), '/sbin/umount', outer], check=False)['rc']
     r['first_close_rc'] = rc; save()
     if rc:
         if inspect_vnodes: vnode_snapshot('after-busy')
@@ -262,4 +263,4 @@ finally:
     os.chown(node, policy['uid'], policy['gid']); node.chmod(policy['mode'])
     cmd(['/sbin/sysctl', '-w', 'vfs.generic.usermount=' + policy['usermount']])
     r['final_mounts'] = cmd(['/sbin/mount']); save()
-    print(json.dumps(dict(status=r['status'], mode=mode, first_close_rc=r.get('first_close_rc'), receipt=str(D / (mode + '.json')))))
+    print(json.dumps(dict(status=r['status'], mode=mode, first_close_rc=r.get('first_close_rc'), receipt=str(D / (receipt_name + '.json')))))
