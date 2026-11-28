@@ -1,0 +1,16 @@
+{
+  "suite": "opensuse-final-readonly-audit",
+  "privilege_route": "readonly-trusted-system-inventory",
+  "stages": [
+    {
+      "name": "final-evidence-and-host-audit",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-final-audit.py"
+        ]
+      ],
+      "timeout": 600
+    }
+  ]
+}
