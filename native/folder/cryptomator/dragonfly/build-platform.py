@@ -99,7 +99,8 @@ def main():
             "--add-exports","org.cryptomator.frontend.fuse/org.cryptomator.frontend.fuse=ALL-UNNAMED","-cp",tests,"org.lurker.dragonflyjfuse.tests.ProviderProbe",work])
         record["provider_control"]=json.loads(text)
         sync_tests=work/"directory-sync-test-classes";sync_tests.mkdir()
-        sync_options=["--module-path",image/"mods","--add-modules","ALL-MODULE-PATH",
+        sync_options=["--module-path",os.pathsep.join(map(str,[image/"mods",inputs["annotations"]])),
+            "--add-modules","org.cryptomator.cryptolib",
             "--add-reads","org.cryptomator.frontend.fuse=org.cryptomator.cryptolib"]
         run("compile-directory-sync-control",[java/"bin/javac","--release","25",*sync_options,
             "--patch-module","org.cryptomator.frontend.fuse="+str(here),"-d",sync_tests,here/"DirectorySyncControl.java"])
