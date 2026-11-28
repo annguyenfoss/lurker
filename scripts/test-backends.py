@@ -82,10 +82,17 @@ def stop_owned_child(pid):
     return os.waitpid(pid, 0)[1]
 
 
+def private_text(path, text):
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, "w") as stream:
+        stream.write(text)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
 def atomic_json(path, value):
     temp = path.with_name(path.name + ".tmp")
-    temp.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
-    os.chmod(temp, 0o600)
+    private_text(temp, json.dumps(value, indent=2, ensure_ascii=False) + "\n")
     os.replace(temp, path)
 
 
@@ -390,8 +397,7 @@ def terminal(args, password, timeout, log):
             except (ProcessLookupError, ChildProcessError):
                 pass
         os.close(master)
-        log.write_text(redact(bytes(transcript), [password]))
-        os.chmod(log, 0o600)
+        private_text(log, redact(bytes(transcript), [password]))
 
 
 class Suite:

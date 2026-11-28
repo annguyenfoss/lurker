@@ -106,6 +106,25 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.options("--cipher", "aes")
 
+    def test_private_reports_and_transcripts_need_no_followup_chmod(self):
+        target = self.root / "report.json"
+        self.binary.write_text("print('public diagnostic')\n")
+        with mock.patch.object(harness.os, "chmod", side_effect=AssertionError("Unsupported backing chmod must not be needed")):
+            harness.atomic_json(target, {"sequence": 1})
+            with target.open("rb") as held:
+                harness.atomic_json(target, {"sequence": 2})
+                self.assertEqual(json.loads(held.read()), {"sequence": 1})
+            log = self.root / "private.log"
+            self.assertEqual(harness.terminal([sys.executable, str(self.binary)], None, 5, log)["exit_code"], 0)
+        self.assertEqual(json.loads(target.read_text()), {"sequence": 2})
+        for path in [target, log]:
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        target.with_name("report.json.tmp").symlink_to(self.binary)
+        with self.assertRaises(FileExistsError):
+            harness.atomic_json(target, {"sequence": 3})
+        self.assertEqual(json.loads(target.read_text()), {"sequence": 2})
+        self.assertEqual(self.binary.read_text(), "print('public diagnostic')\n")
+
     def test_dragonfly_fat32_continues_lifecycle_after_skipping_application_io(self):
         args = ["--binary", str(self.binary), "--root", str(self.root), "--backend", "veracrypt",
                 "--filesystem", "fat32", "--native-dismount"]
