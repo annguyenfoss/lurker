@@ -49,10 +49,13 @@ if mode == 'prepare':
     assert len(upgrades.splitlines()) <= 1, upgrades
     assert shutil.which('strace'), 'strace prerequisite missing'
     print(upgrades)
-elif mode == 'close-passing-initial':
-    root = ROOT / 'diagnosis-installed'
+elif mode in ['close-passing-initial','close-upstream-live']:
+    root = ROOT / ('diagnosis-installed' if mode=='close-passing-initial' else 'diagnosis-upstream-v2')
     record = json.loads((root / 'result.json').read_text())
-    assert record['namespace']['status'] == 'passed' and record['namespace']['worker_exited_zero']
+    if mode=='close-passing-initial':
+        assert record['namespace']['status'] == 'passed' and record['namespace']['worker_exited_zero']
+    else:
+        assert record['driver_poll'] is None and record['mount_remaining'] and record['plaintext_remaining']
     assert record['boot'] == Path('/proc/sys/kernel/random/boot_id').read_text().strip()
     spec = importlib.util.spec_from_file_location('payload', SOURCE / 'scripts/test-filesystem-cli.py')
     h = importlib.util.module_from_spec(spec)
@@ -69,13 +72,13 @@ elif mode == 'close-passing-initial':
     run(['sudo', '-n', '/usr/bin/umount', root / 'backing'])
     assert not os.path.ismount(root / 'plain') and not os.path.ismount(root / 'backing')
     mapped = Path(record['backing_mount']['source'])
-    assert mapped.name.startswith('lurker_diag_installed_')
+    assert mapped.name.startswith('lurker_diag_installed_' if mode=='close-passing-initial' else 'lurker_diag_upstream_')
     run(['sudo', '-n', '/usr/sbin/cryptsetup', 'close', mapped.name])
     assert not mapped.exists()
     receipt = dict(status='normally-closed-initial-passing-diagnostic', original_result=str(root/'result.json'),
-                   namespace_actions=11, driver_exit='not recoverable after original parent exit; no zero-exit claim',
+                   namespace_actions=11 if mode=='close-passing-initial' else 0, driver_exit='not recoverable after original parent exit; no zero-exit claim',
                    source_sha256=sha(root/'vault.img'), boot=record['boot'])
-    (ROOT/'diagnosis-installed-cleanup.json').write_text(json.dumps(receipt,indent=2)+'\n')
+    (ROOT/('diagnosis-installed-cleanup.json' if mode=='close-passing-initial' else 'diagnosis-upstream-v2-cleanup.json')).write_text(json.dumps(receipt,indent=2)+'\n')
     print(json.dumps(receipt))
 elif mode == 'upstream-build':
     original = WORK.parent / 'fuse-ufs'
@@ -108,14 +111,14 @@ elif mode == 'upstream-build':
     (ROOT / 'upstream-build.json').write_text(json.dumps(receipt, indent=2) + '\n')
     print(json.dumps(receipt))
 else:
-    assert mode in ['installed', 'upstream']
+    assert mode in ['installed', 'upstream', 'candidate', 'upstream-native']
     root = ROOT / ('diagnosis-' + mode + '-v2')
     root.mkdir(mode=0o700)
-    driver = Path('/usr/local/bin/fuse-ufs') if mode == 'installed' else Path(json.loads((ROOT / 'upstream-build.json').read_text())['binary'])
+    driver = Path('/usr/local/bin/fuse-ufs') if mode == 'installed' else Path(json.loads((ROOT / ('candidate-build.json' if mode == 'candidate' else 'upstream-build.json')).read_text())['binary'])
     for path in [driver, *driver.parents]:
         info = path.stat()
         assert info.st_uid == 0 and not info.st_mode & 0o022
-    expected_driver = '78c7e182b87d1e7ad7d3ba21ad49d79444e55db70c9a740788efff57a936b7cb' if mode == 'installed' else json.loads((ROOT / 'upstream-build.json').read_text())['binary_sha256']
+    expected_driver = '78c7e182b87d1e7ad7d3ba21ad49d79444e55db70c9a740788efff57a936b7cb' if mode == 'installed' else json.loads((ROOT / ('candidate-build.json' if mode == 'candidate' else 'upstream-build.json')).read_text())['binary_sha256']
     assert sha(driver) == expected_driver
     installed = json.loads(Path('/usr/lib/lurker/share/lurker/manifest.json').read_text())
     assert installed['source_commit'] == PRODUCT
@@ -197,11 +200,14 @@ else:
             assert os.path.ismount(mount)
             record['backing_mount'] = h.linux_mount_record(Path('/proc/self/mountinfo').read_text(), mount)
             record['daemon_process_inventory'] = command('daemon-processes', ['sudo', '-n', '/usr/bin/ps', '-eo', 'pid,ppid,uid,lstart,args']).decode()
-            helper('create')
-            helper('mount')
+            if mode!='upstream-native':
+                helper('create')
+                helper('mount')
+            else:
+                plain=mount
             record['plaintext_mount'] = h.linux_mount_record(Path('/proc/self/mountinfo').read_text(), plain)
             expected = h.load_payload(WORK.parent / 'fixture-storage/payload')
-            record['payload_before'] = h.bounded_payload_call(lambda: h.payload_phase(plain, expected, 'write', None, 'cryptomator', cipher), 45)
+            record['payload_before'] = h.bounded_payload_call(lambda: h.payload_phase(plain, expected, 'write', None, 'luks' if mode=='upstream-native' else 'cryptomator', mapped if mode=='upstream-native' else cipher), 45)
             # The first small layout passed; reproduce the allocator state after prior backing writes.
             # Keep a 32MiB immutable backing file so subsequent full-block frees use fragment IDs above4096.
             def prefill():
@@ -223,26 +229,40 @@ else:
             command('namespace-worker', args, timeout=60, check=False)
             record['namespace'] = json.loads((root / 'namespace.json').read_text())
             # sudo waits for the foreground driver, preserving its exit status; it is separate from the worker.
+            if mode == 'candidate':
+                assert record['namespace']['worker_exited_zero'] and process.poll() is None
+                assert sha(record['allocation_state_padding']['path']) == record['allocation_state_padding']['sha256']
+                assert helper('unmount')['ok']
+                command('native-normal-unmount', ['sudo', '-n', '/usr/bin/umount', mount])
             record['driver_exit_via_waiting_sudo'] = process.wait(timeout=10)
             save()
-        assert record['namespace']['worker_exit_code'] == 1
-        assert record['driver_exit_via_waiting_sudo'] == 101
-        assert 'balloc.rs:125' in (root / 'daemon.log').read_text()
-        reply = helper('unmount')
-        if reply['ok']:
-            if os.path.ismount(mount):
-                command('native-normal-unmount', ['sudo', '-n', '/usr/bin/umount', mount])
-            assert not os.path.ismount(plain) and not os.path.ismount(mount)
+        if mode == 'candidate':
+            assert record['driver_exit_via_waiting_sudo'] == 0
             command('native-close', ['sudo', '-n', '/usr/sbin/cryptsetup', 'close', name])
-            assert not mapped.exists()
-            record.update(status='failure-captured-normally-closed', encrypted_failure_sha256=sha(image),
-                          mount_remaining=False, mapper_remaining=False, driver_remaining=False)
+            assert not mapped.exists() and not os.path.ismount(plain) and not os.path.ismount(mount)
+            record.update(status='candidate-matched-control-passed', mount_remaining=False, plaintext_remaining=False,
+                          mapper_remaining=False, encrypted_final_sha256=sha(image))
+            save()
+            print(json.dumps({'status': record['status'], 'receipt': str(root / 'result.json')}))
         else:
-            record.update(status='failure-captured-close-refused-retained', normal_close_refusal=reply,
-                          mount_remaining=os.path.ismount(mount), plaintext_remaining=os.path.ismount(plain),
-                          mapper_remaining=mapped.exists(), encrypted_failure_sha256=sha(image))
-        save()
-        print(json.dumps({'status': record['status'], 'receipt': str(root / 'result.json'), 'driver_exit': 101}))
+            assert record['namespace']['worker_exit_code'] == 1
+            assert record['driver_exit_via_waiting_sudo'] == 101
+            assert 'balloc.rs:125' in (root / 'daemon.log').read_text()
+            reply = {'ok':True} if mode=='upstream-native' else helper('unmount')
+            if reply['ok']:
+                if os.path.ismount(mount):
+                    command('native-normal-unmount', ['sudo', '-n', '/usr/bin/umount', mount])
+                assert not os.path.ismount(plain) and not os.path.ismount(mount)
+                command('native-close', ['sudo', '-n', '/usr/sbin/cryptsetup', 'close', name])
+                assert not mapped.exists()
+                record.update(status='failure-captured-normally-closed', encrypted_failure_sha256=sha(image),
+                              mount_remaining=False, mapper_remaining=False, driver_remaining=False)
+            else:
+                record.update(status='failure-captured-close-refused-retained', normal_close_refusal=reply,
+                              mount_remaining=os.path.ismount(mount), plaintext_remaining=os.path.ismount(plain),
+                              mapper_remaining=mapped.exists(), encrypted_failure_sha256=sha(image))
+            save()
+            print(json.dumps({'status': record['status'], 'receipt': str(root / 'result.json'), 'driver_exit': 101}))
     except BaseException as error:
         record.update(status='failed-preserved', error=repr(error), mount_remaining=os.path.ismount(mount),
                       plaintext_remaining=os.path.ismount(plain), mapper_remaining=mapped.exists(),
