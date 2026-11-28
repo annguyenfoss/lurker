@@ -9,13 +9,13 @@
           "{python}",
           "native/folder/cryfs/dragonfly/stage-managed.py",
           "--result",
-          "/home/adjutant/.cache/lurker/remote-test/native/f9d0641a6fd4fc61ca43/managed-20261128T142107Z-47705f60-dragonflybsd/result.json",
+          "/home/adjutant/.cache/lurker/remote-test/native/ccec95eafcd1a1c802f5/managed-20261128T142723Z-5ce09e96-dragonflybsd/result.json",
           "--source",
-          "c1dd7dcafc2b15c4eceb24710f8c1ef31d7e5850",
+          "56495a21d2323a1594d7c39fbd569c9d01e3f21c",
           "--engine-sha256",
           "94579000afd30e9a88318dcf3583e127e164ca4fab52155bf4ca3428b1530a3a",
           "--broker-sha256",
-          "c156db85277d3f890525a62837993cf3ea5bed643125617e945f9d4df3edd3de"
+          "9c89bf3eaf9e9acf797a5c874c9faac3406f93f37e8a506fe6578f2de052c874"
         ]
       ],
       "timeout": 120
@@ -27,7 +27,7 @@
           "{python}",
           "native/folder/gocryptfs/dragonfly/pilot.py",
           "--prefix",
-          "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged06",
+          "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged07",
           "--engine",
           "cryfs",
           "--namespace"
@@ -42,13 +42,32 @@
           "{python}",
           "native/folder/gocryptfs/dragonfly/pilot.py",
           "--prefix",
-          "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged06",
+          "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged07",
           "--engine",
           "cryfs",
           "--fixture-parent",
           "/tmp/lhfb-o8wfh45l",
           "--backing-fs",
           "ext4",
+          "--namespace"
+        ]
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "native-corrected-cryfs-ufs1-pilot",
+      "commands": [
+        [
+          "{python}",
+          "native/folder/gocryptfs/dragonfly/pilot.py",
+          "--prefix",
+          "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged07",
+          "--engine",
+          "cryfs",
+          "--fixture-parent",
+          "/tmp/lhfb-3xwpqo2p",
+          "--backing-fs",
+          "ufs1",
           "--namespace"
         ]
       ],
