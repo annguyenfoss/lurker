@@ -15,6 +15,7 @@ import platform
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
@@ -183,10 +184,35 @@ def main() -> None:
     parser.add_argument("--maven", default="mvn")
     parser.add_argument("--output", type=Path, default=ROOT / "target/release/backends/cryptomator")
     parser.add_argument("--test", action="store_true", help="Run CryptoFS integration tests; use only a dedicated test host")
+    parser.add_argument("--source-cache", type=Path, help="Native FreeBSD verified upstream source cache")
+    parser.add_argument("--cc", default="cc", help="Native FreeBSD ABI probe compiler")
+    parser.add_argument("--offline", action="store_true", help="Use existing source/Maven caches only")
     args = parser.parse_args()
     java_home = args.java_home.resolve(strict=True)
+    if platform.system() == "FreeBSD":
+        if not args.source_cache:
+            raise SystemExit("FreeBSD requires --source-cache for native provider sources")
+        output = args.output.absolute()
+        if output.exists() or output.is_symlink():
+            raise SystemExit("Output already exists: " + str(output))
+        output.parent.mkdir(parents=True, exist_ok=True)
+        build = output.with_name(output.name + "-freebsd-build")
+        command = [sys.executable, str(ROOT / "scripts/build-freebsd-cryptomator.py"),
+                   "--java-home", str(java_home), "--maven", args.maven, "--cc", args.cc,
+                   "--source-cache", str(args.source_cache.absolute()), "--output", str(build)]
+        if args.offline:
+            command.append("--offline")
+        if args.test:
+            command.append("--test")
+        subprocess.run(command, check=True)
+        (build / "image").rename(output)
+        print(json.dumps({"backend": "cryptomator", "status": "built", "artifact": str(output),
+                          "build_evidence": str(build)}))
+        return
     if platform.system() not in {"Linux", "Darwin"}:
-        raise SystemExit("Cryptomator is approved on Linux and macOS only")
+        raise SystemExit("Cryptomator requires a qualified native Linux, macOS or FreeBSD provider")
+    if args.source_cache is not None or args.cc != "cc" or args.offline:
+        raise SystemExit("--source-cache, --cc and --offline currently select the native FreeBSD builder only")
     for tool in ("java", "javac", "jlink"):
         if not (java_home / "bin" / tool).is_file():
             raise SystemExit(f"JDK tool missing: {tool}")

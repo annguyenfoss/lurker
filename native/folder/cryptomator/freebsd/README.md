@@ -120,3 +120,33 @@ python scripts/build-freebsd-cryptomator.py --java-home /usr/local/openjdk25 \
 This command performs compiler, FFM memory and provider-registration probes. It
 does not mount, install, elevate, format, change a kernel, or enable a product
 route. Kernel configuration and Linux Kernel Library are unrelated to this port.
+
+## Managed image build and qualification checkpoint
+
+The 2026-11-28 host finish run proved the shared managed-close contract with
+real native mounts on the base ZFS backing: caller write/sync, normal FSID close,
+payload reopen, native EBUSY retention and a fresh successful close retry. Its
+failed preparation/startup attempts and separate operational recovery remain
+recorded in
+`DIRECTIVES/PLAN/HOST_FINISH_20261128/results/freebsd.md`.
+That pilot does not qualify every backing filesystem or the installed product.
+
+The native builder now emits a relocatable `lurker-cryptomator` launcher and
+standard `manifest.json` for Unix staging. It retains original dependency jars,
+the exact native derivations, ABI profile, source archives, complete build inputs
+and runtime symlinks. The stager binds those inputs to the selected source,
+allows only the two reviewed jar replacements plus the genuine FreeBSD module,
+and checks the administrator-controlled host FUSE3 ABI. It never bundles FUSE.
+Use one built image across the qualified backing batch.
+
+The shared builder dispatches to this native recipe on FreeBSD:
+
+```sh
+python scripts/build-cryptomator.py --java-home /usr/local/openjdk25 \
+  --source-cache /absolute/owned/source-cache --output /absolute/owned/image \
+  --cc /usr/local/llvm19/bin/clang --offline --test
+```
+
+The sibling `image-freebsd-build` directory retains build logs and controls.
+Building still performs no mount or install. Core admission, actual backing
+workflows and package/frontend qualification have their own gates.

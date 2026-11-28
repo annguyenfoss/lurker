@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a native FreeBSD Cryptomator platform candidate, without installing/mounting.
+"""Build the native FreeBSD Cryptomator private image, without installing/mounting.
 
 The shared helper's FreeBSD admission remains unchanged. First run all native
 header/FFM controls, then rebuild genuine platform/provider modules and probe
@@ -21,6 +21,7 @@ import sys
 import time
 import traceback
 import urllib.request
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'native/folder/cryptomator'
@@ -80,6 +81,34 @@ def preserve_build_sources(root, manifest, destination):
     return dict(manifest)
 
 
+def image_files(image):
+    files = {}
+    for path in sorted(image.rglob('*')):
+        name = str(path.relative_to(image))
+        if path.is_symlink():
+            path.resolve(strict=True).relative_to(image.resolve())
+            files[name] = {'symlink': os.path.relpath(path.resolve(), path.parent)}
+        elif path.is_file():
+            files[name] = digest(path)
+    return files
+
+
+def write_launcher(image):
+    launcher = image / 'lurker-cryptomator'
+    launcher.write_text('''#!/bin/sh
+set -eu
+LURKER_CRYPTOMATOR_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+unset JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS CLASSPATH LD_PRELOAD LD_LIBRARY_PATH
+exec "$LURKER_CRYPTOMATOR_ROOT/runtime/bin/java" \\
+  -Xmx256m -Xss5m -Dfile.encoding=UTF-8 \\
+  --enable-native-access=org.cryptomator.cryptofs,org.cryptomator.jfuse.freebsd.amd64 \\
+  --module-path "$LURKER_CRYPTOMATOR_ROOT/mods" --add-modules ALL-MODULE-PATH \\
+  -m org.lurker.cryptomator/org.lurker.cryptomator.Main "$@"
+''')
+    launcher.chmod(0o755)
+    return launcher
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--java-home', type=Path, required=True)
@@ -88,6 +117,7 @@ def main():
     parser.add_argument('--source-cache', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--offline', action='store_true')
+    parser.add_argument('--test', action='store_true', help='Run shared helper/CryptoFS unit tests')
     args = parser.parse_args()
     if not native_host():
         parser.error('Use a native FreeBSD amd64 login user; no root/cross/masquerade build')
@@ -184,7 +214,14 @@ def main():
         project = output / 'original-helper-source'
         shutil.copytree(SOURCE, project, ignore=shutil.ignore_patterns('target', '__pycache__'))
         maven = [args.maven, '-B', '-q'] + (['--offline'] if args.offline else [])
-        run('original-helper-build', [*maven, '-f', project / 'pom.xml', '-DskipTests', 'package'])
+        run('original-helper-build', [*maven, '-f', project / 'pom.xml',
+                                     *([] if args.test else ['-DskipTests']), 'package'])
+        if args.test:
+            suites = [ET.parse(p).getroot() for p in (project / 'target/surefire-reports').glob('TEST-*.xml')]
+            report['helper_tests'] = {name: sum(int(suite.get(name, '0')) for suite in suites)
+                                      for name in ['tests', 'failures', 'errors', 'skipped']}
+            if not report['helper_tests']['tests'] or any(report['helper_tests'][n] for n in ['failures', 'errors', 'skipped']):
+                raise RuntimeError('Shared native helper tests did not pass completely')
         modules = project / 'target/mods'
         shared.verify_dependencies(modules)
         report['locked_runtime_jars'] = {p.name: digest(p) for p in sorted(modules.glob('*.jar'))}
@@ -274,15 +311,27 @@ def main():
                 raise RuntimeError('Port license notice checksum differs')
             shutil.copy2(PORT / name, notices / name)
         shutil.copytree(PORT, image / 'source/freebsd-port', ignore=shutil.ignore_patterns('__pycache__'))
-        shutil.copytree(SOURCE / 'src', image / 'source/helper')
+        shutil.copytree(SOURCE / 'src', image / 'source/src')
+        shutil.copy2(SOURCE / 'pom.xml', image / 'source/pom.xml')
         upstream = image / 'source/upstream'
         upstream.mkdir()
         for name, archive in inputs.items():
             shutil.copy2(archive, upstream / archive.name)
         shutil.copy2(output / 'abi/abi-profile.json', image / 'source/abi-profile.json')
         source_kit = preserve_build_sources(ROOT, source_manifest, image / 'source/build-inputs')
-        manifest = {'schema': 1, 'role': 'native FreeBSD Cryptomator platform candidate',
+        launcher = write_launcher(image)
+        run('private-image-version', [launcher, '--version'])
+        capabilities = json.loads(run('private-image-capabilities', [launcher, '--capabilities']).read_text())
+        if capabilities.get('managed_close_protocol') != 1:
+            raise RuntimeError('FreeBSD image lacks managed close protocol 1')
+        manifest = {'schema': 1, 'backend': 'cryptomator', 'protocol': 1,
+            'role': 'native FreeBSD Cryptomator private image; build checks only',
             'os': platform.system(), 'architecture': platform.machine(),
+            'sources': json.loads((SOURCE / 'dependencies.lock.json').read_text()),
+            'managed_close_protocol': 1,
+            'tests': report.get('helper_tests'),
+            'mount': {'provider': 'org.cryptomator.frontend.fuse.mount.FreeBsdFuseMountProvider',
+                      'runtime': 'host libfuse3', 'transport': 'native fusefs'},
             'product_admission_changed': False, 'native_fs_fuse_bundled': False,
             'abi_tests': report['abi']['memory_tests'], 'provider': report['provider'],
             'memory_only_lifecycle_controls': report['lifecycle_controls'],
@@ -291,18 +340,19 @@ def main():
             'source_files': source_manifest, 'port_inputs': configuration,
             'complete_build_source_kit': source_kit,
             'original_runtime_dependencies': report['locked_runtime_jars'],
+            'freebsd_platform_sha256': digest(image / 'mods/jfuse-freebsd-amd64-0.7.3.jar'),
             'derivations': {n: {'original_sha256': report['locked_runtime_jars'][n],
                                'derived_sha256': digest(image / 'mods' / n)}
                             for n in ['jfuse-api-0.7.3.jar', 'fuse-nio-adapter-5.1.0.jar']},
             'crypto_algorithms_changed': False, 'fsyncdir': 'upstream operation not registered; no stub added',
             'qualification_limit': 'Provider registration uses a memory-only constructor fixture; the upstream FileStore factory and all mounted behavior require separate native qualification.',
-            'files': {str(p.relative_to(image)): digest(p) for p in sorted(image.rglob('*')) if p.is_file()}}
-        (image / 'candidate-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+            'files': image_files(image)}
+        (image / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
         for path, expected in source_manifest.items():
             if digest(ROOT / path) != expected:
                 raise RuntimeError('Build source changed during native execution: ' + path)
         report.update(status='passed-native-source-candidate-no-mount',
-                      manifest_sha256=digest(image / 'candidate-manifest.json'),
+                      manifest_sha256=digest(image / 'manifest.json'),
                       no_mount_or_install_performed=True)
     except BaseException as error:
         report.update(status='failed', error=repr(error), traceback=traceback.format_exc())

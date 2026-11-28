@@ -23,6 +23,31 @@ spec.loader.exec_module(builder)
 
 
 class NativeBuilderGuards(unittest.TestCase):
+    def test_relocatable_launcher_ignores_jvm_and_loader_injection(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            image = Path(temporary)
+            launcher = builder.write_launcher(image)
+            text = launcher.read_text()
+            self.assertIn('exec "$LURKER_CRYPTOMATOR_ROOT/runtime/bin/java"', text)
+            self.assertIn('JAVA_TOOL_OPTIONS', text)
+            self.assertIn('LD_PRELOAD LD_LIBRARY_PATH', text)
+            self.assertIn('org.cryptomator.jfuse.freebsd.amd64', text)
+            self.assertNotIn('/srv/', text)
+
+    def test_runtime_links_must_stay_inside_private_image(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            image = root / "image"
+            image.mkdir()
+            (image / "data").write_bytes(b"runtime")
+            (image / "link").symlink_to("data")
+            files = builder.image_files(image)
+            self.assertEqual(files["link"], {"symlink": "data"})
+            (root / "foreign").write_bytes(b"foreign")
+            (image / "escape").symlink_to("../foreign")
+            with self.assertRaises(ValueError):
+                builder.image_files(image)
+
     def test_native_host_rejects_root_and_foreign_system(self):
         with patch.object(builder.platform, 'system', return_value='Linux'):
             self.assertFalse(builder.native_host())
