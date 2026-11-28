@@ -349,11 +349,12 @@ def conan_boost_include(conan: list[str], options: list[str], src: Path,
     return include, f"/usr/src/boost-{version}/include"
 
 
-def freebsd_runtime_packages(binary: Path, src: Path, licenses: Path) -> tuple[str, list[dict]]:
+def freebsd_runtime_packages(binary: Path, src: Path, licenses: Path,
+                             system: str = "FreeBSD") -> tuple[str, list[dict]]:
     """Retain the actual official-package closure and its notices, not Conan identities."""
     linked = capture(["ldd", str(binary)], src)
     if "not found" in linked:
-        raise RuntimeError("FreeBSD CryFS has unresolved native runtime libraries")
+        raise RuntimeError(system + " CryFS has unresolved native runtime libraries")
     packages = {}
     for line in linked.splitlines():
         fields = line.split()
@@ -368,29 +369,30 @@ def freebsd_runtime_packages(binary: Path, src: Path, licenses: Path) -> tuple[s
         license_names = capture(["pkg", "query", "%L", owner], src).splitlines()
         notice = FREEBSD_LICENSE_ROOT / owner
         if not notice.is_dir() or not any(p.is_file() for p in notice.rglob("*")):
-            raise RuntimeError("FreeBSD runtime package license missing: " + owner)
+            raise RuntimeError(system + " runtime package license missing: " + owner)
         shutil.copytree(notice, licenses / owner, dirs_exist_ok=True)
         packages[owner] = {"name": name, "version": version, "origin": origin,
                            "licenses": license_names, "libraries": [library]}
     if not packages:
-        raise RuntimeError("FreeBSD CryFS runtime package closure is empty")
+        raise RuntimeError(system + " CryFS runtime package closure is empty")
     return linked, [packages[key] for key in sorted(packages)]
 
 
-def build_freebsd_cryfs(src: Path, jobs: int, log, env) -> tuple[Path, dict]:
-    """Use FreeBSD's supported native build packages and FUSE ABI 2."""
+def build_freebsd_cryfs(src: Path, jobs: int, log, env,
+                       system: str = "FreeBSD") -> tuple[Path, dict]:
+    """Use FreeBSD/DragonFly native build packages and FUSE ABI 2."""
     for tool in ("cmake", "ninja", "c++", "pkg-config", "pkg", "ldd"):
         if not shutil.which(tool):
-            raise RuntimeError("Missing FreeBSD CryFS build prerequisite: " + tool)
+            raise RuntimeError("Missing " + system + " CryFS build prerequisite: " + tool)
     run(["pkg-config", "--exists", "fuse"], src, log, env)
-    build = src / "build/FreeBSD"
+    build = src / "build" / system
     configure = ["-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=OFF",
                  "-DCRYFS_UPDATE_CHECKS=OFF", "-DDISABLE_OPENMP=ON", "-DCMAKE_SKIP_RPATH=TRUE",
                  "-DCMAKE_CXX_FLAGS=-DBOOST_STACKTRACE_GNU_SOURCE_NOT_REQUIRED"]
     run(["cmake", "-S", str(src), "-B", str(build), *configure], src, log, env)
     run(["cmake", "--build", str(build), "--parallel", str(jobs)], src, log, env)
     return build / "src/cryfs-cli/cryfs", {
-        "native_build": {"provider": "FreeBSD packages", "configure": configure,
+        "native_build": {"provider": system + " packages", "configure": configure,
                          "compiler": capture(["c++", "--version"], src).splitlines()[0],
                          "fuse_abi": capture(["pkg-config", "--modversion", "fuse"], src),
                          "packages": capture(["pkg", "query", "%n %v %o", "cmake-core", "ninja",
@@ -655,8 +657,8 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
                 # Cross-compiled pure-Go artifacts still require native tests.
                 run(["go", "version", "-m", str(output / name)], src, log, env)
             license_paths = [src / "LICENSE"]
-        elif build_system == "FreeBSD":
-            binary, native_manifest = build_freebsd_cryfs(src, jobs, log, env)
+        elif build_system in {"FreeBSD", "DragonFly"}:
+            binary, native_manifest = build_freebsd_cryfs(src, jobs, log, env, system=build_system)
             shutil.copy2(binary, output / name)
             run([str(output / name), "--version"], src, log, env)
             toolchain = capture(["cmake", "--version"], src).splitlines()[0]
@@ -740,8 +742,9 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
             (license_dir / "modules.json").write_text(json.dumps(dependencies, indent=2) + "\n")
             runtime_notices = go_runtime_notices(src, license_dir / "go-runtime")
             (license_dir / "go-runtime.json").write_text(json.dumps(runtime_notices, indent=2) + "\n")
-        elif build_system == "FreeBSD":
-            native_dependencies, dependencies = freebsd_runtime_packages(output / name, src, license_dir / "native")
+        elif build_system in {"FreeBSD", "DragonFly"}:
+            native_dependencies, dependencies = freebsd_runtime_packages(
+                output / name, src, license_dir / "native", system=build_system)
         elif build_system == "NetBSD":
             native_dependencies, dependencies = netbsd_runtime_packages(output / name, src, license_dir / "native")
         elif build_system == "OpenBSD":
