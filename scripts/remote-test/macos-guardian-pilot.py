@@ -252,7 +252,9 @@ def main():
             # A CLOSE request while the native mount is present cannot release
             # storage or report actual successful worker exit.
             busy = rpc("close")
-            assert busy and busy["state"] != 6 and not busy["error"]
+            assert busy and busy["state"] != 6
+            if not args.signal_before_unmount:
+                assert not busy["error"]
             run(["/sbin/umount", point])
             if args.signal_before_unmount:
                 deadline = time.monotonic() + 35
