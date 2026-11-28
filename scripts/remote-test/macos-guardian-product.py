@@ -5,6 +5,7 @@ Uses the existing terminal/payload and mounted namespace workloads. Never
 forces a mount away; failed custody remains named in its private receipt.
 """
 import argparse
+import fcntl
 import importlib.util
 import json
 import os
@@ -87,6 +88,16 @@ def query():
              "source": [int.from_bytes(frame[n:n + 8], "big") for n in (176, 184, 192)],
              "native_id": [int.from_bytes(frame[n:n + 8], "big") for n in (216, 224, 232, 240)]}
     assert value["state"] == 2 and value["error"] == 0
+    with Path(row["image"]).open("r+b") as contender:
+        st = os.fstat(contender.fileno())
+        assert [st.st_dev, st.st_ino, st.st_size] == value["source"]
+        assert st.st_uid == 501 and st.st_nlink == 1 and st.st_mode & 0o077 == 0
+        try:
+            fcntl.flock(contender, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            value["actual_veracrypt_provider_exclusive_custody"] = True
+        else:
+            raise RuntimeError("encrypted regular-file provider lacks exclusive guardian custody")
     result.setdefault("live_queries", []).append(value)
     save()
     return row
