@@ -4,112 +4,160 @@
 package dragonflycheck
 
 import (
-    "context"
-    "encoding/binary"
-    "encoding/json"
-    "os"
-    "os/exec"
-    "path/filepath"
-    "syscall"
-    "testing"
-    "time"
-    "unsafe"
+	"context"
+	"encoding/binary"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"syscall"
+	"testing"
+	"time"
+	"unsafe"
 
-    "github.com/hanwen/go-fuse/v2/fs"
-    "github.com/hanwen/go-fuse/v2/fuse"
-    sc "github.com/rfjakob/gocryptfs/v2/internal/syscallcompat"
-    "golang.org/x/sys/unix"
+	"github.com/hanwen/go-fuse/v2/fs"
+	"github.com/hanwen/go-fuse/v2/fuse"
+	sc "github.com/rfjakob/gocryptfs/v2/internal/syscallcompat"
+	"golang.org/x/sys/unix"
 )
 
 func TestNativeReadlinkAndTimes(t *testing.T) {
-    dir := t.TempDir()
-    f, err := os.Create(filepath.Join(dir, "file"))
-    if err != nil { t.Fatal(err) }
-    defer f.Close()
-    if err = os.Symlink("file", filepath.Join(dir, "link")); err != nil { t.Fatal(err) }
-    d, err := os.Open(dir)
-    if err != nil { t.Fatal(err) }
-    defer d.Close()
-    if target, err := sc.Readlinkat(int(d.Fd()), "link"); err != nil || target != "file" {
-        t.Fatalf("readlinkat: %q %v", target, err)
-    }
-    if _, err := sc.Readlinkat(int(d.Fd()), "missing"); err != unix.ENOENT { t.Fatalf("missing: %v", err) }
-    a, m := time.Unix(1700000001, 123456789), time.Unix(1700000002, 987654321)
-    if err := sc.FutimesNano(int(f.Fd()), &a, &m); err != nil { t.Fatal(err) }
-    var st unix.Stat_t
-    if err := unix.Fstat(int(f.Fd()), &st); err != nil { t.Fatal(err) }
-    // Compare against native libc on the same backing filesystem. HAMMER2 can
-    // expose a shared atime/mtime and microsecond precision; do not mistake that
-    // for Go marshalling, or claim distinct nanosecond preservation there.
-    output, err := exec.Command(os.Getenv("DF_TIME_CONTROL"), filepath.Join(dir, "native-control")).Output()
-    if err != nil { t.Fatal(err) }
-    var native [4]int64
-    if err := json.Unmarshal(output, &native); err != nil { t.Fatal(err) }
-    t.Logf("native libc timestamps: %v", native)
-    if observed := [4]int64{st.Atim.Sec, st.Atim.Nsec, st.Mtim.Sec, st.Mtim.Nsec}; observed != native {
-        t.Fatalf("Go timestamps %v differ from native libc %v", observed, native)
-    }
-    if err := sc.FutimesNano(int(f.Fd()), nil, nil); err != nil { t.Fatal(err) }
-    converted, err := sc.Fstatat2(int(d.Fd()), "file", unix.AT_SYMLINK_NOFOLLOW)
-    if err != nil || converted.Atim != syscall.Timespec(st.Atim) || converted.Mtim != syscall.Timespec(st.Mtim) ||
-       converted.Ino != st.Ino || converted.Uid != st.Uid || converted.Blksize != uint32(st.Blksize) {
-        t.Fatalf("stat conversion/UTIME_OMIT: %+v %v", converted, err)
-    }
+	dir := t.TempDir()
+	f, err := os.Create(filepath.Join(dir, "file"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err = os.Symlink("file", filepath.Join(dir, "link")); err != nil {
+		t.Fatal(err)
+	}
+	d, err := os.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if target, err := sc.Readlinkat(int(d.Fd()), "link"); err != nil || target != "file" {
+		t.Fatalf("readlinkat: %q %v", target, err)
+	}
+	if _, err := sc.Readlinkat(int(d.Fd()), "missing"); err != unix.ENOENT {
+		t.Fatalf("missing: %v", err)
+	}
+	a, m := time.Unix(1700000001, 123456789), time.Unix(1700000002, 987654321)
+	if err := sc.FutimesNano(int(f.Fd()), &a, &m); err != nil {
+		t.Fatal(err)
+	}
+	var st unix.Stat_t
+	if err := unix.Fstat(int(f.Fd()), &st); err != nil {
+		t.Fatal(err)
+	}
+	// Compare against native libc on the same backing filesystem. HAMMER2 can
+	// expose a shared atime/mtime and microsecond precision; do not mistake that
+	// for Go marshalling, or claim distinct nanosecond preservation there.
+	output, err := exec.Command(os.Getenv("DF_TIME_CONTROL"), filepath.Join(dir, "native-control")).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var native [4]int64
+	if err := json.Unmarshal(output, &native); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("native libc timestamps: %v", native)
+	if observed := [4]int64{st.Atim.Sec, st.Atim.Nsec, st.Mtim.Sec, st.Mtim.Nsec}; observed != native {
+		t.Fatalf("Go timestamps %v differ from native libc %v", observed, native)
+	}
+	if err := sc.FutimesNano(int(f.Fd()), nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	converted, err := sc.Fstatat2(int(d.Fd()), "file", unix.AT_SYMLINK_NOFOLLOW)
+	if err != nil || converted.Atim != syscall.Timespec(st.Atim) || converted.Mtim != syscall.Timespec(st.Mtim) ||
+		converted.Ino != st.Ino || converted.Uid != st.Uid || converted.Blksize != uint32(st.Blksize) {
+		t.Fatalf("stat conversion/UTIME_OMIT: %+v %v", converted, err)
+	}
 }
 
 func TestNativeDirectoryCookies(t *testing.T) {
-    dir := t.TempDir()
-    for _, name := range []string{"one", "two", "three"} {
-        if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0600); err != nil { t.Fatal(err) }
-    }
-    stream, errno := fs.NewLoopbackDirStream(dir)
-    if errno != 0 { t.Fatal(errno) }
-    defer stream.Close()
-    var entries []fuse.DirEntry
-    for stream.HasNext() {
-        e, errno := stream.Next()
-        if errno != 0 { t.Fatal(errno) }
-        entries = append(entries, e)
-    }
-    if len(entries) != 3 { t.Fatalf("entries: %+v", entries) }
-    seeker := stream.(fs.FileSeekdirer)
-    for i, expected := range entries {
-        if errno := seeker.Seekdir(context.Background(), uint64(i)); errno != 0 { t.Fatal(errno) }
-        got, errno := stream.Next()
-        if errno != 0 || got != expected || got.Off != uint64(i+1) { t.Fatalf("cookie %d: %+v %v", i, got, errno) }
-    }
-    if errno := seeker.Seekdir(context.Background(), ^uint64(0)); errno != syscall.EINVAL { t.Fatal(errno) }
-    if errno := stream.(fs.FileFsyncdirer).Fsyncdir(context.Background(), 0); errno != 0 { t.Fatal(errno) }
-    stream.Close()
-    if _, errno := stream.Next(); errno != syscall.EBADF { t.Fatal(errno) }
+	dir := t.TempDir()
+	for _, name := range []string{"one", "two", "three"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stream, errno := fs.NewLoopbackDirStream(dir)
+	if errno != 0 {
+		t.Fatal(errno)
+	}
+	defer stream.Close()
+	var entries []fuse.DirEntry
+	for stream.HasNext() {
+		e, errno := stream.Next()
+		if errno != 0 {
+			t.Fatal(errno)
+		}
+		entries = append(entries, e)
+	}
+	if len(entries) != 3 {
+		t.Fatalf("entries: %+v", entries)
+	}
+	seeker := stream.(fs.FileSeekdirer)
+	for i, expected := range entries {
+		if errno := seeker.Seekdir(context.Background(), uint64(i)); errno != 0 {
+			t.Fatal(errno)
+		}
+		got, errno := stream.Next()
+		if errno != 0 || got != expected || got.Off != uint64(i+1) {
+			t.Fatalf("cookie %d: %+v %v", i, got, errno)
+		}
+	}
+	if errno := seeker.Seekdir(context.Background(), ^uint64(0)); errno != syscall.EINVAL {
+		t.Fatal(errno)
+	}
+	if errno := stream.(fs.FileFsyncdirer).Fsyncdir(context.Background(), 0); errno != 0 {
+		t.Fatal(errno)
+	}
+	stream.Close()
+	if _, errno := stream.Next(); errno != syscall.EBADF {
+		t.Fatal(errno)
+	}
 }
 
 func TestNativeDirentBoundsAndWireSizes(t *testing.T) {
-    for _, size := range []int{0, 1, 8, 15, 16, 23} {
-        var d fuse.DirEntry
-        if d.Parse(make([]byte, size)) != 0 { t.Fatalf("accepted short record: %d", size) }
-    }
-    buf := make([]byte, 24)
-    binary.LittleEndian.PutUint64(buf, 123)
-    binary.LittleEndian.PutUint16(buf[8:], 3)
-    buf[10] = syscall.DT_REG
-    copy(buf[16:], "abc")
-    var d fuse.DirEntry
-    if n := d.Parse(buf); n != 24 || d.Name != "abc" || d.Ino != 123 || d.Mode != syscall.S_IFREG {
-        t.Fatalf("dirent: %d %+v", n, d)
-    }
-    binary.LittleEndian.PutUint16(buf[8:], 256)
-    if d.Parse(buf) != 0 { t.Fatal("accepted oversized name") }
-    if unsafe.Sizeof(fuse.InitOut{}) != 64 || unsafe.Sizeof(fuse.Attr{}) != 88 ||
-       unsafe.Sizeof(fuse.EntryOut{}) != 128 || unsafe.Sizeof(fuse.AttrOut{}) != 104 {
-        t.Fatal("wire sizes differ from frozen native C ABI")
-    }
+	for _, size := range []int{0, 1, 8, 15, 16, 23} {
+		var d fuse.DirEntry
+		if d.Parse(make([]byte, size)) != 0 {
+			t.Fatalf("accepted short record: %d", size)
+		}
+	}
+	buf := make([]byte, 24)
+	binary.LittleEndian.PutUint64(buf, 123)
+	binary.LittleEndian.PutUint16(buf[8:], 3)
+	buf[10] = syscall.DT_REG
+	copy(buf[16:], "abc")
+	var d fuse.DirEntry
+	if n := d.Parse(buf); n != 24 || d.Name != "abc" || d.Ino != 123 || d.Mode != syscall.S_IFREG {
+		t.Fatalf("dirent: %d %+v", n, d)
+	}
+	binary.LittleEndian.PutUint16(buf[8:], 256)
+	if d.Parse(buf) != 0 {
+		t.Fatal("accepted oversized name")
+	}
+	if unsafe.Sizeof(fuse.InitOut{}) != 64 || unsafe.Sizeof(fuse.Attr{}) != 88 ||
+		unsafe.Sizeof(fuse.EntryOut{}) != 128 || unsafe.Sizeof(fuse.AttrOut{}) != 104 {
+		t.Fatal("wire sizes differ from frozen native C ABI")
+	}
 }
 
 func TestUnsupportedOperationsRemainErrors(t *testing.T) {
-    dir := t.TempDir()
-    if _, err := sc.Lgetxattr(dir, "user.test"); err != unix.EOPNOTSUPP { t.Fatal(err) }
-    if _, err := sc.Llistxattr(dir); err != unix.EOPNOTSUPP { t.Fatal(err) }
-    if err := sc.Renameat2(-1, "one", -1, "two", sc.RENAME_NOREPLACE); err != unix.EOPNOTSUPP { t.Fatal(err) }
-    if err := sc.Fallocate(-1, 0, 0, 4096); err != unix.EOPNOTSUPP { t.Fatal(err) }
+	dir := t.TempDir()
+	if _, err := sc.Lgetxattr(dir, "user.test"); err != unix.EOPNOTSUPP {
+		t.Fatal(err)
+	}
+	if _, err := sc.Llistxattr(dir); err != unix.EOPNOTSUPP {
+		t.Fatal(err)
+	}
+	if err := sc.Renameat2(-1, "one", -1, "two", sc.RENAME_NOREPLACE); err != unix.EOPNOTSUPP {
+		t.Fatal(err)
+	}
+	if err := sc.Fallocate(-1, 0, 0, 4096); err != unix.EOPNOTSUPP {
+		t.Fatal(err)
+	}
 }

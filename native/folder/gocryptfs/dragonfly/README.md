@@ -14,8 +14,12 @@ patches still refuse mount/unmount; they are experimental userspace adapters,
 not delivered product support. Dispatch the committed build recipe with
 `scripts/remote-test.py start --hosts dragonflybsd --spec
 native/folder/gocryptfs/dragonfly/build-recipe.json` after resource/host-lock
-reconciliation. The per-job `adapter-build/result.json` binds patch, pristine
-manifest, log and executable hashes. No mounted tests run in this recipe.
+reconciliation. The persistent native-cache `adapters-JOB/result.json` binds
+patch, pristine manifest, log and executable hashes. The recipe repeats the C
+ABI probe and runs four native controls for syscall/stat/timestamp conversion,
+directory cookies, malformed dirents/wire sizes and unsupported operations.
+The timestamp control compares native libc on the same backing filesystem.
+No mounted tests run in this recipe.
 
 `freeze.py` requires native DragonFly UID 1300, the existing Go 1.26.11 toolchain,
 verified source/module caches and a new private workspace. It retains the prior

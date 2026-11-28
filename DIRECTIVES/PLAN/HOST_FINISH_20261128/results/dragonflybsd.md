@@ -92,3 +92,39 @@ native syscall constants, native signed Mknod argument and explicit stat fields.
 Unavailable xattrs return EOPNOTSUPP; listxattr now propagates that failure rather
 than silently reporting an empty supported list. No transport is enabled.
 Exact failure and result are retained under `build/20261128T072847Z-3e8c3d1c/`.
+
+## Native userspace compile milestone
+
+Run `20261128T073502Z-012728c3`, full source
+`dfd33f62e0f6abcab3787484f04f93f20bc80cb6`, passed native gocryptfs compilation,
+version execution, an exact repeat of ABI002's C result and **4 native controls
+passed, 0 failed, 0 skipped**. The runner's Rust count remains zero because this
+recipe executes Go controls, not Rust tests. Engine SHA-256:
+`9128388b42c5616579553ca1f31f6930f0330a6fba66c9f9aeb139f46d636105`.
+Native cache result:
+`/home/adjutant/.cache/lurker/remote-test/native/16cdb3750552fcc59f96/adapters-20261128T073502Z-012728c3-dragonflybsd/go-fuse/result.json`
+(the collected private result records the authoritative command paths).
+Collected result and all command logs are under the same run ID in the private
+`build/` evidence directory. Published patches are formatted from those effective
+native source bytes; this changes whitespace only after native gofmt.
+
+Earlier attempts remain recorded: `20261128T073138Z-b370e309` exposed the legacy
+Go stat block-size width; `20261128T073305Z-964645b3` exposed another missing
+seek-origin constant; `20261128T073353Z-dde99bff` compiled the engine and passed
+three controls but failed its timestamp expectation. Equivalent native libc
+subsequently reproduced HAMMER2's shared atime/mtime and microsecond precision:
+`[1700000002,987654000,1700000002,987654000]`. This is a native backing limitation,
+not evidence of distinct nanosecond timestamps. UTIME_OMIT and the Go stat
+conversion match native libc. Native fixtures were cleaned by the Go/C controls.
+
+This advances all five gocryptfs port tags through compilation/native primitive
+controls only. Trusted broker/transport, INIT/FSID readiness, mounted engine
+lifecycle, all five backing matrices and installed product/package/frontend
+validation remain outstanding. No directory engine is admitted.
+
+The official configured package catalog now lists JDK 25+ and Maven; the older
+JDK prerequisite gap is being tested in an owned maintenance window. Only the
+JDK/Maven dependency closure is selected, preserving the qualified native
+FUSE/kernel/filesystem tools. The initial dry-run selected both headless/full
+JDKs, so actual installation selects only `openjdk25` plus `maven39`.
+The 1 GiB build/cache safety floor was preserved throughout.
