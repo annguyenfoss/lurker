@@ -1,16 +1,26 @@
 #!/usr/local/bin/python3.12
 """Actual helper refusal/retry and namespace tests; retain all failed resources."""
+import argparse
 import json
 import os
 from pathlib import Path
 import secrets
 import subprocess
 
-from product import install_product
+from product import install_product, read_product
 
 
 def main():
-    prefix, manifest = install_product()
+    if os.geteuid() == 0 or os.getuid() != os.geteuid():
+        raise RuntimeError('Run the recovery controller as the login user')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--product-prefix', type=Path)
+    options = parser.parse_args()
+    if options.product_prefix:
+        prefix = options.product_prefix
+        manifest = read_product(prefix)
+    else:
+        prefix, manifest = install_product()
     job = Path(os.environ['LURKER_TEST_JOB_DIR'])
     fixture = Path('/tmp') / ('lg-recover-' + secrets.token_hex(6))
     fixture.mkdir(mode=0o700)

@@ -13,6 +13,7 @@ import sys
 import time
 
 from pilot import controlled, sha
+from product import read_product
 
 DISK = Path('/opt/lurker-native-fresh-20261127/candidate/bin/lurker')
 DISK_SHA = '9d6fb4e4a24ab192ec7dfcb8a3720035969517276c312354f4b0f622d6e3e93b'
@@ -51,13 +52,7 @@ def main():
     controlled(DISK)
     if sha(DISK) != DISK_SHA:
         raise RuntimeError('Previously qualified native disk candidate changed')
-    controlled(product / 'manifest.json')
-    manifest = json.loads((product / 'manifest.json').read_text())
-    for name in ['bin/lurker', 'bin/lurker-helper', 'libexec/lurker/backends/gocryptfs',
-                 'libexec/lurker/backends/lurker-dragonfly-native']:
-        controlled(product / name)
-        if sha(product / name) != manifest['sha256'][name]:
-            raise RuntimeError('Verified Go product changed: ' + name)
+    manifest = read_product(product)
     controlled(Path('/usr/local/bin/python3.12'))
     fixture = Path.home() / '.cache/lurker/host-finish-20261128-dragonflybsd' / (
         'go-backing-' + args.filesystem + '-' + secrets.token_hex(6))

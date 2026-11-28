@@ -10,6 +10,31 @@ import sys
 from pilot import controlled, sha
 
 
+def read_product(prefix):
+    """Verify either the development payload or the actual installed package."""
+    record = prefix / 'manifest.json'
+    if record.exists():
+        controlled(record)
+        manifest = json.loads(record.read_text())
+    else:
+        record = prefix / 'share/lurker/manifest.json'
+        controlled(record)
+        staged = json.loads(record.read_text())
+        manifest = {'source': staged['source_commit'], 'package_manifest': str(record),
+                    'sha256': {name: entry['sha256'] for name, entry in staged['files'].items()}}
+    required = {'bin/lurker', 'bin/lurker-helper', 'libexec/lurker/backends/gocryptfs',
+                'libexec/lurker/backends/lurker-dragonfly-native'}
+    if not required <= manifest['sha256'].keys():
+        raise RuntimeError('Product manifest misses the Go CLI/helper/native payload')
+    for name, expected in manifest['sha256'].items():
+        if Path(name).is_absolute() or '..' in Path(name).parts:
+            raise RuntimeError('Product manifest path escapes its prefix')
+        controlled(prefix / name)
+        if sha(prefix / name) != expected:
+            raise RuntimeError('Installed product differs: ' + name)
+    return manifest
+
+
 def install_product():
     if os.geteuid() == 0 or os.getuid() != os.geteuid():
         raise RuntimeError('Run the product pilot as the login user')
@@ -91,12 +116,7 @@ def main():
     helper_only = len(sys.argv) == 3 and sys.argv[1] == '--helper-only'
     if helper_only:
         prefix = Path(sys.argv[2])
-        controlled(prefix / 'manifest.json')
-        manifest = json.loads((prefix / 'manifest.json').read_text())
-        for name, expected in manifest['sha256'].items():
-            controlled(prefix / name)
-            if sha(prefix / name) != expected:
-                raise RuntimeError('Retained installed input differs: ' + name)
+        manifest = read_product(prefix)
     elif len(sys.argv) == 1:
         prefix, manifest = install_product()
     else:
