@@ -1,0 +1,17 @@
+{
+  "suite": "freebsd-canonical-native-package-install-cycle",
+  "privilege_route": "preserve original package; hash-verified administrator package before native pkg; no live encryption resources",
+  "stages": [
+    {
+      "name": "canonical-native-package-install-cycle",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/package-install.py"
+        ]
+      ],
+      "timeout": 1800
+    }
+  ],
+  "artifacts": []
+}
