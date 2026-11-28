@@ -703,3 +703,57 @@ This advances BTRFS/XFS core/recovery tasks only. Public product admission guard
 remain enabled. Production Create initialization, helper fencing, installed
 CLI/helper/desktop/package, VeraCrypt and applicable owned-device cases, broader
 shutdown and the preserved ext4 writable-reopen failure remain required work.
+
+### Production Create initialization and helper fence
+
+Commit `ce0380059641648abc64c49a625e18b7be227027` adds a root-controlled0711
+initialization parent and journals the caller-owned0700 empty leaf, its identity
+and owner. The production new-filesystem path invokes the guardian before its
+existing new-root ownership initialization. Cleanup removes only the exact empty
+unmounted leaf and its saved record; existing filesystem ownership is preserved.
+
+Workspace `20261128T111541Z-30fb9aad` passed178/0/19. Installed core pilot
+`20261128T111711Z-670fff8f` passed all six XFS/Btrfs cycles and one ignored native
+test (zero failed,119 filtered), using actual production initialization on both
+fresh formats. Its first-phase pre-initialization UID is deliberately not inferred
+by the harness; the preceding native04 pilot independently observed formatter
+UID0. Subsequent reopen observes UID/GID1300/0700 unchanged. All six public cleanup,
+recovery, busy/source-binding and payload controls remain passing, and both
+production initialization leaves and records are removed normally.
+Core test ELF SHA256:
+`0c37e98ec3d21f6eaa68e7d1872d66002ed6ee3a675fc9362b48efbcc50f8478`.
+Fixture `/srv/lurker-fresh-20261127/core-guardian-new-fs-eakdoq` is closed and
+preserved. Final root free2,596,151,296 bytes; buildpool free36,058,994,176 bytes.
+Private safe ten-file archive
+`validation/production-create-core-pilot06-receipts.tar` SHA256
+`aa4ace1b86f5b3b969f949ff4920820164dfcdc2bf261df709f4053b09ac31c4`;
+per-file hashes in `validation/production-create-core-pilot06-index.json`.
+
+Commit `2f491307c3` introduces the separate FreeBSD native guardian helper key
+and request predicate. Native/Auto open and close, plus selected XFS/Btrfs Create,
+require integer protocol1 before desktop serializes credentials or invokes `run`.
+The Cryptomator key remains independent. Its actual desktop helper boundary test
+covers absent, boolean, string, floating, zero and future versions, accepting only
+integer1; both fresh-filesystem Create selections and GELI/VeraCrypt/Auto
+open/close are exercised. The old DragonFly filesystem-selection check is scoped
+to DragonFly. Remote workspace `20261128T112009Z-e3404183` passed179/0/19.
+
+After these gates, commit `c6dafda` routes writable GELI file-container XFS/Btrfs
+through persisted guardian custody. VeraCrypt and physical-provider admission
+remain guarded; physical Create refuses before destructive formatting. No cipher
+profile changes: the already prepared explicit filesystem selection retains
+GELI512; other selections retain4096. Documentation records the protected,
+traversable target ancestry requirement and external marker4 installation.
+
+Installed product build/test run `20261128T112502Z-92a9ca37`, source
+`e95cd316487aa87cd64f28ff738872b171328c73`, passed workspace179/0/19 and built and
+installed CLI/helper under protected prefix
+`/usr/local/libexec/lurker-host-finish-20261128-guardian-product01`.
+CLI SHA256 `fd2638b794ba598b90263c30490965a1320236deefa96a6931991135f5e52072`;
+helper `6bc9f2072717a8fa56b4675bf26c466beded7aae83aff057962791081e600bbd`.
+Its controller failed before credential-file creation/storage acquisition because
+Path.open does not accept opener. No MD/session was acquired; the private
+unmounted xfs01 leaf and original failed receipt remain. Commit `c116f02` fixes
+exclusive0600 descriptor creation. Run `20261128T112712Z-d7a1a219` retries with a
+fresh02 fixture and the same hash-pinned installed e95cd31 product, without
+rebuilding unchanged Rust. Product workflow results are pending this checkpoint.
