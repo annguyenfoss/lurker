@@ -238,3 +238,28 @@ The gated UFS2 scope controllers are prepared in
 `79b21629a6cf1402ae62527539c7ac274e38acfe`, requiring an explicit installed driver
 digest, independent UFS2 version-2 superblock evidence and actual native driver
 process identity. They have not been dispatched against the failing provider.
+
+## Accounted checkpoint inventory
+
+`validation/checkpoint-inventory.json` independently confirms default 6.12 on
+boot `4445b401-a9b1-4b58-876d-7c96a95b5172`, empty one-shot GRUB selection,
+unchanged default configuration, no running Lurker/backend/compiler/display
+worker, no native runner lock, and no test mapper, loop or plaintext mount.
+Installed package integrity is clean. The ordinary observer has UID/EUID/GID
+1300 and zero effective capabilities. Root retains about 2.61 GiB free and the
+evidence disk about 13.0 GiB, above the 2 GiB floor.
+
+Intentional retained state: the identified evidence disk remains mounted; all
+terminal source/jobs, package/cache, closed successful fixtures, old-metadata
+clone, historical immutable failed ciphertext and new failed native UFS2 image
+remain on it. The separate scratch disk is untouched/closed. The trusted
+candidate installer and pre-window GRUB backups are under
+`/var/lib/lurker-host-finish-20261128`. No new authorization or shutdown hook was
+added. The Debian ownership claim is retained solely for safe continuation;
+it does not indicate a running host job.
+
+The host assignment is **not complete**: both UFS2 task tags require the agreed
+shared remedy (or a user-accepted limitation disposition) and affected local
+qualification. The next dependency is Fedora's reviewed upstream comparison and
+full named remedy commit. No user decision is currently requested, no support
+score changed, and no main merge, external push or public release occurred.
