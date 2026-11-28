@@ -5,17 +5,23 @@ Branch: `host-finish-20261128-dragonflybsd`. Handoff:
 Worktree: `/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-dragonflybsd`.
 This is an active execution checkpoint, not a completion claim.
 
-Current checkpoint: gocryptfs and CryFS passed representative staged native pilots,
-including full payload close/reopen/append and retained busy/signal controls.
-CryFS also passed locked-memory/key-owner, namespace, transport and nine close
-authority controls. Both engines also passed the eleven-mutation namespace
-workload. Cryptomator now has a compiled native provider and actual mounted
-file-I/O/normal-close evidence, but its mandatory directory-fsync gate failed.
-The ext4-backed gocryptfs pilot passed; ext4-backed CryFS failed with missing
-blocks and its attempted normal close remains unconfirmed. UFS1/HAMMER2 backing
-cases are running separately. All filesystem task tags remain incomplete.
-FUSE is now loaded as an accounted native prerequisite. Actual current jobs and
-the pending protected-product-target decision are in the shared DragonFly status.
+Current assessment is against source `a2b144bc727f53cbd2309b64cccb6c71009c5221`.
+The two tags limited to the native Go port/build (`DFLY-GOCRYPTFS-PORT` and
+`GOC-PORT`) are done. Broader broker/provider tasks are partially done; installed
+product delivery and NTFS/exFAT directory backing qualification remain undone.
+No filesystem's full retained directory assignment is complete. The exact task
+ledger below supersedes earlier blanket statements that every tag was incomplete.
+
+Gocryptfs and CryFS passed representative staged HAMMER2 pilots and eleven-mutation
+namespace workloads. Gocryptfs also passed pilots on actual encrypted ext4 and
+UFS1 backing, but outer-backing reopen and product entry points remain unqualified.
+CryFS failed on ext4 publication and UFS1 startup; Cryptomator failed mandatory
+directory fsync. The latest actual blockstore comparison passed its expected
+positive/negative controls, but the corrected blockstore is not yet integrated
+into a complete CryFS engine. The latest FUSE target identity fix is committed
+but not compiled/retested. The last native runner is terminal passed; no runner
+lock remains. Failed fixtures, workers and mounts remain retained and accounted
+in the shared DragonFly status. No kernel patch was installed.
 
 ## Already done
 
@@ -70,13 +76,34 @@ filesystems are not inner filesystems. Container backing precedes any applicable
 disposable device backing. Every route requires an engine pilot before the five
 backing cases; ABI or compilation evidence does not qualify mounted I/O.
 
-| Filesystem | Assigned tags | Required evidence still outstanding |
-| --- | --- | --- |
-| ext4 | GOCRYPTFS-PORT; CRYFS-BROKER; CRYPTOMATOR-PROVIDER; EXT4-DIRECTORY-QUALIFICATION | Remaining gocryptfs security/product gates; mounted CryFS and native JVM provider; ext4 directory payload/namespace/privacy, close/reopen/append/reboot, installed CLI/helper/desktop |
-| UFS1 | DFLY-GOCRYPTFS-PORT; DFLY-DIRECTORY-BROKER; DFLY-CRYFS-CALLER; DFLY-CRYPTOMATOR-PROVIDER; DFLY-UFS1-DIRECTORY-QUALIFICATION | Remaining source/target/startup/failure gates and product admission after gocryptfs ABI/build/pilot pass; mounted CryFS; native JVM/provider; UFS1 product backing cases |
-| HAMMER2 | DF-GOCRYPTFS-PORT; DF-CRYFS-CALLER; DF-CRYPTOMATOR-PROVIDER; DF-DIRECTORY-PRODUCT | Remaining gocryptfs security/product cases; mounted CryFS/JVM pilot gates; core/build/package admission; HAMMER2 product backing cases |
-| NTFS | NTFS-GOCRYPTFS-PORT; NTFS-CRYFS-BROKER; NTFS-CRYPTOMATOR-PROVIDER; NTFS-DIRECTORY-QUALIFICATION | Remaining engine/broker/provider and product gates; NTFS caller I/O, persistence and installed frontend cases |
-| exFAT | GOC-PORT; DIR-BROKER-CLOSE; DIR-EXFAT-QUALIFY | Remaining startup/security/failure gates after gocryptfs native pilot; mounted CryFS/JVM provider; exFAT payload/namespace/privacy/durability and package/frontend cases |
+Assessment terms: **Done** means the exact bounded tag has its required work
+and decisive native evidence; **Partial** means relevant implementation/evidence
+exists but the tag's acceptance is unfinished; **Undone** means the named product
+or filesystem qualification has not been exercised. A shared engine prototype
+does not count as a filesystem-specific installed product pass.
+
+| Filesystem | Exact assigned tag | Assessment | Completed evidence / unfinished acceptance |
+| --- | --- | --- | --- |
+| ext4 | GOCRYPTFS-PORT | Partial | Native port/build and protected-target transport/reopen passed (E1); final held-target/close integration remains unvalidated (E5). |
+| ext4 | CRYFS-BROKER | Partial | Locked-memory/caller/broker representative proof passed (E2); actual ext4 payload failed and normal close is unconfirmed (E4). |
+| ext4 | CRYPTOMATOR-PROVIDER | Partial | Native runtime/ABI/provider/file-I/O and separate normal close exist (E3); directory fsync, full mounted lifecycle and admission remain. |
+| ext4 | EXT4-DIRECTORY-QUALIFICATION | Partial | Actual ext4-backed Go pilot passed (E4); CryFS failed, Cryptomator not tested there; outer reopen, device/reboot and installed frontends remain. |
+| UFS1 | DFLY-GOCRYPTFS-PORT | Done | Its bounded requirement is draft review, native formatting/build and compile/marshalling repair. E1 satisfies that; this does not admit a product route. |
+| UFS1 | DFLY-DIRECTORY-BROKER | Partial | Native FD/INIT/FSID/process/busy/signal/reconnect proof exists; final target identity and broader startup/failure/product lifecycle remain (E1,E5). |
+| UFS1 | DFLY-CRYFS-CALLER | Partial | Actual key-owner, arena, permanent drop and representative caller-I/O proof passed (E2); UFS1 startup and complete product route remain unfinished (E4). |
+| UFS1 | DFLY-CRYPTOMATOR-PROVIDER | Partial | Native JDK/provider gap substantially implemented; complete mounted durability/lifecycle/admission still missing (E3). |
+| UFS1 | DFLY-UFS1-DIRECTORY-QUALIFICATION | Partial | Go pilot passed on actual UFS1; CryFS authentication window expired and retained worker/aliases remain. No outer reopen or packaged frontend pass (E4). |
+| HAMMER2 | DF-GOCRYPTFS-PORT | Partial | Port and representative INIT/normal-close transport passed; this tag also requires completed broker integration, still unfinished (E1,E5). |
+| HAMMER2 | DF-CRYFS-CALLER | Partial | Representative caller/confinement/locked-memory/checked-close evidence passed; complete product integration and outstanding lifecycle failures remain (E2,E4). |
+| HAMMER2 | DF-CRYPTOMATOR-PROVIDER | Partial | Actual native callbacks and mounted partial I/O/close proved; mandatory directory fsync and full lifecycle failed/incomplete (E3). |
+| HAMMER2 | DF-DIRECTORY-PRODUCT | Partial | Representative HAMMER2 backing pilots exist (E1,E2); encrypted HAMMER2 backing-container batch was never reached; core/build/stager/frontend delivery is undone (E7). |
+| NTFS | NTFS-GOCRYPTFS-PORT | Partial | Shared native port and pilot work applies; tag's trusted transport/checked integration remains unfinished (E1,E5). |
+| NTFS | NTFS-CRYFS-BROKER | Partial | Shared caller/locked-memory/broker implementation proved representatively; no complete admitted route or NTFS case (E2,E7). |
+| NTFS | NTFS-CRYPTOMATOR-PROVIDER | Partial | Native prototype/provider/runtime implemented; shared product selection, package gates and admission still exclude DragonFly (E3,E7). |
+| NTFS | NTFS-DIRECTORY-QUALIFICATION | Undone | No directory engine has been tested on NTFS backing through the required packaged CLI/helper paths. |
+| exFAT | GOC-PORT | Done | Its bounded requirement is native port review, formatting/build and pure ABI checks. E1 satisfies that; filesystem qualification remains separate. |
+| exFAT | DIR-BROKER-CLOSE | Partial | Shared native broker and representative managed close exist; final target/startup/failure and product gates remain (E1,E5). |
+| exFAT | DIR-EXFAT-QUALIFY | Undone | No exFAT-backed directory pilot or required package/frontend/durability qualification has run. |
 
 Shared pilot cases: native ABI/syscall semantics; held source/target/state and
 caller ownership; FUSE FD ownership and INIT/native-FSID readiness; actual
@@ -91,10 +118,11 @@ five final hashes on each assigned backing filesystem. Freeze exact package,
 closure/notices/trusted paths, installed CLI/helper/desktop and relevant remote
 workspace/native checks before claiming delivery.
 
-No required item is marked done by the imported draft. No capability finding or
-score changes. No deep-memory/kernel-injection operation is currently queued.
-The host claim and preparation runner lock remain owned by this execution;
-the work disk is intentional storage with the next action being native build.
+The imported draft alone marked nothing done; the completed native port/build
+evidence now closes the two narrowly scoped port tags listed above. No capability
+finding or score changes. No deep-memory/kernel-injection operation is queued.
+The host claim remains owned; current runner/resource state is recorded in the
+assessment below and shared coordination file.
 
 Native compile attempt `20261128T072847Z-3e8c3d1c`, source
 `e380faa1413c06040c568a303e312dbddcb99c00`, failed after applying and formatting
@@ -792,3 +820,162 @@ private closure/notices, remaining startup/security/failure cases, applicable
 device backing, affected persistence/reboot and truthful product admission.
 Cryptomator directory fsync and protected-target decisions remain unanswered.
 No deep-memory/kernel-injection debugging is queued at this checkpoint.
+
+## Task assessment against source a2b144b
+
+This assessment reread the complete host assignment and qualification benchmark,
+compared the branch against the handoff, inspected the admission/build/staging
+code, and checked native receipts rather than relying on earlier running labels.
+The audited engineering source is
+`a2b144bc727f53cbd2309b64cccb6c71009c5221`. No engineering test was dispatched
+for this assessment. Existing run `20261128T124949Z-54646409` had finished passed
+when inspected; its earlier running label is superseded. The native boot remains
+`1795847076.868399450`, stock6.5/e17b9176, with no kernel patch installed.
+
+### Completed bounded work and evidence keys
+
+- **E1 — Native Go port/build and representative transport:** the retained27
+  source files were reviewed, pinned, adapted, formatted and built natively.
+  Actual syscall/stat/time/dirent and wire controls pass. Build source
+  `25f814d765b1abd4f57e980eccb8de13a517b650`, run
+  `20261128T080623Z-5cdc2438`, passed six native controls after separately
+  reproducing the pinned parser's WRITE-padding failure. Staged pilot
+  `20261128T081127Z-dec806e7` passed original payload/reopen/append/final five
+  hashes, caller/foreign controls, busy refusal, SIGTERM serving and reconnected
+  normal close. Namespace run `20261128T110936Z-068bd3a5` additionally passed
+  eleven actual mutations and worker exit0. The engine/source identities are
+  frozen above. This completes the exact build-only DFLY-GOCRYPTFS-PORT and
+  GOC-PORT tags, not the broader integration tags.
+- **E2 — CryFS memory/caller and representative engine proof:** arena run
+  `20261128T083527Z-e3c3a82c` and actual upstream key-owner run
+  `20261128T084544Z-c53a0393` passed locking/wipe/lifetime/exhaustion/concurrency,
+  permanent credential drop and no-fork controls. Actual engine build source
+  `83673cab0411e7eac1469d0b255013e2d7813f84`, pilot
+  `20261128T095040Z-ffd8d011`, passed three HAMMER2-backed mounts with payload,
+  privacy, busy/cancel, signal, reconnect, key-owner disposal and real exit0.
+  Namespace run110936 passed all eleven mutations and absence after reopen.
+  These completed components must not be described as still source-only or
+  root-only; the wider CryFS task remains incomplete for the failures below.
+- **E3 — Native Cryptomator prerequisite/provider components:** actual JDK25,
+  Maven and FFM execution passed. The external FUSE3 package was built from the
+  unchanged pinned release with its documented custom-I/O option and installed
+  with rollback metadata; FUSE remains external. Run
+  `20261128T103321Z-d03d792f` passed92 field,30 callback,3 string and3 errno ABI
+  checks. Runs `20261128T104334Z-1f6f119a` and
+  `20261128T104608Z-fa4cdbf8` passed native transport/authority controls and eleven
+  platform/provider/runtime build stages. Actual mounted run
+  `20261128T105105Z-859e1d93` **failed** mandatory directory fsync ENOSYS78.
+  Diagnosis `20261128T105418Z-c0db6fa1` verified four original hashes/file fsync,
+  repeated the directory failure, and separately proved normal unmount, explicit
+  commit, CryptoFS disposal and worker wait0. Full reopen/append, live busy,
+  namespace, persistence and product qualification are not established.
+- **E4 — Actual backing cases:** ext4 run
+  `20261128T112310Z-9ab34900` passed the Go three-mount pilot on the exact
+  encrypted backing and failed CryFS payload verification. UFS1 run
+  `20261128T115239Z-1b28439c` passed Go fixture9e5f4b9d7ff0f8e8, including eleven
+  mutations, both inner reopens, final five hashes and all three exits0. CryFS
+  fixture44afd00855590607 exceeded the broker's45-second authentication window;
+  it later remained alive waiting for native FUSE, while the broker retained the
+  no-mount state. This establishes an observed startup failure, not yet its exact
+  timing cause. The batch stopped there: it never created the HAMMER2 case.
+  Neither ext4 nor UFS1 outer-backing close/reopen completed. No Cryptomator case
+  ran on either, and no NTFS/exFAT directory backing case ran.
+- **E5 — Held target/close remains partial:** native null-filesystem run
+  `20261128T120316Z-8b178eda` passed held-cwd publication across prepublication
+  ancestor replacement; actual caller mounted-root rename/overwrite/removal
+  refusal; postpublication ancestor replacement; busy retention; and parent-
+  relative normal unmount0. The prior two failed dummy controls were separately
+  matched by source inode/exact FSIDs and normally unmounted in run
+  `20261128T120540Z-9c63a073`; that does not relabel their failed receipts. Actual
+  FUSE run `20261128T121100Z-6d4fa12c` passed payload/namespace/privacy, busy
+  refusal and SIGTERM serving, then failed the identity guard after ancestor
+  rename. Native cached mount names followed that rename. Correction
+  `a2b144bc727f53cbd2309b64cccb6c71009c5221` binds the held parent's actual FSID
+  to the cached source entry and updates the harness expectation, but it has
+  **not been compiled or mounted-tested**. The original failed live fixture is
+  still retained; its normal close remains outstanding. The earlier unmount-dot
+  experiments returned EBUSY and only their protected-path fallbacks closed.
+- **E6 — CryFS publication diagnosis and candidate class fix:** committed native
+  comparison run `20261128T124949Z-54646409`, harness source
+  `0cac16eb858b4a61b757740280682a7e1bebb9cf`, completed all six expected cases.
+  The unchanged pinned upstream OnDiskBlockStore2.cpp passed on both HAMMER2 and
+  ext4. The currently staged hard-link durability variant passed on HAMMER2 and
+  reproduced an unreadable new block on ext4 (expected exit42). The candidate
+  exclusive-create variant passed on both, including collision/no-clobber,
+  replacement with old FD held, and short-write/EIO preservation/cleanup checks.
+  Its effective unit SHA-256 is
+  `67599a4204864d163a0863c83eb7fb537f2b4d50392fe7ad8aa81adfa2515368`;
+  control executable SHA-256 is
+  `5e390c9dcd8287c89f3880a12c2a580854450a0dc54003ea04e563cfa3e4c778`.
+  This comparison isolates a failure in the current durability publication path
+  under the recorded native transport. It is an actual class-level upstream
+  comparison, **not** an unchanged complete upstream CryFS engine run or a full
+  corrected engine pass. The exclusive-create patch is used only by
+  blockstore-control.py; build-managed.py does not yet integrate it.
+- **E7 — Product admission/delivery is undone:** branch diff from handoff changes
+  only the report and native/folder DragonFly prototypes/recipes. There are no
+  new changes in crates/, apps/, shared scripts/, README or LLM directives.
+  folder.rs and model.rs still exclude DragonFly for these directory backends;
+  stage-unix.py still excludes them in its ALLOW table; build-cryptomator.py
+  still admits only Linux/Darwin, and shared folder builders lack the DragonFly
+  port dispatch. Preliminary trusted images/private Java runtime and dependency
+  inventories exist, but there is no final installed Lurker directory package,
+  complete private closure/notices validation or CLI/helper/Slint pass. No new
+  product workspace check/test result exists. Those checks become required with
+  the pending shared Rust/product integration; old disk-package tests cannot
+  substitute for them. The FreeBSD owner already agreed to the bounded future
+  DragonFly-only admission/cfg hunks; lack of that agreement is not a blocker.
+
+The completed preflight, isolation, ownership and maintenance work is also real:
+exact boot/tool/source/package identities, native ABI inputs, host claim/runner
+locks, approved JDK/Maven/Meson additions, external FUSE3 feature build and
+administrator-controlled pilot staging. These are prerequisites and component
+proofs, not product acceptance. Sixty terminal source snapshots have verified
+restore archives across operations001–007; logs/artifacts/failed fixtures remain.
+
+### Work not yet completed
+
+1. Complete and natively retest the final target identity/normal-close route;
+   reconcile and separately normally close the failed FUSE fixture where possible.
+   Do not infer safe arbitrary-target support from the passing null-mount control.
+2. Integrate the class-level CryFS publication correction into a complete native
+   engine and repeat its affected representative/backing/lifecycle cases. Resolve
+   UFS1 startup from measured evidence; increasing a timeout is not yet a proved fix.
+   Preserve the original ext4 failure and its unconfirmed close.
+3. Resolve Cryptomator's mandatory directory-fsync requirement and complete its
+   real mounted lifecycle/payload/namespace/persistence pilot. No limitation waiver
+   has been accepted. The protected-target question likewise has no accepted
+   answer; a complete native held-parent route could remove that need, but has
+   not yet been proved.
+4. Finish all five backing-container qualifications, including outer close/reopen
+   and verification, then applicable disposable device backing and affected
+   orderly reboot persistence. Inner vault reopen alone does not close this item.
+5. Complete affected startup, wrong-credential, duplicate/alias, overwrite and
+   failure/recovery coverage. Existing nine/ten authority controls and busy/signal
+   pilots are useful completed subsets, not blanket coverage of every scenario.
+6. Implement shared core/helper capability and lifecycle integration, coordinated
+   builders/stagers and product documentation, freeze one coherent package,
+   qualify private dependencies/notices, and run installed CLI plus internal
+   helper and Slint desktop paths. Run the required native workspace checks for
+   that actual product source.
+7. Finish evidence/report consolidation and final resource disposition. The old
+   ext4/CryFS unmount remains blocked, the UFS1 startup state remains retained,
+   and the failed parent-target FUSE engine remains live. Final jobs/mounts/
+   mappings/aliases/workers inventory therefore is not a finished-state handback.
+
+No added kernel/debugger campaign, new filesystem/backend, or native-disk
+requalification is implied by these remaining items. The old native LUKS1/
+VeraCrypt container/device/frontends/reboot work remains closed exactly as the
+plan directs. No genuine deep-memory/kernel-injection operation is queued.
+
+### Evidence consolidation for this assessment
+
+The private index is
+`target/goal-validation/host-finish-20261128/dragonflybsd/validation/task-assessment-a2b144b/manifest.json`
+under the canonical checkout. It contains119 collected native metadata/log files
+with original absolute host paths and SHA-256 values, including the latest
+blockstore, UFS1, held-target controls and failed actual FUSE case. Older decisive
+Go/CryFS/provider receipts remain in the report's original build/case directories;
+`manifests/directory-backing-namespace-checkpoint.json` indexes the previously
+collected namespace/ext4 metadata. The source assertions for E7 were checked
+against this branch, not inferred from another host or from the pilot binaries.
