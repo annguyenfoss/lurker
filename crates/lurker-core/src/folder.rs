@@ -124,7 +124,7 @@ fn supported(kind: VolumeType) -> bool {
             target_os = "netbsd",
             target_os = "openbsd"
         )),
-        VolumeType::Cryptomator => cfg!(any(target_os = "linux", target_os = "macos")),
+        VolumeType::Cryptomator => cfg!(any(target_os = "linux", target_os = "macos", target_os = "freebsd")),
         _ => false,
     }
 }
@@ -1273,7 +1273,7 @@ fn mount_inner(
         }
         #[cfg(target_os = "freebsd")]
         if let (Some(lease), Some(process)) = (&session.managed, &session.process) {
-            if fs::symlink_metadata(dir.join("control.sock")).is_ok()
+            if managed::endpoint_published(&dir)?
                 && managed::request(&dir, lease, process, managed::Command::Status)? == managed::State::Retained {
                 return Err(AppError::new("Cryptomator startup retained its resources; explicitly close this source before retrying."));
             }
@@ -1524,7 +1524,7 @@ fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bo
 
 /// Provider-owned FSID unmount precedes CryptoFS disposal. This branch never
 /// invokes the generic native unmount helper or signals the JVM. Its admission
-/// remains gated by supported(): FreeBSD Cryptomator is not enabled yet.
+/// requires the FreeBSD private backend's managed-close protocol 1.
 #[cfg(target_os = "freebsd")]
 fn unmount_managed(dir: &Path, session: &Session, output: Output) -> AppResult<()> {
     if Identity::read(&session.source)? != session.source_identity {

@@ -164,6 +164,14 @@ the native driver's probe. The defaults below apply to other filesystems.
   Backing-filesystem limitations and final packaged qualification are separate
   from this native integration.
 - Cryptomator format 8: upstream `SIV_GCM` suite (AES-SIV names, AES-GCM contents), with upstream scrypt key wrapping.
+- FreeBSD Cryptomator uses the private native Java runtime and genuine FreeBSD/amd64
+  FUSE3 provider as the login user. It requires managed close protocol 1: a
+  correlated native FSID normal-unmount worker receipt and natural FUSE loop
+  completion precede adapter/CryptoFS disposal. Busy or uncertain close retains
+  the JVM and session. FUSE3 and the fusefs module remain external host
+  prerequisites. The fixed format profile is unchanged; per-backing and
+  installed-package qualification is recorded separately in
+  `DIRECTIVES/PLAN/HOST_FINISH_20261128/results/freebsd.md`.
 - gocryptfs, CryFS and Cryptomator accept a password and their fixed format profile. They take no size, keyfile, alternate `--cipher` or destructive replacement option. PEFS has a separate native FreeBSD profile and module qualification.
 - FreeBSD PEFS: AES-256-XTS with PBKDF2/600000, a verifier chain in `.pefs.db` and profile metadata in `.pefs.conf`; password or binary keyfile. Requires the matching kernel module and native utility. Preserve these metadata files with the encrypted directory.
 - Profiles describe implementation policy, not completed platform qualification. Keep matrix entries marked selected until packaged native lifecycle tests pass.
