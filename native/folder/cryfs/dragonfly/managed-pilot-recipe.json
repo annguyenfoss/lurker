@@ -27,8 +27,8 @@
           "{python}",
           "native/folder/gocryptfs/dragonfly/pilot.py",
           "--prefix",
-          "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged01",
           "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged02",
+          "--engine",
           "cryfs"
         ]
       ],
