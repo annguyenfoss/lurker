@@ -26,11 +26,17 @@ P = Path('/opt/lurker-native-fresh-20261127-netbsd/installed-8e09ac8')
 B = P / 'bin/lurker'
 ENGINE = P / 'libexec/lurker/backends/cryfs'
 mode = sys.argv[1]
+followup = sys.argv[2:] in [['--followup-idle'], ['--followup-delay']]
+if followup:
+    assert mode == 'native'
+    label = sys.argv[2].removeprefix('--followup-')
+    D = BASE / 'netbsd-close-04' / ('ntfs-' + label)
+    T = Path('/tmp/lurker-close-04') / ('ntfs-' + label)
 assert mode in ['cli', 'native']
 resume = sys.argv[2:] == ['--resume-mounted']
 inspect_vnodes = sys.argv[2:] == ['--inspect-vnodes-last']
 reuse_closed = sys.argv[2:] == ['--resume-native-closed'] or inspect_vnodes
-assert not sys.argv[2:] or (resume and mode == 'cli') or (reuse_closed and mode == 'native')
+assert not sys.argv[2:] or (resume and mode == 'cli') or (reuse_closed and mode == 'native') or followup
 receipt_name = 'native-vnodes' if inspect_vnodes else mode
 r = dict(mode=mode, status='running', operations=[], cycles=[])
 
@@ -166,7 +172,7 @@ for name, want in [('test-filesystem-cli.py', '540a21224474a8be240a314bb4dae67ea
 assert sha(B) == '29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'
 assert sha(ENGINE) == 'e1b3f3c9663acdf3c933e0d40dbb352ccd279ac28b7b8cd135ee2413a8b5c7e8'
 assert json.loads((BASE / 'host-finish-20261128-zfs-03/reboot-finish.json').read_text())['status'] == 'passed-configured-encrypted-CGD-shutdown-reboot-no-force'
-assert json.loads(Path('/tmp/lurker-matrix-1300/active-job/owner.json').read_text())['session'] == 'netbsd-finish-20261128-03'
+assert json.loads(Path('/tmp/lurker-matrix-1300/active-job/owner.json').read_text())['session'] == ('netbsd-close-20261128-04' if followup else 'netbsd-finish-20261128-03')
 if inspect_vnodes:
     ordinary = json.loads((BASE / 'namespace-supplement-03-20261128/result.json').read_text())
     assert ordinary['status'] == 'passed-six-CGD-five-CryFS-namespace-supplements' and ordinary['policy_restored']
@@ -231,7 +237,7 @@ try:
     r['outer_identity'] = identity(outer)
     assert r['outer_identity']['source'] == '/dev/cgd0a' and r['outer_identity']['type'] == 'puffs|perfuse|fuseblk'
     name = '.namespace-delete-' + uuid.uuid4().hex
-    for i in range(3):
+    for i in range(0 if followup and label == 'idle' else 3):
         if resume and i == 0: pass
         elif mode == 'cli': assert cli('mount', [vault, inner], True) == 0
         else: process, output = native_inner_mount()
@@ -241,7 +247,11 @@ try:
             assert user(lambda: dict(rc=subprocess.run(['/sbin/umount', str(inner)], capture_output=True, timeout=30).returncode))['rc'] == 0
             assert process.wait(timeout=20) == 0; output.close()
         r['cycles'].append(proof); save()
-    r['outer_protected'] = workload(outer, protected, row['CGD_reopen_absence']['result']['absent'], False)
+    if not (followup and label == 'idle'):
+        r['outer_protected'] = workload(outer, protected, row['CGD_reopen_absence']['result']['absent'], False)
+    if followup and label == 'delay':
+        r['pre_first_close_delay_seconds'] = 5
+        save(); time.sleep(5)
     if inspect_vnodes: vnode_snapshot('before-close')
     if mode == 'cli': rc = cli('unmount', [outer], trace=True)
     else: rc = cmd(['/usr/bin/ktrace', '-i', '-t', 'cn', '-f', case / ('close-vnodes.ktrace' if inspect_vnodes else 'close.ktrace'), '/sbin/umount', outer], check=False)['rc']
