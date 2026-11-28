@@ -37,7 +37,7 @@ def cli(action,operands,secret,kind):
  log=(U if kind=='cryfs' else W)/(action+'-'+str(time.time_ns())+'.log')
  args=[str(B),action,'--type',kind,'--color=never',*map(str,operands)]
  sampler=None; output=None
- if kind=='cryfs' and action=='unmount':
+ if kind=='cryfs' and action=='unmount' and trial!='ufs1-c':
   records=[json.loads(p.read_text()) for p in pathlib.Path('/tmp/lurker-folders-1300').glob('*/session.json')]
   record=next(x for x in records if x['mountpoint']==str(inner))
   path=U/('process-'+str(time.time_ns())+'.jsonl');output=path.open('w')
