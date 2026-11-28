@@ -886,14 +886,7 @@ fn create(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResult<()> 
     create_common(runtime, c, output)
 }
 
-fn create_common(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResult<()> {
-    if !supported(c.volume_type) {
-        return Err(AppError::new(
-            "This directory backend is not selected for this OS.",
-        ));
-    }
-    #[cfg(target_os = "netbsd")]
-    netbsd::require_fuse_access()?;
+fn validate_create_options(c: &CreateCommand) -> AppResult<()> {
     if c.source_kind != crate::SourceKind::Directory
         || c.force
         || c.size_gb.is_some()
@@ -904,6 +897,18 @@ fn create_common(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResu
             "Directory create takes no size, force, keyfile or alternate cipher; each backend uses its fixed authenticated format.",
         ));
     }
+    Ok(())
+}
+
+fn create_common(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResult<()> {
+    if !supported(c.volume_type) {
+        return Err(AppError::new(
+            "This directory backend is not selected for this OS.",
+        ));
+    }
+    #[cfg(target_os = "netbsd")]
+    netbsd::require_fuse_access()?;
+    validate_create_options(&c)?;
     let executable = find_program(c.volume_type)?;
     #[cfg(target_os = "openbsd")]
     let executable = openbsd::validate_backend(&executable)?;
