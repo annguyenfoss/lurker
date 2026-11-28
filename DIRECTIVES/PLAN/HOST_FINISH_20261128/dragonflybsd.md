@@ -127,6 +127,34 @@ not turn a hard task into a new subsystem project. Build a task-to-case ledger,
 batch compatible fixes and builds, and continue independent tasks when a shared
 dependency is pending. Commit source before dispatching remote jobs.
 
+### Execution order: ordinary work first; intrusive work last
+
+Finish all independent ordinary implementation, build/package, file-operation,
+permission and lifecycle work on THIS host before any assigned test/investigation
+that actually requires abrupt power loss, forced dismount/detach, live process
+memory inspection/modification, or kernel debugger/tracing/fault injection. The
+final section of this file is the execution gate for those operations; it takes
+precedence over the order in older controllers or referenced task descriptions.
+Split a mixed task by operation, not by filesystem or scary terminology.
+
+Keep normal logs/exit codes, reading existing crash reports or offline backtraces,
+source review, compilation, documented sysctl/module configuration, mlock checks,
+ordinary native mounts/unmounts, busy-close refusal, cooperative owned-process
+signals, dummy-worker/IPC tests and orderly VM shutdown/reboot in the ordinary
+sequence. A filesystem crash seen during normal file I/O does not itself turn
+that test into live memory/kernel debugging. Do not postpone an entire driver,
+filesystem or backend just because one optional diagnostic could be intrusive.
+
+If an ordinary case unexpectedly needs an intrusive operation to continue, stop
+at that boundary, preserve its fixture and record the exact operation/dependency
+in the final-stage queue. Complete other unblocked ordinary work first, then
+resume that operation and only the cases it blocks at the end of this host's
+work. Do not force-detach a stuck fixture as an early cleanup shortcut. Retained
+sessions are accounted resources, not permission to erase failed evidence.
+This changes order, not assigned scope or acceptance: no new power-loss/force/
+debugger campaign, no revival of cut kernel work, and no relaxation of normal
+close/persistence requirements. Ask the user before genuinely expanding scope.
+
 ### Execution sequence: shared directory engines, five backing filesystems
 
 Last live kernel was DragonFly 6.5-DEVELOPMENT/e17b9176, NOT the older 6.4.2
@@ -405,3 +433,26 @@ external push or public release without a separate user instruction.
   why it is needed, alternatives and impact. Wait for the user's answer before
   that expansion; continue independent listed work. New findings alone do not
   silently authorize a broader project.
+
+## Final stage — only actually required intrusive operations
+
+This stage starts after this host's independent ordinary work and its ordinary
+validation/report checkpoint. It is not a mandatory extra test suite.
+
+Native userspace ABI compilation, gocryptfs/Go-FUSE port work, documented mlock
+and privilege/configuration checks, broker/INIT/FSID lifecycle tests and normal
+busy/signal close stay in the ordinary sequence. Memory locking is not memory
+poking. If a particular retained engine/broker failure genuinely requires live
+memory inspection, kernel instrumentation or forced dismount, do that operation
+here after the independent engine/backing-filesystem/package work, then only its
+dependent checks. Do not revive the cut embedded-kernel port.
+
+Before running any queued operation, record the exact assigned task/tag, actual
+operation, why ordinary evidence is insufficient, owned disposable fixture,
+prerequisites and recovery/cleanup plan. Ensure it is already authorized/in scope;
+new scope still requires the user's answer. Run the queued operation and affected
+dependent validation only, retain the original failure, and report it separately
+from ordinary results. Existing no-kernel-invention and no-Buran-reboot rules
+remain binding. If no qualifying operation is needed, report this stage not needed
+and finish without adding work. Pending late tasks remain explicitly pending;
+the ordinary-stage checkpoint is not a claim that the whole assignment is done.
