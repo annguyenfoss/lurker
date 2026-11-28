@@ -78,6 +78,18 @@ if args.boundary_job:
         "ordinary_native_recursive_cleanup": cleanup2, "normal_backing_exit_proof": recovery2["proof"]}
 
 
+    third = Path("/private/tmp/lurker-boundary-ext4-g1v822k1")
+    failure3 = json.loads((third / "result.json").read_text())
+    cleanup3 = json.loads((third / "gui-cleanup-native-rm.json").read_text())
+    recovery3 = json.loads((third / "normal-backing-close.json").read_text())
+    assert failure3["status"] == "failed-retained" and "lurker-desktop-tests exit 101" in failure3["error"]
+    assert cleanup3["exit"] == 0 and not cleanup3["exists"] and cleanup3["listing"] == []
+    assert recovery3["proof"]["native_exit_wait"] == [1, 0] and not recovery3["backing_mounted"]
+    record["native_recursive_gui_fixture_cleanup_failure"] = {"receipt": str(third / "result.json"),
+        "sha256": sha(third / "result.json"), "original_remains_failed": True,
+        "ordinary_native_recursive_cleanup": cleanup3, "normal_backing_exit_proof": recovery3["proof"]}
+
+
 def receipt(stage, source_job=job):
     lines = [line for line in (source_job / (stage + ".log")).read_text().splitlines() if line.startswith("{")]
     summary = json.loads(lines[-1])
@@ -131,6 +143,9 @@ for filesystem in ["ext4", "exfat"]:
     assert value["desktop_callback"]["status"] == "passed" and value["desktop_callback"]["five_payload_sha256"] == expected
     if args.backing_test_manifest:
         assert value["desktop_callback"]["sha256"] == harness["callback_test_binary"]["sha256"]
+        retained = Path(value["desktop_callback"]["retained_closed_fixture"])
+        assert retained.parent == Path(value["root"]) / "backing" and not retained.is_mount()
+        assert not retained.parent.is_mount()
 
 # The exact frozen shipped bundle remains untouched after all entry points.
 for relative, digest in package["files_sha256"].items():
