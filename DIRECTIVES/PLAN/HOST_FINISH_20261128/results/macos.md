@@ -4,7 +4,7 @@ Branch: `host-finish-20261128-macos`. Handoff revision:
 `c8148ab2010aad831da7984e3ccf965fa08d32ae`, verified to contain all eleven host
 plans and this assignment. No main integration or public release is requested.
 
-## Current inventory
+## Initial inventory
 
 Read-only SSH on 2026-11-28 confirms Darwin 27.2.0 arm64, macOS 27.2.1/26B131,
 16 GiB RAM, no allocated swap, approximately 458 GiB free on the shared APFS
@@ -54,18 +54,18 @@ exit 1 came from an optional absent `/tmp` listing after successful reads.
   adapter correction, fifteen corrected namespace operations and normal reopen.
   **Still remaining:** final packaged CLI/helper/desktop regression and delivery.
 - **Btrfs — Already done:** older formatter/RW and compile/refusal controls.
-  **Work completed in this run:** public bootstrap/terminal policy, real released-
-  library regular-file RW/drain/reopen pilot, fresh root ownership with checked
-  retained native metadata, and new-session VM fencing. **Still remaining:**
-  real-worker faults, administrator-controlled execution, core/helper/session and
-  actual VeraCrypt provider integration, then installed qualification. All three
-  named tags remain outstanding. No common `native/lkl` files were edited.
+  **Work completed in this run:** protected public service/caller, real released-
+  library and actual VeraCrypt regular-provider integration, native core sessions,
+  legacy-session fencing, fresh-root ownership, helper capability fence, encrypted
+  development CLI five-payload/namespace/busy/refusal/recovery and real-worker
+  signal/custody controls. **Still remaining:** frozen installed package/frontend
+  qualification. No common `native/lkl` files were edited.
 - **XFS — Already done:** older formatter/RW and compile/refusal controls.
-  **Work completed in this run:** public bootstrap, checked RETIRE/exit policy,
-  real released-library mount/RW/deletion/drain/reopen and fresh root ownership.
-  **Still remaining:** administrator-controlled component policy, real-worker
-  faults, core/helper/session/provider integration and final installed workflows.
-  All four named tags retain product/package work.
+  **Work completed in this run:** the corresponding public service/terminal exit,
+  protected native prerequisites, actual encrypted provider/core integration,
+  helper fence, encrypted development CLI lifecycle/namespace/permission/refusal/
+  recovery and real-worker sticky signal-error/custody controls.
+  **Still remaining:** frozen installed package/frontend qualification.
 
 No task is complete yet. No support rating is changed. All engineering execution
 is remote. Native controls are separate from installed-product qualification.
@@ -315,16 +315,109 @@ pending. Shared additive helper/desktop hunks were requested from the FreeBSD
 behavior owner through `coordination/macos.json`; no common native/lkl edit was
 made. The goal remains active.
 
+## Targeted lifecycle, helper fence and package inputs
+
+Run `20261128T083831Z-aeb06b28` (harness `7279fa25f0`, full SHA in runner)
+passes both development-product controls using Rust source
+`856e00e77123a90ceced610d0a8a8a806cf09e8b`. XFS fixture
+`/private/tmp/lurker-native-product-zgidek91` and Btrfs
+`/private/tmp/lurker-native-product-7y03d1rw` pass actual encrypted Create,
+no-overwrite/wrong-password/duplicate/hardlink-alias refusal, four normal opens
+(write, append/new file, verify, extra reopen), all five payload hashes, the
+reviewed 11-action namespace workload with protected metadata/hashes, deleted
+absence, and live native identity at each open. An actual cwd consumer makes
+ordinary close fail while storage/data stay live; after its actual termination,
+normal close succeeds. A deliberately invalid recorded component digest refuses
+close before unmount; restoring only the exact original owned journal permits
+normal close. Real old installed helper025f558 rejects each unknown
+`NativeGuardianXfs`/`NativeGuardianBtrfs` record without closing its provider.
+
+Foreign-user probing records Darwin nobody UID/EUID4294967294, a successful
+public file read through the same searchable fixture ancestors and native mount
+admission refusal. The product root remains caller-owned 0700 throughout; no
+mounted-root chmod is used. macFUSE hides the mount from nobody with ENOENT.
+This proves mount admission privacy; selective inner-file ACL/permission denial
+is not inferred. All these encrypted product fixtures are normally closed.
+
+Two earlier supplemental harness failures remain preserved: run
+`20261128T083452Z-264ef3f4` used the Linux nobody UID in an assertion after the
+namespace/duplicate checks. Its fixture `lurker-native-product-1kinomfj` was
+normally closed only after fresh live identity and protected hashes were
+verified (`recovery-close.json`). Run `20261128T083648Z-b3672d43` reached all
+XFS refusal/recovery checks and normal close, then failed its own pathlib
+postcondition (`join` instead of `joinpath`); `lurker-native-product-n6fwym41`
+was already unmounted with crypto/session gone. Neither original failure is
+relabeled as a complete lifecycle pass.
+
+The FreeBSD behavior owner approved the exact additive Darwin-only helper/core/
+desktop hunks in `coordination/freebsd.json` at
+`2026-11-28T08:46:21.767359+00:00`. Commit
+`34c3389` adds the numeric macOS guardian fence before any Auto/VC operation or
+secret stdin, and limits the existing DragonFly selector capability to
+DragonFly. The new test covers Create, Auto mount and Auto close, rejects
+missing/bool/string/float/wrong-version keys before helper execution, and admits
+only integer1. Existing credential-test setup was updated to advertise the new
+prerequisite while still testing missing keyfile support. The initial workspace
+run `20261128T084945Z-c37e2f6d` reported160/1/12 due that stale mock; corrected
+runs `20261128T085130Z-6ba2ab91` and `20261128T085410Z-a1fb9ac7` each passed
+**161 tests, zero failures, 12 ignored**, plus workspace check and development
+build. The latter compiles the new callback five-hash reporting.
+
+Real released-library worker signal controls use the unchanged installed
+native driver30da7fe, actual fresh macFUSE storage and native PID/birth/UID
+revalidation before cooperative SIGTERM. XFS run
+`20261128T084710Z-58b11b95`, fixture `/private/tmp/lgp-xfs-3d66bhoy`, passes
+normal native unmount followed by sticky EIO5, actual owned worker exit1,
+repeated negative live replies, RETIRE refusal and exclusive source-flock
+custody. Btrfs `/private/tmp/lgp-btrfs-es7y18cl` reports sticky EIO before unmount;
+the first harness incorrectly demanded error0 at that intermediate point.
+The original failed receipt stays intact. Continuation
+`20261128T084945Z-c37e2f6d` normally unmounts that exact owned fixture and passes
+the same actual wait/sticky/refusal/flock controls. Neither is a normal-close
+pass; both negative guardians intentionally remain live without mounts or outer
+crypto. `guardian-custody-after-signal.json` verifies all six retained guardians,
+including the original four. New guardian identities are PID20250,
+birth1795855633:560778 (XFS), and PID20281, birth1795855635:436490 (Btrfs).
+No extra signal, forced unmount, reboot, kernel debug or deep-memory operation
+was used to finish the Btrfs continuation.
+
+Package input run `20261128T090317Z-340785cf`, source
+`0c97a91b07` (full SHA in runner), passes current native manifest verification.
+VeraCrypt uses its existing pinned macFUSE source/object/wx cache and preserves
+raw SHA53278679a13f13477cca0ce425a891eee4da7605dd8c25cc8e0046cfd31bd1a0.
+The raw gocryptfs FSKit stage was lost with old temporary fixtures; it was restored
+through the pinned Go builder/cache, SHA
+d22ab83cd6ab89282c6282a34c9ecd807f26d588b87eda6379ceec666f237178.
+Corrected CryFS is copied unchanged from the already-tested build, SHA
+1c79a33b3dc4774f9cef22ce600284799ddd0ebd42caf7a22981678aee736ffd.
+The old Cryptomator cache correctly failed current source-pin checks: it predates
+jdk.net/managed-source changes already in the handoff. Only that wrapper/private
+runtime was refreshed with the existing Homebrew JDK27.0.1.1/Maven cache; source,
+dependency and artifact manifests are verified, manifest SHA
+6fc7dc0eeb98a51abca2d2313d1c0ef56244780b831bc50037fd021f54234447.
+The original old raw image remains untouched.
+
+Preserved package-preparation failures are: old Java source mismatch in
+`20261128T085130Z-6ba2ab91`; unregistered Homebrew JDK discovery in
+`20261128T085410Z-a1fb9ac7`; long Darwin Unix-domain test paths in
+`20261128T085850Z-b5b3cc95`; and JAVA_TOOL_OPTIONS banner interference with a
+synthetic retained-child handshake in `20261128T090137Z-c0e9c45b`. The correction
+uses a short owned test temporary directory and explicit Maven/Surefire
+properties, without changing Java protocols or product behavior. Failed unit
+children have existing actual-wait cleanup; these are no-mount test fixtures.
+No stale jar was relabeled as current. The final package is not yet built.
+
 ## Next exact work
 
-1. Finish shared additive macOS helper fencing after ownership agreement; run
-   affected desktop and workspace checks. Qualify the native routes' actual busy
-   close, identity refusal/recovery, caller/foreign access and namespace checks.
-2. Reuse verified unchanged engine inputs and corrected CryFS, freeze one native
-   DMG and validate its exact extracted CLI/helper/desktop package, dependencies,
-   signing/trusted installation, launch/callbacks, the three bounded regressions
-   and encrypted Btrfs/XFS five-payload workflows.
-3. Reconcile final jobs/resources and commit the final report. Four original
-   negative guardians remain intentional; no new retained native failure or
-   deep-memory/kernel-debugging operation is currently queued. Required final
-   product/package work remains; no established support score changes.
+1. Freeze the source, build the one native DMG from verified inputs and audit its
+   exact extracted CLI/helper/desktop/backend/library bytes, dependency closure,
+   protected installation, native launch and helper capability contract.
+2. Run final installed XFS/Btrfs lifecycle/refusal/recovery/namespace/five-hash
+   controls, exact-helper desktop callbacks, APFS ownership/privacy/reopen and
+   ext4/noapplexattr + corrected CryFS/exFAT namespace/frontend regressions.
+   Run the refreshed Java wrapper's single packaged smoke; do not restart a
+   broader completed filesystem/backend matrix.
+3. Inspect the rendered macOS selection snapshots, reconcile final resources,
+   collect decisive logs and commit the final report. Six intentionally negative
+   guardians remain owned. No deep-memory/kernel-debugging stage is queued.
+   The goal is active and final delivery/validation remains required.
