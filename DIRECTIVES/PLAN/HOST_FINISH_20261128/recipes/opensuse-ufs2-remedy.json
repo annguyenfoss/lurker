@@ -1,0 +1,40 @@
+{
+  "suite": "opensuse-native-ufs2-remedy",
+  "privilege_route": "trusted-native-candidate-login-control",
+  "stages": [
+    {
+      "name": "build-native-driver",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-ufs2-candidate.py",
+          "build"
+        ]
+      ],
+      "timeout": 1200
+    },
+    {
+      "name": "native-regression-controls",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-ufs2-control.py",
+          "/var/lib/lurker-native-fresh-20261127-data/host-finish-20261128-opensuse/ufs2-candidate-repro",
+          "/usr/local/libexec/lurker-ufs2-opensuse-20261128/candidate-fuse-ufs"
+        ]
+      ],
+      "timeout": 600
+    },
+    {
+      "name": "install-gated-driver",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-ufs2-candidate.py",
+          "install"
+        ]
+      ],
+      "timeout": 180
+    }
+  ]
+}
