@@ -870,6 +870,17 @@ int main(int argc, char **argv)
         }
     }
     if (unlinkat(statefd, "fuse", 0) || unlinkat(statefd, "control.sock", 0) || fsync(statefd)) die("label_cleanup");
+    /* Persist the broker's positive terminal decision after its own worker
+     * wait0, successful normal unmount and managed-alias cleanup. A lost client
+     * reply can use this receipt; process/mount absence alone is insufficient. */
+    int terminal = openat(statefd, "closed.json", O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+    if (terminal < 0) die("terminal_proof_open_retained");
+    char record[512];
+    int length = snprintf(record, sizeof(record),
+        "{\"protocol\":1,\"pid\":%d,\"source_dev\":%llu,\"source_ino\":%llu,\"fsid\":[%d,%d],\"status\":0,\"worker_wait_status\":0,\"aliases_closed\":true}\n",
+        (int)worker, (unsigned long long)source_identity.st_dev, (unsigned long long)source_identity.st_ino,
+        mounted_fsid.val[0], mounted_fsid.val[1]);
+    if (write(terminal, record, length) != length || fsync(terminal) || close(terminal) || fsync(statefd)) die("terminal_proof_sync_retained");
     close(fuse); close(held_target); close(source); close(statefd); close(listener);
 #ifdef BROKER_PARENT_CLOSE_CONTROL
     close(held_parent);

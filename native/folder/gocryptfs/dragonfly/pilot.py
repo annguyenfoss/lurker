@@ -248,7 +248,9 @@ def main():
             if proof!=expected:raise RuntimeError("durable normal-unmount proof is not correlated with original worker/source/FSID")
             waited=json.loads(run(["sudo","-n","/bin/cat",self.state/"worker-exit.json"]))
             if waited!={"pid":worker["pid"],"wait_status":0}:raise RuntimeError("worker wait proof differs")
-            self.record["durable_close_proof"]={"unmount":proof,"wait":waited}
+            terminal=json.loads(run(["sudo","-n","/bin/cat",self.state/"closed.json"]))
+            if terminal!={**expected,"worker_wait_status":0,"aliases_closed":True}:raise RuntimeError("durable terminal broker proof differs")
+            self.record["durable_close_proof"]={"unmount":proof,"wait":waited,"closed":terminal}
 
         def check_underlay(self):
             if self.underlay is None:return
