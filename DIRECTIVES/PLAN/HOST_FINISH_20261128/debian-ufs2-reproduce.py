@@ -1,4 +1,5 @@
 """One disposable ordinary UFS2 namespace reproduction; capture the real daemon exit."""
+import argparse
 import hashlib
 import importlib.util
 import json
@@ -12,17 +13,23 @@ import traceback
 
 assert os.getuid() == os.geteuid() == 1300 and os.uname().nodename == "debian-core-01"
 assert os.uname().release == "6.12.118+deb13-cloud-amd64"
+parser = argparse.ArgumentParser(__doc__)
+parser.add_argument("--run", default="ufs2-installed-reproduction-1")
+parser.add_argument("--driver", type=Path, default=Path("/usr/local/bin/fuse-ufs"))
+parser.add_argument("--driver-sha256", default="afcb489fdd1e441d418883c71d5abfe45d89d1f9548a1b2fe94479375641c30d")
+args = parser.parse_args()
+assert Path(args.run).name == args.run and args.run not in ("", ".", "..")
 os.umask(0o077)
 base = Path("/var/tmp/lurker-native-fresh-20261127-debian-storage/host-finish-20261128")
-root = base / "ufs2-installed-reproduction-1"
+root = base / args.run
 root.mkdir(mode=0o700)
 assert min(shutil.disk_usage(p).free for p in ("/", root)) >= 2 * 1024**3
 source = Path(__file__).resolve().parents[3]
 probe = source / "scripts/test-mounted-namespace.py"
 sha = lambda p: hashlib.file_digest(open(p, "rb"), "sha256").hexdigest()
 assert sha(probe) == "9d4d6cc09d8b87e5503c7a6129554470017821f0f76b6fd8a5fd289ebaef11a6"
-driver = Path("/usr/local/bin/fuse-ufs")
-assert sha(driver) == "afcb489fdd1e441d418883c71d5abfe45d89d1f9548a1b2fe94479375641c30d"
+driver = args.driver.resolve(strict=True)
+assert sha(driver) == args.driver_sha256
 spec = importlib.util.spec_from_file_location("namespace", probe)
 ns = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ns)
