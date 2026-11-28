@@ -12,7 +12,7 @@ The canonical working tree and index were inspected; unrelated changes remain un
 | NTFS-PRIVACY | Fresh AES LUKS1, LUKS2, privileged VeraCrypt CLI file containers and retained LUKS2 helper file route; caller 1300 and foreign 65534; three payload opens; separate deliberately permissive old-root preservation | Done: four routes, 48 foreign denials; two old-metadata reopens |
 | NTFS-NAMESPACE | Native NTFS inner plus gocryptfs, CryFS, Cryptomator plaintext over native NTFS; eleven actions each; protected data, worker zero exit, normal close/reopen | Done: four scopes/44 actions, both-layer persistence |
 | HAMMER2-NAMESPACE | Same four roles, file-backed fixtures, actual caller 1300, existing official 7.3.4/matching upstream module cohort | Done: four scopes/44 actions; 6.12 default restored |
-| UFS2-UNLINK-DIAGNOSIS | Exact Debian driver/layout/transport evidence to Fedora; disposable equivalent reproduction and actual daemon exit; preserved failed original | Not done: actual unlink EIO/daemon panic 101 captured; shared upstream comparison/remedy pending |
+| UFS2-UNLINK-DIAGNOSIS | Exact Debian driver/layout/transport evidence to Fedora; disposable equivalent reproduction and actual daemon exit; preserved failed original | Not done: installed and unmodified upstream controls capture the same unlink EIO/daemon panic 101; agreed remedy pending |
 | UFS2-REQUALIFICATION | Native plus three directory scopes; affected installed route and payload close/reopen | Held until remedial gate |
 
 No new cipher permutations, device campaign, kernel development or fault campaign
@@ -200,8 +200,9 @@ namespace worker's exit 1. Its existing Rust unwind log identifies
 `rufs/src/ufs/balloc.rs:125`, assertion
 `bno % bsize / fsize + nfrag <= sb.frag as u64`, with `bno=4176`, `size=32768`,
 through `blk_free -> inode_free -> unlink`. This matches Fedora's independently
-captured installed-driver failure. The unmodified upstream comparison and agreed
-remedy remain Fedora-owned; no Debian allocator correction was invented.
+captured installed-driver failure. At this checkpoint the upstream comparison and
+agreed remedy were pending; the subsequent local upstream control is below. No
+Debian allocator correction was invented; Fedora retains shared remedy ownership.
 
 The driver automatically unmounted the diagnostic filesystem during panic
 unwind. The controller's subsequent unconditional `fusermount3 -u` returned
@@ -222,8 +223,8 @@ The historical failed ciphertext snapshot was freshly rehashed again and remains
 `3fdd8bb48892d51cba4b39c1aac8653bebc5062fca1d3196e3fc9ce1f1cad474`.
 Neither original failure was repaired or used as a new qualification fixture.
 
-UFS2-UNLINK-DIAGNOSIS is incomplete pending unmodified upstream causal comparison
-and eligible correction/accepted limitation disposition. UFS2-REQUALIFICATION
+UFS2-UNLINK-DIAGNOSIS is incomplete pending eligible correction/accepted limitation
+disposition. UFS2-REQUALIFICATION
 remains held behind that gate. Next: review and consume Fedora's named committed
 remedy, validate its native Debian build, then run the four assigned product
 scopes. No deep-memory inspection or kernel injection/debugging was used or is
@@ -260,6 +261,72 @@ it does not indicate a running host job.
 
 The host assignment is **not complete**: both UFS2 task tags require the agreed
 shared remedy (or a user-accepted limitation disposition) and affected local
-qualification. The next dependency is Fedora's reviewed upstream comparison and
-full named remedy commit. No user decision is currently requested, no support
+qualification. The next dependency is Fedora's full named remedy commit/agreement.
+No user decision is currently requested, no support
 score changed, and no main merge, external push or public release occurred.
+
+## Unmodified upstream comparison
+
+The previous goal turn made concrete progress through NTFS/HAMMER2 qualification
+and the installed-driver reproduction. On continuation, the Debian branch was
+clean and fresh native inventory again found no jobs, mappers, loops or test
+mounts. Fedora had not published a remedy. Its upstream runner was terminal, but
+its successful controller exit alone did not establish the filesystem outcome.
+Debian therefore completed its own bounded upstream comparison; this neither
+changes the installed driver nor develops a competing correction.
+
+Run `20261128T075154Z-2ae0213d`, exact harness
+`847f1e567f2e731df22ed099e695f93fefd982de`, used upstream
+`ee5c4a447da98220a11edb69a225d51379afc4fb` from the retained source archive,
+SHA-256 `b8b75a51a12f05090388f5aeff1f11b53f0482ab8299edfee7ccac40d4923243`.
+All extracted source file hashes were identical before/after the build; only two
+documentation symlinks were left unextracted, with their archive identities
+recorded. No host patches were applied. A separate copy of the small closed
+native cache was used with one Cargo worker, managed Rust 1.100.0/Python 3.15.2,
+`cargo test --locked --offline -p rufs --lib` (**28 passed, 0 failed, 0 ignored**)
+and release `fuse-ufs` with the upstream Linux/FUSE3 feature selection.
+
+Unmodified binary SHA-256:
+`fdc908a1557ef92577b603e3774d8730eee4c0b8f738c44ecd71a9064b844c79`.
+On a separate fresh 512 MiB regular file, the same formatter, 32768/4096 layout,
+UID/EUID 1300, native FUSE transport and eleven-action harness reproduce exactly
+the installed-driver control's seven passed actions, `unlinkat(child.bin)` EIO
+and daemon panic exit **101** at `rufs/src/ufs/balloc.rs:125`. The following parent
+fsync is not reached. The worker exits 1; the daemon automatically unmounts and
+is reaped. Thus this captured upstream failure does not depend on the three
+Lurker host-driver patches. It does not prove a correction or postfailure data
+integrity. The original encrypted product transport remains separately scoped.
+
+The runner exits zero because diagnostic evidence was successfully captured;
+the native namespace outcome is explicitly **failed**, not a product pass.
+The installed driver remains hash-identical to
+`afcb489fdd1e441d418883c71d5abfe45d89d1f9548a1b2fe94479375641c30d`.
+Original failed images and source/cache are untouched; the new failed upstream
+image is retained, SHA-256
+`ebfb86c8ad1ba5734bbd5cf0bc4eb070f0d850a90b051564eb535a513b1bc88c`.
+
+Complete source manifest, commands, actual unit counts, native failure, syscall
+and panic excerpts and final native inventory are in local
+`validation/ufs2-upstream-comparison.json`. Native build receipt SHA-256:
+`7ddc6f184f15b888a5d126c2212495a4a6911a10b6fdbfd1055f4eae26bfa55f`;
+native failure receipt:
+`f0694bfcc822e58bf64ad79afd9bb20fdaaf82ba206648917980ca2d15c85863`.
+Remote directories are `host-finish-20261128/ufs2-unmodified-upstream-1` and
+`host-finish-20261128/ufs2-upstream-reproduction-1` on the evidence disk.
+
+A bounded read-only upstream review found current `main` still at the exact
+tested pin. The open PR 118 changes 33 files with 19,323 additions and replaces
+the allocator substantially; it was not adopted as a minimal correction or
+qualified route. This is not a claim that no eligible remedy can exist. API
+response identities and the limited review are retained in
+`validation/upstream-published-review.json`.
+
+https://api.github.com/repos/realchonk/fuse-ufs/commits/main
+
+https://github.com/realchonk/fuse-ufs/pull/118
+
+The shared owner has the new decisive local evidence through `coordination/debian.json`.
+Remaining: review the agreed Fedora userspace remedy, build/verify that native
+prerequisite on Debian, then execute four held product namespace scopes and
+their affected payload/normal-close/reopen acceptance. No kernel or deep-memory
+work is required by the established failure, and none was started.
