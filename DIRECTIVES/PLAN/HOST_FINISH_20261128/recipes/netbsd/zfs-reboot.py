@@ -7,7 +7,7 @@ import hashlib,importlib.util,json,os,pathlib,re,stat,subprocess,sys,time
 C=pathlib.Path(__file__).parent
 for item in [C/'zfs-round.py',*(C/'zfs-round.py').parents]:
  info=os.lstat(item);assert not stat.S_ISLNK(info.st_mode) and info.st_uid==0 and not info.st_mode&0o022,item
-assert hashlib.sha256((C/'zfs-round.py').read_bytes()).hexdigest()=='edecc6178804160f8eb5bf3ba6d1bf06a99bed244f882cbd3ef0e85894c1ffec'
+assert hashlib.sha256((C/'zfs-round.py').read_bytes()).hexdigest()=='73c806264722632e486f1cc9c2b0ef41ecb034ed860439fcb06596e1a446c004'
 spec=importlib.util.spec_from_file_location('z',C/'zfs-round.py');z=importlib.util.module_from_spec(spec);spec.loader.exec_module(z)
 D,M,V,PARAMS=z.D,z.M,z.V,z.PARAMS
 HOOK=pathlib.Path('/etc/rc.shutdown.final')
@@ -18,7 +18,7 @@ NEWNAME='after-configured-reboot.txt'
 def setup(action):
  assert os.getuid()==0 and sys.flags.optimize==0
  z.trusted(pathlib.Path(__file__).absolute());z.trusted(C/'zfs-round.py')
- assert z.sha(C/'zfs-round.py')=='edecc6178804160f8eb5bf3ba6d1bf06a99bed244f882cbd3ef0e85894c1ffec'
+ assert z.sha(C/'zfs-round.py')=='73c806264722632e486f1cc9c2b0ef41ecb034ed860439fcb06596e1a446c004'
  z.load_modules();z.secret=(D/'fixture-password').read_text().strip()
  z.RECEIPT='reboot-'+action+'.json'
  z.r={'pid':os.getpid(),'utc':time.time(),'scope':'one configured encrypted-CGD ordinary shutdown; no force/repair','status':'running','operations':[]}
@@ -46,7 +46,7 @@ def arm():
  z.r['armed_identity']=e;z.r['params_sha256']=z.sha(PARAMS)
  z.r['binary_sha256']={str(p):z.sha(p) for p in [z.B,C/'export-cgd-worker.py',C/'cgd-chain-probe',C/'mount-identity',pathlib.Path('/netbsd'),pathlib.Path('/sbin/zpool'),pathlib.Path('/sbin/zfs')]}
  z.r['prior_export_receipts']=sorted(p.name for p in D.glob('export-cgd-*.json'))
- hook=('# Owned temporary NetBSD encrypted-CGD/ZFS qualification hook.\ncase "$1" in\n reboot|halt|poweroff|shutdown)\n  /usr/pkg/bin/python3.14 /opt/lurker-host-finish-20261128-netbsd/finish-02b/export-cgd-worker.py >> /srv/lurker-lkl-native-20261127/host-finish-20261128-zfs-02/shutdown-worker.log 2>&1\n  ;;\nesac\n').encode()
+ hook=('# Owned temporary NetBSD encrypted-CGD/ZFS qualification hook.\ncase "$1" in\n reboot|halt|poweroff|shutdown)\n  /usr/pkg/bin/python3.14 /opt/lurker-host-finish-20261128-netbsd/finish-03/export-cgd-worker.py >> /srv/lurker-lkl-native-20261127/host-finish-20261128-zfs-03/shutdown-worker.log 2>&1\n  ;;\nesac\n').encode()
  fd=os.open(HOOK,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
  with os.fdopen(fd,'wb') as f:f.write(hook);f.flush();os.fsync(f.fileno())
  z.syncdir('/etc');z.r['installed_hook']={'metadata':z.metadata(HOOK),'sha256':z.sha(HOOK)}

@@ -5,8 +5,8 @@ same core registry flock until actual terminal status. Never kill on timeout.
 """
 import errno,fcntl,hashlib,json,os,pathlib,re,selectors,signal,stat,subprocess,time
 
-D=pathlib.Path('/srv/lurker-lkl-native-20261127/host-finish-20261128-zfs-02')
-M='/tmp/lurker-zfs-host-finish-20261128-02'
+D=pathlib.Path('/srv/lurker-lkl-native-20261127/host-finish-20261128-zfs-03')
+M='/tmp/lurker-zfs-cgd-sd-20261127'
 REGISTRY=pathlib.Path('/var/run/lurker-bsd')
 PROFILE={'algorithm':'aes-xts','key_bits':512,'kernel_block_bytes':16,'ivmode':2,
          'keygen':'argon2id','iterations':3,'memory':262144,'parallelism':2,

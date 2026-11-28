@@ -1,12 +1,13 @@
-"""Fresh-fixture continuation adapted from reviewed v4; original failed fixture preserved."""
+"""Original-fixture continuation after explicitly authorized recovery; reviewed v4 controls."""
 import copy,fcntl,hashlib,importlib.util,json,os,pathlib,re,selectors,secrets,stat,subprocess,sys,time,uuid
-D=pathlib.Path('/srv/lurker-lkl-native-20261127/host-finish-20261128-zfs-02')
-M=pathlib.Path('/tmp/lurker-zfs-host-finish-20261128-02');V=D/'vault.img';PARAMS=D/'vault.img.cgdparams'
+D=pathlib.Path('/srv/lurker-lkl-native-20261127/host-finish-20261128-zfs-03')
+ORIGINAL=pathlib.Path('/srv/lurker-lkl-native-20261127/zfs-cgd-shutdown-config-proof-20261127')
+M=pathlib.Path('/tmp/lurker-zfs-cgd-sd-20261127');V=ORIGINAL/'vault.img';PARAMS=ORIGINAL/'vault.img.cgdparams'
 PREFIX=pathlib.Path('/opt/lurker-native-fresh-20261127-netbsd/installed-8e09ac8');B=PREFIX/'bin/lurker'
 C=pathlib.Path(__file__).parent
 R=pathlib.Path('/var/tmp/lurker-native-fresh-20261127-netbsd');REG=pathlib.Path('/var/run/lurker-bsd')
 RECEIPT='phase-A.json'
-r={'pid':os.getpid(),'utc':time.time(),'scope':'fresh512MiB CGD/ZFS real phaseA; original failed fixture untouched; no hook/reboot/physical','status':'running','operations':[]}
+r={'pid':os.getpid(),'utc':time.time(),'scope':'retained original inode203920 GUID4204438331015295971 phaseA after authorized recovery; no hook/reboot/physical','status':'running','operations':[]}
 busy=None
 class AliasReview(Exception):pass
 def sha(p):
@@ -125,32 +126,31 @@ def trusted(path):
   st=os.lstat(item);assert not stat.S_ISLNK(st.st_mode) and st.st_uid==0 and not st.st_mode&0o022,item
 
 def load_modules():
- for path,want in [(B,'29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'),(C/'test-filesystem-cli.py','540a21224474a8be240a314bb4dae67eaf1011434a5eec446b586bad586a50a1'),(C/'export-cgd-worker.py','47c6d5eed2e163e91d4cff227bad931724341b229d05acbc77e840bdf44b0b11'),(C/'namespace_ops.py','52e75304efc3a1d47701e502a4d3b8972a1dc2419613bd6088babdc7ab070b36'),(C/'cgd-chain-probe','7cb5ce8a88c676756642012cb0586061155a025aa920206869d1d081b5aeccd9'),(C/'mount-identity','42f0f6955f8a96ab26685525ce3502c84b2e1ecbcd0f7e6f883657b6c1868de9')]:
+ for path,want in [(B,'29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'),(C/'test-filesystem-cli.py','540a21224474a8be240a314bb4dae67eaf1011434a5eec446b586bad586a50a1'),(C/'export-cgd-worker.py','bb3daa9b28e2322062524b05db903f0432d98f63826c06fd329aabeab44a274a'),(C/'namespace_ops.py','52e75304efc3a1d47701e502a4d3b8972a1dc2419613bd6088babdc7ab070b36'),(C/'cgd-chain-probe','7cb5ce8a88c676756642012cb0586061155a025aa920206869d1d081b5aeccd9'),(C/'mount-identity','42f0f6955f8a96ab26685525ce3502c84b2e1ecbcd0f7e6f883657b6c1868de9')]:
   trusted(path);assert sha(path)==want,path
  for name,path in [('h',C/'test-filesystem-cli.py'),('w',C/'export-cgd-worker.py'),('ns',C/'namespace_ops.py')]:
   trusted(path)
   spec=importlib.util.spec_from_file_location(name,path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);globals()[name]=module
 
-def create_fixture():
+def resume_original():
  global secret
- assert os.getuid()==0 and not os.path.lexists(V) and not os.path.lexists(PARAMS)
- assert json.loads(pathlib.Path('/tmp/lurker-matrix-1300/active-job/owner.json').read_text())['session']=='netbsd-finish-20261128-02'
- assert not os.path.lexists('/etc/rc.shutdown.final') and not os.path.lexists('/etc/rc.shutdown.local')
+ assert json.loads(pathlib.Path('/tmp/lurker-matrix-1300/active-job/owner.json').read_text())['session']=='netbsd-finish-20261128-03'
+ assert V.stat().st_ino==203920 and PARAMS.stat().st_ino==203921
+ assert sha(PARAMS)=='c9f50d67a748c4c53815caf723fe63cbb4b277e7241ca168eb0e7feeaefad8b8'
+ prior=json.loads((D/'recovery.json').read_text())
+ assert prior['status']=='authorized-original-recovery-exported-closed'
+ assert sha(V)==prior['original_closed_sha256']
+ assert not (D/'resumed-fixture.json').exists() and not os.path.ismount(M)
  for argv in [['/sbin/cgdconfig','-lv'],['/usr/sbin/vndconfig','-l']]:
   assert all('not in use' in line for line in cmd(argv)['stdout'].splitlines())
- assert cmd(['/sbin/zpool','list','-o','name'])['stdout'].strip()=='no pools available'
- assert os.statvfs(D).f_bavail*os.statvfs(D).f_frsize>1536*1024**2
- original=pathlib.Path('/srv/lurker-lkl-native-20261127/zfs-cgd-shutdown-config-proof-20261127/vault.img')
- assert original.stat().st_ino==203920 and sha(original)=='8190f3dd10d3e5bf7f14fffd685c604c02259aa779eef6b54d0926921057a690'
- assert sha(str(original)+'.cgdparams')=='c9f50d67a748c4c53815caf723fe63cbb4b277e7241ca168eb0e7feeaefad8b8'
- load_modules();secret=secrets.token_urlsafe(32)
- fd=os.open(D/'fixture-password',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
- with os.fdopen(fd,'w') as f:f.write(secret+'\n');f.flush();os.fsync(f.fileno())
- cli('create',['--filesystem','zfs',V,'0.5'])
- M.mkdir(mode=0o700);os.chown(M,1300,1300)
+ load_modules();secret=(D/'fixture-password').read_text().strip()
+ if not M.exists():M.mkdir(mode=0o700);os.chown(M,1300,1300)
+ assert M.stat().st_uid==1300 and stat.S_IMODE(M.stat().st_mode)==0o700 and not any(M.iterdir())
  cli('mount',[V,M],'auto');identity=capture()
- frozen={'status':'created-frozen-mounted-no-payload','current_identity':identity,'namespace_relative':'.lurker-delete-'+uuid.uuid4().hex,'original_preserved_sha256':sha(original),'boot':cmd(['/sbin/sysctl','-n','kern.boottime'])['stdout'],'fixture_substitution':'Original ACTIVE image preserved; separately identified fresh fixture for assigned real controls/configured reboot, per user instruction to finish remaining work.'}
- write_json(D/'created-fixture.json',frozen)
+ assert identity['pool']=='lurker_1524-1795774893237520885-5' and identity['pool_guid']=='4204438331015295971'
+ assert identity['source_metadata']['inode']==203920
+ frozen={'status':'original-recovered-frozen-mounted-no-payload','current_identity':identity,'namespace_relative':'.lurker-delete-'+uuid.uuid4().hex,'recovery_receipt_sha256':sha(D/'recovery.json'),'boot':cmd(['/sbin/sysctl','-n','kern.boottime'])['stdout'],'recovery':'User explicitly authorized test-host recovery overriding prior no-force constraint. Recovery is separate from normal workflow qualification.'}
+ write_json(D/'resumed-fixture.json',frozen)
  print(json.dumps({'status':frozen['status'],'pool':identity['pool'],'guid':identity['pool_guid']}),flush=True)
 
 def phase_a():
@@ -159,7 +159,7 @@ def phase_a():
   assert os.getuid()==0 and sys.flags.optimize==0
   assert not os.path.lexists('/etc/rc.shutdown.final')
   assert sha(B)=='29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'
-  assert sha(C/'export-cgd-worker.py')=='47c6d5eed2e163e91d4cff227bad931724341b229d05acbc77e840bdf44b0b11'
+  assert sha(C/'export-cgd-worker.py')=='bb3daa9b28e2322062524b05db903f0432d98f63826c06fd329aabeab44a274a'
   assert sha(C/'cgd-chain-probe')=='7cb5ce8a88c676756642012cb0586061155a025aa920206869d1d081b5aeccd9'
   assert sha(C/'test-filesystem-cli.py')=='540a21224474a8be240a314bb4dae67eaf1011434a5eec446b586bad586a50a1'
   assert sha(C/'namespace_ops.py')=='52e75304efc3a1d47701e502a4d3b8972a1dc2419613bd6088babdc7ab070b36'
@@ -169,8 +169,8 @@ def phase_a():
    trusted(executable)
   for p in [pathlib.Path('/'),pathlib.Path('/srv'),D.parent,D]:
    st=os.lstat(p);assert stat.S_ISDIR(st.st_mode) and st.st_uid==0 and not st.st_mode&0o022
-  old=json.loads((D/'created-fixture.json').read_text());assert old['status']=='created-frozen-mounted-no-payload'
-  r['original_stop']={'path':str(D/'created-fixture.json'),'sha256':sha(D/'created-fixture.json')}
+  old=json.loads((D/'resumed-fixture.json').read_text());assert old['status']=='original-recovered-frozen-mounted-no-payload'
+  r['original_stop']={'path':str(D/'resumed-fixture.json'),'sha256':sha(D/'resumed-fixture.json')}
   r['before_cgd']=cmd(['/sbin/cgdconfig','-lv']);r['before_vnd']=cmd(['/usr/sbin/vndconfig','-l']);r['before_mounts']=cmd(['/sbin/mount'])
   assert len(r['before_mounts']['stdout'].splitlines())==5 and r['before_mounts']['stdout'].count('type zfs')==1
   r['before_pools']=cmd(['/sbin/zpool','list','-o','name,guid']);assert r['before_pools']['stdout'].splitlines()[1].split()==[old['current_identity']['pool'],old['current_identity']['pool_guid']] and len(r['before_pools']['stdout'].splitlines())==2
@@ -223,26 +223,8 @@ def phase_a():
   r['final_mounts']=cmd(['/sbin/mount'],False);r['hook_absent']=not os.path.lexists('/etc/rc.shutdown.final');save();print(json.dumps({'status':r['status'],'receipt':str(D/RECEIPT),'error':r.get('error')}),flush=True)
  raise SystemExit(0 if r['status'].startswith('passed-') else 1)
 
-def freeze_created():
- global secret
- assert not (D/'created-fixture.json').exists()
- prior=json.loads((D/'create.json').read_text())
- actions=[x for x in prior['operations'] if x.get('cli_action')]
- assert [x['cli_action'] for x in actions]==['create','mount']
- assert all(x['exit_code']==0 and not x['timed_out'] for x in actions)
- old_chain=[json.loads(x['stdout']) for x in prior['operations'] if x.get('argv',[None])[0]=='/opt/lurker-host-finish-20261128-netbsd/finish-02/cgd-chain-probe']
- old_guid=[x['stdout'].strip() for x in prior['operations'] if x.get('argv',[])[:2]==['/sbin/zpool','get']]
- assert len(old_chain)==len(old_guid)==1
- load_modules();secret=(D/'fixture-password').read_text().strip();identity=capture()
- assert identity['chain']==old_chain[0] and identity['pool_guid']==old_guid[0]
- frozen={'status':'created-frozen-mounted-no-payload','current_identity':identity,'namespace_relative':'.lurker-delete-'+uuid.uuid4().hex,'prior_creation_receipt_sha256':sha(D/'create.json'),'boot':cmd(['/sbin/sysctl','-n','kern.boottime'])['stdout'],'fixture_substitution':'Original failed image preserved; fresh fixture retained across first capture EBUSY; no create/mount rerun.'}
- write_json(D/'created-fixture.json',frozen)
- print(json.dumps({'status':frozen['status'],'pool':identity['pool'],'guid':identity['pool_guid']}),flush=True)
-
 if __name__=='__main__':
- if sys.argv[1:]==['create']:
-  RECEIPT='create.json';create_fixture()
+ if sys.argv[1:]==['resume-original']:
+  RECEIPT='resume-original.json';resume_original()
  elif sys.argv[1:]==['phase-a']:phase_a()
- elif sys.argv[1:]==['freeze-created']:
-  RECEIPT='freeze-created.json';freeze_created()
- else:raise SystemExit('expected create or phase-a')
+ else:raise SystemExit('expected resume-original or phase-a; creation is forbidden')
