@@ -2,9 +2,36 @@
   "suite": "opensuse-ufs2-bounded-native-applicability",
   "privilege_route": "login-user-native-fuse",
   "inner_filesystem": "ufs2",
-  "stages": [{
-    "name": "native-driver-applicability",
-    "commands": [["{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-ufs2-applicability.py", "/var/lib/lurker-native-fresh-20261127-data/host-finish-20261128-opensuse/ufs2-installed-applicability-1", "/usr/local/bin/fuse-ufs"]],
-    "timeout": 600
-  }]
+  "stages": [
+    {
+      "name": "refresh-maintenance-metadata",
+      "commands": [
+        [
+          "sudo",
+          "-n",
+          "/usr/bin/zypper",
+          "--non-interactive",
+          "refresh"
+        ],
+        [
+          "/usr/bin/zypper",
+          "--non-interactive",
+          "list-updates"
+        ]
+      ],
+      "timeout": 300
+    },
+    {
+      "name": "native-driver-applicability",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-ufs2-applicability.py",
+          "/var/lib/lurker-native-fresh-20261127-data/host-finish-20261128-opensuse/ufs2-installed-applicability-1",
+          "/usr/local/bin/fuse-ufs"
+        ]
+      ],
+      "timeout": 600
+    }
+  ]
 }
