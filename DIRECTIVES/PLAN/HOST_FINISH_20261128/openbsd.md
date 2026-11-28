@@ -34,3 +34,10 @@ host state or capability reports, and do not invent tasks or progress scores.
 Do not overengineer or invent kernel behavior. Any future work must be explicitly
 assigned and use existing documented facilities or established upstream/mainstream
 patches. Ask the user before expanding scope.
+
+## Test-order note
+
+No tests or diagnostics are assigned here. The user's instruction to put
+power-loss, forced-dismount and live memory/kernel debugging last does not create
+an OpenBSD task. Any separately authorized future assignment must put only its
+actual intrusive operations after its independent ordinary work.
