@@ -26,12 +26,15 @@ P = Path('/opt/lurker-native-fresh-20261127-netbsd/installed-8e09ac8')
 B = P / 'bin/lurker'
 ENGINE = P / 'libexec/lurker/backends/cryfs'
 mode = sys.argv[1]
-followup = sys.argv[2:3] in [['--followup-idle'], ['--followup-delay'], ['--followup-immediate'], ['--followup-stock']]
+followup = sys.argv[2:3] in [['--followup-idle'], ['--followup-delay'], ['--followup-immediate'], ['--followup-stock'], ['--followup-candidate']]
 if followup:
-    assert mode == 'native'
     label = sys.argv[2].removeprefix('--followup-')
+    assert mode == ('cli' if label == 'candidate' else 'native')
     D = BASE / 'netbsd-close-04' / ('ntfs-' + label)
     T = Path('/tmp/lurker-close-04') / ('ntfs-' + label)
+    if label == 'candidate':
+        artifact = json.loads((C / 'candidate.json').read_text())
+        P = Path(artifact['prefix']); B = P / 'bin/lurker'; ENGINE = P / 'libexec/lurker/backends/cryfs'
     if label == 'stock':
         os.environ['LD_LIBRARY_PATH'] = str(C / 'stock-libs')
 assert mode in ['cli', 'native']
@@ -40,7 +43,7 @@ inspect_vnodes = sys.argv[2:] == ['--inspect-vnodes-last']
 reuse_closed = sys.argv[2:] == ['--resume-native-closed'] or inspect_vnodes or (followup and sys.argv[3:] == ['--resume-native-closed'])
 assert not sys.argv[2:] or (resume and mode == 'cli') or (reuse_closed and mode == 'native') or followup
 receipt_name = 'native-vnodes' if inspect_vnodes else mode
-r = dict(mode=mode, status='running', operations=[], cycles=[])
+r = dict(mode=mode, status='running', operations=[], cycles=[], product_prefix=str(P))
 
 
 def sha(p):
@@ -171,7 +174,7 @@ for name, want in [('test-filesystem-cli.py', '540a21224474a8be240a314bb4dae67ea
     spec = importlib.util.spec_from_file_location(name, C / name)
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     globals()['h' if name.startswith('test-') else 'ns'] = m
-assert sha(B) == '29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'
+assert sha(B) == (artifact['files']['bin/lurker'] if followup and label == 'candidate' else '29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7')
 assert sha(ENGINE) == 'e1b3f3c9663acdf3c933e0d40dbb352ccd279ac28b7b8cd135ee2413a8b5c7e8'
 assert json.loads((BASE / 'host-finish-20261128-zfs-03/reboot-finish.json').read_text())['status'] == 'passed-configured-encrypted-CGD-shutdown-reboot-no-force'
 assert json.loads(Path('/tmp/lurker-matrix-1300/active-job/owner.json').read_text())['session'] == ('netbsd-close-20261128-04' if followup else 'netbsd-finish-20261128-03')
