@@ -76,7 +76,7 @@ def main():
         assert os.path.ismount(point)
         info = plistlib.loads(run(["/usr/sbin/diskutil", "info", "-plist", point]).stdout)
         assert info["FilesystemType"] == "apfs" and info["MountPoint"] == str(point)
-        assert not info["ReadOnlyVolume"]
+        assert info["WritableVolume"] and info["WritableMedia"]
         return {"disk": info["DeviceIdentifier"], "uuid": info["VolumeUUID"],
                 "owners": info["GlobalPermissionsEnabled"], "root_mode": oct(stat.S_IMODE(point.stat().st_mode)),
                 "mounts": run(["/sbin/mount"]).stdout.decode()}

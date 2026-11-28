@@ -64,3 +64,12 @@ No task is complete yet. No support rating is changed. All engineering execution
 is remote. Native controls are separate from installed-product qualification.
 Deep-memory inspection and kernel injection/debugging are not currently needed;
 ordinary service/fault/namespace checks remain in the normal sequence.
+
+Native policy attempt 1: source `d68d05b183d` (see runner manifest for full SHA),
+run `20261128T072822Z-2eef2895`. Maintenance query completed. The control created
+and attached its encrypted disposable APFS image, then stopped at a harness
+`KeyError('ReadOnlyVolume')`: this diskutil plist reports `WritableVolume` and
+`WritableMedia`. No permission result was reached. Raw receipt:
+`apfs-policy-attempt1.json`; retained fixture:
+`/private/tmp/lurker-apfs-policy-zoa9yw2u`. Next serialized run will normally
+detach that exact known fixture before the corrected control; no force cleanup.
