@@ -6,6 +6,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 static int inject_duplicate_close;
+static int injected_terminal_fd = -1;
 static dev_t injected_source_device;
 static ino_t injected_source_inode;
 static int controlled_close(int fd) {
@@ -14,6 +15,11 @@ static int controlled_close(int fd) {
              st.st_dev == injected_source_device &&
              st.st_ino == injected_source_inode;
   int rc = close(fd);
+  if (fd == injected_terminal_fd) {
+    injected_terminal_fd = -1;
+    errno = EIO;
+    return -1; /* actual close occurred; uncertain result must fail terminal */
+  }
   if (fail) {
     inject_duplicate_close = 0;
     errno = EIO;
@@ -243,6 +249,10 @@ static int service(const char *dir, const char *mode) {
     lfgr_fail(&guardian, spawn_error, LFGR_S_CLOSE);
   svc.guardian = &guardian;
   svc.progress_fd = channel;
+  svc.terminal_retire = !strncmp(mode, "terminal", 8);
+  svc.terminal_executable_fd = self.fd;
+  if (!strcmp(mode, "terminal-close-error"))
+    injected_terminal_fd = t;
   svc.started = lg_milliseconds();
   svc.startup_ms = 300;
   svc.frame_ms = 100;
@@ -253,6 +263,8 @@ static int service(const char *dir, const char *mode) {
   uint64_t end = lg_milliseconds() + 3000;
   for (;;) {
     lgs_step(&svc, 10);
+    if (svc.terminal_done)
+      break;
     int marker = byte_at(control_fd);
     if (marker == 99 && guardian.wait_valid)
       break;
@@ -263,7 +275,7 @@ static int service(const char *dir, const char *mode) {
         break;
     }
   }
-  int normal = guardian.retired && !guardian.sticky_error;
+  int normal = guardian.retired && !guardian.sticky_error && !svc.terminal_error;
   int source_was_released = guardian.custody_fd < 0;
   /* Fault fixtures have no outer storage. This is explicit fixture recovery,
    * never a normal-release acknowledgement or production error-retire path. */
@@ -272,15 +284,19 @@ static int service(const char *dir, const char *mode) {
     CHECK(!close(guardian.custody_fd));
     guardian.custody_fd = -1;
   }
-  CHECK(!lg_barrier(t));
-  CHECK(!close(t));
-  CHECK(!close(channel));
-  CHECK(!close(self.fd));
+  if (!svc.terminal_done) {
+    CHECK(!lg_barrier(t));
+    CHECK(!close(t));
+    CHECK(!close(channel));
+    CHECK(!close(self.fd));
+  }
   CHECK(!close(control_fd));
-  CHECK(!lgs_socket_identity(&svc));
-  CHECK(!unlinkat(svc.directory_fd, svc.socket_name, 0));
-  CHECK(!close(svc.listener_fd));
-  CHECK(!close(svc.directory_fd));
+  if (!svc.terminal_done) {
+    CHECK(!lgs_socket_identity(&svc));
+    CHECK(!unlinkat(svc.directory_fd, svc.socket_name, 0));
+    CHECK(!close(svc.listener_fd));
+    CHECK(!close(svc.directory_fd));
+  }
   char report[PATH_MAX];
   snprintf(report, sizeof report, "%s/result.json", dir);
   FILE *out = fopen(report, "wx");
@@ -294,7 +310,8 @@ static int service(const char *dir, const char *mode) {
       "\"rpc_refusals\":%u,\"worker_timeouts\":%u}\n",
       mode, normal ? "true" : "false", guardian.current.wait_kind,
       guardian.current.wait_value, guardian.sticky_error,
-      source_was_released ? "true" : "false", normal ? "false" : "true", s, t,
+      source_was_released ? "true" : "false",
+      normal || svc.terminal_done ? "false" : "true", s, t,
       svc.rpc_replies, svc.rpc_send_errors, svc.rpc_refusals,
       svc.worker_timeouts);
   CHECK(!fclose(out));
@@ -418,6 +435,8 @@ static void run_case(const char *self, const char *root, const char *mode) {
               !strcmp(mode, "forged-clean-exit1") ||
               !strcmp(mode, "spawn-close-error");
   struct lfg_message reply;
+  int terminal = !strncmp(mode, "terminal", 8);
+  int terminal_error = !strcmp(mode, "terminal-close-error");
   if (!strcmp(mode, "startup-hang") || !strcmp(mode, "partial-hang") ||
       !strcmp(mode, "partial-eof") || !strcmp(mode, "spawn-close-error")) {
     await_state(dir, 1, 0, &reply);
@@ -486,17 +505,42 @@ static void run_case(const char *self, const char *root, const char *mode) {
       }
     }
     await_state(dir, 0, 1, &reply);
-    CHECK(!query(dir, LFG_RETIRE, &reply));
-    CHECK(reply.state == LFG_RETIRED);
+    if (terminal) {
+      pid_t caller = 0;
+      if (!strcmp(mode, "terminal-sibling-caller")) {
+        caller = fork();
+        CHECK(caller >= 0);
+      }
+      if (caller == 0) {
+        struct lfg_message request;
+        request_from(&request, &reply, LFG_RETIRE);
+        int fd = raw_connect(dir);
+        int rc = lgs_terminal_exchange(fd, &request, &reply,
+                                       lg_milliseconds() + 1000);
+        CHECK(terminal_error ? rc < 0 : rc == 0);
+        CHECK(!close(fd));
+        if (!strcmp(mode, "terminal-sibling-caller"))
+          _exit(0);
+      } else {
+        int caller_status;
+        CHECK(waitpid(caller, &caller_status, 0) == caller);
+        CHECK(WIFEXITED(caller_status) && !WEXITSTATUS(caller_status));
+      }
+    } else {
+      CHECK(!query(dir, LFG_RETIRE, &reply));
+      CHECK(reply.state == LFG_RETIRED);
+    }
   } else {
     await_state(dir, 1, 0, &reply);
     CHECK(!lfg_clean_candidate(&reply));
   }
-  usleep(50000);
-  set_byte(dir, 99);
+  if (!terminal) {
+    usleep(50000);
+    set_byte(dir, 99);
+  }
   int status;
   CHECK(waitpid(daemon, &status, 0) == daemon);
-  CHECK(WIFEXITED(status) && WEXITSTATUS(status) == (error ? 1 : 0));
+  CHECK(WIFEXITED(status) && WEXITSTATUS(status) == (error || terminal_error ? 1 : 0));
   char report[PATH_MAX];
   snprintf(report, sizeof report, "%s/result.json", dir);
   FILE *f = fopen(report, "r");
@@ -505,7 +549,7 @@ static void run_case(const char *self, const char *root, const char *mode) {
   size_t n = fread(text, 1, sizeof text - 1, f);
   text[n] = 0;
   CHECK(!fclose(f));
-  CHECK(strstr(text, error ? "\"normal_completion\":false"
+  CHECK(strstr(text, error || terminal_error ? "\"normal_completion\":false"
                            : "\"normal_completion\":true"));
   if (!strcmp(mode, "lost-reply"))
     CHECK(!strstr(text, "\"rpc_send_errors\":0"));
@@ -530,7 +574,8 @@ int main(int argc, char **argv) {
       "normal",           "busy",         "lost-reply",
       "partial-public",   "startup-hang", "partial-hang",
       "partial-eof",      "worker-hang",  "forged-clean-exit1",
-      "spawn-close-error"};
+      "spawn-close-error", "terminal", "terminal-sibling-caller",
+      "terminal-close-error"};
   for (size_t i = 0; i < sizeof modes / sizeof modes[0]; i++)
     run_case(self, argv[1], modes[i]);
   printf("{\"result\":\"pass\",\"checks\":%u,\"scope\":\"native guardian "

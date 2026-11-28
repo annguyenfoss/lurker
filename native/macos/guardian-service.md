@@ -99,3 +99,25 @@ withholds BIND before writable setup. Production startup/drain deadlines,
 administrator-owned execution, actual mounted callbacks, provider lifecycle and
 Create ownership still require qualification. Input consistency checks do not
 establish administrator trust or product admission.
+
+## Opt-in terminal retirement candidate
+
+The Darwin service now has an explicit `terminal_retire` policy, disabled for
+legacy callers. It preserves the common protocol-2 wire and runtime. Only after
+live RELEASED_CLEAN and caller-confirmed outer-storage detach may RETIRE finish
+the service: verify the actual owned worker exit0/channel EOF, persist retirement,
+check source custody is closed, close the status/channel/executable references,
+unlink only the captured socket, sync its held directory and check all closes.
+Then send the bound RETIRED reply and exit with the checked metadata outcome.
+A close error or missing terminal reply is not successful retirement.
+
+`lgs_terminal_exchange` registers Darwin's existing EVFILT_PROC
+NOTE_EXIT/NOTE_EXITSTATUS on the authenticated PID/birth **before** RETIRE. It
+requires the nonce-bound reply and actual native exit0, rather than a vanished
+process or persisted record. The SDK documents exit-status observation for a
+child or a process the caller may signal; the older manpage mentions children
+only. A separate sibling-caller control tests the exact host's nonchild behavior.
+This is native userspace API integration, with no common codec, kernel, ABI or
+shutdown-hook changes. New controls also inject an error from an actually closed
+status descriptor, which must withhold successful retirement. Native execution
+of these additions remains pending; prior 477 checks do not cover them.
