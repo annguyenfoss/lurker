@@ -17,6 +17,7 @@ import time
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--manifest", type=Path, required=True)
+parser.add_argument("--prepare-backing-tests", action="store_true", help="Prepare only the test-only teardown correction in a separate protected layout")
 args = parser.parse_args()
 assert sys.platform == "darwin" and os.getuid() == os.geteuid() == 501
 manifest = json.loads(args.manifest.read_text())
@@ -25,7 +26,8 @@ tree = Path(__file__).resolve().parents[2]
 job = Path(os.environ["LURKER_TEST_JOB_DIR"])
 app = Path(manifest["installed_app"])
 root = Path(tempfile.mkdtemp(prefix="lurker-qualified-desktop-", dir="/private/tmp"))
-test_prefix = app.parent.with_name(app.parent.name + "-tests")
+suffix = "-backing-tests-" + os.environ["LURKER_TEST_SOURCE_COMMIT"][:12] if args.prepare_backing_tests else "-tests"
+test_prefix = app.parent.with_name(app.parent.name + suffix)
 assert not test_prefix.exists()
 record = {"status": "running", "harness_source": os.environ["LURKER_TEST_SOURCE_COMMIT"],
           "product_source": manifest["source_commit"], "frozen_manifest": str(args.manifest),
@@ -61,41 +63,51 @@ def verify_frozen():
 
 
 for relative, digest in manifest["rust_ui_source_inputs"].items():
-    assert sha(tree / relative) == digest, relative
+    if sha(tree / relative) != digest:
+        assert relative == "apps/lurker-desktop/src/main.rs", relative
+        original = args.manifest.parent / "source" / relative
+        patch = tree / "native/macos/tests/gui-fixture-cleanup.patch"
+        assert sha(original) == digest
+        expected = root / "expected-test-only-main.rs"
+        run(["/usr/bin/patch", "--batch", "--forward", "-o", expected, original, patch])
+        assert sha(expected) == sha(tree / relative)
+        record["test_only_source_correction"] = {"patch": str(patch), "sha256": sha(patch),
+            "scope": "Only the disposable native test fixture cleanup after successful session closes; production callbacks and shipped bytes unchanged"}
 verify_frozen()
-# Launch the actual delivered winit/software-rendered desktop, with no storage
-# operation. Inspect only this child's native WindowServer windows.
-log = (root / "shipped-desktop-launch.log").open("wb")
-desktop = subprocess.Popen([str(app / "Contents/MacOS/lurker-desktop")],
-    stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd="/")
-record["shipped_desktop_pid"] = desktop.pid
-save()
-try:
-    deadline = time.monotonic() + 20
-    while True:
-        assert desktop.poll() is None, "shipped desktop exited before native window proof"
-        swift = '''import CoreGraphics
-import Foundation
-let pid = Int(CommandLine.arguments[1])!
-let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-let own = rows.filter { ($0[kCGWindowOwnerPID as String] as? NSNumber)?.intValue == pid }
-let data = try JSONSerialization.data(withJSONObject: own)
-print(String(data: data, encoding: .utf8)!)
-'''
-        output, _ = run(["/usr/bin/swift", "-e", swift, str(desktop.pid)], timeout=45)
-        windows = json.loads(output)
-        if windows:
-            record["shipped_native_windows"] = windows
-            break
-        assert time.monotonic() < deadline, "no native window owned by the actual shipped desktop"
-        time.sleep(0.2)
-finally:
-    if desktop.poll() is None:
-        desktop.terminate()
-    record["shipped_desktop_wait"] = desktop.wait(timeout=15)
-    log.close()
+if not args.prepare_backing_tests:
+    # Launch the actual delivered winit/software-rendered desktop, with no storage
+    # operation. Inspect only this child's native WindowServer windows.
+    log = (root / "shipped-desktop-launch.log").open("wb")
+    desktop = subprocess.Popen([str(app / "Contents/MacOS/lurker-desktop")],
+        stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd="/")
+    record["shipped_desktop_pid"] = desktop.pid
     save()
-assert record["shipped_desktop_wait"] in (0, -15)
+    try:
+        deadline = time.monotonic() + 20
+        while True:
+            assert desktop.poll() is None, "shipped desktop exited before native window proof"
+            swift = '''import CoreGraphics
+    import Foundation
+    let pid = Int(CommandLine.arguments[1])!
+    let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+    let own = rows.filter { ($0[kCGWindowOwnerPID as String] as? NSNumber)?.intValue == pid }
+    let data = try JSONSerialization.data(withJSONObject: own)
+    print(String(data: data, encoding: .utf8)!)
+    '''
+            output, _ = run(["/usr/bin/swift", "-e", swift, str(desktop.pid)], timeout=45)
+            windows = json.loads(output)
+            if windows:
+                record["shipped_native_windows"] = windows
+                break
+            assert time.monotonic() < deadline, "no native window owned by the actual shipped desktop"
+            time.sleep(0.2)
+    finally:
+        if desktop.poll() is None:
+            desktop.terminate()
+        record["shipped_desktop_wait"] = desktop.wait(timeout=15)
+        log.close()
+        save()
+    assert record["shipped_desktop_wait"] in (0, -15)
 
 # Ask Cargo for the exact same-source test executable; never guess a stale
 # output path or replace anything in the frozen installed bundle.
@@ -112,6 +124,13 @@ run(["/usr/bin/sudo", "-n", "/usr/bin/ditto", app, test_prefix / "Lurker.app"])
 test_binary = test_prefix / "Lurker.app/Contents/MacOS/lurker-desktop-tests"
 run(["/usr/bin/sudo", "-n", "/usr/bin/install", "-o", "root", "-g", "wheel", "-m", "0555", binary, test_binary])
 assert sha(test_binary) == sha(binary)
+if args.prepare_backing_tests:
+    verify_frozen()
+    record.update(status="prepared-protected-backing-callback-tests", test_binary=str(test_binary),
+                  frozen_bundle_unchanged=True)
+    save()
+    print(json.dumps({"status": record["status"], "receipt": str(receipt), "test_binary": str(test_binary)}))
+    sys.exit(0)
 payload = Path.home() / ".cache/lurker/host-finish-20261128/payload"
 expected = {name: sha(payload / name) for name in ["bitcoin.pdf", "ethereum.pdf", "transformer.pdf"]}
 expected["page.txt"] = hashlib.sha256((payload / "page.txt").read_bytes() + b"\nAppended after a normal encrypted-container reopen.\n").hexdigest()

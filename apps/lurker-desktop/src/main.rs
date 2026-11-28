@@ -1033,7 +1033,20 @@ mod tests {
             eprintln!("retained native GUI fixture: {}", fixture.display());
             std::panic::resume_unwind(failure);
         }
-        std::fs::remove_dir_all(&fixture).unwrap();
+        // This is disposable test teardown, after every encrypted session has
+        // normally closed. Darwin can transiently report ENOTEMPTY even after
+        // the last child disappears; require successful ordinary removal.
+        for attempt in 0..3 {
+            match std::fs::remove_dir_all(&fixture) {
+                Ok(()) => break,
+                Err(error) if cfg!(target_os = "macos")
+                    && error.kind() == std::io::ErrorKind::DirectoryNotEmpty && attempt < 2 => {
+                    eprintln!("native GUI disposable fixture cleanup retry: {error}");
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+                Err(error) => panic!("native GUI disposable fixture cleanup failed: {error}"),
+            }
+        }
     }
 
     #[test]
