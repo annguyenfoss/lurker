@@ -1,4 +1,4 @@
-# Retained openSUSE controller adapted only for Arch host and honest full-source provenance.
+# Retained openSUSE controller adapted for Arch/full-source provenance; normal reopen verifies removals and protected data.
 # Original: /home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/native-fresh-20261127/hosts/opensuse/build/ntfs-root-candidate-1/namespace-cohort-v1.py
 from pathlib import Path
 import os,sys,json,time,stat,hashlib,subprocess,secrets,shutil,importlib.util,traceback
@@ -48,6 +48,13 @@ def engine_proof(row):
  assert matches;return matches
 def namespace(row,protect):
  m=Path(row['mountpoint']);proof=mount_proof(m);row['native_before']=proof;rec=proof['mount'];receipt=root/(row['name']+'-namespace.json');row['namespace_receipt']=str(receipt);save();args=['/usr/bin/python3',plan['namespace_script'],str(m),'--expect-mount-id',rec['mount_id'],'--expect-source',rec['source'],'--expect-fstype',rec['filesystem'],'--expect-euid','1300','--receipt',str(receipt),'--protect-tree',protect,'--timeout','45'];code,_=run(args,row['name']+'-namespace',timeout=60,check=False);result=json.loads(receipt.read_text());row['namespace']=result;save();assert code==0 and result['status']=='passed' and result['worker_exited_zero'] and not result.get('worker_remaining') and not result['test_directory_remaining'] and len(result['actions'])==11 and result['protected_unchanged'] and result['script_sha256']==plan['namespace_sha256'];row['native_after']=mount_proof(m);row['status']='passed';save()
+def verify_reopen(row, tree, expected):
+ m=Path(row['mountpoint']);proof=mount_proof(m)
+ def inspect():
+  assert not (m/Path(row['namespace']['test_directory']).name).exists()
+  actual={name:sha(m/tree/name) for name in expected};assert actual==expected
+  return {'namespace_directory_absent':True,'protected_sha256':actual,'mount':proof}
+ row['normal_reopen']=h.bounded_payload_call(inspect,30);save()
 def seed_guard(m):
  d=m/'Namespace guard';d.mkdir(mode=0o700)
  with (d/'data.bin').open('xb') as f:f.write(b'Protected original directory-engine namespace guard.\n'+bytes(range(256)));f.flush();os.fsync(f.fileno())
@@ -59,11 +66,11 @@ save();floor()
 try:
  outer=dict(plan['backing'],name='native-ntfs',operations=[],status='opening');outer['mountpoint']=str(public/'native-ntfs');Path(outer['mountpoint']).mkdir(mode=0o700);j['backing']=outer;assert sha(outer['keyfile'])==outer['keyfile_sha256'];helper(outer,'mount');backing=Path(outer['mountpoint']);proof=mount_proof(backing);assert proof['mount']['filesystem']=='ntfs3' and (proof['uid'],proof['gid'],proof['mode'])==(1300,1300,'0o700');j['backing_initial']=proof
  expected=plan['protected_payload_sha256'];j['protected_payload_before']=h.bounded_payload_call(lambda:{n:sha(backing/'Lurker payload'/n) for n in expected},30);assert j['protected_payload_before']==expected
- j['cases'].append(outer);namespace(outer,'Lurker payload');cipher_parent=backing/plan['new_cipher_parent'];cipher_parent.mkdir(mode=0o700)
+ j['cases'].append(outer);namespace(outer,'Lurker payload');helper(outer,'unmount');assert not os.path.ismount(backing);helper(outer,'mount');verify_reopen(outer,'Lurker payload',expected);cipher_parent=backing/plan['new_cipher_parent'];cipher_parent.mkdir(mode=0o700)
  for backend in ['gocryptfs','cryfs','cryptomator']:
   d=root/backend;d.mkdir(mode=0o700);password='Namespace 密碼 9!'+secrets.token_urlsafe(24);assert len(password.encode())<64;passfile=d/'private-credential';passfile.write_text(password);passfile.chmod(0o600);mount=public/backend;mount.mkdir(mode=0o700);row={'name':backend+'-on-ntfs','backend':backend,'source':str(cipher_parent/backend),'mountpoint':str(mount),'passphrase_file':str(passfile),'passphrase_sha256':sha(passfile),'operations':[],'status':'creating'};j['cases'].append(row);save();helper(row,'create');helper(row,'mount');plain=mount_proof(mount);assert plain['mount']['filesystem'].startswith('fuse') and plain['uid']==1300;row['actual_engine']=engine_proof(row);row['backing_identity']=h.linux_mount_record(Path('/proc/self/mountinfo').read_text(),Path(row['source']));assert row['backing_identity']['filesystem']=='ntfs3' and row['backing_identity']['mount_id']==j['backing_initial']['mount']['mount_id']
   if backend=='cryptomator':row['helper_jar_sha256']=sha(prefix/'libexec/lurker/backends/cryptomator/mods/lurker-cryptomator-1.0.0.jar');assert row['helper_jar_sha256']==plan['cryptomator_helper_jar_sha256']
-  row['protected_guard']=h.bounded_payload_call(lambda:seed_guard(mount),30);save();namespace(row,'Namespace guard');helper(row,'unmount');assert not os.path.ismount(mount);row['mount_remaining']=False;save()
+  row['protected_guard']=h.bounded_payload_call(lambda:seed_guard(mount),30);save();namespace(row,'Namespace guard');helper(row,'unmount');assert not os.path.ismount(mount);helper(row,'mount');verify_reopen(row,'Namespace guard',{'data.bin':row['protected_guard']['sha256']});helper(row,'unmount');assert not os.path.ismount(mount);row['mount_remaining']=False;save()
  j['protected_payload_after']=h.bounded_payload_call(lambda:{n:sha(backing/'Lurker payload'/n) for n in expected},30);assert j['protected_payload_after']==expected;helper(outer,'unmount');assert not os.path.ismount(backing);outer['mount_remaining']=False;j.update(status='passed',finished=time.time());save();print(json.dumps({'status':'passed','scopes':len(j['cases']),'actions':sum(len(r['namespace']['actions']) for r in j['cases']),'receipt':str(root/'result.json')}))
 except BaseException as e:
  j.update(status='failed-preserved',error=repr(e),traceback=traceback.format_exc())
