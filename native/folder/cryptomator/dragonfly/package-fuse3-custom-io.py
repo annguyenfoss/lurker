@@ -55,7 +55,7 @@ def main():
         if len(record["rollback_packages"])!=1:
             raise RuntimeError("one intact rollback package required")
         stage = work/"stage"; stage.mkdir()
-        paths = (frozen.BUILD/"official-port/pkg-plist").read_text().splitlines()
+        paths = (frozen.BUILD/"official-port/pkg-plist").read_text().replace("%%VERSION%%","3.18.3").splitlines()
         if len(paths)!=11 or any(p.startswith("@") or ".." in Path(p).parts or Path(p).is_absolute() for p in paths):
             raise RuntimeError("official payload list differs")
         for relative in paths:
