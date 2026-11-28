@@ -15,13 +15,18 @@ import subprocess
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--manifest", type=Path, required=True)
 parser.add_argument("--qualification-job", type=Path, required=True)
+parser.add_argument("--boundary-job", type=Path)
+parser.add_argument("--backing-test-manifest", type=Path)
 args = parser.parse_args()
 assert os.getuid() == os.geteuid() == 501
 package = json.loads(args.manifest.read_text())
 app = Path(package["installed_app"])
 job = args.qualification_job
 run = json.loads((job / "result.json").read_text())
-assert run["status"] == "passed"
+required = {"installed-native-xfs", "installed-native-btrfs", "installed-apfs-owners-regression", "installed-native-desktop-callbacks"}
+assert required <= {row["name"] for row in run["stages"] if row["status"] == "passed"}
+boundary_job = args.boundary_job or job
+assert json.loads((boundary_job / "result.json").read_text())["status"] == "passed"
 assert package["status"] == "frozen-native-package-installed-and-audited"
 payload = Path.home() / ".cache/lurker/host-finish-20261128/payload"
 initial = {
@@ -43,10 +48,26 @@ expected["page.txt"] = hashlib.sha256((payload / "page.txt").read_bytes() + b"\n
 expected["second.txt"] = hashlib.sha256(b"Created during the second mount.\n").hexdigest()
 record = {"product_source": package["source_commit"], "qualification_job": str(job),
           "dmg_sha256": package["dmg_sha256"], "expected_five_sha256": expected, "receipts": {}, "resources": {}}
+if args.boundary_job:
+    assert args.backing_test_manifest
+    harness = json.loads(args.backing_test_manifest.read_text())
+    assert harness["status"] == "prepared-protected-backing-callback-tests"
+    assert harness["frozen_bundle_unchanged"] and harness["test_only_source_correction"]
+    record["backing_test_only_source_correction"] = harness["test_only_source_correction"]
+    original = Path("/private/tmp/lurker-boundary-ext4-x61hjymq")
+    failure = json.loads((original / "result.json").read_text())
+    retry = json.loads((original / "gui-cleanup-normal-retry.json").read_text())
+    recovery = json.loads((original / "normal-backing-close.json").read_text())
+    assert failure["status"] == "failed-retained" and "lurker-desktop-tests exit 101" in failure["error"]
+    assert retry["errno"] == 0 and not retry["exists_after"]
+    assert recovery["proof"]["native_exit_wait"] == [1, 0] and not recovery["backing_mounted"]
+    record["prior_gui_fixture_cleanup_failure"] = {"receipt": str(original / "result.json"),
+        "sha256": sha(original / "result.json"), "original_remains_failed": True,
+        "normal_empty_rmdir_retry": retry, "normal_backing_exit_proof": recovery["proof"]}
 
 
-def receipt(stage):
-    lines = [line for line in (job / (stage + ".log")).read_text().splitlines() if line.startswith("{")]
+def receipt(stage, source_job=job):
+    lines = [line for line in (source_job / (stage + ".log")).read_text().splitlines() if line.startswith("{")]
     summary = json.loads(lines[-1])
     path = Path(summary["receipt"])
     value = json.loads(path.read_text())
@@ -81,7 +102,7 @@ assert desktop["frozen_bundle_unchanged"] and desktop["shipped_native_windows"]
 assert {row["filesystem"] for row in desktop["callbacks"]} == {"xfs", "btrfs", "apfs", "refreshed-cryptomator"}
 assert all(row["five_sha256"] == expected and row["status"] == "passed" for row in desktop["callbacks"])
 for filesystem in ["ext4", "exfat"]:
-    value = receipt("installed-" + filesystem + "-boundary-and-desktop")
+    value = receipt("installed-" + filesystem + "-boundary-and-desktop", boundary_job)
     assert value["status"] == "diagnostic-completed" and not value["backing_mounted"]
     assert value["backing_worker_exit"] == 0
     assert value["product_commit"] == package["source_commit"]
@@ -96,6 +117,8 @@ for filesystem in ["ext4", "exfat"]:
         if case["route"] != "product":
             assert case["probe_worker_exit"] == case["reopen_worker_exit"] == 0
     assert value["desktop_callback"]["status"] == "passed" and value["desktop_callback"]["five_payload_sha256"] == expected
+    if args.backing_test_manifest:
+        assert value["desktop_callback"]["sha256"] == harness["callback_test_binary"]["sha256"]
 
 # The exact frozen shipped bundle remains untouched after all entry points.
 for relative, digest in package["files_sha256"].items():
@@ -104,6 +127,8 @@ for relative, digest in package["files_sha256"].items():
 subprocess.run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(app)], check=True, capture_output=True, timeout=45)
 registry = Path("/private/tmp/lurker-macos-filesystems-501")
 assert not list(registry.glob("session-*"))
+folder_registry = Path("/private/tmp/lurker-folders-501")
+assert not list(folder_registry.glob("*/session.json"))
 alias = Path("/usr/local/libexec/lurker-filesystems/native-guardian-v2")
 assert str(alias.resolve(strict=True)) == package["native_prerequisite"]["prefix"]
 assert not list(alias.parent.glob("native-guardian-v2.host-finish-held-*"))
@@ -115,6 +140,15 @@ assert "sec = 1795846978, usec = 652740" in record["resources"]["boot"]
 images = plistlib.loads(subprocess.check_output(["/usr/bin/hdiutil", "info", "-plist"], timeout=20))["images"]
 assert all("lurker-" not in row["image-path"] for row in images)
 record["resources"]["hdiutil_images"] = [row["image-path"] for row in images]
+volumes = subprocess.run([str(app / "Contents/Helpers/lurker-veracrypt"), "-t", "--list", "--verbose", "--non-interactive"],
+                         capture_output=True, text=True, timeout=20)
+text = volumes.stdout + volumes.stderr
+assert volumes.returncode == 0 or "Error: No volumes mounted." in text
+sources = [line.strip().partition(":")[2].strip() for line in text.splitlines() if line.strip().startswith("Volume:")]
+assert all("/lurker-" not in source for source in sources)
+if not sources:
+    assert ".veracrypt_aux_mnt" not in mounts
+record["resources"]["unrelated_veracrypt_sources_preserved"] = sources
 guardians = []
 for name in ["lgp-xfs-fuiky95g", "lgp-xfs-87hl4q8z", "lgp-btrfs-0n3mp5hq", "lgp-btrfs-c7ba41ky", "lgp-xfs-3d66bhoy", "lgp-btrfs-es7y18cl"]:
     root = Path("/private/tmp") / name
