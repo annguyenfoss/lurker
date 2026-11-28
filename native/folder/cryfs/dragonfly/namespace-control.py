@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise native source anchoring; all dummy payload I/O belongs to UID1300."""
+import argparse
 import hashlib
 import json
 import os
@@ -21,9 +22,13 @@ def controlled(path):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--target", action="store_true")
+    args = parser.parse_args()
     if platform.system() != "DragonFly" or os.getuid() != 1300 or os.geteuid() != 1300:
         raise RuntimeError("native login UID1300 required")
     here = Path(__file__).resolve().parent
+    control = here / ("target-control.c" if args.target else "namespace-control.c")
     job = Path(os.environ["LURKER_TEST_JOB_DIR"])
     work = Path(os.environ["LURKER_NATIVE_CACHE_DIR"]) / ("namespace-" + job.name)
     work.mkdir(mode=0o700)
@@ -31,7 +36,7 @@ def main():
         raise RuntimeError("less than 1GiB free")
     record = {"status": "incomplete", "source": os.environ["LURKER_TEST_SOURCE_COMMIT"],
               "scope": "stock native null-mount namespace control; no actual CryFS support claim",
-              "input_sha256": sha(here / "namespace-control.c"), "commands": []}
+              "input_sha256": sha(control), "commands": []}
     def run(argv, timeout=60):
         log = work / ("command-%02d.log" % len(record["commands"]))
         with log.open("wb") as stream:
@@ -46,7 +51,7 @@ def main():
         record["native_null_header_sha256"] = sha(base / "vfs/nullfs/null.h")
         binary = work / "namespace-control"
         run(["/usr/bin/cc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-I" + str(base),
-             here / "namespace-control.c", "-o", binary])
+             control, "-o", binary])
         record["binary_sha256"] = sha(binary)
         for line in run(["/usr/bin/ldd",binary]).splitlines():
             if "=>" in line:
@@ -68,6 +73,9 @@ def main():
         fixture.mkdir(mode=0o700)
         source = fixture / "source"; source.mkdir(mode=0o700)
         (source / "original").write_bytes(b"original")
+        if args.target:
+            parent = fixture / "targets"; parent.mkdir(mode=0o700)
+            (parent / "target").mkdir(mode=0o700)
         record["fixture"] = str(fixture)
         events = [json.loads(line) for line in run(["sudo", "-n", installed, source]).splitlines()]
         record["events"] = events
