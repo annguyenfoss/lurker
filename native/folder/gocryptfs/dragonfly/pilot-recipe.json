@@ -10,15 +10,15 @@
           "{python}",
           "native/folder/gocryptfs/dragonfly/stage-pilot.py",
           "--result",
-          "/home/adjutant/.cache/lurker/remote-test/native/5e3b1b2a02148f5f7545/adapters-20261128T074949Z-4668e838-dragonflybsd/result.json",
+          "/home/adjutant/.cache/lurker/remote-test/native/4ebc4830b9954a0e3c58/adapters-20261128T080623Z-5cdc2438-dragonflybsd/result.json",
           "--source",
-          "b23b8d5d8080a17f87a5a58e07c3582df00a4793",
+          "25f814d765b1abd4f57e980eccb8de13a517b650",
           "--engine-sha256",
-          "0196d7033b20ef6b7d4d57160d930f68eb863203aa2a45037fba3fee0c8eb89c",
+          "ea62435618061fbfc7058d214846b37cedeea112e1019e4f38af838a750b70cb",
           "--broker-sha256",
-          "696431762ac73e7fa5e57468759efcceac478e9eb897a8b63d021b743524c322",
+          "6766e11839dab16fde4b89a2dea44acea74d3b7f6ed538c1937558739dd7e2dc",
           "--name",
-          "gocbroker01"
+          "gocbroker02"
         ]
       ],
       "timeout": 180
@@ -30,7 +30,7 @@
           "{python}",
           "native/folder/gocryptfs/dragonfly/pilot.py",
           "--prefix",
-          "/usr/local/libexec/lurker-dfly-pilot/gocbroker01"
+          "/usr/local/libexec/lurker-dfly-pilot/gocbroker02"
         ]
       ],
       "timeout": 600

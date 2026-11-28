@@ -166,6 +166,25 @@ def main():
         first.guard()
         harness = Path(__file__).resolve().parents[4] / "scripts/test-mounted-payload.py"
         result["write"] = json.loads(run([sys.executable, harness, "write", first.mount, payload]))
+        foreign = '''import errno,json,os,pathlib,socket,sys
+root=pathlib.Path(sys.argv[1]);control=sys.argv[2]
+assert os.getuid()==os.geteuid()==65534 and 0 not in os.getgroups()
+ancestors=[root.parent,pathlib.Path('/var/run'),pathlib.Path('/var'),pathlib.Path('/')]
+assert all(os.access(p,os.X_OK) for p in ancestors)
+results={}
+operations={'list':lambda:list(root.iterdir()),'read':lambda:(root/'Lurker test payload/page.txt').read_bytes(),
+ 'write':lambda:os.open(root/'Lurker test payload/page.txt',os.O_WRONLY|os.O_APPEND),
+ 'create':lambda:os.open(root/'foreign-created',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),
+ 'control':lambda:socket.socket(socket.AF_UNIX).connect(control)}
+for name,operation in operations.items():
+ try: operation()
+ except PermissionError as error: results[name]={'denied':True,'errno':error.errno}
+ else: raise AssertionError('foreign access succeeded: '+name)
+print(json.dumps({'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'egid':os.getegid(),
+ 'groups':os.getgroups(),'ancestors_traversable':True,'results':results}))
+'''
+        result["foreign_denials"] = json.loads(run(["sudo", "-n", "-u", "#65534", sys.executable,
+                                                    "-c", foreign, first.mount, first.state / "control.sock"]))
         # Keep an actual caller cwd open during the normal unmount attempt.
         busy = subprocess.Popen([sys.executable, "-c",
             "import os,sys;os.chdir(sys.argv[1]);print('ready',flush=True);sys.stdin.read()", str(first.mount)],
@@ -196,7 +215,20 @@ def main():
         second.close()
         third = Broker()
         result["verify"] = json.loads(run([sys.executable, harness, "verify", third.mount, payload]))
-        third.close()
+        # Disconnect the original command transport, then authenticate a new
+        # root helper connection to the same protected socket and owned mount.
+        third.process.stdin.close()
+        third.event({"controller_lost_retained"})
+        third.guard()
+        result["reconnected_close"] = [json.loads(line) for line in run(
+            ["sudo", "-n", args.prefix / "broker", "--close", third.state], 70).splitlines()]
+        if third.process.wait(timeout=10) != 0:
+            raise RuntimeError("reconnected supervisor did not exit zero")
+        third.record["exit"] = third.process.returncode
+        third.stderr.close()
+        if any(row.split()[1] == str(third.mount) for row in subprocess.check_output(
+                ["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):
+            raise RuntimeError("reconnected close left a native mount")
         result["status"] = "passed-staged-native-pilot"
     except BaseException as error:
         result.update(status="failed-retained", error=repr(error))
