@@ -23,8 +23,11 @@ Its archive/source isolation check passed: 136 sample contents/hashes/modes,
 both saved patches, active core/builder hashes and native tree membership matched.
 The 19 shared folder-builder regression tests passed. The exact worker-free exFAT
 backing normally closed while both older failed backing sessions remained
-unchanged. Workspace check/test are recorded separately when their runner finishes;
-no archived code is used in those stages.
+unchanged. Workspace check passed. Workspace tests passed134 with zero failures and five
+existing native tests ignored (including the explicitly configured GUI/native
+fixture gate). No archived code was used in those stages. The runner is terminal
+passed and its host lock is absent. `withdrawal-evidence-index.json` retains the
+final native results/log/cleanup hashes.
 
 Historical pilots and source implementations are not release support claims.
 The outstanding directory-engine campaign was superseded by the user's archive
@@ -37,3 +40,9 @@ commit over another owner's qualified changes. The canonical checkout was not
 modified by this withdrawal; changes were made in the dedicated DragonFly worktree.
 The frozen future-review branch preserves the pre-withdrawal experiment and notes;
 use this directory's latest withdrawal/recovery record for subsequent disposition.
+
+Final validation source was the rollback commit `deef414c935d9510bd18cd7c4d2b55f52fd6ba7f`;
+subsequent commits change documentation/evidence indexes only. Final disposition:
+archive and rollback complete; no further experimental engine, provider, memory
+allocator or lifecycle work is active or queued. Retained failed host fixtures
+remain isolated and accounted in `RECOVERY.md`; this is not a claim of a clean host.

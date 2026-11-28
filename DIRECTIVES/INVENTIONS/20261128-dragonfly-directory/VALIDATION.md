@@ -51,3 +51,14 @@ Operations001–010 archived81 terminal source trees. This archive does not incl
 fixture credentials, private encryption keys, data images or JVM/binary payloads.
 Do not infer their availability from source samples; verify the actual retained
 host/artifacts before any future review.
+
+## Withdrawal validation completed
+
+`20261128T161134Z-3efd387d` passed on rollback source
+`deef414c935d9510bd18cd7c4d2b55f52fd6ba7f`: archive/baseline isolation, exact
+worker-free exFAT normal close, 19 builder regression tests, workspace check and
+134 workspace tests (zero failures; five existing native tests ignored).
+The default tests exercised the restored baseline, including43 desktop tests;
+no archived sample, experimental engine or custom provider was executed.
+The native runner finished and released its host lock. See
+`withdrawal-evidence-index.json` for final result/log/cleanup hashes.

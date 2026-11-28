@@ -1267,3 +1267,12 @@ builder regressions and normal close of the worker-free exFAT outer session.
 Both older failed outer sessions were compared before/after and are unchanged.
 Workspace check/test remain running at this checkpoint. Details and the native
 cleanup receipt are in the invention archive's `WITHDRAWAL.md`/`RECOVERY.md`.
+
+Final withdrawal verification `20261128T161134Z-3efd387d` is terminal passed:
+workspace check, workspace134/0/5 ignored and shared builder19/0, plus archive
+isolation and normal worker-free exFAT cleanup. No archived implementation was
+executed. The runner host lock is absent. Subsequent commits only update
+withdrawal documentation/evidence; active product/native/builder sources still
+match the handoff baseline exactly. Failed historical CryFS resources remain
+isolated, retained and documented; this is not a clean-host or directory-support
+completion claim. The user's archive/revert request is complete.
