@@ -99,6 +99,7 @@ static int acknowledgement(const char *message) {
 
 struct channel_state {
     _Atomic uint64_t init_unique;
+    _Atomic int init_seen;
     _Atomic int init_acknowledged;
 };
 
@@ -112,7 +113,9 @@ static int receive_request(struct fuse_chan **channel,char *buffer,size_t size) 
     if(header.len!=(uint32_t)got) return -EIO;
     if(header.opcode==FUSE_INIT) {
         struct channel_state *state=fuse_chan_data(*channel);
-        if(!header.unique || atomic_load(&state->init_unique)) return -EPROTO;
+        // Stock DragonFly allocates its first request with unique0. Track
+        // observation separately rather than using that valid ID as a sentinel.
+        if(atomic_exchange(&state->init_seen,1)) return -EPROTO;
         atomic_store(&state->init_unique,header.unique);
     }
     return (int)got;
@@ -131,7 +134,7 @@ static int send_reply(struct fuse_chan *channel,const struct iovec iov[],size_t 
     if((size_t)written!=length) return -EIO;
     struct channel_state *state=fuse_chan_data(channel);
     uint64_t init_unique=atomic_load(&state->init_unique);
-    if(init_unique && header.unique==init_unique && !header.error &&
+    if(atomic_load(&state->init_seen) && header.unique==init_unique && !header.error &&
        !atomic_exchange(&state->init_acknowledged,1)) {
         // Native INIT reply was actually delivered, rather than just prepared.
         if(acknowledgement("LDFG1\n")) return -EIO;

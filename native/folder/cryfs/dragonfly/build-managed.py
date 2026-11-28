@@ -41,7 +41,7 @@ def main():
     work.mkdir(mode=0o700)
     if shutil.disk_usage(work).free < 1024 ** 3:
         raise RuntimeError("less than 1GiB free")
-    prefix = "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged02"
+    prefix = "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged03"
     native_headers = old.parent / "base-source/sys"
     record = {"status": "incomplete", "source": os.environ["LURKER_TEST_SOURCE_COMMIT"],
               "scope": "native candidate compilation; no mounted or installed product qualification",

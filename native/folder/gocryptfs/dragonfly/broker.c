@@ -485,7 +485,15 @@ int main(int argc, char **argv)
     memset(&info, 0, sizeof(info));
     info.flags = FUSE_MOUNT_DEFAULT_PERMISSIONS | FUSE_MOUNT_ALLOW_OTHER;
     info.fd = fuse; info.from = label;
-    if (mount("fuse", target, MNT_NOSUID | MNT_NODEV | MNT_NOEXEC, &info)) die("mount_failed");
+    if (mount("fuse", target, MNT_NOSUID | MNT_NODEV | MNT_NOEXEC, &info)) {
+        event("mount_failed_retained", errno);
+        // Preserve the original wait status if the engine already failed; do
+        // not lose it by exiting its supervisor during a startup transport fault.
+        for (;;) {
+            (void)child_done();
+            struct timespec delay = {0, 100000000}; nanosleep(&delay, NULL);
+        }
+    }
     int confirmed = mount_identity(1) && ready(acknowledgement[0], "LDFG1\n") && mount_identity(0);
 #ifndef BROKER_CRYFS
     close(acknowledgement[0]);
