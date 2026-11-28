@@ -1,0 +1,57 @@
+{
+  "suite": "archlinux-ntfs-candidate",
+  "artifacts": [
+    "debug/lurker",
+    "debug/lurker-helper",
+    "debug/lurker-desktop"
+  ],
+  "stages": [
+    {
+      "name": "rust-check",
+      "commands": [
+        [
+          "env",
+          "CARGO_PROFILE_DEV_DEBUG=0",
+          "CARGO_PROFILE_TEST_DEBUG=0",
+          "CARGO_INCREMENTAL=0",
+          "cargo",
+          "check",
+          "--workspace"
+        ]
+      ],
+      "timeout": 7200
+    },
+    {
+      "name": "rust-tests",
+      "commands": [
+        [
+          "env",
+          "CARGO_PROFILE_DEV_DEBUG=0",
+          "CARGO_PROFILE_TEST_DEBUG=0",
+          "CARGO_INCREMENTAL=0",
+          "cargo",
+          "test",
+          "--workspace",
+          "--no-fail-fast"
+        ]
+      ],
+      "timeout": 7200
+    },
+    {
+      "name": "rust-build",
+      "commands": [
+        [
+          "env",
+          "CARGO_PROFILE_DEV_DEBUG=0",
+          "CARGO_PROFILE_TEST_DEBUG=0",
+          "CARGO_INCREMENTAL=0",
+          "cargo",
+          "build",
+          "--workspace",
+          "--message-format=json"
+        ]
+      ],
+      "timeout": 7200
+    }
+  ]
+}
