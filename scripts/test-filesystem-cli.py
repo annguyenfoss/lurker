@@ -16,6 +16,7 @@ import re
 import secrets
 import select
 import signal
+import stat
 import tempfile
 import termios
 import time
@@ -392,7 +393,8 @@ def check_linux_filesystem(record, requested):
 
 
 def payload_phase(mountpoint, expected, phase, filesystem=None, backend=None, source=None,
-                  freebsd_snapshot=None, namespace_receipt=None, deleted_namespace=None):
+                  freebsd_snapshot=None, namespace_receipt=None, deleted_namespace=None,
+                  privacy_receipt=None):
     if not os.path.ismount(mountpoint):
         raise RuntimeError("Mount missing; refusing payload write to underlay")
     result = {}
@@ -448,6 +450,37 @@ def payload_phase(mountpoint, expected, phase, filesystem=None, backend=None, so
             expected["second.txt"] = SECOND
             payload_write(mountpoint / "Lurker payload/second.txt", SECOND)
     result[phase + "_sha256"] = verify_payload(mountpoint, expected)
+    if privacy_receipt:
+        if mountpoint.parent != Path("/tmp"):
+            raise RuntimeError("Privacy control requires a direct /tmp mount without private ancestors")
+        code = '''import errno, json, os, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+r = dict(uid=os.getuid(), euid=os.geteuid(), gid=os.getgid(), egid=os.getegid(), groups=os.getgroups(), actions=[])
+for name, action in (("list-root", lambda: os.listdir(p)),
+                     ("read-owner-payload", lambda: (p / "Lurker payload/page.txt").read_bytes()),
+                     ("mkdir-at-root", lambda: os.mkdir(p / "foreign-must-not-create"))):
+    try:
+        action()
+        r["actions"].append(dict(action=name, denied=False))
+    except OSError as e:
+        r["actions"].append(dict(action=name, denied=e.errno in (errno.EACCES, errno.EPERM), errno=e.errno))
+print(json.dumps(r))
+'''
+        foreign = subprocess.run(["sudo", "-n", "-u", "nobody", "/usr/local/bin/python3.14",
+                                  "-I", "-c", code, str(mountpoint)],
+                                 capture_output=True, check=True, timeout=15)
+        privacy = json.loads(foreign.stdout)
+        privacy.update(parent=str(mountpoint.parent), parent_metadata={
+            "uid": mountpoint.parent.stat().st_uid,
+            "mode": oct(mountpoint.parent.stat().st_mode & 0o7777)},
+            owner_euid=os.geteuid(), mount=mounted,
+            interpretation="Native FUSE owner gate; selective per-file permissions are not implied")
+        atomic_json(privacy_receipt, privacy)
+        if (privacy["uid"] != 65534 or privacy["euid"] != 65534 or
+                not all(item["denied"] for item in privacy["actions"])):
+            raise RuntimeError("Unrelated-user privacy control failed")
+        result["privacy_receipt"] = str(privacy_receipt)
     if namespace_receipt:
         argv = [sys.executable, str(Path(__file__).with_name("test-mounted-namespace.py")),
                 str(mountpoint), "--expect-mount-id", mounted["mount_id"],
@@ -485,9 +518,16 @@ def main():
     parser.add_argument("--timeout", type=int, default=240)
     parser.add_argument("--freebsd-mount-snapshot", type=Path)
     parser.add_argument("--namespace-probe", action="store_true")
+    parser.add_argument("--password-file", type=Path,
+                        help="Existing private caller-owned recovery credential; never logged")
+    parser.add_argument("--freebsd-privacy", action="store_true")
     args = parser.parse_args()
     if args.namespace_probe and platform.system() != "Linux" and not args.freebsd_mount_snapshot:
         parser.error("Native namespace probe requires --freebsd-mount-snapshot on FreeBSD")
+    if args.freebsd_privacy and (platform.system() != "FreeBSD" or not args.freebsd_mount_snapshot):
+        parser.error("FreeBSD privacy control requires native mount identity")
+    if args.password_file and args.credential != "password":
+        parser.error("--password-file requires a password credential")
     if args.cipher and args.backend in DIRECTORIES:
         parser.error("Directory backends use a fixed profile, without --cipher")
     if args.credential == "keyfile" and args.backend not in {"luks", "luks1", "veracrypt", "geli", "pefs"}:
@@ -511,6 +551,16 @@ def main():
     peer = directory / "peer.img"
     # Meet ordinary host password policies without changing their settings.
     password = "Lurker9!" + secrets.token_urlsafe(24)
+    if args.password_file:
+        descriptor = os.open(args.password_file, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(descriptor, "r") as stream:
+            metadata = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != os.geteuid()
+                    or metadata.st_mode & 0o777 != 0o600):
+                raise ValueError("Password file must be caller-owned mode0600")
+            password = stream.read(4097)
+        if not password or len(password) > 4096 or "\n" in password or "\r" in password:
+            raise ValueError("Invalid bounded password file")
     keyfile = None
     if args.credential == "keyfile":
         password = None
@@ -583,7 +633,8 @@ def main():
                 lambda: payload_phase(mountpoint, expected, phase, args.filesystem,
                                       args.backend, source, args.freebsd_mount_snapshot,
                                       directory / "namespace.json" if args.namespace_probe and phase == "write" else None,
-                                      result.get("deleted_namespace")), args.timeout))
+                                      result.get("deleted_namespace"),
+                                      directory / "privacy.json" if args.freebsd_privacy and phase == "write" else None), args.timeout))
             if phase == "append":
                 expected["page.txt"] += APPEND
                 expected["second.txt"] = SECOND
