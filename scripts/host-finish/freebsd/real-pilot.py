@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run the reviewed, pinned first real pilot; preserve all resources on failure."""
+import argparse
 import hashlib
 import json
 import os
@@ -14,7 +15,7 @@ BASE = Path('/srv/lurker-fresh-20261127')
 IMAGE = BASE / 'cryptomator-real-pilot-image-v1/image'
 BINARY = BASE / 'cryptomator-real-compile-freeze2-v2/native-core-tests'
 LAUNCHER = BASE / 'cryptomator-real-runtime-review-1/lurker-cryptomator-pilot'
-OUTPUT = BASE / 'host-finish-20261128-real-pilot-01'
+OUTPUT = BASE / 'host-finish-20261128-real-pilot-02'
 
 
 def sha(path):
@@ -28,6 +29,10 @@ def command(argv):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--rebuild-controller', action='store_true')
+    args = parser.parse_args()
+    binary = BINARY
     assert platform.system() == 'FreeBSD' and platform.machine() == 'amd64'
     assert os.getuid() == os.geteuid() == 1300
     # Invoked by the existing exact-source runner, which holds active-job.
@@ -78,13 +83,34 @@ def main():
         save()
         assert report['memory_after_288mib_heaps'] >= 2 * 1024**3
         assert all(d['free'] >= 2 * 1024**3 for d in report['disk'].values())
+        if args.rebuild_controller:
+            build_env = dict(os.environ, CARGO_HOME=str(BASE / 'cargo-home'),
+                             CARGO_TARGET_DIR=str(BASE / 'cache/cargo/2cdf04fe079cd0fda5b5/target'),
+                             CARGO_PROFILE_DEV_DEBUG='0', CARGO_INCREMENTAL='0', CARGO_BUILD_JOBS='2',
+                             TMPDIR=str(OUTPUT))
+            build_argv = ['/home/adjutant/.cargo/bin/cargo', 'test', '-p', 'lurker-core',
+                          '--lib', '--no-run', '--locked', '--offline', '--message-format=json']
+            with (OUTPUT / 'compile.jsonl').open('xb') as out, (OUTPUT / 'compile.stderr').open('xb') as err:
+                subprocess.run(build_argv, env=build_env, stdout=out, stderr=err, timeout=900, check=True)
+            artifacts = [json.loads(line) for line in (OUTPUT / 'compile.jsonl').read_text().splitlines()]
+            executables = [x['executable'] for x in artifacts if x.get('reason') == 'compiler-artifact'
+                           and x.get('target', {}).get('name') == 'lurker_core' and x.get('executable')]
+            assert len(executables) == 1
+            binary = OUTPUT / 'native-core-tests'
+            shutil.copy2(executables[0], binary)
+            report['rebuilt_controller'] = {'path': str(binary), 'sha256': sha(binary), 'argv': build_argv,
+                                            'target': build_env['CARGO_TARGET_DIR']}
+            with (OUTPUT / 'managed-unit.log').open('xb') as stream:
+                subprocess.run([str(binary), 'folder::managed::', '--test-threads=1'],
+                               stdout=stream, stderr=subprocess.STDOUT, timeout=120, check=True)
+            save()
         evidence = OUTPUT / 'evidence'
         assert not evidence.exists()
         env = {'HOME': '/home/adjutant', 'PATH': '/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin',
                'LC_ALL': 'C', 'TMPDIR': str(OUTPUT),
                'LURKER_TEST_REAL_CRYPTOMATOR': str(LAUNCHER),
                'LURKER_TEST_REAL_EVIDENCE': str(evidence)}
-        argv = [str(BINARY), '--exact', 'folder::managed::real::native_cryptomator_real_pilot',
+        argv = [str(binary), '--exact', 'folder::managed::real::native_cryptomator_real_pilot',
                 '--ignored', '--nocapture', '--test-threads=1']
         with (OUTPUT / 'stdout').open('xb') as out, (OUTPUT / 'stderr').open('xb') as err:
             child = subprocess.Popen(argv, env=env, cwd=OUTPUT, stdin=subprocess.DEVNULL,

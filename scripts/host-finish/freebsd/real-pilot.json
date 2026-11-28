@@ -2,6 +2,6 @@
   "suite": "freebsd-real-cryptomator-pilot",
   "privilege_route": "login-user",
   "inner_filesystem": "zfs-directory-backing",
-  "stages": [{"name": "real-pilot", "commands": [["{python}", "scripts/host-finish/freebsd/real-pilot.py"]], "timeout": 240}],
+  "stages": [{"name": "real-pilot", "commands": [["{python}", "scripts/host-finish/freebsd/real-pilot.py", "--rebuild-controller"]], "timeout": 1200}],
   "artifacts": []
 }
