@@ -1,11 +1,11 @@
 //! One trust boundary for executables launched through administrator elevation.
 use crate::{AppError, AppResult};
 use std::fs;
-#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd", target_os = "dragonfly"))]
 use std::fs::OpenOptions;
-#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd", target_os = "dragonfly"))]
 use std::io::Read;
-#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd", target_os = "dragonfly"))]
 use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
@@ -63,7 +63,7 @@ fn validate_runtime_ownership(path: &Path) -> AppResult<()> {
 
 /// Private loader companions are read from their actual installation paths,
 /// without following an alias into a different library or manifest inventory.
-#[cfg(any(target_os = "freebsd", target_os = "openbsd", target_os = "netbsd"))]
+#[cfg(any(target_os = "freebsd", target_os = "openbsd", target_os = "netbsd", target_os = "dragonfly"))]
 pub(crate) fn trusted_runtime_directory(path: &Path) -> AppResult<()> {
     validate_runtime_ownership(path)?;
     if !fs::symlink_metadata(path)
@@ -77,7 +77,7 @@ pub(crate) fn trusted_runtime_directory(path: &Path) -> AppResult<()> {
     Ok(())
 }
 
-#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd", target_os = "dragonfly"))]
 pub(crate) fn trusted_runtime_file(path: &Path, limit: u64) -> AppResult<Vec<u8>> {
     validate_runtime_ownership(path)?;
     let file = OpenOptions::new()

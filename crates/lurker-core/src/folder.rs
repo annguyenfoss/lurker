@@ -27,6 +27,8 @@ mod fence;
 mod netbsd_process;
 #[cfg(target_os = "dragonfly")]
 mod dragonfly_process;
+#[cfg(target_os = "dragonfly")]
+mod dragonfly_broker;
 #[cfg(target_os = "openbsd")]
 mod openbsd_process;
 #[cfg(target_os = "openbsd")]

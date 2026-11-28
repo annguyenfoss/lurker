@@ -469,6 +469,16 @@ static int request_close(void)
 #endif
 #endif
         unmounted = 1;
+        // This is supporting evidence for a later authenticated retry, never
+        // authority by itself: closed still requires this broker's own wait0.
+        int proof = openat(statefd, "normal-unmount.json", O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+        if (proof < 0) die("unmount_proof_open_retained");
+        char record[512];
+        int length = snprintf(record, sizeof(record),
+            "{\"protocol\":1,\"pid\":%d,\"source_dev\":%llu,\"source_ino\":%llu,\"fsid\":[%d,%d],\"status\":0}\n",
+            (int)worker, (unsigned long long)source_identity.st_dev, (unsigned long long)source_identity.st_ino,
+            mounted_fsid.val[0], mounted_fsid.val[1]);
+        if (write(proof, record, length) != length || fsync(proof) || close(proof) || fsync(statefd)) die("unmount_proof_sync_retained");
         event("normal_unmount_proved", 0);
     }
 #ifdef BROKER_MANAGED
