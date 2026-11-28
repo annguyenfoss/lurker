@@ -39,11 +39,15 @@ for row in first['cases']:
         foreign = phase['foreign']
         assert foreign['actual_uid'] == foreign['effective_uid'] == 65534
         assert foreign['public_control_read'] and foreign['status'] == 'passed'
+        assert int(foreign['cap_effective'].split()[1], 16) == 0
         assert len(foreign['operations']) == 4 and all(item['result'] == 'denied' for item in foreign['operations'])
         foreign_denials += len(foreign['operations'])
 old = load('old-metadata')
 assert old['status'] == 'passed-existing-metadata-preserved-not-privacy-pass'
 assert old['privacy_pass'] is False and old['original_unchanged'] and len(old['snapshots']) == 2
+assert all(snapshot == old['recorded_before_first_close'] for snapshot in old['snapshots'])
+desktop = load('desktop')
+assert desktop['status'] == 'passed'
 namespace = load('namespace')
 assert namespace['status'] == 'passed' and len(namespace['cases']) == 4
 actions = 0
@@ -84,6 +88,9 @@ for process in Path('/proc').iterdir():
     if executable.startswith('/usr/lib/lurker/') or executable == '/usr/local/bin/fuse-ufs':
         report['remaining_backend_processes'].append({'pid': process.name, 'executable': executable})
 assert not report['remaining_backend_processes']
+processes = subprocess.check_output(['sudo', '-n', '/usr/bin/ps', '-eo', 'pid,ppid,uid,lstart,args'], text=True, timeout=15)
+report['remaining_privileged_backend_processes'] = [line for line in processes.splitlines() if any(path in line for path in ['/usr/lib/lurker/', '/usr/local/bin/fuse-ufs'])]
+assert not report['remaining_privileged_backend_processes']
 report['free_bytes'] = {str(path): shutil.disk_usage(path).free for path in [Path('/'), Path('/tmp'), WORK, WORK.parent / 'fixture-storage']}
 report.update(status='passed', manifest_entries_verified=len(installed['files']), fresh_cases=4,
               foreign_denials=foreign_denials, namespace_scopes=4, namespace_actions=actions,
