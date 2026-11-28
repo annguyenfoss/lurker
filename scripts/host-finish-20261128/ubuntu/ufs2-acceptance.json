@@ -1,0 +1,31 @@
+{
+  "suite": "ubuntu-installed-repaired-ufs2-qualification",
+  "stages": [
+    {
+      "name": "installed-namespace-payloads",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/ufs2-acceptance.py",
+          "qualify"
+        ]
+      ],
+      "timeout": 2000
+    },
+    {
+      "name": "final-receipt-resource-audit",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/ufs2-acceptance.py",
+          "audit"
+        ]
+      ],
+      "timeout": 180
+    }
+  ]
+}
