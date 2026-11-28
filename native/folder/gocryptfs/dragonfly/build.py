@@ -78,7 +78,27 @@ def main():
              "-tags=without_openssl", "-o", work / "gocryptfs", "."], work / "engine", 600)
         result["binary_sha256"] = digest(work / "gocryptfs")
         run([work / "gocryptfs", "-version"])
-        result["status"] = "compiled-no-transport"
+        probe = Path(__file__).with_name("abi-probe.c").resolve()
+        run(["cc", "-Wall", "-Wextra", "-Werror", "-I" + str(base / "base-source/sys"),
+             probe, "-o", work / "abi-probe"])
+        run([work / "abi-probe"])
+        abi = json.loads((work / result["commands"][-1]["log"]).read_text())
+        if abi != json.loads((original / "native-abi.json").read_text()):
+            raise RuntimeError("native ABI differs from frozen ABI002")
+        check = work / "engine/internal/dragonflycheck"
+        check.mkdir()
+        shutil.copyfile(Path(__file__).with_name("adapter_test.go"), check / "adapter_test.go")
+        run([go, "test", "-p", "1", "-json", "-count=1", "-mod=readonly", "-modfile=" + str(mod),
+             "-tags=without_openssl", "./internal/dragonflycheck"], work / "engine")
+        counts = {"pass": 0, "fail": 0, "skip": 0}
+        for line in (work / result["commands"][-1]["log"]).read_text().splitlines():
+            event = json.loads(line)
+            if event.get("Test") and event.get("Action") in counts:
+                counts[event["Action"]] += 1
+        result["native_test_counts"] = counts
+        if counts != {"pass": 4, "fail": 0, "skip": 0}:
+            raise RuntimeError("required native adapter tests did not all execute")
+        result["status"] = "compiled-native-controls-passed-no-transport"
     except Exception as error:
         result.update(status="failed", error=str(error))
     finally:

@@ -108,7 +108,7 @@
 +}
 --- /dev/null
 +++ b/internal/syscallcompat/raw_dragonfly.go
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,32 @@
 +package syscallcompat
 +
 +import (
@@ -133,9 +133,11 @@
 +func llistxattr(string, []byte) (int, error) { return 0, unix.EOPNOTSUPP }
 +
 +func Unix2syscall(u unix.Stat_t) syscall.Stat_t {
++ blocksize := uint32(0)
++ if u.Blksize > 0 && uint64(u.Blksize) <= uint64(^uint32(0)) { blocksize = uint32(u.Blksize) }
 + return syscall.Stat_t{
 +  Dev:u.Dev, Ino:u.Ino, Nlink:u.Nlink, Mode:u.Mode, Uid:u.Uid, Gid:u.Gid,
-+  Rdev:u.Rdev, Size:u.Size, Blksize:u.Blksize, Blocks:u.Blocks,
++  Rdev:u.Rdev, Size:u.Size, Blksize:blocksize, Blocks:u.Blocks,
 +  Atim:syscall.Timespec(u.Atim), Mtim:syscall.Timespec(u.Mtim), Ctim:syscall.Timespec(u.Ctim),
 + }
 +}
