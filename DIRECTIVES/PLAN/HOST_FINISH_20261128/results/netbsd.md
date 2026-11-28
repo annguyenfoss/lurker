@@ -136,10 +136,25 @@ The settled ReFUSE writable-mmap/SQLite WAL and CryFS/exFAT publication limits
 are unchanged. Existing support findings/ratings are unchanged. No deep-memory
 inspection or kernel injection/debugging was performed or queued.
 
-Current accounted resources: original failed image, diagnostic failed clone,
-the verified work-disk mount, administrator-controlled diagnostic code, and
-the owned host runner lock. No live controller, pool, CGD/vnd mapping, shutdown
-hook, temporary sudoers rule or changed usermount/putter grant remains from this
-run. Coordination status/checkpoints identify custody and the next action;
-terminal inventory and lock/mount release remain to be recorded when this
-host window closes.
+The diagnostic and twelve-cell ledger corrections were committed separately:
+`b926e7d883ae888a3aabd11ddf66210d87956885` and
+`456a41ad6bf5f9ee83671d49e9ca28ac92389a25`. This final cleanup note is a later
+atomic documentation commit; the coordination checkpoint records its full SHA.
+Checks for these changes were source/diff/reference review, NetBSD Python
+syntax compilation, exact installed-source/provider/receipt identity checks,
+the actual failed clone reopen and native terminal inventory. No changed Rust
+or product behavior requires repeating workspace/package/frontend qualification;
+the earlier results retain their original artifact identities.
+
+Final inventory (`validation/release-inventory.json` and
+`validation/runner-lock-release.txt`) restores the work disk's initial unmounted
+state and records only the three base mounts. The original failed image and
+failed diagnostic clone remain on that identified work disk with this report
+as custodian; administrator-controlled diagnostic code remains under its
+recorded `/opt` prefix for reproducibility. Both hooks are absent, all eight
+CGD/four vnode units are idle, no pool/controller is active, and usermount/putter
+settings are unchanged. The empty failed-mount target and newly created empty
+core registry were removed after native inventory and exclusive lock checks.
+The owned runner lock and local host claim were released after reconciliation.
+No temporary sudoers or product-package change was made. The host window is
+terminal; the goal and its pending fixture decision remain open.
