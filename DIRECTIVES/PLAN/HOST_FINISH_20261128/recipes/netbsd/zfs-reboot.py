@@ -55,7 +55,18 @@ def arm():
 def preimport():
  a=json.loads((D/'reboot-arm.json').read_text());assert a['status']=='armed-for-one-ordinary-shutdown'
  z.r['before_boot']=a['before_boot'];z.r['after_boot']=z.cmd(['/sbin/sysctl','-n','kern.boottime'])['stdout'];assert z.r['after_boot']!=a['before_boot']
- assert z.metadata(V)==a['armed_identity']['source_metadata'] and z.sha(PARAMS)==a['params_sha256']
+ # Wedge names/fsdev can be renumbered across boot. Authenticate the unchanged
+ # disk/partition GUID, wedge geometry and FFS ID before accepting only that
+ # device-number change; preserve the original preboot receipt untouched.
+ gpt=z.cmd(['/sbin/gpt','show','-a','/dev/rld2d'])['stdout']
+ assert 'b704b412-4c7a-4af9-a6ee-c2a6c25296a6' in gpt and '866861f7-c850-4cd7-9b3e-5468c5a5db97' in gpt
+ wedges=z.cmd(['/sbin/dkctl','ld2','listwedges'])['stdout']
+ found=re.findall(r'^(dk\d+): LurkerLKLBuild20261127, 16777144 blocks at 36, type: ffs$',wedges,re.M);assert len(found)==1
+ assert '[ 6b08efda 127a281d ]' in z.cmd(['/usr/sbin/dumpfs','-s','/dev/r'+found[0]])['stdout']
+ assert '/dev/'+found[0]+' on /srv/lurker-lkl-native-20261127 type ffs ' in z.cmd(['/sbin/mount'])['stdout']
+ current=z.metadata(V);expected=dict(a['armed_identity']['source_metadata']);expected['device']=D.stat().st_dev
+ assert current==expected and z.sha(PARAMS)==a['params_sha256']
+ z.r['source_identity_after_boot']=current;z.r['workdisk_wedge_after_boot']=found[0]
  assert z.metadata(HOOK)==a['installed_hook']['metadata'] and z.sha(HOOK)==a['installed_hook']['sha256']
  assert {p:z.sha(p) for p in a['binary_sha256']}==a['binary_sha256']
  receipts=[p for p in D.glob('export-cgd-*.json') if p.name not in a['prior_export_receipts']]
@@ -72,7 +83,7 @@ def preimport():
  p=subprocess.run(argv,input=z.secret+'\n',capture_output=True,text=True,timeout=90)
  z.r['operations'].append({'argv':argv,'rc':p.returncode,'stdout':p.stdout,'stderr':p.stderr});z.save();assert p.returncode==0
  chain=json.loads(z.cmd([C/'cgd-chain-probe','0','0'])['stdout']);z.r['inspection_chain']=chain
- old=a['armed_identity']['chain'];assert chain==old
+ old=dict(a['armed_identity']['chain']);old['vnd_source_device']=current['device'];assert chain==old
  # zdb -l only reads labels; no pool import occurs in this phase.
  q=z.cmd(['/usr/sbin/zdb','-l','/dev/rcgd0a']);labels=q['stdout'];z.r['labels_before_import']=labels
  assert re.findall(r'^    state: (\d+)$',labels,re.M)==['1']*4
