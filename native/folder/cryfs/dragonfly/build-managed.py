@@ -41,13 +41,13 @@ def main():
     work.mkdir(mode=0o700)
     if shutil.disk_usage(work).free < 1024 ** 3:
         raise RuntimeError("less than 1GiB free")
-    prefix = "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged05"
+    prefix = "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged06"
     native_headers = old.parent / "base-source/sys"
     record = {"status": "incomplete", "source": os.environ["LURKER_TEST_SOURCE_COMMIT"],
               "scope": "native candidate compilation; no mounted or installed product qualification",
               "cryfs_pin": "5d0cc36785d93e12250696a3ffc928042f2e8d61", "trusted_prefix": prefix,
               "reused_archives": ARCHIVES, "commands": [],
-              "inputs": {name: sha(here / name) for name in ["locked-arena.c", "locked-arena.h", "allocator.patch", "managed.c", "managed.h", "managed.patch"]}}
+              "inputs": {name: sha(here / name) for name in ["locked-arena.c", "locked-arena.h", "allocator.patch", "managed.c", "managed.h", "managed.patch", "exclusive-create.patch"]}}
     record["inputs"]["broker.c"] = sha(here.parents[1] / "gocryptfs/dragonfly/broker.c")
     def run(argv, expected=0, timeout=180):
         log = work / ("command-%02d.log" % len(record["commands"]))
@@ -61,7 +61,10 @@ def main():
     try:
         # These translation units own the changed behavior. Link their
         # complete replacement objects before the verified upstream archives.
-        names = ["src/cryfs-cli/main.cpp", "src/fspp/fuse/Fuse.cpp", "src/cpp-utils/system/memory_nonwindows.cpp", "src/cryfs-cli/Cli.cpp"]
+        blockstore = "src/blockstore/implementations/ondisk/OnDiskBlockStore2.cpp"
+        if sha(src / blockstore) != "fdbac1611e078b8969dd499f6816f3887dab5b3b43522f9c024fe040299afc25":
+            raise RuntimeError("retained durability blockstore source changed")
+        names = ["src/cryfs-cli/main.cpp", "src/fspp/fuse/Fuse.cpp", "src/cpp-utils/system/memory_nonwindows.cpp", "src/cryfs-cli/Cli.cpp", blockstore]
         record["original_translation_units"] = {}
         for name in names:
             destination = work / name
@@ -69,9 +72,11 @@ def main():
             shutil.copyfile(src / name,destination)
             record["original_translation_units"][name] = sha(src / name)
         record["header_inputs"] = {str(path.relative_to(src)): sha(path) for path in src.rglob("*.h")}
-        for patch in ["allocator.patch", "managed.patch"]:
+        for patch in ["allocator.patch", "managed.patch", "exclusive-create.patch"]:
             run(["/usr/bin/patch", "-d", work, "-p1", "-i", here / patch])
         record["effective_translation_units"] = {name: sha(work / name) for name in names}
+        if record["effective_translation_units"][blockstore] != "67599a4204864d163a0863c83eb7fb537f2b4d50392fe7ad8aa81adfa2515368":
+            raise RuntimeError("effective blockstore differs from passed native controls")
         cflags = ["-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-pthread",
                   "-I" + str(here), "-I" + str(native_headers), "-I/usr/local/include/fuse", "-D_FILE_OFFSET_BITS=64"]
         prior = Path.home() / (".cache/lurker/remote-test/native/a8ce7776cbbe6fd4ba89/"
