@@ -30,16 +30,13 @@ Access authorization does not add tasks to the OpenBSD no-work placeholder.
 
 ## Test execution order on each host
 
-Finish independent ordinary work first. Put only actually required power-loss,
-forced-dismount/detach, live-memory inspection or kernel-debug/instrumentation
-operations at the end of THAT host's work, along with only their dependent cases.
-Each active host prompt names the relevant conditional operations in a final
-section. This adds no test campaign and does not revive excluded kernel work.
-Normal builds/logs/offline crash reports, documented settings, mlock, ordinary
-file/permission/lifecycle tests, busy-close refusal, cooperative signals and
-orderly VM shutdown stay in their normal sequence. Buran never reboots/shuts down.
-OpenBSD receives no assignment. An ordinary-work checkpoint is not full closeout
-while an assigned final-stage requirement remains pending.
+**Put only deep-memory inspection or kernel injection/debugging last.** Ordinary
+power-loss, forced-dismount and crash tests keep their normal assigned sequence
+unless their actual execution needs those techniques. Do not defer them by name
+or by a hypothetical need for debugging. Split mixed tasks by actual operation;
+only dependent cases follow the delayed diagnostic. This adds no test campaign
+and does not revive cut kernel work. Buran still must never reboot/shut down.
+Each plan repeats this exact rule and its host-specific conditional cases.
 
 ## Launch
 
