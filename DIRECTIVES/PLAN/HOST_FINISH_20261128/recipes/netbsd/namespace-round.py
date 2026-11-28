@@ -1,0 +1,156 @@
+"""Six CGD + five healthy CryFS namespace supplements; phase-A release required.
+
+No physical/finished rows, force, full payload recopy, hook or reboot. Root must
+release this controller after the exact prior ZFS phase-A receipt passes and idle gates pass.
+Historical source: namespace-round.py SHA256
+3aae85f7729af29944366f573433f84e396f5d9efabd9c4ce65012c2f5110c49.
+Only namespace validation/custody gates change; installed product stays 8e09ac8.
+"""
+import hashlib,importlib.util,json,os,pathlib,pwd,secrets,shutil,stat,subprocess,sys,time,uuid
+D=pathlib.Path('/srv/lurker-lkl-native-20261127/namespace-supplement-8e-20261127')
+T=pathlib.Path('/tmp/lurker-namespace-8e-20261127')
+U=pathlib.Path('/srv/lurker-lkl-native-20261127/namespace-user-8e-20261127')
+OLD=pathlib.Path('/home/adjutant/.cache/lurker/native-fresh-20261127-netbsd/installed-8e09ac8-matrix')
+P=pathlib.Path('/opt/lurker-native-fresh-20261127-netbsd/installed-8e09ac8');B=P/'bin/lurker'
+R=pathlib.Path('/var/tmp/lurker-native-fresh-20261127-netbsd');REG=pathlib.Path('/var/run/lurker-bsd')
+PHASE_A=pathlib.Path('/srv/lurker-lkl-native-20261127/zfs-cgd-shutdown-config-proof-20261127/phase-A-resume-v4.json')
+HARNESS=pathlib.Path(__file__).with_name('test-filesystem-cli.py')
+FS=['ufs1','ufs2','ext4','hammer2','ntfs','exfat'];r={'pid':os.getpid(),'scope':'only missing namespace operations;6CGD+5CryFS','status':'running','operations':[],'cases':[]}
+def sha(p):
+ h=hashlib.sha256()
+ with open(p,'rb') as f:
+  for b in iter(lambda:f.read(1024*1024),b''):h.update(b)
+ return h.hexdigest()
+def trusted(p):
+ for item in [p,*p.parents]:
+  st=os.lstat(item);assert not stat.S_ISLNK(st.st_mode) and st.st_uid==0 and not st.st_mode&0o022,item
+def release_gate():
+ trusted(PHASE_A)
+ proof=json.loads(PHASE_A.read_text())
+ assert proof['status']=='passed-phaseA-closed-nohook-reboot'
+ assert proof['current_identity']['source']=='/srv/lurker-lkl-native-20261127/zfs-cgd-shutdown-config-proof-20261127/vault.img'
+ assert proof['current_identity']['source_metadata']['inode']==203920
+ assert proof['current_identity']['pool_guid']=='4204438331015295971'
+ assert len(proof['mismatch_controls'])==len(set(proof['mismatch_controls']))==14
+ assert proof['actual_core_flock_gate']['worker_alive_while_parent_holds_lock']
+ assert proof['actual_core_flock_gate']['mount_unchanged_while_lock_held']
+ assert proof['hook_absent'] is True
+ return {'path':str(PHASE_A),'sha256':sha(PHASE_A),'status':proof['status']}
+
+def meta(p):
+ s=os.lstat(p);return dict(device=s.st_dev,inode=s.st_ino,uid=s.st_uid,gid=s.st_gid,mode=stat.S_IMODE(s.st_mode),size=s.st_size)
+def save():
+ tmp=D/'result.json.tmp';tmp.write_text(json.dumps(r,indent=2)+'\n');os.chmod(tmp,0o600)
+ with open(tmp,'rb') as f:os.fsync(f.fileno())
+ tmp.replace(D/'result.json')
+def cmd(a):
+ p=subprocess.run(list(map(str,a)),capture_output=True,text=True,timeout=30);q=dict(argv=list(map(str,a)),rc=p.returncode,stdout=p.stdout,stderr=p.stderr);r['operations'].append(q);save();assert p.returncode==0,q;return q['stdout']
+def native(m):return json.loads(cmd([D/'mount-identity',m]))
+def idle():
+ c=cmd(['/sbin/cgdconfig','-lv']);v=cmd(['/usr/sbin/vndconfig','-l']);assert all('not in use' in x for x in c.splitlines()+v.splitlines())
+def user_call(target,function):
+ before=native(target)
+ def child():
+  os.setgroups([1300]);os.setgid(1300);os.setuid(1300);assert os.getuid()==os.geteuid()==1300 and os.path.ismount(target)
+  return function()
+ value=h.bounded_payload_call(child,60);after=native(target);assert before==after;return {'native_before':before,'native_after':after,'result':value}
+def outer_cli(action,operands,secret,C,kind='cgd'):
+ old=os.environ.get('SUDO_UID');os.environ['SUDO_UID']='1300'
+ try:q=h.terminal([str(B),action,'--type',kind,'--color=never',*map(str,operands)],secret,180,C/(action+'-'+str(time.time_ns())+'.log'))
+ finally:
+  if old is None:os.environ.pop('SUDO_UID',None)
+  else:os.environ['SUDO_UID']=old
+ r['operations'].append({'kind':kind,'action':action,'operands':list(map(str,operands)),**q});save();assert q['exit_code']==0 and not q['timed_out']
+def inner_cli(action,operands,secret,kind='cryfs'):
+ log=U/('cli-'+str(time.time_ns())+'.log')
+ def child():
+  who=pwd.getpwuid(1300);os.setgroups([1300]);os.setgid(1300);os.setuid(1300)
+  os.environ.update(HOME=who.pw_dir,USER=who.pw_name,LOGNAME=who.pw_name,TMPDIR=str(U/'tmp'),LURKER_BACKEND_DIR=str(P/'libexec/lurker/backends'),PATH='/usr/pkg/bin:/usr/pkg/sbin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin')
+  return {'uid':os.getuid(),'euid':os.geteuid(),**h.terminal([str(B),action,'--type',kind,'--color=never',*map(str,operands)],secret,120,log)}
+ q=h.bounded_payload_call(child,150);r['operations'].append({'kind':kind,'action':action,'operands':list(map(str,operands)),'log':str(log),**q});save();assert q['uid']==q['euid']==1300 and q['exit_code']==0 and not q['timed_out']
+def seed(target,name,body):
+ def child():
+  fd=os.open(target/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+  with os.fdopen(fd,'wb') as f:f.write(body);f.flush();os.fsync(f.fileno())
+  ns.syncdir(target)
+  return {'uid':os.getuid(),'euid':os.geteuid(),'name':name,'sha256':ns.digest(target/name)}
+ return user_call(target,child)
+def namespace(target,name,protected,remove):
+ return user_call(target,lambda:(ns.remove_unique if remove else ns.check)(target,name,protected))
+def outer_identity(source,target,filesystem):
+ records=[json.loads(x.read_text()) for x in REG.glob('*.json')]
+ matched=[s for s in records if s.get('source')==str(source)];assert len(matched)==1;s=matched[0];mapped=s['mapped'];assert mapped.startswith('/dev/cgd') and mapped.endswith('d')
+ identity=native(target);assert os.path.ismount(target) and target.stat().st_uid==1300 and target.stat().st_mode&0o777==0o700
+ raw='/dev/r'+mapped.removeprefix('/dev/');inner=raw[:-1]+'a'
+ if filesystem in ['ufs1','ufs2']:
+  assert identity['type']=='ffs' and identity['source']==mapped
+  superblock=cmd(['/usr/sbin/dumpfs','-s',raw]);assert ('format\tFFSv1' if filesystem=='ufs1' else 'format\tFFSv2') in superblock
+ elif filesystem=='ext4':
+  assert identity['type'].startswith('puffs|') and mapped[:-1]+'a' in identity['type']
+  superblock=cmd(['/usr/pkg/sbin/dumpe2fs','-h',inner]);assert '0xEF53' in superblock and 'extent' in superblock
+ else:
+  fd=os.open(inner,os.O_RDONLY|os.O_NONBLOCK|os.O_NOFOLLOW)
+  try:head=os.pread(fd,512,0)
+  finally:os.close(fd)
+  expected={'ntfs':b'NTFS    ','exfat':b'EXFAT   '}
+  if filesystem in expected:assert head[3:11]==expected[filesystem] and identity['type'].startswith('puffs|')
+  else:assert filesystem=='hammer2' and head[:8]==bytes.fromhex('11201705324d4148') and identity['type']=='hammer2' and identity['source']==mapped[:-1]+'a@DATA'
+ return {'native':identity,'core_session_id':s['id'],'mapped':mapped,'backing':s['backing'],'source_metadata':meta(source)}
+def clone(old,new):
+ fd=os.open(old,os.O_RDONLY|os.O_NOFOLLOW);before=os.fstat(fd);hcopy=hashlib.sha256();out=os.open(new,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+ try:
+  with os.fdopen(out,'wb') as f:
+   while True:
+    b=os.read(fd,1024*1024)
+    if not b:break
+    hcopy.update(b);f.write(b)
+   f.flush();os.fsync(f.fileno())
+  after=os.fstat(fd);assert (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns)==(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns)
+ finally:os.close(fd)
+ os.chown(new,1300,1300);os.chmod(new,0o600);assert sha(new)==hcopy.hexdigest()
+ return {'original':str(old),'original_metadata':meta(old),'copy':str(new),'sha256':hcopy.hexdigest(),'original_preserved':True}
+policy=None
+try:
+ assert os.getuid()==0 and sys.flags.optimize==0 and sha(B)=='29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'
+ r['phase_A_release']=release_gate()
+ assert not os.path.lexists('/etc/rc.shutdown.final');idle()
+ r['before_mounts']=cmd(['/sbin/mount']);assert len(r['before_mounts'].splitlines())==4
+ for path,want in [(B,'29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'),(HARNESS,'540a21224474a8be240a314bb4dae67eaf1011434a5eec446b586bad586a50a1'),(D/'namespace_ops.py','52e75304efc3a1d47701e502a4d3b8972a1dc2419613bd6088babdc7ab070b36'),(D/'mount-identity','42f0f6955f8a96ab26685525ce3502c84b2e1ecbcd0f7e6f883657b6c1868de9')]:
+  trusted(path);assert sha(path)==want
+ for name,path in [('h',HARNESS),('ns',D/'namespace_ops.py')]:
+  p=os.lstat(path);assert stat.S_ISREG(p.st_mode) and p.st_uid==0 and not p.st_mode&0o022
+  spec=importlib.util.spec_from_file_location(name,path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);globals()[name]=module
+ assert not T.exists() and not U.exists();T.mkdir(mode=0o711);os.chmod(T,0o711);U.mkdir(mode=0o700);os.chown(U,1300,1300);(U/'tmp').mkdir(mode=0o700);os.chown(U/'tmp',1300,1300)
+ node=pathlib.Path('/dev/putter');policy={'usermount':cmd(['/sbin/sysctl','-n','vfs.generic.usermount']).strip(),'node':meta(node),'rdev':node.stat().st_rdev};r['policy_before']=policy;save()
+ os.chown(node,0,1300);os.chmod(node,0o660);cmd(['/sbin/sysctl','-w','vfs.generic.usermount=1'])
+ payload=h.load_payload(R/'payload');body=payload['bitcoin.pdf'][:65536]+payload['page.txt']
+ for filesystem in FS:
+  idle();required=(1280 if filesystem=='hammer2' else (256 if filesystem in ['ntfs','exfat'] else 128))*1024**2;assert shutil.disk_usage(D).free>required+512*1024**2
+  C=D/filesystem;C.mkdir(mode=0o700);V=C/'outer.img';case=T/filesystem;case.mkdir(mode=0o711);os.chmod(case,0o711);outer=case/'outer';outer.mkdir(mode=0o700);os.chown(outer,1300,1300)
+  row={'filesystem':filesystem,'status':'running','source':str(V)};r['cases'].append(row);save()
+  if filesystem in ['ntfs','exfat']:
+   original=OLD/('container-'+filesystem);row['clones']=[clone(original/'backing.img',V),clone(original/'backing.img.cgdparams',pathlib.Path(str(V)+'.cgdparams'))];secret=(original/'backing-password').read_text().removesuffix('\n')
+   protected={'Lurker payload/'+n:hashlib.sha256(b).hexdigest() for n,b in payload.items()};protected['Lurker payload/page.txt']=hashlib.sha256(payload['page.txt']+h.APPEND).hexdigest();protected['Lurker payload/second.txt']=hashlib.sha256(h.SECOND).hexdigest()
+  else:
+   secret=secrets.token_urlsafe(32);outer_cli('create',['--filesystem',filesystem,V,'1.25' if filesystem=='hammer2' else '0.125'],secret,C);protected={}
+  (C/'fixture-password').write_text(secret+'\n');os.chmod(C/'fixture-password',0o600);outer_cli('mount',[V,outer],secret,C,'auto');row['initial_identity']=outer_identity(V,outer,filesystem)
+  if not protected:
+   marker='.namespace-protected-'+uuid.uuid4().hex;row['protected_seed']=seed(outer,marker,body);protected={marker:hashlib.sha256(body).hexdigest()};outer_cli('unmount',[outer],secret,C);outer_cli('mount',[V,outer],secret,C,'auto');row['baseline_reopened_identity']=outer_identity(V,outer,filesystem)
+  name='.namespace-delete-'+uuid.uuid4().hex;row['CGD_remove']=namespace(outer,name,protected,True);outer_cli('unmount',[outer],secret,C);outer_cli('mount',[V,outer],secret,C,'auto');row['reopened_identity']=outer_identity(V,outer,filesystem);row['CGD_reopen_absence']=namespace(outer,name,protected,False);row['CGD_status']='passed';save()
+  if filesystem!='exfat':
+   vault=outer/('.namespace-cryfs-'+uuid.uuid4().hex);inner=case/'inner';inner.mkdir(mode=0o700);os.chown(inner,1300,1300);key=secrets.token_urlsafe(32);(C/'cryfs-password').write_text(key+'\n');os.chmod(C/'cryfs-password',0o600)
+   inner_cli('create',[vault],key);inner_cli('mount',[vault,inner],key);m=native(inner);assert m['owner']==1300 and m['source']=='/dev/puffs' and m['type'].startswith('puffs|cryfs@')
+   marker='.namespace-protected-'+uuid.uuid4().hex;row['CryFS_seed']=seed(inner,marker,body);inner_protected={marker:hashlib.sha256(body).hexdigest()};inner_cli('unmount',[inner],key);inner_cli('mount',[vault,inner],key,'auto')
+   name2='.namespace-delete-'+uuid.uuid4().hex;row['CryFS_remove']=namespace(inner,name2,inner_protected,True);inner_cli('unmount',[inner],key);inner_cli('mount',[vault,inner],key,'auto');row['CryFS_reopen_absence']=namespace(inner,name2,inner_protected,False);inner_cli('unmount',[inner],key);row['CryFS_status']='passed'
+  else:row['CryFS_status']='excluded-known-native-hardlink-publication-ENOSYS'
+  row['protected_outer_final']=namespace(outer,name,protected,False);outer_cli('unmount',[outer],secret,C);idle();row['closed_source_sha256']=sha(V);row['params_sha256']=sha(pathlib.Path(str(V)+'.cgdparams'));row['status']='passed';save();print('PASS',filesystem,flush=True)
+ r['status']='passed-six-CGD-five-CryFS-namespace-supplements'
+except BaseException as error:r.update(status='failed-preserved-stop-no-autocleanup',error=repr(error))
+finally:
+ r['final_mounts']=cmd(['/sbin/mount'])
+ if policy is not None:
+  if r['status'].startswith('passed-') and not any(' on '+str(T)+'/' in x for x in r['final_mounts'].splitlines()):
+   n=pathlib.Path('/dev/putter');assert n.stat().st_rdev==policy['rdev'] and n.stat().st_ino==policy['node']['inode'];os.chown(n,policy['node']['uid'],policy['node']['gid']);os.chmod(n,policy['node']['mode']);cmd(['/sbin/sysctl','-w','vfs.generic.usermount='+policy['usermount']]);r['policy_restored']=True
+  else:r['policy_restoration_pending']='preserved until owned storage/consumers terminal; no forced teardown'
+ save();print(json.dumps({'status':r['status'],'receipt':str(D/'result.json'),'error':r.get('error')}),flush=True)
+raise SystemExit(0 if r['status'].startswith('passed-') else 1)
