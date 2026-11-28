@@ -128,3 +128,41 @@ JDK/Maven dependency closure is selected, preserving the qualified native
 FUSE/kernel/filesystem tools. The initial dry-run selected both headless/full
 JDKs, so actual installation selects only `openjdk25` plus `maven39`.
 The 1 GiB build/cache safety floor was preserved throughout.
+
+The subsequent parser control also passed. Run
+`20261128T073951Z-eafa68b8`, source
+`03ab67133f6dec3d794d6cc83da34557d27f32c7`, compiled the formatted patch inputs
+and passed **5 native controls, 0 failed, 0 skipped**, including the real Go-FUSE
+request parser with a 16-byte native INIT body and exactly 64 reply bytes with
+zero native reserved fields. Engine SHA-256:
+`0d24c5665ccae9413ca38d48ac3d0ea4e95c15055ddf18b1f196f3eae746bfcc`.
+Result and every command log are collected under `build/20261128T073951Z-eafa68b8/`.
+Its remote result is under native cache key `1cf71995d3bcdc82051a`, directory
+`adapters-20261128T073951Z-eafa68b8-dragonflybsd`. This remains memory/syscall
+and protocol parsing evidence; no FUSE device was opened or mount created.
+
+JDK maintenance finished with exit zero: official
+`openjdk25-25.0.5.1+2.f.1`, `maven39-3.9.16` and 23 prerequisites installed;
+no existing package was upgraded. Native kernel and FUSE2 hashes still match
+the qualified cohort. No reboot was needed. The first final inventory assumed
+the wrong FUSE3 soname `.3`; the package actually installs `.4`. That failed
+inventory left its owned lock intact; runner `20261128T073920Z-323a2850`
+correctly refused to run. Follow-up reconciled/released only our maintenance
+lock and retained both observations.
+
+Run `20261128T073933Z-991527c4`, same source `03ab67133f6dec3d794d6cc83da34557d27f32c7`,
+then passed native Java execution, `jlink`, Java-25 source compilation and the
+FFM native libc `getuid()` downcall as UID 1300. The JVM identifies its actual
+OS as `DragonFlyBSD`, architecture `amd64`, runtime `25.0.5.1+2-freebsd-1`.
+No OS property override or loader override was used. The JDK package's version
+suffix reflects its Ports lineage. This proves runtime/build/FFM feasibility,
+not a Cryptomator provider or mounted product. Collected result/logs:
+`validation/20261128T073933Z-991527c4/`; remote native cache key
+`df2b58793fb8c31d9654`, `jdk-prerequisites/result.json`.
+
+All dispatched runners are terminal and their locks released. The exclusive
+shared host claim remains with this execution. Only the restored work-storage
+mount is added; there are still no directory-engine mounts or product sessions.
+The next retained engineering gates are the trusted broker, safe CryFS locked
+memory/caller lifecycle and native Cryptomator FUSE provider, followed by their
+representative pilots and the five backing/product/package matrices.
