@@ -41,7 +41,7 @@ acceptance passes. No new product code is presently required.
 | APFS / APFS-NAMESPACE, APFS-PERMISSIONS | Original lifecycle, existing ACL limits | Four installed namespace scopes/44 actions; owner I/O and 16 foreign denials; normal reopen passed | None; final host inventory pending |
 | UFS1 / UFS1-NAMESPACE, UFS1-PERMISSIONS | Original lifecycle | Four installed namespace scopes/44 actions; owner I/O and 16 foreign denials; normal reopen passed | None; final host inventory pending |
 | UFS2 / UFS2-APPLICABILITY, UFS2-NAMESPACE, UFS2-PERMISSIONS | Twelve original container/device lifecycles | Installed driver hash matches retained cohort `6ca60980b0963fe6f73b17098ba197f9fd77548e855d53fe571017812c9a0e63` | Fedora shared gate/input comparison, bounded disposable sample; then 4 namespace scopes and prepared LUKS1 permission case |
-| HAMMER2 / HAMMER2-SUPPLEMENT | Original lifecycle | Scope reconciled | 4 namespace scopes and settle representative permission evidence |
+| HAMMER2 / HAMMER2-SUPPLEMENT | Original lifecycle | Four installed namespace scopes/44 actions; owner I/O and 16 foreign denials; normal reopen and final closes passed | None; final host inventory pending |
 | exFAT / EXFAT-NAMESPACE | Original lifecycle and representative permissions | Scope reconciled | 4 namespace scopes |
 | ZFS / ZFS-NAMESPACE | Original lifecycle | Scope reconciled | 4 namespace scopes with ownership observations |
 
@@ -169,3 +169,10 @@ UFS provider is distinct from the held UFS2 FUSE driver. Evidence is copied unde
 `opensuse/supplements/ufs1/`. Directory-engine denials demonstrate their actual
 owner-only FUSE mount admission; they do not claim selective filesystem ACL
 support. Native and directory observations remain separately identified.
+
+
+HAMMER2 completed the native plus three directory-engine supplements in the same
+batch: 44 namespace actions, sixteen foreign denials with owner I/O before/after,
+zero worker exits, protected data/metadata preservation, deletion absence after
+normal reopen and final normal closes. The existing pinned native module was
+reused without changes. Decisive receipts/raw logs: `opensuse/supplements/hammer2/`.
