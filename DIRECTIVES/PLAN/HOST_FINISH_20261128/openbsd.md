@@ -37,7 +37,7 @@ patches. Ask the user before expanding scope.
 
 ## Test-order note
 
-No tests or diagnostics are assigned here. The user's instruction to put
-power-loss, forced-dismount and live memory/kernel debugging last does not create
-an OpenBSD task. Any separately authorized future assignment must put only its
-actual intrusive operations after its independent ordinary work.
+No test or diagnostic is assigned here. For any separately authorized future
+assignment, defer only deep-memory inspection or kernel injection/debugging to
+that host's end. Ordinary power-loss, forced-dismount or crash tests would not be
+deferred by name alone. This note adds no OpenBSD work.
