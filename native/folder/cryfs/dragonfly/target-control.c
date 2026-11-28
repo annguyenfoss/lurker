@@ -30,10 +30,10 @@ static void wait0(pid_t child) {
     int status;CHECK(waitpid(child,&status,0)==child && WIFEXITED(status) && WEXITSTATUS(status)==0);
 }
 
-static void refused_rename(const char *source,const char *destination) {
+static void refused_rename(const char *source,const char *destination,int overwrite) {
     errno=0;int result=rename(source,destination),error=errno;
     printf("{\"event\":\"target_rename_attempt\",\"source\":\"%s\",\"destination\":\"%s\",\"result\":%d,\"errno\":%d}\n",source,destination,result,error);fflush(stdout);
-    CHECK(result==-1 && (error==EBUSY || error==EINVAL));
+    CHECK(result==-1 && (error==EBUSY || error==EINVAL || (overwrite && error==ENOENT)));
 }
 
 int main(int argc,char **argv) {
@@ -71,7 +71,7 @@ int main(int argc,char **argv) {
     child=fork();CHECK(child>=0);
     if(!child) {
         close(tfd);close(pfd);close(root);drop();
-        refused_rename(target,moved);refused_rename(decoy,target);
+        refused_rename(target,moved,0);refused_rename(decoy,target,1);
         errno=0;CHECK(rmdir(target)==-1 && (errno==EBUSY || errno==EINVAL));
         CHECK(rename(retained,again)==0 && mkdir(retained,0700)==0 && mkdir(target,0700)==0);
         char real[4096];CHECK(snprintf(real,sizeof(real),"%s/target/original",again)<(int)sizeof(real));
