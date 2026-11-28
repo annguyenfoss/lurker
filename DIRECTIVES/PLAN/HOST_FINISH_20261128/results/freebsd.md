@@ -16,7 +16,7 @@ Cryptomator rows share one native ZFS pilot, followed by individual encrypted ba
 
 | Filesystem | Assigned tag | Current evidence / next gate |
 | --- | --- | --- |
-| ext4 | FREEBSD-CRYPTOMATOR-EXT4 | Core/build admission and base-ZFS CLI smoke pass; actual encrypted ext4 backing, privacy/namespace and package qualification remain |
+| ext4 | FREEBSD-CRYPTOMATOR-EXT4 | Fresh GELI/ext4 backing, caller/privacy/namespace and inner/outer persistence pass; affected final package/frontend/device qualification remains |
 | ext4 | EXT4-SHUTDOWN | Failed ciphertext preserved unchanged (hash below); diagnose separate copy, writable-reopen and broader shutdown remain |
 | ext4 | EXT4-DELIVERY | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-SERVICE-COMPOSITION | Done: reviewed three-file adoption, native composition11 + six primitive regressions; receipts below |
@@ -97,7 +97,7 @@ The pinned image's `source/pilot-shared-managed-inputs` Main.java/ManagedClose.j
 - Harness `a3ad8321e20c3ac4ee9c2daa1f2de1158a44a24b` first validates the actual native image against the exact source, then checks/tests/builds the workspace and runs the reviewed CLI payload harness. Run `20261128T075812Z-6d4d5f5f` passes real-image verification and workspace check, then fails a stale desktop test count (five formats expected, six now available). No encrypted fixture started in that failed run. `361d3c411d6f105dd39580821f8c7b9a7273cf65` updates that expectation.
 - Run `20261128T075953Z-0687de85`, source `361d3c411d6f105dd39580821f8c7b9a7273cf65`, passes actual-image verification, `cargo check --workspace --locked --offline`, `cargo test --workspace --locked --offline` (176 passed,0 failed,17 ignored), CLI/helper build, and the actual development CLI/core lifecycle. It creates a real vault, performs three Auto opens and three normal closes, writes/syncs the pinned Bitcoin/Ethereum/Transformer PDFs and page, reopens/verifies, appends and creates second.txt, then reopens and verifies all five final hashes. Seven CLI commands return0; no mount remains. UID/EUID1300; base native ZFS backing only. This does not qualify encrypted backing rows, privacy/namespace, canonical installed package, helper callbacks or shutdown.
 - Actual native close-worker request/reply identities are retained independently: workers3418,3433,3453 have distinct positive FSIDs, caller UID1300, nonce sources and the exact tested mount target; each identity check and normal unmount returns0. The core's live authenticated managed close and supervisor's natural-exit/closed-ACK checks govern success; receipt bytes alone are not release authority.
-- Frozen CLI/helper copies are in `/srv/lurker-fresh-20261127/host-finish-20261128-cryptomator-product-01/binaries/`, with build provenance for source361d3c4. CLI SHA256 `b7cf5a21dbe9095a03555712ecc879fb2a5ff8ca91f3ebb1af7bd797a0916c29`; helper `2a4346b7ab289eb758a85ec0859d21be6d56776b0614a82cea3f770e0ec70525`. Both copied bytes match original built bytes before/after copying; no later Cargo job intervened. They remain development artifacts until an administrator-controlled prefix/package is installed and tested.
+- Frozen CLI/helper copies are in `/srv/lurker-fresh-20261127/host-finish-20261128-cryptomator-product-01/binaries/`, with build provenance for source361d3c4. CLI SHA256 `b7cf5a21dbe9095a03555712ecc879fb2a5ff8ca91f3ebb1af7bd797a0916c29`; helper `2a4346b7ab289eb758a85ec0859d21be6d56776b0614a82cea3f770e0ec70525`. Both copied bytes match original built bytes before/after copying; no later Cargo job intervened. These are development-profile artifacts; the subsequent root-controlled-prefix installation is recorded below and canonical package qualification remains separate.
 - `d650b8405bb0218e30a211f571aef4d671a27b80` completes native automatic build dispatch/cache inputs and explicit host FUSE3 dependency recording. Java FFM loads FUSE dynamically, so the native package must declare the owning FUSE3 package rather than relying on ELF NEEDED. Run `20261128T080528Z-f80e76cc` passes96 affected pure policy tests: orchestration20, native BSD package7, stager59, shared Cryptomator builder10. Core/Rust and the tested image are unchanged by this packaging-only commit.
 
 Safe private receipt archive under the canonical evidence root:
@@ -108,6 +108,69 @@ It includes original failed maintenance output, restored package locks, native i
 manifest/build logs, both final binary identities, CLI payload receipts/logs and
 the sanitized native worker identity index. Password files are excluded. Full
 run/source manifests and results are in `validation/runs/RUN_ID/`.
+
+### Encrypted Cryptomator backing qualification
+
+`91956db395b394c842980cd34a288f6d96fe4fe2` adds a bounded FreeBSD
+getfsstat/MNT_NOWAIT snapshot and held-FD fstatfs identity adapter to the existing
+payload/namespace probes. It records native FSID, source, target, type, owner and
+flags; exact mounts and component-bounded backing ancestors are distinguished.
+Positive snapshots never authorize release from absence. Native run
+`20261128T081655Z-6292854a` passes three real held-descriptor cases and20 Python
+regressions (snapshot4, namespace4, payload12). Linux defaults are unchanged.
+
+`2601b877c0196eebacf636eba6e30efb9060167c` adds the fresh container controller,
+private recoverable credentials, foreign-user controls and outer-container
+reopen. Only native tools and binaries beneath the verified administrator prefix
+are elevated; the directory engine remains UID/EUID1300. The installed prefix is
+`/usr/local/libexec/lurker-host-finish-20261128-361d3c4/bin/`: both frozen hashes
+above match before/after install and after qualification; every prefix ancestor
+is root-owned, nonsymlink and nonwritable by group/other. Primary installed d601
+package files are untouched. The helper is installed and hashed, but its actual
+frontend callbacks have not yet been qualified.
+
+- `20261128T082012Z-b4c9e691`: prefix install succeeds; the controller passes a
+  relative sudo executable to the PTY helper's execv and exits127 before creating
+  any storage. `014338284c53510893ce24ba40d23e25c25dbb91` uses the absolute path.
+- `20261128T082049Z-95121d35`: actual GELI/ext4 create/open and caller-owned0700
+  root pass. The harness incorrectly expects dumpe2fs feature `extents`; its real
+  token is `extent`. No inner vault starts. Fixture02 is retained mounted.
+  `33a163ecee0b06e53fe959e9f3ca6cc4d2e90956` corrects that token and ignores the
+  persistent native registry lock file when counting live session JSONs.
+- `20261128T082241Z-4c2a76b1`, source33a163e: first verifies the exact retained
+  fixture02 native identity and closes it through the installed CLI without
+  force. This is recorded as ordinary recovery of a harness assertion, not a
+  qualification pass. It then qualifies a new512MiB GELI/ext4 fixture03.
+  Native GELI/MD identities, file superblock identification and dumpe2fs features
+  establish the encrypted ext4 backing behind the native ext2fs mount. The
+  product initializes its root UID/GID1300 mode0700; no harness chmod touches the
+  mounted root.
+
+Fixture03 passes the three pinned PDFs/page/append/second-file phases, three
+normal inner close/reopen cycles and11 namespace operations with protected
+hashes/metadata unchanged. The deleted namespace remains absent after normal
+reopen. Actual unrelated UID/EUID/GID65534, groups[65534], receives EPERM for
+listing root, reading owner payload and creating a directory. The plaintext
+mount is directly beneath root-owned1777 `/tmp`; private external ancestors
+cannot manufacture the denial. This proves the native FUSE owner gate, not
+selective per-file ACL semantics.
+
+After the inner closes normally, the outer container closes/reopens normally;
+all ciphertext hashes match. A fourth inner open then verifies all five final
+payload hashes and deleted-namespace absence. Both layers close normally. Final
+MD inventory and native session JSON inventory are empty; no Java process
+remains. Frozen source361d3c4 binaries and native image01/manifest4a757674 are
+unchanged throughout. Original failed shutdown ext4 ciphertext remains untouched;
+this fresh fixture does not resolve that separate failure.
+
+Safe archive `validation/cryptomator-ext4-backing-receipts.tar` contains66 regular
+receipt/log files, SHA256
+`1dbe9042a08b64f5d9a6d81bca85a64f47d813b7c8942c339c31fa83aa943909`;
+per-file identities are in `validation/cryptomator-ext4-backing-index.json`.
+Both passwords remain private0600 files on the guest and are excluded. All four
+run/source manifests and terminal results are retained under `validation/runs/`.
+The remaining six encrypted backing rows are running sequentially in
+`20261128T082419Z-6ca668fb`, source `3c1db8350e`.
 
 ### Native runner storage/lock correction
 
@@ -136,7 +199,7 @@ build storage, not a test filesystem/product pass.
 
 | Filesystem | Already done (carried under original identity) | Work completed in this run | Still remaining |
 | --- | --- | --- | --- |
-| ext4 | Installed native/container/device and admitted directory methods | Shared genuine Cryptomator pilot; preserved failed ciphertext | Actual encrypted ext4 Cryptomator backing/delivery, failed writable reopen and broader shutdown |
+| ext4 | Installed native/container/device and admitted directory methods | Shared pilot plus fresh encrypted ext4 Cryptomator payload/privacy/namespace/inner-and-outer persistence; preserved failed shutdown ciphertext | Affected physical/device and final package/frontends, original writable-reopen failure and broader shutdown |
 | btrfs | Native formatter, final12 regular/GELI512 driver and primitives | Service composition11 and six platform regressions | Real custody/bootstrap/ACK/worker, core admission, encrypted containers/devices, reboot and package/frontends |
 | xfs | Native formatter, final12 regular/GELI512 driver and primitives | Same service/primitive controls | Remaining XFS-GUARDIAN, core custody, encrypted qualification, package/frontends |
 | ufs1 | Installed native/container/device and admitted directory methods | FREEBSD-CRYPTOMATOR-REAL shared pilot | UFS1 Cryptomator product/backing/delivery and broader shutdown |
