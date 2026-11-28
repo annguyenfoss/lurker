@@ -200,6 +200,16 @@ unresolved required check remains in this assignment.
 Main merge, cross-host integration, signing/public release and any later kernel
 cohort migration are separate work.
 
+### Evidence preservation before branch retirement
+
+At the user's subsequent merge-and-close instruction, all 65 ignored worktree
+files (360,167,918 bytes), including runner logs, recipes, manifests and frozen
+source archives, were moved into the canonical checkout at their same relative
+`target/host-finish-fedora/` and `target/remote-test/` paths. Every destination
+file's size and SHA256 was verified. The private custody inventory is
+`target/goal-validation/host-finish-20261128/fedora/worktree-retirement-files.json`.
+The existing qualification evidence and its original indexes remain unchanged.
+
 ## Initial task-to-case ledger (historical preflight)
 
 | Tag | Required case and admission gate | Initial state |
