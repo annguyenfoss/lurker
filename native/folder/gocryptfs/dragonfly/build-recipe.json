@@ -1,0 +1,8 @@
+{
+  "suite": "dragonfly-native-go-bindings-and-adopted-fd",
+  "privilege_route": "login user; no mounts, custom allocator or archived lifecycle framework",
+  "build_jobs": 1,
+  "stages": [
+    {"name": "native-go-build-and-controls", "commands": [["{python}", "native/folder/gocryptfs/dragonfly/build.py"]], "timeout": 900}
+  ]
+}
