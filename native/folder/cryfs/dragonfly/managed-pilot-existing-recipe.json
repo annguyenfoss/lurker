@@ -9,7 +9,7 @@
           "{python}",
           "native/folder/gocryptfs/dragonfly/pilot.py",
           "--prefix",
-          "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged04",
+          "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged05",
           "--engine",
           "cryfs"
         ]

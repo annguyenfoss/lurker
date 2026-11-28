@@ -9,13 +9,13 @@
           "{python}",
           "native/folder/cryfs/dragonfly/stage-managed.py",
           "--result",
-          "/home/adjutant/.cache/lurker/remote-test/native/0bef6062ef572ed5e594/managed-20261128T093840Z-49cbd7a1-dragonflybsd/result.json",
+          "/home/adjutant/.cache/lurker/remote-test/native/c3ecd84ec4f771a95b23/managed-20261128T094904Z-d70f264f-dragonflybsd/result.json",
           "--source",
-          "f5c90f295280538b04ef3c097bf2558f6c1566bf",
+          "83673cab0411e7eac1469d0b255013e2d7813f84",
           "--engine-sha256",
-          "9434b0ccaaa85e03699d6e54e11f8b6fc22a871f94734ab4243a9987e109fa58",
+          "944aefb7061eadd555b45ac32e45e1d5c2ed77819b9c05d0ce75e2ab8f4b415d",
           "--broker-sha256",
-          "48cf4c9febcbb0fdf5fc6f4032d1f74ac8cc0136533a11104f636908d96e9289"
+          "d249a4423cad38e2b538833e6885ede54528252b4a9fc9ea8373578866135b0b"
         ]
       ],
       "timeout": 120
@@ -27,7 +27,7 @@
           "{python}",
           "native/folder/gocryptfs/dragonfly/pilot.py",
           "--prefix",
-          "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged04",
+          "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged05",
           "--engine",
           "cryfs"
         ]
