@@ -4,16 +4,16 @@ No physical/finished rows, force, full payload recopy, hook or reboot. Root must
 release this controller after the exact prior ZFS phase-A receipt passes and idle gates pass.
 Historical source: namespace-round.py SHA256
 3aae85f7729af29944366f573433f84e396f5d9efabd9c4ce65012c2f5110c49.
-Only namespace validation/custody gates change; installed product stays 8e09ac8.
+Run 03 repeats the supplements after original-fixture ZFS, correcting ordering; installed product stays 8e09ac8.
 """
 import hashlib,importlib.util,json,os,pathlib,pwd,secrets,shutil,stat,subprocess,sys,time,uuid
-D=pathlib.Path('/srv/lurker-lkl-native-20261127/namespace-supplement-8e-20261127')
-T=pathlib.Path('/tmp/lurker-namespace-8e-20261127')
-U=pathlib.Path('/srv/lurker-lkl-native-20261127/namespace-user-8e-20261127')
+D=pathlib.Path('/srv/lurker-lkl-native-20261127/namespace-supplement-03-20261128')
+T=pathlib.Path('/tmp/lurker-namespace-03-20261128')
+U=pathlib.Path('/srv/lurker-lkl-native-20261127/namespace-user-03-20261128')
 OLD=pathlib.Path('/home/adjutant/.cache/lurker/native-fresh-20261127-netbsd/installed-8e09ac8-matrix')
 P=pathlib.Path('/opt/lurker-native-fresh-20261127-netbsd/installed-8e09ac8');B=P/'bin/lurker'
 R=pathlib.Path('/var/tmp/lurker-native-fresh-20261127-netbsd');REG=pathlib.Path('/var/run/lurker-bsd')
-PHASE_A=pathlib.Path('/srv/lurker-lkl-native-20261127/host-finish-20261128-zfs-02/phase-A.json')
+PHASE_A=pathlib.Path('/srv/lurker-lkl-native-20261127/host-finish-20261128-zfs-03/phase-A.json')
 REBOOT=PHASE_A.with_name('reboot-finish.json')
 HARNESS=pathlib.Path(__file__).with_name('test-filesystem-cli.py')
 FS=['ufs1','ufs2','ext4','hammer2','ntfs','exfat'];r={'pid':os.getpid(),'scope':'only missing namespace operations;6CGD+5CryFS','status':'running','operations':[],'cases':[]}
@@ -29,16 +29,16 @@ def release_gate():
  trusted(PHASE_A)
  proof=json.loads(PHASE_A.read_text())
  assert proof['status']=='passed-phaseA-closed-nohook-reboot'
- assert proof['current_identity']['source']=='/srv/lurker-lkl-native-20261127/host-finish-20261128-zfs-02/vault.img'
- assert proof['current_identity']['source_metadata']['inode']==249223
- assert proof['current_identity']['pool_guid']=='9578132705828268603'
+ assert proof['current_identity']['source']=='/srv/lurker-lkl-native-20261127/zfs-cgd-shutdown-config-proof-20261127/vault.img'
+ assert proof['current_identity']['source_metadata']['inode']==203920
+ assert proof['current_identity']['pool_guid']=='4204438331015295971'
  assert len(proof['mismatch_controls'])==len(set(proof['mismatch_controls']))==14
  assert proof['actual_core_flock_gate']['worker_alive_while_parent_holds_lock']
  assert proof['actual_core_flock_gate']['mount_unchanged_while_lock_held']
  assert proof['hook_absent'] is True
  trusted(REBOOT);reboot=json.loads(REBOOT.read_text())
  assert reboot['status']=='passed-configured-encrypted-CGD-shutdown-reboot-no-force' and reboot['hook_restored_absent']
- return {'path':str(PHASE_A),'sha256':sha(PHASE_A),'status':proof['status'],'reboot':{'path':str(REBOOT),'sha256':sha(REBOOT),'status':reboot['status']},'fixture_substitution':'Original failed fixture preserved; replacement frozen at source inode 249223 and pool GUID 9578132705828268603.'}
+ return {'path':str(PHASE_A),'sha256':sha(PHASE_A),'status':proof['status'],'reboot':{'path':str(REBOOT),'sha256':sha(REBOOT),'status':reboot['status']},'fixture':'Retained original source inode 203920 and pool GUID 4204438331015295971 completed phase A and dependent configured reboot after separately authorized recovery.'}
 
 def meta(p):
  s=os.lstat(p);return dict(device=s.st_dev,inode=s.st_ino,uid=s.st_uid,gid=s.st_gid,mode=stat.S_IMODE(s.st_mode),size=s.st_size)
@@ -172,7 +172,7 @@ try:
    name2='.namespace-delete-'+uuid.uuid4().hex;row['CryFS_remove']=namespace(inner,name2,inner_protected,True);inner_cli('unmount',[inner],key);inner_cli('mount',[vault,inner],key,'auto');row['CryFS_reopen_absence']=namespace(inner,name2,inner_protected,False);inner_cli('unmount',[inner],key);row['CryFS_status']='passed'
   else:row['CryFS_status']='excluded-known-native-hardlink-publication-ENOSYS'
   row['protected_outer_final']=namespace(outer,name,protected,False);outer_cli('unmount',[outer],secret,C);idle();row['closed_source_sha256']=sha(V);row['params_sha256']=sha(pathlib.Path(str(V)+'.cgdparams'));row['status']='passed';save()
-  if filesystem in ['ufs1','ufs2','ext4']:
+  if filesystem in ['ufs1','ufs2','ext4','hammer2']:
    # These new minimal fixtures have fully passed. Reclaim only their exact
    # closed files to preserve the 512 MiB reserve; retain every failed case,
    # the original NTFS/exFAT fixtures and their diagnostic clones.
