@@ -1,4 +1,4 @@
-# Ubuntu host finish — assigned NTFS and UFS2 tasks complete
+# Ubuntu host finish — functional qualification passed; NTFS identity evidence follow-up
 
 Branch: `host-finish-20261128-ubuntu`. Latest complete handoff revision:
 `222dab60fbf81788ef0eef709a8af50df583e4ef`. Ubuntu's independent-authority change
@@ -23,10 +23,11 @@ forward under their actual source/harness identities, without repeating them.
 | Assigned tag | Decisive result |
 | --- | --- |
 | NTFS-CANDIDATE | Done. Ubuntu-native package built and installed through dpkg. Workspace check/test/build passed: 199 tests passed, zero failed, 15 ignored. CLI/helper/desktop, public launchers, private engines, notices, native dependencies, trusted ownership and `dpkg -V` passed. |
-| NTFS-VERIFY | Done. Fresh AES binary-keyfile file containers: installed CLI LUKS1, LUKS2 and privileged VeraCrypt, plus LUKS2 helper. Four cases × seven normal operations. Each of three payload phases proved UID/GID1300 root0700, owner list/read/write/create and actual UID/EUID65534 denials with zero capabilities and traversable ancestors: 48 denials. No fresh-root chmod. A separate disposable old-root clone preserved root0755/directory0750/file0640, UID/GID, ACL observations, recorded data and five payload hashes over two reopens; original unchanged. That is preservation, not old-root privacy. |
+| NTFS-VERIFY | Functional checks passed; explicit primary/effective-GID evidence remains to be captured (see reassessment below). Fresh AES binary-keyfile file containers: installed CLI LUKS1, LUKS2 and privileged VeraCrypt, plus LUKS2 helper. Four cases × seven normal operations. Each of three payload phases proved UID/GID1300 root0700, owner list/read/write/create and actual UID/EUID65534 denials with zero capabilities and traversable ancestors: 48 denials. No fresh-root chmod. A separate disposable old-root clone preserved root0755/directory0750/file0640, UID/GID, ACL observations, recorded data and five payload hashes over two reopens; original unchanged. That is preservation, not old-root privacy. |
 | NTFS-NAMESPACE | Done. Native NTFS3 and actual gocryptfs/CryFS/Cryptomator plaintext over NTFS3: four scopes, 44 actions, worker exit0, protected bytes and deletion absence after normal reopen. Folder payloads were also reverified after reopening the outer backing. |
 
-**Still remaining:** None within the assigned retained scope. The exact installed
+**Still remaining:** A bounded NTFS permission-proof follow-up must explicitly
+record the caller/foreign worker primary/effective GIDs. The exact installed
 desktop passed a real winit/X11 software-rendered window probe as UID1300:
 1280×860, 1,125 sampled colors, owned display processes/auth/locks/sockets removed.
 The affected helper path performed strict JSON storage requests. No interactive
@@ -214,5 +215,48 @@ plaintext/backing mounts, crypto mappings, loops, folder sessions or privileged/
 login backend workers. Installed package integrity and all1,117 file entries
 passed. Only the accounted driver installation/backup, encrypted fixtures,
 private factors, logs and source/build caches remain. The worktree is committed
-and no canonical tracked WIP was edited. There is no required work, pending
-user decision or deferred debugging stage remaining for this host assignment.
+and no canonical tracked WIP was edited. The reassessment below identifies one remaining identity-evidence item. No
+user decision or deferred debugging stage is required for that follow-up.
+
+
+## Completion reassessment — 2026-11-28
+
+The user requested a fresh, requirement-by-requirement review. The current
+canonical Ubuntu plan is byte-identical to this worktree's plan. All five named
+tasks were compared with raw receipts and the current installed host state.
+The earlier unconditional completion statement was too strong in one respect.
+
+**Remaining verification evidence: NTFS-VERIFY.** The benchmark explicitly asks
+for actual UID/EUID/GID. All twelve foreign permission phases record
+UID/EUID65534, supplementary groups `[65534]`, zero effective capabilities,
+traversable ancestors and four actual denials. However, neither the controller
+nor those twelve receipts records `os.getgid()`/`os.getegid()` for that worker.
+The owner probe records effective UID and mounted-root GID, rather than the
+complete caller identity. Supplementary groups and filesystem metadata do not
+supply the missing primary/effective-process-GID observation.
+
+The bounded follow-up is to add explicit real/effective UID/GID capture and
+assertions to the owner and foreign permission workers, then repeat only the
+four affected permission routes with the same installed candidate. Preserve
+existing receipts and use new run identities. No package rebuild, full namespace
+rerun, additional cipher/device matrix or UFS2 rerun is justified by this gap.
+The48 recorded denials remain valid observations; no access-control defect was
+found by this review. No capability rating is changed.
+
+The other four named tasks have decisive scoped evidence: NTFS package delivery
+and44 namespace actions; UFS2 waited daemon failure and causal repair,28 native
+library tests, matched candidate exit0 and44 installed namespace actions with
+five-file payload/normal-reopen verification. The original failed snapshot's
+post-failure payload integrity and original daemon exit remain historical
+unknowns, not recovered-data claims. The incomplete unmodified Cryptomator
+control is retained separately from the successful native upstream comparison.
+New GUI callback/device/cipher/reboot campaigns remain outside the retained
+scope. Peak-resource figures were not continuously captured; the report
+explicitly labels its resource observation as a sample rather than a peak.
+
+The fresh read-only host check again verified all1,117 installed manifest
+entries, unchanged CLI/helper/desktop and repaired-driver hashes, clean
+`dpkg -V`, preserved original archive/image hashes, and no active runner lock,
+test mounts, loops, mappers, folder sessions or backend/root workers. Raw review
+receipt: `review-20261128T135338Z/current-host.json` beneath the canonical private
+Ubuntu evidence root. No encrypted workflow was rerun during this assessment.
