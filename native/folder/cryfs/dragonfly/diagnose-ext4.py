@@ -13,7 +13,7 @@ import time
 
 
 def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open("rb") as stream:return hashlib.file_digest(stream,"sha256").hexdigest()
 
 
 def main():
@@ -53,6 +53,19 @@ def main():
         if inventory(destination)!=before or inventory(original/name)!=before:
             raise RuntimeError("cipher-store copy differs or changed during copy; preserve both")
         return {"source":str(original/name),"copy":str(destination),"files":before,"verified_equal":True}
+    def preserve_image(label):
+        source=base/"directory-backing-20261128T111138Z-51f54a33-dragonflybsd/ext4/backing.img"
+        target=work/("backing-"+label+".img")
+        if shutil.disk_usage(work).free<source.stat().st_size+2*1024**3:
+            raise RuntimeError("insufficient space for failed-image evidence plus2GiB floor")
+        before=sha(source)
+        fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+        with source.open("rb") as src,os.fdopen(fd,"wb") as dst:
+            shutil.copyfileobj(src,dst,1024**2);dst.flush();os.fsync(dst.fileno())
+        copied=sha(target);after=sha(source)
+        return {"source":str(source),"copy":str(target),"bytes":target.stat().st_size,
+                "source_sha256_before":before,"copy_sha256":copied,"source_sha256_after":after,
+                "stable_byte_copy":before==copied==after,"scope":"observed backing bytes, not a claim of clean filesystem or quiescent engine memory"}
     def sync_directory(path):
         fd=os.open(path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
         try:os.fsync(fd)
@@ -94,7 +107,12 @@ def main():
     try:
         record["mounts_before"]=run(["/sbin/mount","-p"])
         record["engine_log_before"]=run(["sudo","-n","/bin/cat","/var/run/ldf-e85f559514ea0de1/engine.log"])
-        record["preserved"]={name:preserve(name) for name in ["vault","localstate"]};save()
+        record["backing_before_close"]=preserve_image("before-close");save()
+        record["preserved"]={}
+        for name in ["vault","localstate"]:
+            try:record["preserved"][name]=preserve(name)
+            except BaseException as error:record["preserved"][name]={"status":"copy-failed-retained","error":repr(error)}
+            save()
         record["hammer2_publication"]=publication(work,"hammer2");save()
         record["ext4_publication"]=publication(original.parent,"ext4");save()
         # Original failure/cipher store is never repaired or overwritten.
@@ -104,6 +122,7 @@ def main():
         record["worker_wait"]=json.loads(run(["sudo","-n","/bin/cat","/var/run/ldf-e85f559514ea0de1/worker-exit.json"]))
         record["engine_log_after"]=run(["sudo","-n","/bin/cat","/var/run/ldf-e85f559514ea0de1/engine.log"])
         record["mounts_after"]=run(["/sbin/mount","-p"])
+        record["backing_after_close"]=preserve_image("after-close");save()
         if sha(original/"receipt.json")!=record["original_receipt_sha256"]:raise RuntimeError("original failure receipt changed")
         record["status"]="failed-cipher-store-preserved-publication-compared-and-ordinary-close-recorded"
     finally:
