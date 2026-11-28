@@ -166,3 +166,105 @@ mount is added; there are still no directory-engine mounts or product sessions.
 The next retained engineering gates are the trusted broker, safe CryFS locked
 memory/caller lifecycle and native Cryptomator FUSE provider, followed by their
 representative pilots and the five backing/product/package matrices.
+
+
+## Inherited-FD broker and native persistence pilot
+
+Implemented a DragonFly userspace broker and gocryptfs adopted-FD route, with
+held caller-owned source, duplicate flock, permanently dropped worker UID/GID
+and groups, foreground relative source I/O, two-phase authentication/INIT
+readiness, native process birth and root-protected source/target/FSID correlation.
+The broker alone performs native mount and normal unmount. It retains busy or
+uncertain sessions and confirms actual owned-worker wait status zero before
+close success. A protected native root-peer/caller-authenticated socket supports
+close after the original frontend disconnects. These changes are in private
+DragonFly sources; no kernel/module code or crypto profile changed.
+
+The initial build at `b23b8d5d8080a17f87a5a58e07c3582df00a4793`, run
+`20261128T074949Z-4668e838`, compiled the broker with `-Wall -Wextra -Werror`
+and passed five native primitive controls. Staged pilot
+`20261128T075436Z-17e8f030`, harness `2e64709b89a5797f60d6ec2934d7a9d104ec408e`,
+mounted actual caller UID1300 storage, verified original payload, refused busy
+close with EBUSY, served fresh I/O after SIGTERM and closed its first worker with
+zero exit. The second mount revealed extra zero padding to 4096-byte boundaries.
+The failed receipt/source remain preserved, not relabeled as passing.
+
+The exact original fixture is
+`/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/gocryptfs-pilot-805930cf446dee54/`.
+A read-only inspection found original byte prefixes intact and lengths
+184320/598016/2215936/4096 instead of 184292/597589/2215244/1674. Normal native
+unmount returned zero, then native public process metadata proved the owned
+worker's zombie status and exit0. Only then was its disconnected paused
+supervisor terminated by verified PID/birth. That manual cleanup is not a broker
+clean-close pass. Ciphertext hashes and a verified diagnostic copy were retained.
+The first metadata diagnostic exposed that native KERN_PROC_PID omits zombies;
+the corrected normal KERN_PROC_ALL query uses three MIB components and verifies
+the zombie's original parent, UID and microsecond birth. This is public process
+metadata, not deep-memory inspection or kernel debugging.
+
+Stock `fuse_vnops.c::fuse_io_callback` sends its full buffer payload but sets
+`fuse_write_in.size` to actual EOF bytes. The pinned upstream Go-FUSE parser
+forwarded all transport bytes. Commit `f879c97` fixes only DragonFly userspace
+marshalling: honor the declared count for contiguous/vectored data and reject
+short payloads. The equivalent native protocol control reproduces the failure
+against the exact unmodified pinned upstream opcode parser SHA-256
+`cd4cb6d8c8d8e4b53aba0ca4137056b10c780744139be7889a546dfe245a27ac`.
+Its intentional failed test reports captured4096 versus declared1674. This is
+not an upstream native-engine pass: pristine gocryptfs cannot compile here;
+the actual baseline is the same native platform adapters with the unchanged
+upstream parser, plus the preserved live mounted failure. No kernel change or
+new direct-I/O behavior was introduced; stock FOPEN_DIRECT_IO is ignored here.
+
+Run `20261128T080623Z-5cdc2438`, source
+`25f814d765b1abd4f57e980eccb8de13a517b650`, reproduced that upstream-parser
+failure and then passed **six native controls, zero failures/skips**, and broker
+compilation. Engine SHA-256:
+`ea62435618061fbfc7058d214846b37cedeea112e1019e4f38af838a750b70cb`;
+broker SHA-256:
+`6766e11839dab16fde4b89a2dea44acea74d3b7f6ed538c1937558739dd7e2dc`.
+The immutable administrator-controlled candidate is
+`/usr/local/libexec/lurker-dfly-pilot/gocbroker02/`, with source/hash manifest.
+Its first pilot, `20261128T080833Z-f83e1a41`, stopped because the harness assumed
+EACCES/EPERM for every foreign operation. Native exclusive create returned EEXIST
+with no entry created. The retained fixture was normally closed through the
+new authenticated reconnect socket; its worker and broker exited zero.
+The next harness proves absence before/after refusal and caller success using
+the same name and flags, preserving the actual native errno.
+
+**Representative native engine/broker pilot passed:** run
+`20261128T081127Z-dec806e7`, same product source/artifacts, harness
+`5e270f96ed4adc5b0366290ce949f681f968eb66`. Actual UID/EUID/GID1300 wrote/synced
+all four pinned inputs; normal close/reopen verified their exact bytes before
+append and new-file creation; another close/reopen verified all five final
+hashes. Busy cwd produced EBUSY without loss of mount/process identity. SIGTERM
+retained a serving engine with fresh write/read I/O. Actual UID/EUID/GID65534,
+groups[65534], with traversable ancestors, failed list/read/write/create and
+control-socket access. Create errno17 had no side effect, while the caller's
+identical exclusive create succeeded. The final controller disconnected;
+a new root-authenticated connection normally unmounted and confirmed exit0.
+All three owned workers and brokers exited zero; no live fixture remains.
+
+Successful fixture:
+`/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/gocryptfs-pilot-3238e895598eee32/`.
+Final page.txt SHA-256:
+`d75cfddb44bc2b7d10676e25e1ff75556e3e81eda9a9543bf838224a0b14a705`;
+second.txt:
+`762925d808ef8158e2ed9a3a059558dc9aa51a43bd03bc813301de17ff4bbb6f`.
+The three PDF hashes remain the pinned originals in the receipt. Private run
+results/logs are under `build/20261128T080623Z-5cdc2438/` and
+`cases/{20261128T075436Z-17e8f030,20261128T080833Z-f83e1a41,20261128T081127Z-dec806e7}/`.
+FUSE was loaded as the existing native prerequisite; the kernel/driver cohort
+is unchanged. The old failed candidate and fixtures remain identifiable.
+
+This is HAMMER2-backed staged engine/broker evidence. Remaining gocryptfs gates
+include namespace/source/target-swap and relevant startup/failure cases, safe
+product mount-target integration, core/CLI/helper/desktop admission, private
+packaging/closure/notices, all five actual backing workflows and persistence.
+CryFS still needs implemented/proved locked-memory caller confinement and broker
+integration. Cryptomator still needs its native provider after the proven JDK/FFM
+prerequisite. No assigned tag or host assignment is marked complete.
+
+FreeBSD's shared behavior owner has explicitly approved DragonFly-only admission
+and cfg dispatch hunks after the native pilot, preserving FreeBSD managed
+lifecycle/provider contracts. The agreement is in its shared status file's
+`dependency_responses`; no uncommitted peer overlay was consumed.

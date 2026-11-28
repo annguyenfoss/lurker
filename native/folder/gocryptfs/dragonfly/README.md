@@ -17,9 +17,14 @@ product admission requires mounted lifecycle qualification. Dispatch the committ
 native/folder/gocryptfs/dragonfly/build-recipe.json` after resource/host-lock
 reconciliation. The persistent native-cache `adapters-JOB/result.json` binds
 patch, pristine manifest, log and executable hashes. The recipe repeats the C
-ABI probe and runs five native controls for syscall/stat/timestamp conversion,
+ABI probe and runs six native controls for syscall/stat/timestamp conversion,
 directory cookies, malformed dirents/wire sizes, unsupported operations and the
-actual request parser's native 16-byte INIT request/64-byte reply.
+actual request parser's native 16-byte INIT request/64-byte reply and padded
+WRITE buffers. Stock DragonFly supplies a whole backing buffer while declaring
+the true byte count in `fuse_write_in.size`. The adapter bounds both contiguous
+and vectored writes to that count and rejects undersized payloads. The separate
+`write-regression-recipe.json` reproduces the failure with the exact pinned
+upstream parser before checking the corrected adapter.
 The timestamp control compares native libc on the same backing filesystem.
 No mounted tests run in this recipe.
 
@@ -34,11 +39,22 @@ signal handler and captured native FSID/source/target. SIGTERM/SIGINT retain
 the engine until the broker performs normal unmount. Busy or uncertain close
 retains resources; success requires normal unmount plus actual owned-worker
 exit zero and a synced result. No forced unmount or signal-based cleanup exists.
+The protected root-only control socket accepts a reconnecting authorized helper
+after the original stdin transport closes. The server checks native peer UID
+and the original sudo caller; ordinary and unrelated users cannot connect.
 
 The broker must be copied to an administrator-controlled prefix before sudo
 execution, with its identified engine. This initial candidate accepts a new
 `/var/run/ldf-NONCE` protected target, not arbitrary caller-controlled mount
 ancestry. It is a staged native pilot, not an installed CLI/helper/desktop pass.
+
+`pilot.py` uses the identified, root-controlled candidate and existing pinned
+payload harness. It tests caller payload persistence across three mounts,
+actual UID65534 list/read/write/create/control refusal with traversable
+ancestors, busy native close, SIGTERM retention and reconnected normal close.
+DragonFly can return EEXIST for the foreign exclusive create; the control checks
+that the name remains absent and the caller can create the identical name.
+The original persistence failure and its ciphertext are preserved separately.
 
 `freeze.py` requires native DragonFly UID 1300, the existing Go 1.26.11 toolchain,
 verified source/module caches and a new private workspace. It retains the prior
