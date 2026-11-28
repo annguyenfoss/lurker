@@ -57,6 +57,10 @@ pub(crate) fn requires_fence_protocol(kind: VolumeType, macos: bool) -> bool {
     macos && matches!(kind, VolumeType::Auto | VolumeType::Cryptomator)
 }
 
+pub(crate) fn requires_managed_protocol(kind: VolumeType, freebsd: bool) -> bool {
+    freebsd && matches!(kind, VolumeType::Auto | VolumeType::Cryptomator)
+}
+
 pub(crate) fn handles(command: &CommandAction) -> AppResult<bool> {
     let kind = command.volume_type();
     if is_folder(kind) {
@@ -1648,6 +1652,16 @@ mod tests {
         }
         assert!(!requires_fence_protocol(VolumeType::Gocryptfs, true));
         assert!(!requires_fence_protocol(VolumeType::Apple, true));
+    }
+    #[test]
+    fn helper_managed_contract_covers_freebsd_auto_before_format_detection() {
+        for kind in [VolumeType::Auto, VolumeType::Cryptomator] {
+            assert!(requires_managed_protocol(kind, true));
+            assert!(!requires_managed_protocol(kind, false));
+        }
+        for kind in [VolumeType::Gocryptfs, VolumeType::Cryfs, VolumeType::Geli] {
+            assert!(!requires_managed_protocol(kind, true));
+        }
     }
     #[test]
     fn only_definite_process_absence_authorizes_exit_recovery() {

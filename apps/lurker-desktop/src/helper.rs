@@ -101,13 +101,15 @@ fn list_native_from_helper(helper_path: &Path) -> Result<Vec<ActiveVolume>, Stri
 pub fn run_helper(helper_path: &Path, command: CommandAction) -> Result<OperationResponse, String> {
     let cryptomator_fence =
         lurker_core::request_requires_cryptomator_fence(&command).map_err(|error| error.message)?;
-    run_helper_checked(helper_path, command, cryptomator_fence)
+    let cryptomator_managed = lurker_core::request_requires_cryptomator_managed_close(&command);
+    run_helper_checked(helper_path, command, cryptomator_fence, cryptomator_managed)
 }
 
 fn run_helper_checked(
     helper_path: &Path,
     command: CommandAction,
     cryptomator_fence: bool,
+    cryptomator_managed: bool,
 ) -> Result<OperationResponse, String> {
     let directory_backend =
         lurker_core::request_requires_user_session(&command).map_err(|e| e.message)?;
@@ -151,6 +153,7 @@ fn run_helper_checked(
         || filesystem
         || raid1c
         || cryptomator_fence
+        || cryptomator_managed
     {
         let mut query = Command::new(helper_path);
         query.arg("capabilities");
@@ -180,6 +183,12 @@ fn run_helper_checked(
                 || capabilities["cryptomator_fence_protocol"].as_u64() != Some(1))
         {
             return Err("Installed lurker-helper does not support fail-closed Cryptomator mountpoints on macOS. Update it together with the desktop app.".into());
+        }
+        if cryptomator_managed
+            && (capabilities["protocol_version"] != 3
+                || capabilities["cryptomator_managed_close_protocol"].as_u64() != Some(1))
+        {
+            return Err("Installed lurker-helper does not support managed Cryptomator close on FreeBSD. Update it together with the desktop app.".into());
         }
         if unprivileged && capabilities["unprivileged_veracrypt"] != true {
             return Err("Installed lurker-helper does not support unprivileged operation. Update it together with the desktop app.".into());
@@ -357,7 +366,7 @@ mod tests {
             fs::write(&helper, format!("#!/bin/sh\nif [ \"$1\" = capabilities ]; then printf '%s\\n' '{}'; else : > \"${{0}}.ran\"; fi\n", capabilities)).unwrap();
             fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
             for command in &commands {
-                let error = run_helper_checked(&helper, command.clone(), true).unwrap_err();
+                let error = run_helper_checked(&helper, command.clone(), true, false).unwrap_err();
                 assert!(error.contains("fail-closed Cryptomator"), "{error}");
                 assert!(!directory.join("helper.ran").exists());
             }
@@ -371,7 +380,68 @@ else
 fi
 "#).unwrap();
         for command in commands {
-            assert!(run_helper_checked(&helper, command, true).unwrap().ok);
+            assert!(run_helper_checked(&helper, command, true, false).unwrap().ok);
+        }
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn managed_cryptomator_capability_rejects_old_helpers_before_request_input() {
+        let _guard = HELPER_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let directory = std::env::temp_dir().join(format!(
+            "lurker-managed-capability-{}", std::process::id()
+        ));
+        fs::create_dir(&directory).unwrap();
+        let vault = directory.join("vault");
+        fs::create_dir(&vault).unwrap();
+        fs::write(vault.join("vault.cryptomator"), b"fixture marker").unwrap();
+        let helper = directory.join("helper");
+        let command = CommandAction::Mount(lurker_core::MountCommand {
+            privilege_mode: PrivilegeMode::Privileged,
+            source: vault,
+            peer_sources: Vec::new(),
+            allow_degraded: false,
+            mountpoint: directory.join("mount"),
+            tag: None,
+            volume_type: VolumeType::Auto,
+            passphrase: Some("managed fixture password".into()),
+            keyfile: None,
+            readonly: false,
+        });
+        for capability in [
+            serde_json::Value::Null,
+            serde_json::json!(true),
+            serde_json::json!("1"),
+            serde_json::json!(1.0),
+            serde_json::json!(0),
+            serde_json::json!(2),
+            serde_json::json!(1),
+        ] {
+            let capabilities = serde_json::json!({
+                "protocol_version":3,"directory_backends":true,
+                "folder_supervision_protocol":1,
+                "cryptomator_managed_close_protocol":capability
+            });
+            fs::write(&helper, format!(r#"#!/bin/sh
+if [ "$1" = capabilities ]; then
+  printf '%s\n' '{}'
+else
+  cat > "$0.input"
+  printf '%s\n' '{{"ok":true,"logs":[],"error":null}}'
+fi
+"#, capabilities)).unwrap();
+            fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
+            let result = run_helper_checked(&helper, command.clone(), false, true);
+            let input = directory.join("helper.input");
+            if capability == serde_json::json!(1) {
+                assert!(result.unwrap().ok);
+                assert!(fs::read_to_string(input).unwrap().contains("managed fixture password"));
+            } else {
+                assert!(result.unwrap_err().contains("managed Cryptomator close"));
+                assert!(!input.exists());
+            }
         }
         fs::remove_dir_all(directory).unwrap();
     }

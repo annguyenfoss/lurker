@@ -145,6 +145,12 @@ pub fn request_requires_cryptomator_fence(command: &CommandAction) -> AppResult<
     Ok(folder::requires_fence_protocol(command.volume_type(), cfg!(target_os = "macos")))
 }
 
+/// An older helper must not use generic unmount/signals for a FreeBSD managed
+/// Cryptomator session. Fence Auto requests before format/session detection too.
+pub fn request_requires_cryptomator_managed_close(command: &CommandAction) -> bool {
+    folder::requires_managed_protocol(command.volume_type(), cfg!(target_os = "freebsd"))
+}
+
 fn native_directory_request(command: &CommandAction) -> bool {
     #[cfg(any(
         target_os = "freebsd",
