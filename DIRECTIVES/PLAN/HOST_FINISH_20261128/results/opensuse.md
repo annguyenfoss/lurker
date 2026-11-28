@@ -42,7 +42,7 @@ acceptance passes. No new product code is presently required.
 | UFS1 / UFS1-NAMESPACE, UFS1-PERMISSIONS | Original lifecycle | Four installed namespace scopes/44 actions; owner I/O and 16 foreign denials; normal reopen passed | None; final host inventory pending |
 | UFS2 / UFS2-APPLICABILITY, UFS2-NAMESPACE, UFS2-PERMISSIONS | Twelve original container/device lifecycles | Installed driver hash matches retained cohort `6ca60980b0963fe6f73b17098ba197f9fd77548e855d53fe571017812c9a0e63` | Fedora shared gate/input comparison, bounded disposable sample; then 4 namespace scopes and prepared LUKS1 permission case |
 | HAMMER2 / HAMMER2-SUPPLEMENT | Original lifecycle | Four installed namespace scopes/44 actions; owner I/O and 16 foreign denials; normal reopen and final closes passed | None; final host inventory pending |
-| exFAT / EXFAT-NAMESPACE | Original lifecycle and representative permissions | Scope reconciled | 4 namespace scopes |
+| exFAT / EXFAT-NAMESPACE | Original lifecycle and representative permissions | Four installed namespace scopes/44 actions, normal reopen/absence/protected payload and final closes passed | None; final host inventory pending |
 | ZFS / ZFS-NAMESPACE | Original lifecycle | Scope reconciled | 4 namespace scopes with ownership observations |
 
 Supplement batch uses retained container sources, installed helper, UID 1300,
@@ -176,3 +176,10 @@ batch: 44 namespace actions, sixteen foreign denials with owner I/O before/after
 zero worker exits, protected data/metadata preservation, deletion absence after
 normal reopen and final normal closes. The existing pinned native module was
 reused without changes. Decisive receipts/raw logs: `opensuse/supplements/hammer2/`.
+
+
+exFAT completed all four installed namespace scopes and 44 actions, with worker
+exit zero, actual native backing and plaintext identities, five-file payload
+persistence, protected metadata unchanged and removed namespace absent after
+normal reopen. All final closes were normal. Existing representative permission
+coverage remains credited. Decisive receipts/raw logs: `opensuse/supplements/exfat/`.
