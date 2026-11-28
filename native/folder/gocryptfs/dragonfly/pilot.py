@@ -13,6 +13,7 @@ import signal
 import stat
 import subprocess
 import sys
+import tempfile
 import time
 
 
@@ -35,9 +36,11 @@ def main():
     parser.add_argument("--backing-fs",choices=["ext4","ufs1","hammer2","ntfs","exfat"],default="hammer2")
     parser.add_argument("--namespace",action="store_true")
     parser.add_argument("--parent-target-control",action="store_true")
+    parser.add_argument("--product-target-control",action="store_true")
     parser.add_argument("--existing-fixture",type=Path,help="Only verify the final five hashes after backing-storage reopen")
     args = parser.parse_args()
-    if args.parent_target_control and args.engine!="gocryptfs":
+    if args.product_target_control:args.parent_target_control=True
+    if args.parent_target_control and args.engine!="gocryptfs" and not args.product_target_control:
         raise RuntimeError("parent target control requires the adopted-FD Go engine")
     if platform.system() != "DragonFly" or os.getuid() != os.geteuid() or os.getuid() != 1300:
         raise RuntimeError("native login UID 1300 required")
@@ -126,6 +129,10 @@ def main():
         def __init__(self):
             self.state = Path("/var/run/ldf-" + secrets.token_hex(8))
             self.mount = self.state / ("p/a/m" if args.parent_target_control else "m")
+            if args.product_target_control:
+                parent=Path(tempfile.mkdtemp(prefix="ldfp-",dir="/tmp"));parent.chmod(0o711)
+                (parent/"a").mkdir(mode=0o711);(parent/"a/view").mkdir(mode=0o700)
+                self.mount=parent/"a/view"
             self.cached_mount = self.mount
             self.label = self.state / "fuse"
             self.pending = b""
@@ -134,6 +141,7 @@ def main():
                        str(source), str(self.state), str(args.prefix / args.engine)]
             if args.engine in ["cryfs", "cryptomator"]:
                 command.append(str(localstate))
+            if args.product_target_control:command.append(str(self.mount))
             self.process = subprocess.Popen(command,
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr,
                 start_new_session=True, bufsize=0)
@@ -247,7 +255,7 @@ def main():
         foreign = '''import errno,json,os,pathlib,socket,sys
 root=pathlib.Path(sys.argv[1]);control=sys.argv[2]
 assert os.getuid()==os.geteuid()==65534 and 0 not in os.getgroups()
-ancestors=[root.parent,pathlib.Path('/var/run'),pathlib.Path('/var'),pathlib.Path('/')]
+ancestors=list(root.parents)
 assert all(os.access(p,os.X_OK) for p in ancestors)
 results={}
 operations={'list':lambda:list(root.iterdir()),'read':lambda:(root/'Lurker test payload/page.txt').read_bytes(),
@@ -317,8 +325,8 @@ print(json.dumps({'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'egid'
                 else:raise RuntimeError("caller changed the mounted target root")
                 first.guard()
             moved=parent.with_name("a-retained")
-            parent.rename(moved);parent.mkdir(mode=0o711);(parent/"m").mkdir(mode=0o700)
-            first.mount=moved/"m"
+            parent.rename(moved);parent.mkdir(mode=0o711);(parent/first.cached_mount.name).mkdir(mode=0o700)
+            first.mount=moved/first.cached_mount.name
             first.guard()
             if not (first.cached_mount/"decoy-marker").exists():
                 (first.cached_mount/"decoy-marker").write_bytes(b"replacement underlay only\n")

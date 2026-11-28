@@ -44,6 +44,11 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <dirent.h>
+
+#ifdef BROKER_PRODUCT_TARGET
+#define BROKER_PARENT_CLOSE_CONTROL
+#endif
 
 static pid_t worker;
 static int reaped, worker_status, statefd, reply_fd = -1, unmounted;
@@ -54,10 +59,11 @@ static char target[80], label[80];
 static int underlay_target = -1;
 #endif
 #ifdef BROKER_PARENT_CLOSE_CONTROL
-#ifdef BROKER_MANAGED
+#if defined(BROKER_MANAGED) && !defined(BROKER_PRODUCT_TARGET)
 #error parent-target control currently qualifies the adopted-FD Go engine only
 #endif
 static int held_parent = -1;
+static char target_name[256] = "m";
 #endif
 #ifdef BROKER_MANAGED
 static char aliases[2][80];
@@ -131,6 +137,48 @@ static unsigned caller_number(const char *name)
     return (unsigned)n;
 }
 
+#ifdef BROKER_PRODUCT_TARGET
+/* Accept an existing private caller directory without changing its metadata.
+ * Both its original parent and underlay are held before native publication.
+ */
+static int caller_target(const char *path, uid_t uid)
+{
+    char parent[4096];
+    if (path[0] != '/' || strlen(path) >= sizeof(parent)) { errno = EINVAL; die("target_path"); }
+    strcpy(parent, path);
+    char *name = strrchr(parent, '/') + 1;
+    if (!*name || !strcmp(name, ".") || !strcmp(name, "..") || strlen(name) >= sizeof(target_name)) {
+        errno = EINVAL; die("target_name");
+    }
+    strcpy(target_name, name);
+    if (name == parent + 1) parent[1] = 0;
+    else name[-1] = 0;
+    held_parent = anchored(parent, 0);
+    if (held_parent < 0) die("target_parent_hold");
+    int fd = openat(held_parent, target_name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    struct stat metadata;
+    struct statfs parent_fs, target_fs;
+    if (fd < 0 || fstat(fd, &metadata) || metadata.st_uid != uid || (metadata.st_mode & 0077) ||
+        (metadata.st_dev == source_identity.st_dev && metadata.st_ino == source_identity.st_ino) ||
+        fstatfs(held_parent, &parent_fs) || fstatfs(fd, &target_fs) ||
+        memcmp(&parent_fs.f_fsid, &target_fs.f_fsid, sizeof(fsid_t))) {
+        errno = EPERM; die("target_owner_or_underlay");
+    }
+    int copy = dup(fd);
+    DIR *directory = copy < 0 ? NULL : fdopendir(copy);
+    if (!directory) die("target_empty_open");
+    struct dirent *entry;
+    errno = 0;
+    while ((entry = readdir(directory))) {
+        if (strcmp(entry->d_name, ".") && strcmp(entry->d_name, "..")) {
+            errno = ENOTEMPTY; die("target_not_empty");
+        }
+    }
+    if (errno || closedir(directory)) die("target_empty_read");
+    return fd;
+}
+#endif
+
 static void birth(void)
 {
     int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, worker};
@@ -184,7 +232,7 @@ static int mount_identity(int capture)
 #ifdef BROKER_PARENT_CLOSE_CONTROL
     struct statfs held;
     if (fchdir(held_parent)) return 0;
-    int observed = statfs("m", &held);
+    int observed = statfs(target_name, &held);
     int error = errno;
     if (fchdir(statefd)) die("identity_cwd_restore");
     errno = error;
@@ -328,8 +376,8 @@ static int held_close_control(void)
         close(fd); close(go[0]);
         errno = 0;
 #ifdef BROKER_PARENT_CLOSE_CONTROL
-        if (statfs("m", &identity) || memcmp(&identity.f_fsid, &mounted_fsid, sizeof(fsid_t))) _exit(127);
-        observed[0] = unmount("m", 0);
+        if (statfs(target_name, &identity) || memcmp(&identity.f_fsid, &mounted_fsid, sizeof(fsid_t))) _exit(127);
+        observed[0] = unmount(target_name, 0);
 #else
         observed[0] = unmount(".", 0);
 #endif
@@ -363,7 +411,15 @@ static int request_close(void)
 #endif
         event("unmount_enter", 0);
 #ifdef BROKER_PARENT_CLOSE_CONTROL
-        if (!held_close_control()) { event("close_refused_retained", errno); return 0; }
+        if (!held_close_control()) {
+            int error = errno;
+#ifdef BROKER_MANAGED
+            if (!authority_message("LDFR1\n") || !ready(engine_ready_fd, "LDFR1\n")) {
+                event("engine_cancel_unconfirmed_retained", error); return 0;
+            }
+#endif
+            event("close_refused_retained", error); return 0;
+        }
 #else
 #if defined(BROKER_HELD_CLOSE_CONTROL) || defined(BROKER_UNDERLAY_CLOSE_CONTROL)
         if (!held_close_control()) {
@@ -468,14 +524,22 @@ int main(int argc, char **argv)
     if (signal(SIGPIPE, SIG_IGN) == SIG_ERR) die("signal_setup");
     if (argc == 3 && !strcmp(argv[1], "--close")) return reconnect_close(argv[2]);
 #ifdef BROKER_MANAGED
-    if (argc != 5) { errno = EINVAL; die("usage"); }
+    if (argc != 5
+#ifdef BROKER_PRODUCT_TARGET
+        + 1
+#endif
+    ) { errno = EINVAL; die("usage"); }
 #ifdef BROKER_CRYFS
     if (strcmp(argv[3], CRYFS_TRUSTED_ENGINE)) { errno = EPERM; die("bootstrap_engine_refused"); }
 #else
     if (strcmp(argv[3], CRYPTOMATOR_TRUSTED_ENGINE)) { errno = EPERM; die("caller_engine_refused"); }
 #endif
 #else
-    if (argc != 4) { errno = EINVAL; die("usage"); }
+    if (argc != 4
+#ifdef BROKER_PRODUCT_TARGET
+        + 1
+#endif
+    ) { errno = EINVAL; die("usage"); }
 #endif
     uid_t uid = caller_number("SUDO_UID");
     gid_t gid = caller_number("SUDO_GID");
@@ -493,6 +557,9 @@ int main(int argc, char **argv)
     if (source < 0 || fstat(source, &source_identity)) die("source_open");
     if (source_identity.st_uid != uid || (source_identity.st_mode & 0022)) { errno = EPERM; die("source_owner"); }
     if (flock(source, LOCK_EX | LOCK_NB)) die("source_locked");
+#ifdef BROKER_PRODUCT_TARGET
+    int external_target = caller_target(argv[argc - 1], uid);
+#endif
 #ifdef BROKER_MANAGED
     int local_source = anchored(argv[4], 0);
     struct stat local_identity;
@@ -508,9 +575,11 @@ int main(int argc, char **argv)
     if (mkdir(argv[2], 0711) || chmod(argv[2], 0711)) die("state_create");
     statefd = anchored(argv[2], 0);
     if (statefd < 0) die("state_open");
+#ifndef BROKER_PRODUCT_TARGET
     int target_parent = statefd;
+#endif
     const char *target_relative = "m";
-#ifdef BROKER_PARENT_CLOSE_CONTROL
+#if defined(BROKER_PARENT_CLOSE_CONTROL) && !defined(BROKER_PRODUCT_TARGET)
     if (mkdirat(statefd, "p", 0711)) die("caller_parent_create");
     int pfd = openat(statefd, "p", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (pfd < 0 || mkdirat(pfd, "a", 0711)) die("caller_target_parent_create");
@@ -526,12 +595,16 @@ int main(int argc, char **argv)
     source_alias(0, source, argv[2], "b");
     source_alias(1, local_source, argv[2], "s");
 #endif
+#ifdef BROKER_PRODUCT_TARGET
+    int held_target = external_target;
+#else
     int held_target = openat(target_parent, "m", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+#endif
     if (held_target < 0) die("target_hold");
 #ifdef BROKER_UNDERLAY_CLOSE_CONTROL
     underlay_target = held_target;
 #endif
-#ifdef BROKER_PARENT_CLOSE_CONTROL
+#if defined(BROKER_PARENT_CLOSE_CONTROL) && !defined(BROKER_PRODUCT_TARGET)
     // Publish caller ownership only after all exact directories are held. The
     // held target is used as cwd for mounting, and its parent for normal close.
     if (fchmod(pfd, 0711) || fchmod(held_parent, 0711) ||
