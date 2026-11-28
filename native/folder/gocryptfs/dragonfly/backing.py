@@ -17,8 +17,8 @@ import time
 DISK=Path("/opt/lurker-native-fresh-20261127/candidate/bin/lurker")
 DISK_SHA="9d6fb4e4a24ab192ec7dfcb8a3720035969517276c312354f4b0f622d6e3e93b"
 PREFIX=Path("/usr/local/libexec/lurker-dfly-pilot")
-ENGINES={"gocryptfs":PREFIX/"gocbrokerparent02","cryfs":PREFIX/"cryfsmanaged07",
-         "cryptomator":PREFIX/"cryptomator02"}
+ENGINES={"gocryptfs":PREFIX/"gocproducttarget01","cryfs":PREFIX/"cryfsmanaged07",
+         "cryptomator":PREFIX/"cryptomator03"}
 
 
 def sha(path):
@@ -168,7 +168,7 @@ def main():
             for engine,prefix in engines.items():
                 text=run([sys.executable,here/"pilot.py","--prefix",prefix,"--engine",engine,
                           "--fixture-parent",target,"--backing-fs",fs,"--namespace",
-                          *(["--parent-target-control"] if engine=="gocryptfs" else [])],900)
+                          *(["--product-target-control"] if engine=="gocryptfs" else [])],900)
                 rows=[json.loads(line) for line in text.splitlines() if line.startswith("{")]
                 if len(rows)!=1 or rows[0]["status"]!="passed-staged-native-pilot":raise RuntimeError("directory backing pilot incomplete")
                 receipt=Path(rows[0]["receipt"]);observed=json.loads(receipt.read_text())
@@ -182,7 +182,7 @@ def main():
                 entry=cell["engines"][engine]
                 text=run([sys.executable,here/"pilot.py","--prefix",prefix,"--engine",engine,
                           "--backing-fs",fs,"--existing-fixture",entry["fixture"],
-                          *(["--parent-target-control"] if engine=="gocryptfs" else [])],900)
+                          *(["--product-target-control"] if engine=="gocryptfs" else [])],900)
                 rows=[json.loads(line) for line in text.splitlines() if line.startswith("{")]
                 if len(rows)!=1 or rows[0]["status"]!="passed-staged-native-backing-reopen":raise RuntimeError("backing-reopen verification incomplete")
                 receipt=Path(rows[0]["receipt"]);shutil.copyfile(receipt,fixture/(engine+"-backing-reopen-receipt.json"))
