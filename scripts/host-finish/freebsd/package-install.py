@@ -70,13 +70,14 @@ def verify(label):
         assert not relative.is_absolute() and '..' not in relative.parts
         path = Path('/usr/local') / relative
         m = path.lstat()
-        assert m.st_uid == 0 and not m.st_mode & 0o022, str(path)
+        assert m.st_uid == 0, str(path)
         if 'symlink' in entry:
             assert stat.S_ISLNK(m.st_mode) and os.readlink(path) == entry['symlink']
             resolved = path.resolve(strict=True)
             assert resolved.is_relative_to('/usr/local')
             trusted(resolved)
         else:
+            assert not m.st_mode & 0o022, str(path)
             trusted(path)
             assert stat.S_ISREG(m.st_mode) and digest(path) == entry['sha256'], str(path)
     for name, expected in candidate['products'].items():
