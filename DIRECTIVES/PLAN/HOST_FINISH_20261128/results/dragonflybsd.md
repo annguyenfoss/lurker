@@ -1041,3 +1041,44 @@ inventories verified in operation008 before deleting only those source trees.
 Sixty-seven terminal snapshots are now archived. Logs, artifacts and fixtures
 remain. `/tmp` free space recovered to538865664 bytes without lowering floors.
 No kernel patch, deep-memory inspection or kernel injection was performed.
+
+### Full corrected CryFS native/backing pilot passed
+
+Source `f18a68a3660d97dc63e107a966fd555dbaadbf5f`, native run
+`20261128T142823Z-92a3dc15`, passed all three mounted stages using immutable
+`/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged07`. The engine remains exactly
+`94579000afd30e9a88318dcf3583e127e164ca4fab52155bf4ca3428b1530a3a`
+from complete build c1dd7dc. Broker SHA256 is
+`9c89bf3eaf9e9acf797a5c874c9faac3406f93f37e8a506fe6578f2de052c874`,
+built at56495a2 in run `20261128T142723Z-5ce09e96` with verified reuse of all
+unchanged engine inputs, logs, archive hashes and effective translation units.
+
+| Actual backing | Fixture | Authentication milliseconds for three mounts | Result |
+| --- | --- | --- | --- |
+| Native HAMMER2 home | `cryfs-pilot-42b3fa34a1ded43b` | 37056,16287,54767 | Full pilot passed |
+| Retained encrypted ext4 backing | `/tmp/lhfb-o8wfh45l/cryfs-pilot-2380d7764e90e796` | 43255,57225,53260 | Full pilot passed |
+| Retained encrypted UFS1 backing | `/tmp/lhfb-3xwpqo2p/cryfs-pilot-d548de620c858d66` | 34700,50435,49148 | Full pilot passed |
+
+Every case passed actual write/file and directory sync, eleven namespace
+mutations, caller/foreign controls, busy-close cancellation, SIGTERM serving,
+normal close, reopen/append/new file, final five hashes, reconnect and all three
+owned-worker exits0. Successful plaintext and source/state alias mounts were
+removed normally. The measured valid50–57-second authentication stages exceed
+the former45-second deadline. The180-second startup budget resolves this observed
+startup constraint on the qualified workload while preserving all short close
+acknowledgment budgets and never publishing readiness without authentication,
+actual INIT and native FSID. The initial failed UFS1 receipt remains failed;
+these are new successful cases with new fixtures and exact artifact identities.
+
+This completes integration of the class-level publication repair into the full
+engine and requalifies representative, ext4 and UFS1 inner lifecycle/normal close.
+Outer ext4/UFS1 backing close/reopen is still pending; these old outer sessions
+also contain separately retained failed CryFS sessions, so no new outer-close
+claim is made. Original ext4 and startup failures remain accounted, not forced
+away. Shared product integration, packaging and installed frontends remain open.
+
+The Go shared builder now has native DragonFly dispatch, the exact qualified
+Go-FUSE pin/patch, the without_openssl profile and the existing dependency-notice
+workflow (e04bc98). This new delivery build has not yet been executed. The native
+Cryptomator directory-sync/provider build is the next dispatched validation;
+there is no Cryptomator mounted repair pass at this checkpoint.
