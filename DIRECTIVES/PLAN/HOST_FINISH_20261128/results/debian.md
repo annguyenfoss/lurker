@@ -261,6 +261,9 @@ fixtures belong to this completed Debian run; next action is preservation for
 review, with no active worker or planned repair.
 
 Final inventory: `validation/final-terminal-inventory.txt` and
-`validation/final-disk-and-prefix-inventory.txt`. The host claim is released after
+`validation/final-disk-and-prefix-inventory.txt`. The independent final session
+inventory has no folder session or loop-lease directory; only the inert folder
+lock file remains, and no native runner lock exists. Its receipt is
+`validation/final-session-inventory.json`. The host claim is released after
 these accounted results. All assigned work is complete; capability findings and
 support scores are unchanged. Cross-host integration/release remains later work.
