@@ -35,6 +35,17 @@ def private_file(path, data):
         os.fsync(stream.fileno())
 
 
+def backing_capacity(source, target):
+    backing, mounted = map(os.statvfs, (source, target))
+    page = os.sysconf('SC_PAGE_SIZE')
+    evidence = dict(source_bytes=backing.f_blocks * backing.f_frsize,
+                    mount_bytes=mounted.f_blocks * mounted.f_frsize,
+                    source_fragment=backing.f_frsize, mount_fragment=mounted.f_frsize)
+    valid = (mounted.f_frsize == page and mounted.f_bsize == page
+             and 0 <= evidence['source_bytes'] - evidence['mount_bytes'] < page)
+    return evidence, valid
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('filesystem', choices=['hammer2', 'ext4', 'ufs1', 'ntfs', 'exfat'])
@@ -162,7 +173,16 @@ def main():
             '--native-folder-authorization', '--root', str(outer), '--mount-root', '/tmp', '--commit', manifest['source'],
             '--timeout', '120'] + ([] if args.full_storage else
             ['--payload', str(Path.home() / '.cache/lurker/native-fresh-20261127-dragonflybsd/evidence')]))
-        suite = conformance.Suite(options)
+        class BackingSuite(conformance.Suite):
+            def mount(self):
+                super().mount()
+                evidence, valid = backing_capacity(self.source, self.mountpoint)
+                self.result.setdefault('backing_capacity', []).append(evidence)
+                self.save()
+                if not valid:
+                    raise RuntimeError('Mounted capacity differs from the native backing byte units')
+
+        suite = BackingSuite(options)
         private_file(fixture / 'inner-password', suite.password.encode())
         private_file(fixture / 'expected-application-payload', suite.payload)
         report.update(inner_source=str(suite.source), inner_mountpoint=str(suite.mountpoint),
