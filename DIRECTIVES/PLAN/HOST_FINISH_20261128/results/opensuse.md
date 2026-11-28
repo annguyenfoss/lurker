@@ -112,7 +112,7 @@ The installed external driver remains SHA-256
 `6ca60980b0963fe6f73b17098ba197f9fd77548e855d53fe571017812c9a0e63`:
 upstream `ee5c4a447da98220a11edb69a225d51379afc4fb` plus the retained no-replace,
 barrier and pagination patches. Local allocator source hashes match the retained
-cohort (`preflight/locks-drivers.txt` and coordination record). The new native
+cohort (`preflight/ufs2-source-identities.json` and coordination record). The new native
 512 MiB empty UFS2 fixture used `bsize=32768,fsize=4096` and actual UID 1300.
 Seven namespace actions passed; `unlinkat(child.bin)` then returned EIO before
 parent fsync. **Worker exit was 1; actual daemon exit was 101.** The daemon log
@@ -162,3 +162,13 @@ injection/debugging was required or queued. The host assignment remains active
 because the UFS2 remedy and product supplements are not complete. No user
 scope decision is currently needed; the dependency is the behavior owner's
 committed remedy. No main merge, external push or public release was performed.
+
+
+Dependency reconciliation: a read-only observation found Fedora's earlier
+`20261128T072927Z-5625b883` runner terminal (package stage failed), not live.
+Its separately committed upstream-comparison job
+`20261128T073210Z-eafb50c2` has terminal passed runner stages, but its actual
+native case outcome/remedy has not been published in the coordination record.
+No UFS2 fix is inferred from that runner status. OpenSUSE is waiting for the
+behavior owner's reviewed remedy/provenance, not polling a supposed live build.
+Observation evidence: `dependencies/fedora-job-observation.json`.
