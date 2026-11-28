@@ -1,11 +1,15 @@
 # Fresh FreeBSD completion audit — 2026-11-28
 
+Follow-up status: **F1 and F2 are completed. No assigned work remains.** The
+findings and per-filesystem table below preserve the assessment at audit time;
+the closure section records the subsequent fixes and validation.
+
 Reviewed branch `host-finish-20261128-freebsd` at
 `bd1924a8e17fdd64e31dc08392277d936f1483e0`. This is a fresh assessment requested
 after the damaged-image purge. It supersedes the unqualified assertion that all
 implementation, qualification, delivery and reporting work is complete.
 
-## Assessment
+## Assessment at audit time
 
 The assigned functional implementation and native qualification are supported
 by the evidence. Two documentation/delivery items remain: the qualified package
@@ -69,7 +73,7 @@ New private audit evidence is under the canonical repository:
 `workspace-check.log` and `workspace-test.log`. Existing archive/run identities
 remain in `results/freebsd.md`; no original receipt was rewritten.
 
-## Remaining items
+## Items remaining at audit time
 
 ### F1 — Package delivery omits the qualified shutdown prerequisite
 
@@ -118,9 +122,8 @@ current passes. This is unfinished wording reconciliation under
 
 ## Per-filesystem disposition
 
-The original 29-tag ledger remains the tag/evidence index. This table supplies
-the corrected current completion assessment; F1/F2 are shared work, not nine
-separate campaigns.
+The original 29-tag ledger remains the tag/evidence index. This table preserves
+the assessment before the follow-up; all F1/F2 entries are now closed below.
 
 | Filesystem | Functional work supported by the review | Still remaining |
 | --- | --- | --- |
@@ -168,3 +171,36 @@ integration, main merge, external push and public release are explicitly later
 work under the assignment. Retained closed fixtures/datasets/backups and old
 journals are accounted evidence, not uncompleted active jobs. Support scores and
 settled unavailable combinations remain unchanged.
+
+## Follow-up closure
+
+F2 was corrected in `6175118`: CODEBASE.md now describes the qualified
+file-container and inspected data-partition route with its required checks and
+exact-result reference.
+
+F1 passed remote run `20261128T153622Z-803415ce`, harness/documentation source
+`c098b12e96816cab27879bfa2222e2abdef223bb`. The existing verified staging archive
+was reused without recompiling any product or runtime. Its only changed payload
+file is the shutdown guide; the package manifest records the separate
+documentation source. All 1,218 other payload entries retain their contents,
+modes and symlink targets. Product source remains
+`7c919a7ea6f3641449c204e33f4c5baabc08cbaf` and all three qualified ELF hashes
+are unchanged.
+
+Replacement package SHA256:
+`fdb290e9876cd1397b36025f3da9345085c88e5b83149a770c9bd6dbf3473104`.
+Native package verification and install/remove/reinstall passed. Both installed
+inventories verify all 1,219 manifested entries, product hashes and helper
+capabilities; the package also contains the manifest itself (1,220 payload
+entries total). The actual installed guide is root-owned0644, hashes to
+`5daf71f2e92dd705b5051986dc041dc3058fa7cbce058eb4d200d5935bea5278`, and includes
+the measured `rcshutdown_timeout` instructions. The prior qualified package is
+retained in protected backup; the refreshed package remains installed.
+
+Final read-only inventory confirms the same boot, original rc.conf hash, no
+runner locks, MD/GELI mappings, native session JSON or matching engine/build/GUI
+worker, no owned shutdown hook/targets, and continued absence of the three purged
+images. No new storage test, reboot, production change or host-policy change was
+needed. See `results/freebsd.md`, final delivery addendum, for archive/manifest
+hashes, package paths and evidence. F1/F2 and their delivery portions across all
+nine filesystem rows are complete; no blocker remains.

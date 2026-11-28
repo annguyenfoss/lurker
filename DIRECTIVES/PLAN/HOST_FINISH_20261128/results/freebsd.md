@@ -2,20 +2,18 @@
 
 Branch: `host-finish-20261128-freebsd`. Handoff: `c8148ab2010aad831da7984e3ccf965fa08d32ae`; all eleven host plans and manifest verified in that tree. Only the three explicitly authorized guardian WIP files were adopted after exact retained-manifest comparison and source review; canonical originals remain unchanged.
 
-Fresh audit correction: the functional implementation and native/configured
-qualification are supported, but delivery/documentation is not fully complete.
-The frozen package omits the later measured shutdown-watchdog instructions (F1),
-and CODEBASE.md still describes physical guardian admission as pending (F2).
-See `../AUDIT_FREEBSD_20261128.md` for the independently checked evidence,
-per-filesystem disposition and concrete remaining actions. Its assessment
-supersedes the unqualified completion claims in the earlier ledger/checkpoints
-below. No new engineering tests or host mutation ran during that audit.
+All 29 assigned tasks are complete within the requested native/configured scope.
+The fresh audit identified two delivery/documentation omissions, both now closed:
+the installed replacement package includes the measured shutdown-watchdog guide
+(F1), and CODEBASE.md describes the qualified physical guardian route (F2).
+See `../AUDIT_FREEBSD_20261128.md` and the final delivery addendum below. Earlier
+package identities and intermediate audit findings retain their historical scope.
 
-Frozen product `7c919a7ea6f3641449c204e33f4c5baabc08cbaf`, canonical package
-`661d30f5b82d1046b66116144ebca6cd176068c01645326120fd7dee96843103`,
+Frozen product `7c919a7ea6f3641449c204e33f4c5baabc08cbaf`, current canonical package
+`fdb290e9876cd1397b36025f3da9345085c88e5b83149a770c9bd6dbf3473104`,
 installed CLI/helper, actual desktop callbacks/window, and both configured
 ordinary-reboot cohorts pass. The ledger and final inventory below retain their
-artifact/result evidence; the fresh audit above defines remaining delivery work.
+artifact/result evidence; the final addendum closes the audit's delivery work.
 Chronological checkpoints retain their original failed/partial results and
 earlier next actions. Historical installed d601bc5 results retain
 their original scope. No capability score or support-matrix rating changed.
@@ -1318,3 +1316,60 @@ ZFS snapshots. Evidence: `preflight/ext4-purge-receipt.json`, with the same rece
 on the guest at `host-finish-20261128-ext4-preserved/purge-receipt.json`.
 Earlier preservation/possible-recovery statements describe the pre-purge state;
 these three files are no longer available for recovery or replay.
+
+### Final delivery: audit F1 and F2 completed
+
+`6175118` corrects the current CODEBASE.md guardian description: the inspected
+physical route is qualified with its source/provider/physical-proof and live
+completion checks, not pending implementation. No admission code was changed.
+
+Run `20261128T153622Z-803415ce`, harness/documentation source
+`c098b12e96816cab27879bfa2222e2abdef223bb`, passes the documentation-only package
+refresh and the existing native install/remove/reinstall checks. The verified
+old staged archive c9c43a8f is reused; no product/runtime is recompiled. Exactly
+one manifested payload file changes, `share/lurker/host-setup/freebsd/README.md`;
+all other 1,218 entries retain identical contents, modes and symlink targets.
+The manifest records the separate documentation source. Direct old/new package
+comparison independently confirms that only the guide and Lurker manifest change
+among payload files; native package checksum metadata changes accordingly.
+
+- Product source remains `7c919a7ea6f3641449c204e33f4c5baabc08cbaf`; CLI/helper/
+  desktop hashes are exactly the qualified 203b5ebe/ca51f147/0fa6e506 identities.
+- Current package: `/srv/lurker-fresh-20261127/host-finish-20261128-canonical-package-03/lurker-0.1.0.pkg`,
+  SHA256 `fdb290e9876cd1397b36025f3da9345085c88e5b83149a770c9bd6dbf3473104`.
+- Staged archive SHA256 `307f54e1057f82727023376775ac40ac6491b514df440da08e32c9303086bc41`;
+  installed manifest SHA256 `b17bc8601090b36539fbd0344077fa4664c19c4f1915b4465da15e060584a7c2`.
+- Actual installed guide: root-owned0644, SHA256
+  `5daf71f2e92dd705b5051986dc041dc3058fa7cbce058eb4d200d5935bea5278`, with the
+  measured `rcshutdown_timeout=251` instructions verified after both installs.
+- Native builder verifies all 1,220 package payload entries (1,219 manifested
+  entries plus the manifest). Install and reinstall each verify every manifested
+  hash/link/owner/trust constraint, exact product hashes and both helper keys.
+  Removal confirms the package and its three public executables are absent.
+- The prior canonical archive661d30 remains in the existing root-controlled
+  `/var/backups/lurker-host-finish-20261128-package01/lurker-0.1.0.pkg` backup.
+  The new protected archive is under `...-package02/lurker-0.1.0.pkg`. Reusing
+  the already verified old archive avoids an unnecessary root-disk duplicate;
+  the unchanged2GiB floor plus the actual new copy and32MiB margin is checked.
+  Root free after the install cycle:2,353,377,280 bytes.
+
+Safe receipts: `validation/package-guide-refresh-receipts.tar`, 46 regular files,
+SHA256 `81114fe16fefa10cc63450d97b6df97aed313752b7b008948a5adcf6077c1535`,
+with per-file hashes in `validation/package-guide-refresh-index.json`.
+`validation/package-guide-refresh-comparison.json` records the direct archive
+comparison. The downloaded, hash-verified replacement is at canonical evidence
+`artifacts/package-guide-refresh/lurker-0.1.0.pkg`.
+
+`preflight/package-guide-refresh-final-inventory.json` supersedes the earlier
+inventory for the installed package/guide identity. Boot1795878767.637375 and
+the original rc.conf hash are unchanged; MD/GELI mappings, native session JSON,
+matching engine/build/GUI workers and both runner locks are absent. Only accounted
+base/storage mounts remain. The owned shutdown service/targets are still absent,
+and all three purged damaged-image files remain absent. The refreshed package
+and protected backups are intentional retained delivery artifacts.
+
+These are packaging/install checks, not additional Rust unit tests (runner test
+counter0/0/0). Prior workspace181/0/19, desktop47/0/1 and native/frontend/reboot
+receipts remain applicable to the unchanged product/runtime bytes. No additional
+storage campaign, reboot, host-policy change, push or merge ran. Both audit
+findings and all assigned delivery work are complete; no required task remains.
