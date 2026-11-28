@@ -16,7 +16,9 @@ def sha(path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--underlay", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--underlay", action="store_true")
+    mode.add_argument("--parent", action="store_true")
     args = parser.parse_args()
     if platform.system() != "DragonFly" or os.getuid() != os.geteuid() or os.getuid() != 1300:
         raise RuntimeError("native login UID1300 required")
@@ -31,8 +33,8 @@ def main():
         raise RuntimeError("native engine controls changed")
     if sha(old / "gocryptfs") != record["binary_sha256"]:
         raise RuntimeError("previous engine artifact changed")
-    definition = "BROKER_UNDERLAY_CLOSE_CONTROL" if args.underlay else "BROKER_HELD_CLOSE_CONTROL"
-    work = Path(os.environ["LURKER_NATIVE_CACHE_DIR"]) / (("underlay-close-" if args.underlay else "held-close-") + Path(os.environ["LURKER_TEST_JOB_DIR"]).name)
+    definition = "BROKER_PARENT_CLOSE_CONTROL" if args.parent else "BROKER_UNDERLAY_CLOSE_CONTROL" if args.underlay else "BROKER_HELD_CLOSE_CONTROL"
+    work = Path(os.environ["LURKER_NATIVE_CACHE_DIR"]) / (("parent-close-" if args.parent else "underlay-close-" if args.underlay else "held-close-") + Path(os.environ["LURKER_TEST_JOB_DIR"]).name)
     work.mkdir(mode=0o700)
     if shutil.disk_usage(work).free < 1024 ** 3:
         raise RuntimeError("less than 1GiB free")

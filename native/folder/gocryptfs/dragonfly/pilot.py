@@ -34,8 +34,11 @@ def main():
     parser.add_argument("--fixture-parent",type=Path)
     parser.add_argument("--backing-fs",choices=["ext4","ufs1","hammer2","ntfs","exfat"],default="hammer2")
     parser.add_argument("--namespace",action="store_true")
+    parser.add_argument("--parent-target-control",action="store_true")
     parser.add_argument("--existing-fixture",type=Path,help="Only verify the final five hashes after backing-storage reopen")
     args = parser.parse_args()
+    if args.parent_target_control and (args.engine!="gocryptfs" or args.existing_fixture):
+        raise RuntimeError("parent target control requires a fresh adopted-FD Go pilot")
     if platform.system() != "DragonFly" or os.getuid() != os.geteuid() or os.getuid() != 1300:
         raise RuntimeError("native login UID 1300 required")
     trusted(args.prefix)
@@ -122,7 +125,8 @@ def main():
     class Broker:
         def __init__(self):
             self.state = Path("/var/run/ldf-" + secrets.token_hex(8))
-            self.mount = self.state / "m"
+            self.mount = self.state / ("p/a/m" if args.parent_target_control else "m")
+            self.cached_mount = self.mount
             self.label = self.state / "fuse"
             self.pending = b""
             self.stderr = (output / ("broker-%d.stderr" % len(active))).open("wb")
@@ -174,7 +178,7 @@ def main():
 
         def guard(self):
             rows = [line.split() for line in subprocess.check_output(["/sbin/mount", "-p"], text=True, timeout=10).splitlines()]
-            rows = [row for row in rows if len(row) >= 4 and row[1] == str(self.mount)]
+            rows = [row for row in rows if len(row) >= 4 and row[1] == str(self.cached_mount)]
             identity = (os.stat(self.mount).st_dev, os.stat(self.mount).st_ino, os.statvfs(self.mount).f_fsid)
             if len(rows) != 1 or rows[0][0] != str(self.label) or rows[0][2] != "fuse" or identity != self.identity:
                 raise RuntimeError("native mount/source/root identity changed")
@@ -296,6 +300,33 @@ print(json.dumps({'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'egid'
         if signal_file.read_bytes() != b"retained after SIGTERM\n":
             raise RuntimeError("signal retention I/O differs")
         signal_file.unlink()
+        if args.parent_target_control:
+            # These are real caller mutations in a writable, traversable target
+            # parent. The broker retains its original parent FD throughout.
+            parent=first.mount.parent;probe=parent/"writable-probe"
+            fd=os.open(probe,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600);os.close(fd);probe.unlink()
+            decoy=parent/"decoy";decoy.mkdir(mode=0o700)
+            observations=[]
+            for label,operation in [("rename-mounted-root",lambda:os.rename(first.mount,parent/"moved")),
+                    ("overwrite-mounted-root",lambda:os.rename(decoy,first.mount)),
+                    ("remove-mounted-root",lambda:first.mount.rmdir())]:
+                try:operation()
+                except OSError as error:
+                    if error.errno not in [errno.EBUSY,errno.EINVAL,errno.ENOENT]:raise
+                    observations.append({"action":label,"refused":True,"errno":error.errno})
+                else:raise RuntimeError("caller changed the mounted target root")
+                first.guard()
+            moved=parent.with_name("a-retained")
+            parent.rename(moved);parent.mkdir(mode=0o711);(parent/"m").mkdir(mode=0o700)
+            first.mount=moved/"m"
+            first.guard()
+            if not (first.cached_mount/"decoy-marker").exists():
+                (first.cached_mount/"decoy-marker").write_bytes(b"replacement underlay only\n")
+            if (first.mount/"decoy-marker").exists():raise RuntimeError("original FUSE target followed replacement ancestry")
+            result["target_namespace"]={"uid":os.getuid(),"parent_write_succeeded":True,
+                "operations":observations,"cached_target":str(first.cached_mount),"held_target_after_ancestor_replacement":str(first.mount),
+                "original_root_identity_retained":True,"replacement_is_separate":True}
+            save()
         first.close()
         second = Broker()
         if "namespace" in result and (second.mount/Path(result["namespace"]["test_directory"]).name).exists():
@@ -332,6 +363,13 @@ print(json.dumps({'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'egid'
             result["cryfs_source_identity_final"] = cryfs_identity()
             if result["cryfs_source_identity_final"] != result["cryfs_source_identity_initial"]:
                 raise RuntimeError("CryFS source identity history differs after final close")
+        if args.parent_target_control:
+            events=[e for b in result["brokers"] for e in b["events"]]+result["reconnected_close"]
+            succeeded=[e for e in events if e["event"]=="held_close_succeeded"]
+            refused=[e for e in events if e["event"]=="held_close_refused"]
+            if len(succeeded)!=3 or len(refused)!=1 or refused[0]["errno"]!=errno.EBUSY:
+                raise RuntimeError("parent-relative close not proved for all three mounts with one busy refusal")
+            result["parent_relative_close"]={"normal":3,"busy_refusal":1,"pathname_fallback":False}
         result["status"] = "passed-staged-native-pilot"
     except BaseException as error:
         result.update(status="failed-retained", error=repr(error))

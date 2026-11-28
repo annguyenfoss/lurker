@@ -53,6 +53,12 @@ static char target[80], label[80];
 #ifdef BROKER_UNDERLAY_CLOSE_CONTROL
 static int underlay_target = -1;
 #endif
+#ifdef BROKER_PARENT_CLOSE_CONTROL
+#ifdef BROKER_MANAGED
+#error parent-target control currently qualifies the adopted-FD Go engine only
+#endif
+static int held_parent = -1;
+#endif
 #ifdef BROKER_MANAGED
 static char aliases[2][80];
 static fsid_t alias_fsids[2];
@@ -267,7 +273,7 @@ static int authority_message(const char *message)
 }
 #endif
 
-#if defined(BROKER_HELD_CLOSE_CONTROL) || defined(BROKER_UNDERLAY_CLOSE_CONTROL)
+#if defined(BROKER_HELD_CLOSE_CONTROL) || defined(BROKER_UNDERLAY_CLOSE_CONTROL) || defined(BROKER_PARENT_CLOSE_CONTROL)
 /* Ordinary native API control, not a product fallback for unsafe ancestry.
  * The child alone pins the mounted root as cwd. The parent closes its duplicate
  * before allowing the syscall, so any EBUSY is not caused by a parent-held FD.
@@ -275,7 +281,10 @@ static int authority_message(const char *message)
 static int held_close_control(void)
 {
     struct statfs identity;
-#ifdef BROKER_UNDERLAY_CLOSE_CONTROL
+#ifdef BROKER_PARENT_CLOSE_CONTROL
+    int fd = dup(held_parent);
+    if (fd < 0) die("parent_close_hold");
+#elif defined(BROKER_UNDERLAY_CLOSE_CONTROL)
     /* Retain the directory opened before publication, rather than opening the
      * mounted root. This ordinary API control still uses protected targets. */
     int fd = dup(underlay_target);
@@ -297,7 +306,12 @@ static int held_close_control(void)
         if (read(go[0], &byte, 1) != 1 || fchdir(fd)) _exit(125);
         close(fd); close(go[0]);
         errno = 0;
+#ifdef BROKER_PARENT_CLOSE_CONTROL
+        if (statfs("m", &identity) || memcmp(&identity.f_fsid, &mounted_fsid, sizeof(fsid_t))) _exit(127);
+        observed[0] = unmount("m", 0);
+#else
         observed[0] = unmount(".", 0);
+#endif
         observed[1] = errno;
         if (write(result[1], observed, sizeof(observed)) != sizeof(observed)) _exit(126);
         _exit(0);
@@ -311,6 +325,7 @@ static int held_close_control(void)
     close(result[0]);
     if (!observed[0]) { event("held_close_succeeded", 0); return 1; }
     event("held_close_refused", observed[1]);
+    errno = observed[1];
     return 0;
 }
 #endif
@@ -326,6 +341,9 @@ static int request_close(void)
         }
 #endif
         event("unmount_enter", 0);
+#ifdef BROKER_PARENT_CLOSE_CONTROL
+        if (!held_close_control()) { event("close_refused_retained", errno); return 0; }
+#else
 #if defined(BROKER_HELD_CLOSE_CONTROL) || defined(BROKER_UNDERLAY_CLOSE_CONTROL)
         if (!held_close_control()) {
 #endif
@@ -340,6 +358,7 @@ static int request_close(void)
         }
 #if defined(BROKER_HELD_CLOSE_CONTROL) || defined(BROKER_UNDERLAY_CLOSE_CONTROL)
         }
+#endif
 #endif
         unmounted = 1;
         event("normal_unmount_proved", 0);
@@ -467,17 +486,38 @@ int main(int argc, char **argv)
     umask(077);
     if (mkdir(argv[2], 0711) || chmod(argv[2], 0711)) die("state_create");
     statefd = anchored(argv[2], 0);
-    if (statefd < 0 || mkdirat(statefd, "m", 0000)) die("target_create");
+    if (statefd < 0) die("state_open");
+    int target_parent = statefd;
+    const char *target_relative = "m";
+#ifdef BROKER_PARENT_CLOSE_CONTROL
+    if (mkdirat(statefd, "p", 0711)) die("caller_parent_create");
+    int pfd = openat(statefd, "p", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (pfd < 0 || mkdirat(pfd, "a", 0711)) die("caller_target_parent_create");
+    held_parent = openat(pfd, "a", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (held_parent < 0) die("caller_target_parent_hold");
+    target_parent = held_parent;
+    target_relative = "p/a/m";
+    if (mkdirat(target_parent, "m", 0700)) die("caller_target_create");
+#else
+    if (mkdirat(statefd, "m", 0000)) die("target_create");
+#endif
 #ifdef BROKER_MANAGED
     source_alias(0, source, argv[2], "b");
     source_alias(1, local_source, argv[2], "s");
 #endif
-    int held_target = openat(statefd, "m", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    int held_target = openat(target_parent, "m", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (held_target < 0) die("target_hold");
 #ifdef BROKER_UNDERLAY_CLOSE_CONTROL
     underlay_target = held_target;
 #endif
-    if (snprintf(target, sizeof(target), "%s/m", argv[2]) >= (int)sizeof(target) ||
+#ifdef BROKER_PARENT_CLOSE_CONTROL
+    // Publish caller ownership only after all exact directories are held. The
+    // held target is used as cwd for mounting, and its parent for normal close.
+    if (fchmod(pfd, 0711) || fchmod(held_parent, 0711) ||
+        fchown(held_target, uid, gid) || fchown(held_parent, uid, gid) || fchown(pfd, uid, gid)) die("caller_target_owner");
+    close(pfd);
+#endif
+    if (snprintf(target, sizeof(target), "%s/%s", argv[2], target_relative) >= (int)sizeof(target) ||
         snprintf(label, sizeof(label), "%s/fuse", argv[2]) >= (int)sizeof(label)) die("path_length");
     if (symlinkat("/dev/fuse", statefd, "fuse")) die("label_create");
     int fuse = open("/dev/fuse", O_RDWR | O_CLOEXEC);
@@ -596,7 +636,17 @@ int main(int argc, char **argv)
     memset(&info, 0, sizeof(info));
     info.flags = FUSE_MOUNT_DEFAULT_PERMISSIONS | FUSE_MOUNT_ALLOW_OTHER;
     info.fd = fuse; info.from = label;
-    if (mount("fuse", target, MNT_NOSUID | MNT_NODEV | MNT_NOEXEC, &info)) {
+    int mount_result;
+#ifdef BROKER_PARENT_CLOSE_CONTROL
+    if (fchdir(held_target)) die("target_cwd");
+    mount_result = mount("fuse", ".", MNT_NOSUID | MNT_NODEV | MNT_NOEXEC, &info);
+    int mount_error = errno;
+    if (fchdir(statefd)) die("target_cwd_restore");
+    errno = mount_error;
+#else
+    mount_result = mount("fuse", target, MNT_NOSUID | MNT_NODEV | MNT_NOEXEC, &info);
+#endif
+    if (mount_result) {
         event("mount_failed_retained", errno);
         // Preserve the original wait status if the engine already failed; do
         // not lose it by exiting its supervisor during a startup transport fault.
@@ -668,6 +718,9 @@ int main(int argc, char **argv)
     }
     if (unlinkat(statefd, "fuse", 0) || unlinkat(statefd, "control.sock", 0) || fsync(statefd)) die("label_cleanup");
     close(fuse); close(held_target); close(source); close(statefd); close(listener);
+#ifdef BROKER_PARENT_CLOSE_CONTROL
+    close(held_parent);
+#endif
 #ifdef BROKER_MANAGED
     close(local_source); if (acknowledgement[0] >= 0) close(acknowledgement[0]);
     close(authority_fd);
