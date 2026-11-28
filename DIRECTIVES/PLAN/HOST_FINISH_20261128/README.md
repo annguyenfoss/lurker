@@ -28,6 +28,19 @@ use `sudo -n` or `sudo -n -i`. No sudo password handoff is required. This supers
 older password-required VM notes. Buran's no-reboot/shutdown rule remains in force.
 Access authorization does not add tasks to the OpenBSD no-work placeholder.
 
+## Test execution order on each host
+
+Finish independent ordinary work first. Put only actually required power-loss,
+forced-dismount/detach, live-memory inspection or kernel-debug/instrumentation
+operations at the end of THAT host's work, along with only their dependent cases.
+Each active host prompt names the relevant conditional operations in a final
+section. This adds no test campaign and does not revive excluded kernel work.
+Normal builds/logs/offline crash reports, documented settings, mlock, ordinary
+file/permission/lifecycle tests, busy-close refusal, cooperative signals and
+orderly VM shutdown stay in their normal sequence. Buran never reboots/shuts down.
+OpenBSD receives no assignment. An ordinary-work checkpoint is not full closeout
+while an assigned final-stage requirement remains pending.
+
 ## Launch
 
 Give each fresh instance only its host's absolute plan path, for example:
