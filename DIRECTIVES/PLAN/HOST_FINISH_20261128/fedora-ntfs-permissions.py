@@ -5,6 +5,9 @@ import os,sys,json,time,stat,hashlib,subprocess,secrets,shutil,importlib.util,tr
 
 def digest(p):
  with Path(p).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def process_identity():
+ cap=next(l.strip() for l in open('/proc/self/status') if l.startswith('CapEff:'))
+ return {'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'egid':os.getegid(),'groups':os.getgroups(),'cap_effective':cap,'pid':os.getpid()}
 assert os.uname().nodename=='fedora-core-01' and os.geteuid()==1300
 plan=json.loads(Path(sys.argv[1]).read_text());root=Path(plan['runtime_root']);public=Path(plan['plaintext_parent']);prefix=Path(plan['prefix']);assert not root.exists() and not public.exists();root.mkdir(mode=0o700);public.mkdir(mode=0o711);public.chmod(0o711)
 for n,v in plan['binaries'].items():assert digest(prefix/'bin'/n)==v
@@ -51,11 +54,11 @@ def identity(row):
  return r
 foreign_code=r'''from pathlib import Path
 import os,json,errno,stat
-cfg=json.loads(CFG);assert os.getuid()==os.geteuid()==65534 and 1300 not in os.getgroups();cap=next(l.strip() for l in open('/proc/self/status') if l.startswith('CapEff:'));assert int(cap.split()[1],16)==0
+cfg=json.loads(CFG);assert os.getuid()==os.geteuid()==os.getgid()==os.getegid()==65534 and 1300 not in os.getgroups();cap=next(l.strip() for l in open('/proc/self/status') if l.startswith('CapEff:'));assert int(cap.split()[1],16)==0
 m=Path(cfg['mountpoint']);ancestors=[]
 for p in reversed(m.parents):
  os.chdir(p);s=os.stat('.');ancestors.append({'path':str(p),'traversed':True,'uid':s.st_uid,'gid':s.st_gid,'mode':oct(stat.S_IMODE(s.st_mode)),'device':s.st_dev,'inode':s.st_ino})
-assert Path(cfg['public_control']).read_bytes()==b'Unrelated uid can traverse the candidate test ancestors.\n';r={'actual_uid':os.getuid(),'effective_uid':os.geteuid(),'pid':os.getpid(),'groups':os.getgroups(),'cap_effective':cap,'ancestors':ancestors,'public_control_read':True,'operations':[]};print(json.dumps({'event':'identity-ancestors','proof':r}),flush=True)
+assert Path(cfg['public_control']).read_bytes()==b'Unrelated uid can traverse the candidate test ancestors.\n';r={'actual_uid':os.getuid(),'effective_uid':os.geteuid(),'actual_gid':os.getgid(),'effective_gid':os.getegid(),'pid':os.getpid(),'groups':os.getgroups(),'cap_effective':cap,'ancestors':ancestors,'public_control_read':True,'operations':[]};print(json.dumps({'event':'identity-ancestors','proof':r}),flush=True)
 def listing():
  with os.scandir(m) as it:list(it)
 def reading():
@@ -77,7 +80,7 @@ r['status']='passed' if all(x['result']=='denied' for x in r['operations']) else
 '''
 control=public/'traversal-control.txt';control.write_bytes(b'Unrelated uid can traverse the candidate test ancestors.\n');control.chmod(0o644)
 def owner(row,expected,phase,before,probe,value,foreign_name):
- assert os.geteuid()==1300;mount=Path(row['mountpoint']);assert os.path.ismount(mount);list(mount.iterdir());hashes={n:digest(mount/'Lurker payload'/n) for n in expected};assert hashes=={n:hashlib.sha256(v).hexdigest() for n,v in expected.items()}
+ who=process_identity();assert who['uid']==who['euid']==who['gid']==who['egid']==1300 and int(who['cap_effective'].split()[1],16)==0;mount=Path(row['mountpoint']);assert os.path.ismount(mount);list(mount.iterdir());hashes={n:digest(mount/'Lurker payload'/n) for n in expected};assert hashes=={n:hashlib.sha256(v).hexdigest() for n,v in expected.items()}
  if row.get('after_reboot_marker_sha256'):assert digest(mount/'after-reboot.txt')==row['after_reboot_marker_sha256']
  if before:
   fd=os.open(mount/probe,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
@@ -88,16 +91,20 @@ def owner(row,expected,phase,before,probe,value,foreign_name):
   fd=os.open(mount/(probe+'.owner-after'),os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
   with os.fdopen(fd,'wb') as f:f.write(b'Ownercanstillcreate.\n');f.flush();os.fsync(f.fileno())
  assert (mount/probe).read_bytes().startswith(value)
- return {'actual_uid':os.geteuid(),'phase':phase,'list_read_write_create_succeeded':True,'payload_sha256':hashes,'probe_sha256':digest(mount/probe)}
+ return {'actual_uid':os.geteuid(),'process_identity':who,'phase':phase,'list_read_write_create_succeeded':True,'payload_sha256':hashes,'probe_sha256':digest(mount/probe)}
 def privacy(row,expected,phase):
  m=Path(row['mountpoint']);proof=identity(row);assert (proof['root_uid'],proof['root_gid'],proof['root_mode'])==(1300,1300,'0o700'),proof
  probe='candidate-owner-'+secrets.token_hex(8)+'.bin';foreign_name=probe+'.foreign';value=('Candidate '+row['name']+' '+phase+' owner.\n').encode();r={'phase':phase,'native_identity':proof};row.setdefault('privacy_phases',[]).append(r);save();r['owner_before']=h.bounded_payload_call(lambda:owner(row,expected,phase,True,probe,value,foreign_name),30);save();cfg={'mountpoint':str(m),'public_control':str(control),'probe':probe,'create':foreign_name};code=foreign_code.replace('CFG',repr(json.dumps(cfg)));data=bounded_command(row,['sudo','-n','-u','nobody','/usr/bin/python3','-'],'foreign-'+phase,code.encode(),45);events=[json.loads(l) for l in data.splitlines() if l.startswith(b'{')];r['foreign']=events[-1];save();assert r['foreign']['status']=='passed';r['owner_after']=h.bounded_payload_call(lambda:owner(row,expected,phase,False,probe,value,foreign_name),30);save()
 save();floor()
 try:
  rows=[]
- for backend in ['luks1','luks','veracrypt']:rows.append({'name':backend+'-ntfs-cli','backend':backend,'filesystem':'ntfs','frontend':'cli','kind':'fresh','size_gb':'0.125'})
- rows.append({'name':'luks-ntfs-helper','backend':'luks','filesystem':'ntfs','frontend':'helper','kind':'fresh','size_gb':'0.125'})
- assert not plan['retained_fixtures'], 'Separate old-metadata test preserves intentional old roots'
+ if plan.get('identity_supplement'):
+  assert len(plan['retained_fixtures'])==4
+  rows=[dict(r,kind='retained') for r in plan['retained_fixtures']]
+ else:
+  for backend in ['luks1','luks','veracrypt']:rows.append({'name':backend+'-ntfs-cli','backend':backend,'filesystem':'ntfs','frontend':'cli','kind':'fresh','size_gb':'0.125'})
+  rows.append({'name':'luks-ntfs-helper','backend':'luks','filesystem':'ntfs','frontend':'helper','kind':'fresh','size_gb':'0.125'})
+  assert not plan['retained_fixtures'], 'Separate old-metadata test preserves intentional old roots'
  for data in rows:
   floor();row=dict(data,operations=[],commands=[],status='running');j['cases'].append(row);d=root/row['name'];d.mkdir(mode=0o700);p=public/row['name'];p.mkdir(mode=0o711);p.chmod(0o711);m=p/'mount';m.mkdir(mode=0o700);row['mountpoint']=str(m);save()
   if row['kind']=='fresh':
@@ -109,7 +116,9 @@ try:
     if phase=='append':expected['page.txt']+=h.APPEND;expected['second.txt']=h.SECOND
     privacy(row,expected,phase);operation(row,'unmount');assert not os.path.ismount(m)
   else:
-   expected=h.load_payload(Path(plan['payload']));expected['page.txt']+=h.APPEND;expected['second.txt']=h.SECOND;assert {n:hashlib.sha256(v).hexdigest() for n,v in expected.items()}==row['expected_payload_sha256'];operation(row,'mount');privacy(row,expected,'retained-reopen');operation(row,'unmount');assert not os.path.ismount(m)
+   expected=h.load_payload(Path(plan['payload']));expected['page.txt']+=h.APPEND;expected['second.txt']=h.SECOND;assert {n:hashlib.sha256(v).hexdigest() for n,v in expected.items()}==row['expected_payload_sha256'];assert digest(row['keyfile'])==row['keyfile_sha256']
+   for phase in ['before-reopen','after-reopen']:
+    operation(row,'mount');privacy(row,expected,phase);operation(row,'unmount');assert not os.path.ismount(m)
   row.update(status='passed',mount_remaining=False);save()
  j.update(status='passed',finished=time.time());save();print(json.dumps({'status':'passed','cases':len(j['cases']),'receipt':str(root/'result.json')}))
 except BaseException as e:
