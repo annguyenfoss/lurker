@@ -373,3 +373,41 @@ and native mount outcomes in these controls are explicitly fake; workers and
 regular files are disposable. Standalone trusted bootstrap, credential
 transition, real LKL/native provider callbacks, persisted product sessions and
 frontend admission remain separate qualification gates.
+
+### Regular-file standalone guardian pilot
+
+`scripts/build-freebsd-lkl.py --guardian` adds a separate userspace-only patch
+after the pinned host-I/O adaptation and binds seven explicit native guardian
+headers into the source manifest. The default legacy build is unchanged.
+Kernel-cache reuse admits only those named host headers and existing host/client
+paths; changed or removed kernel/build inputs remain rejected. The pinned Ports
+kernel object, generated kernel headers and configuration are reused unchanged.
+
+The optional image adds `--freebsd-guardian-version` (`freebsd-lkl-guardian-1`),
+`--guardian-v2 PRIVATE_DIRECTORY SOURCE TARGET TYPE` and the private
+`--worker-v2 SOURCE TARGET TYPE` inheritance entry. Only login-user regular-file
+sources are accepted. Root and character-provider admission remain disabled.
+The worker verifies its own executable hash, actual parent/worker birth/boot,
+private channel and held source4 against BIND before starting FUSE/LKL. It
+consumes that exact descriptor without reopening a source pathname. Status
+stays guardian-only; helpers inherit neither status nor progress/source handles.
+
+The actual native INIT reply and owned mount-helper exit precede READY. Worker
+and guardian independently capture the native FSID/source/target/type/owner and
+writable flags. A copied cached table is accepted only when its row count equals
+raw counts before and after; skipped/busy/truncated/duplicate tables fail shut.
+Complete-source/FSID/target absence and restoration of the held original underlay
+are checked separately from actual worker wait and custody release.
+
+The existing credential reset, filesystem sync, read-only fence, inner unmount,
+host flush, checked existing halt, source close and I/O/signal policy outcomes
+supply explicit v2 completion bits. Any failure prevents DRAINED/exit0 authority.
+No kernel shutdown hook or ABI field is introduced. `--rpc-v2 DIRECTORY
+query|close|retire` reads a private status file only as pilot discovery context;
+each result still requires live native peer/binding/nonce authentication and
+terminal RETIRE additionally requires the ACK/native-exit contract above.
+
+This is a component pilot, not product admission. The core must independently
+persist source/status/process/boot/component custody before launch, and native
+GEOM geometry/flush plus root-to-caller transition need their own real evidence
+before encrypted Btrfs/XFS or frontend guards can be removed.

@@ -1,0 +1,205 @@
+--- a/tools/lkl/lklfuse.c
++++ b/tools/lkl/lklfuse.c
+@@ -25,10 +25,11 @@
+ #include <fuse.h>
+ #include <fuse/fuse_opt.h>
+ #include <fuse/fuse_lowlevel.h>
+ #include <lkl.h>
+ #include <lkl_host.h>
++#include "lurker/native/freebsd/lkl/guardian-launch.h"
+ /* Native FUSE_2.4 ABI, declared by installed fuse_lowlevel_compat.h. */
+ extern struct fuse_chan *fuse_kern_chan_new(int fd);
+ 
+ #define LKLFUSE_UTIME_NOW ((1L << 30) - 1L)
+ #define LKLFUSE_UTIME_OMIT ((1L << 30) - 2L)
+@@ -1285,10 +1286,12 @@
+ 	return 0;
+ }
+ 
+ static int native_mounts_absent(const char *target)
+ {
++    if (lfbw.active)
++        return lfbn_gone(&lfbw.native);
+ 	struct statfs *entries;
+ 	int i, count = getmntinfo(&entries, MNT_NOWAIT);
+ 	if (!native_mount_captured || count <= 0)
+ 		return -1;
+ 	for (i = 0; i < count; i++) {
+@@ -1358,10 +1361,18 @@
+ 	return 0;
+ }
+ 
+ static int report_status(const char *state)
+ {
++    if (lfbw.active) {
++        if (!strcmp(state, "ready"))
++            return lfbw_ready();
++        if (!strcmp(state, "error")) {
++            lfbw_fail(EIO);
++            return -1;
++        }
++    }
+ 	char bytes[256];
+ 	int tail;
+ 	size_t length;
+ 	if (drain_fd < 0)
+ 		return 0;
+@@ -1632,48 +1643,70 @@
+ static int stop_lkl(void)
+ {
+ 	int ret = reset_request_credentials();
+ 	if (ret < 0)
+ 		goto out;
++	lfbw_complete(LFG_C_CREDENTIALS_RESTORED);
+ 	ret = lkl_sys_fchdir(original_root);
+ 	if (ret < 0)
+ 		goto out;
+ 	ret = lkl_sys_chroot(".");
+ 	if (ret < 0)
+ 		goto out;
+ 	ret = lkl_sys_chdir("/");
+ 	if (ret < 0)
+ 		goto out;
+-	lkl_sys_close(original_root);
++	ret = lkl_sys_close(original_root);
+ 	original_root = -1;
+-	lkl_sys_sync();
++	if (ret < 0)
++		goto out;
++	ret = lkl_sys_sync();
++	if (ret < 0)
++		goto out;
++	lfbw_complete(LFG_C_FILESYSTEM_SYNC);
+ 	ret = lkl_sys_mount(NULL, inner_mountpoint, NULL,
+ 		LKL_MS_REMOUNT | LKL_MS_RDONLY, NULL);
+ 	if (ret < 0)
+ 		goto out;
+ 	ret = lkl_umount_dev(lklfuse.disk_id, lklfuse.part, 0, 10000);
+ 	if (ret < 0)
+ 		goto out;
+-	if (!lklfuse.ro && lkl_host_disk_flush(lklfuse.disk) < 0)
+-		ret = -LKL_EIO;
++	lfbw_complete(LFG_C_INNER_UNMOUNT);
++	if (!lklfuse.ro) {
++		if (lkl_host_disk_flush(lklfuse.disk) < 0)
++			ret = -LKL_EIO;
++		else
++			lfbw_complete(LFG_C_BACKING_FLUSH);
++	}
+ out:
+ 	if (halt_error || credential_poison || lkl_disk_io_failed(&lklfuse.disk))
+ 		ret = -LKL_EIO;
+ 	if (ret < 0)
+ 		fprintf(stderr, "failed to drain filesystem: %s\n", lkl_strerror(ret));
+ 	await_owned_halt();
+ 	if (halt_error || credential_poison || lkl_disk_io_failed(&lklfuse.disk))
+ 		ret = -LKL_EIO;
+-	/* A successful acknowledgement means no LKL worker or source FD remains. */
+-	if (close(lklfuse.disk.fd) < 0 && ret >= 0)
+-		ret = -LKL_EIO;
++	/* FreeBSD's BACKEND_RELEASE_OK means checked existing halt/source-close,
++	 * not a new embedded-kernel lifecycle or ABI operation. */
++	if (ret >= 0 && kernel_halted && !halt_error && !credential_poison &&
++	    !lkl_disk_io_failed(&lklfuse.disk))
++		lfbw_complete(LFG_C_HALT | LFG_C_NO_IO_ERROR);
++	if (close(lklfuse.disk.fd) < 0) {
++		lfbw_fail(errno);
++		if (ret >= 0)
++			ret = -LKL_EIO;
++	} else if (ret >= 0) {
++		lfbw_complete(LFG_C_WORKER_BACKING_CLOSED | LFG_C_BACKEND_RELEASE_OK);
++	}
+ 	lklfuse.disk.fd = -1;
+ 	return ret;
+ }
+ 
+ static int source_mounts_absent(const char *target)
+ {
++    if (lfbw.active)
++        return lfbn_before(&lfbw.native) == 0;
+     struct statfs *entries;
+     int i, count = getmntinfo(&entries, MNT_NOWAIT);
+     if (count <= 0)
+         return 0;
+     for (i = 0; i < count; i++)
+@@ -1728,10 +1761,30 @@
+     return fuse_opt_parse(arguments, NULL, options, NULL);
+ }
+ 
+ int main(int argc, char **argv)
+ {
++    if (argc == 2 && !strcmp(argv[1], "--freebsd-guardian-version")) {
++        puts("freebsd-lkl-guardian-1");
++        return 0;
++    }
++    if (argc == 6 && !strcmp(argv[1], "--guardian-v2"))
++        return lfbd_main(argv[2], argv[3], argv[4], argv[5]);
++    if (argc == 4 && !strcmp(argv[1], "--rpc-v2"))
++        return lfbd_rpc(argv[2], argv[3]);
++    char *guarded_argv[8], guarded_options[64];
++    if (argc == 5 && !strcmp(argv[1], "--worker-v2")) {
++        /* First worker operation: prepare inherited descriptors and authenticate
++         * the parent's BIND before any FUSE/LKL/thread initialization. */
++        if (lfbw_bind(argv[2], argv[3], argv[4]) < 0)
++            return 1;
++        snprintf(guarded_options, sizeof(guarded_options), "direct_io,type=%s", argv[4]);
++        guarded_argv[0] = argv[0]; guarded_argv[1] = argv[2]; guarded_argv[2] = argv[3];
++        guarded_argv[3] = "-s"; guarded_argv[4] = "-f"; guarded_argv[5] = "-o";
++        guarded_argv[6] = guarded_options; guarded_argv[7] = NULL;
++        argc = 7; argv = guarded_argv;
++    }
+     struct fuse_args arguments = FUSE_ARGS_INIT(argc, argv);
+     struct fuse_chan *channel = NULL;
+     struct fuse *filesystem = NULL;
+     struct sigaction action;
+     pthread_t monitor;
+@@ -1775,11 +1828,14 @@
+         goto finish;
+     if (!source_mounts_absent(target)) {
+         fprintf(stderr, "native source or target is already mounted\n");
+         goto finish;
+     }
+-    lklfuse.disk.fd = open(lklfuse.file, (lklfuse.ro ? O_RDONLY : O_RDWR) | O_NOFOLLOW | O_CLOEXEC);
++    lklfuse.disk.fd = lfbw.active ? 4 :
++        open(lklfuse.file, (lklfuse.ro ? O_RDONLY : O_RDWR) | O_NOFOLLOW | O_CLOEXEC);
++    if (lfbw.active)
++        lfbw.source_taken = 1;
+     if (lklfuse.disk.fd < 0)
+         goto finish;
+     lklfuse.disk_id = lkl_disk_add(&lklfuse.disk);
+     if (lklfuse.disk_id < 0)
+         goto finish;
+@@ -1904,17 +1960,30 @@
+     if (channel)
+         fuse_chan_destroy(channel);
+     if (filesystem)
+         fuse_destroy(filesystem);
+     if (lklfuse.disk.fd >= 0) {
+-        close(lklfuse.disk.fd);
++        if (close(lklfuse.disk.fd) < 0) {
++            lfbw_fail(errno);
++            lifecycle_error = 1;
++        }
+         lklfuse.disk.fd = -1;
+     }
+     if (drain_fd >= 0) {
+         int final = result == 0 && drained == 0 && !lifecycle_error ? 0 : -LKL_EIO;
+         if (report_drain(final) < 0)
+             result = -1;
+     }
++    int exit_code = result < 0 || drained < 0 || lifecycle_error ? 1 : 0;
++    if (lfbw.active && !exit_code) {
++        if (!monitor_started || !monitor_joined || !helper_complete || helper_result ||
++            ready_result || lfbn_gone(&lfbw.native) != 0) {
++            lfbw_fail(errno ? errno : EIO);
++            exit_code = 1;
++        } else {
++            lfbw_complete(LFG_C_NATIVE_ABSENT | LFG_C_SIGNAL_POLICY_OK);
++        }
++    }
+     free(target);
+     fuse_opt_free_args(&arguments);
+-    return result < 0 || drained < 0 || lifecycle_error ? 1 : 0;
+-}
++    return lfbw_finish(exit_code);
++}

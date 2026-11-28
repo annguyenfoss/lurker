@@ -1,0 +1,133 @@
+/* SPDX-License-Identifier: MIT
+ * Private integration in the real external worker. Only channel3/source4 are
+ * inherited. No source reopen, status-file authority or public launch route.
+ */
+#ifndef LURKER_FREEBSD_LKL_GUARDIAN_WORKER_H
+#define LURKER_FREEBSD_LKL_GUARDIAN_WORKER_H
+#include "guardian-native.h"
+#include <sha256.h>
+#include <stdio.h>
+#include <pthread.h>
+#include <stdatomic.h>
+
+struct lfbw_executable {char path[PATH_MAX];int fd;uint8_t sha256[32];};
+static inline int lfbw_self(struct lfbw_executable *out) {
+    int mib[4]={CTL_KERN,KERN_PROC,KERN_PROC_PATHNAME,-1};
+    size_t length=sizeof(out->path);struct stat before,after;
+    memset(out,0,sizeof(*out));out->fd=-1;
+    if(sysctl(mib,4,out->path,&length,NULL,0)<0 || !length ||
+        length>sizeof(out->path) || !memchr(out->path,0,length))return -1;
+    char canonical[PATH_MAX];
+    if(!realpath(out->path,canonical) || strcmp(canonical,out->path)) {errno=EPERM;return -1;}
+    out->fd=open(out->path,O_RDONLY|O_NOFOLLOW|O_CLOEXEC);
+    if(out->fd<0 || fstat(out->fd,&before)<0)return -1;
+    if(!S_ISREG(before.st_mode) || !(before.st_mode&0111) || (before.st_mode&0022) ||
+        (before.st_uid!=getuid() && before.st_uid!=0) ||
+        (!geteuid() && lfbg_root_executable(out->path)<0)) {errno=EPERM;return -1;}
+    char hex[65];
+    if(!SHA256_Fd(out->fd,hex) || fstat(out->fd,&after)<0)return -1;
+    if(before.st_dev!=after.st_dev || before.st_ino!=after.st_ino ||
+        before.st_size!=after.st_size || before.st_mode!=after.st_mode ||
+        before.st_uid!=after.st_uid || before.st_gid!=after.st_gid ||
+        memcmp(&before.st_mtim,&after.st_mtim,sizeof(before.st_mtim)) ||
+        memcmp(&before.st_ctim,&after.st_ctim,sizeof(before.st_ctim))) {errno=ESTALE;return -1;}
+    for(unsigned i=0;i<32;++i){unsigned byte;if(sscanf(hex+2*i,"%2x",&byte)!=1){errno=EPROTO;return -1;}out->sha256[i]=(uint8_t)byte;}
+    return 0;
+}
+static inline uint32_t lfbw_filesystem(const char *type) {
+    return !type?0:!strcmp(type,"xfs")?2:!strcmp(type,"btrfs")?3:0;
+}
+struct lfbw_worker {
+    int active,ready,error_sent,source_taken;
+    atomic_int sticky_error;
+    uint64_t completed;
+    struct lfg_message identity;
+    struct lfbg_stream progress;
+    struct lfbn_watch native;
+    pthread_mutex_t lock;
+};
+static struct lfbw_worker lfbw={.lock=PTHREAD_MUTEX_INITIALIZER};
+static inline void lfbw_latch(int error) {
+    int absent=0,value=error>0 && error<=INT32_MAX?error:EIO;
+    atomic_compare_exchange_strong(&lfbw.sticky_error,&absent,value);
+}
+static inline int lfbw_bind(const char *source,const char *target,const char *type) {
+    if(!getuid() || getuid()!=geteuid() || getgid()!=getegid() || !lfbw_filesystem(type) ||
+        lfbg_worker_fds_prepare()<0)return -1;
+    errno=0;if(fcntl(5,F_GETFD)>=0 || errno!=EBADF){errno=EPERM;return -1;}
+    struct lfbg_process guardian,own;struct lfbw_executable executable;
+    if(lfbg_process_capture(getppid(),&guardian)<0 ||
+        lfbg_process_capture(getpid(),&own)<0 || lfbw_self(&executable)<0)return -1;
+    struct lfbg_source held;struct stat named,metadata;
+    int error=0,rc=-1;struct lfg_message m;int64_t deadline;
+    if(lfbg_source_capture(4,&held)<0 || fstat(4,&metadata)<0 || lstat(source,&named)<0 ||
+        lfbg_private_regular(4,NULL)<0 || held.kind!=LFG_SOURCE_REGULAR ||
+        metadata.st_dev!=named.st_dev || metadata.st_ino!=named.st_ino ||
+        lfbn_init(&lfbw.native,target,source)<0 ||
+        lfbg_stream_init(&lfbw.progress,3,&guardian,LFBG_PUBLIC_LIVE)<0 ||
+        lfbg_deadline(5000,&deadline)<0 || lfbg_receive_until(&lfbw.progress,&m,deadline)!=1)goto done;
+    uint8_t boot[16];lfbg_process_boot_bytes(&own,boot);
+    if(m.kind!=LFG_BIND || m.state!=LFG_STARTING || m.sequence!=1 ||
+        m.required_checks!=LFG_C_ALL || m.completed_checks || m.flags || m.error ||
+        m.latched_error || m.error_stage || m.wait_kind || m.uid!=getuid() ||
+        m.filesystem!=lfbw_filesystem(type) || m.guardian_pid!=guardian.pid ||
+        m.guardian_birth_sec!=guardian.birth_sec || m.guardian_birth_usec!=guardian.birth_usec ||
+        m.worker_pid!=own.pid || m.worker_birth_sec!=own.birth_sec || m.worker_birth_usec!=own.birth_usec ||
+        memcmp(m.boot_id,boot,sizeof(boot)) || memcmp(m.component_sha256,executable.sha256,32) ||
+        m.source_dev!=held.device || m.source_ino!=held.inode || m.source_size!=held.bytes ||
+        m.source_kind!=held.kind || m.source_rdev || m.source_logical_sector || m.source_physical_sector ||
+        m.native_id[0] || m.native_id[1] ||
+        m.native_id[2]!=(uint64_t)lfbw.native.underlay.st_dev ||
+        m.native_id[3]!=(uint64_t)lfbw.native.underlay.st_ino ||
+        (fcntl(4,F_GETFL)&(O_ACCMODE|O_APPEND))!=O_RDWR || flock(4,LOCK_EX|LOCK_NB)<0) {
+        errno=ESTALE;goto done;
+    }
+    lfbw.identity=m;lfbw.active=1;rc=0;
+done:
+    error=errno;
+    if(close(executable.fd)<0 && !rc){error=errno;rc=-1;}
+    errno=error;return rc;
+}
+static inline int lfbw_send_locked(uint16_t kind,uint16_t state) {
+    if(lfbw.identity.sequence==UINT64_MAX){lfbw_latch(EOVERFLOW);return -1;}
+    struct lfg_message m=lfbw.identity;
+    m.kind=kind;m.state=state;m.sequence=++lfbw.identity.sequence;m.completed_checks=lfbw.completed;
+    if(kind==LFG_ERROR)m.error=m.latched_error=(uint32_t)lfbw.sticky_error;
+    int64_t deadline;
+    if(lfbg_deadline(2000,&deadline)<0 || lfbg_send_until(&lfbw.progress,&m,deadline)<0) {
+        lfbw_latch(errno);return -1;
+    }
+    return 0;
+}
+static inline void lfbw_fail(int error) {
+    if(!lfbw.active)return;
+    int e=pthread_mutex_lock(&lfbw.lock);if(e){lfbw_latch(e);return;}
+    lfbw_latch(error);
+    if(!lfbw.error_sent){lfbw.error_sent=1;(void)lfbw_send_locked(LFG_ERROR,LFG_RETAINED);}
+    if(pthread_mutex_unlock(&lfbw.lock))lfbw_latch(EIO);
+}
+static inline int lfbw_ready(void) {
+    if(!lfbw.active)return 0;
+    int e=pthread_mutex_lock(&lfbw.lock);if(e){lfbw_latch(e);return -1;}
+    int rc=-1;
+    if(!lfbw.sticky_error && !lfbw.ready && lfbn_capture(&lfbw.native)==0) {
+        lfbw.identity.native_id[0]=(uint32_t)lfbw.native.mount.f_fsid.val[0];
+        lfbw.identity.native_id[1]=(uint32_t)lfbw.native.mount.f_fsid.val[1];
+        rc=lfbw_send_locked(LFG_READY,LFG_RUNNING);if(!rc)lfbw.ready=1;
+    }
+    if(pthread_mutex_unlock(&lfbw.lock)){lfbw_latch(EIO);rc=-1;}
+    return rc;
+}
+static inline void lfbw_complete(uint64_t checks) {
+    if(lfbw.active)lfbw.completed|=checks&LFG_C_ALL;
+}
+static inline int lfbw_finish(int code) {
+    if(!lfbw.active)return code;
+    if(lfbn_close(&lfbw.native)<0)lfbw_fail(errno);
+    if(!lfbw.source_taken && close(4)<0)lfbw_fail(errno);
+    if(code || !lfbw.ready || lfbw.completed!=LFG_C_ALL)lfbw_fail(code?EIO:EPROTO);
+    if(!lfbw.sticky_error && lfbw_send_locked(LFG_DRAINED,LFG_WORKER_DRAINED)<0)code=1;
+    if(close(3)<0)code=1;
+    return code || lfbw.sticky_error?1:0;
+}
+#endif

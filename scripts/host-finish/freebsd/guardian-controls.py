@@ -9,7 +9,7 @@ import platform
 import subprocess
 import tempfile
 
-controls = ['platform', 'spawn', 'ipc', 'status', 'public', 'endpoint', 'service', 'terminal']
+controls = ['platform', 'spawn', 'ipc', 'status', 'public', 'endpoint', 'service', 'terminal', 'native']
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--only', choices=controls)
 args = parser.parse_args()
