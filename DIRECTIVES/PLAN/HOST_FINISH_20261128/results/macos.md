@@ -6,8 +6,11 @@ qualification wording for this completion batch. The user subsequently approved
 native macFUSE/kext for VeraCrypt and local FUSE-T/FSKit for the three directory
 methods, retaining network implementation code without selecting it for new
 product mounts. That policy is now implemented and CLI-qualified below. The
-pristine ext4 control retains its explicitly different native transport; no
-source-pristine FSKit result is claimed or required to deliver this policy.
+pristine ext4 control retains its explicitly different native transport. The
+plan's literal source-pristine, same-FSKit comparison was not performed because
+the pinned upstream dependency has no FSKit selector. The user approved retaining
+the native macFUSE comparison as the bounded disposition, without developing a
+new adapter. This is an accepted comparator constraint, not a same-FSKit pass.
 Actual release-desktop storage interaction was not performed and is not a gate.
 Earlier helper/callback results remain historical integration evidence.
 No capability rating was changed. Buran was never rebooted or shut down.
@@ -66,6 +69,55 @@ archive SHA-256 `40b1894c5711bee0940477b74d9b6ad3e93485834d4d44a2d298c6cc5998812
 `native-policy-cli.json`, `native-policy-resources.json` and
 `native-policy-frozen-package.json` are copied beside it. This is an ad-hoc
 qualification artifact, not a notarized public release.
+
+## Targeted final-package backing checks
+
+Following the user's approval of the remaining-work assessment, run
+`20261128T163746Z-029af34e` passes the two affected CLI backing combinations
+against the unchanged latest installed app. Product source remains
+`52e62497647e238cb0cb52af97fa753c3e6e5c87`; harness source is
+`d37a5d2166e50d4facb51693ece1c71d1d91fd71`. CLI SHA-256 remains
+`a0f882f015e754bb39ac6dc3fae36530ac4bcf7891a1beb29ae1c2a386064bb5`;
+DMG SHA-256 remains `3c8c28a15af59add84dc492e7d0eb186bba66f7b095701a011b455575b365193`.
+
+| Backing / encryption method | Installed latest CLI | Direct packaged-engine control | Persistence and teardown |
+| --- | --- | --- | --- |
+| Fresh ext4/macFUSE with `noapplexattr` / gocryptfs | All 15 namespace/syscall checks return 0 | All 15 return 0 | Protected hash and deleted-name absence survive normal reopen; both direct children and backing driver exit 0 |
+| Fresh exFAT/macFUSE / corrected CryFS | All 15 namespace/syscall checks return 0 | All 15 return 0 | Same normal-reopen checks and actual exit-0 proofs |
+
+These are **30 successful CLI syscall checks plus 30 successful direct-control
+checks**, distinct from the earlier 80 general CLI checks. They exercise mkdir,
+chmod, file creation/fsync, cross-parent file rename, directory rename, unlink,
+rmdir and directory/root synchronization. Both opens of each plaintext mount
+are actually observed as local FUSE-T FSKit; the new startup admission check
+accepts both assigned backing combinations. No engine, Rust product or package
+was rebuilt or changed. The direct controls use the packaged engines and are
+not new pristine-upstream comparisons.
+
+Normally closed fixtures are `/private/tmp/lurker-boundary-ext4-yur1j8_p`
+(receipt SHA-256 `b5dc488679f4a2ef260a6b301b9cd5345e8b9049bf68563903a091ecd35a56db`)
+and `/private/tmp/lurker-boundary-exfat-qfq00ple`
+(`f966c9b462070a1a4505846af5c450053230f385e021b7938e43134183ff4f70`).
+Before/after audits verify all installed bundle hashes/symlinks, protected
+ancestors and strict signatures. No owned mount, active session, backend worker
+or runner remains. The six intentional negative guardians and three archived
+wrong-password sessions are preserved; boot and unrelated mounts are unchanged.
+No desktop interaction, USB mutation, security-policy change or reboot occurred.
+
+Private evidence: `targeted-cli-boundaries.json`, `targeted-cli-post-run.json`,
+`targeted-cli-boundaries-spec.json` and `targeted-cli-evidence-manifest.json`.
+`targeted-cli-evidence.tgz` contains **30 individually SHA-verified files**,
+archive SHA-256 `26085b9ba40007a64c3f909b98ee07d3f4bf5087ed7442824e15fab32753cc83`.
+Raw namespace receipts, driver/engine/CLI logs, runner metadata and frozen-package
+identity are retained. Images and credentials are excluded from the archive.
+
+The earlier package `b1219d28...` retains its XFS/Btrfs/APFS and original
+filesystem-specific results under its own identity below. Those unchanged
+implementations were not rerun in this targeted batch. The latest package now
+has the two directly affected backing checks as well as its existing general
+CLI, workspace and package-policy coverage. No additional implementation or
+testing remains in the approved closing batch; the literal ext4 upstream
+comparison retains the accepted constraint described below.
 
 ## ext4 pristine upstream closing controls
 
@@ -142,10 +194,11 @@ published vendor source are retained; binaries, images and password files are
 excluded. No new Cargo run is needed for these Python harness/documentation
 changes; the exact frozen product's workspace check and 161/0/12 still apply.
 
-The later native-only product policy resolves the earlier proposed approval
-gate: the pristine native comparison remains diagnostic evidence, with its
-transport difference explicit. The configured CLI workflow is qualified; no
-additional upstream transport implementation is assigned.
+The later user-approved disposition retains the pristine native comparison as
+diagnostic evidence, with its transport difference explicit. Native-only policy
+alone does not satisfy or waive the literal same-FSKit upstream requirement.
+That exact comparison remains unavailable with these pinned upstream inputs;
+the configured CLI workflow is qualified and no new transport adapter is assigned.
 
 ## CLI-only closing validation
 
@@ -228,16 +281,17 @@ Handoff: `c8148ab2010aad831da7984e3ccf965fa08d32ae`.
 Frozen product source: `b1219d28fd90bbc26c0c20378fe27fc66efd34df`.
 Original installed audit source: `12e7e3a720c2d0060f498ef6cac162e6c26ac2c8`.
 CLI-only closing audit source: `984046111ecf4fc0eb92adaf13b2afc5e3538b30`.
-The final report commit is the commit introducing this completed report; all
-product changes are ancestors of the frozen product source. Later Rust edits
-are confined to the ignored native GUI test's optional artifact retention.
+All original-campaign product changes are ancestors of that original frozen
+source. The later native-only policy batch changes directory-vault readiness
+and missing-FUSE diagnostics; its separate product and package identities are
+recorded above. The GUI fixture-retention change affects tests only.
 No merge to main, push, public signing or publication was performed.
 
 ## Filesystem handback
 
 | Filesystem | Already done (reused historical scope) | Work completed in this run | Still remaining |
 | --- | --- | --- | --- |
-| ext4 | Recorded encrypted image/directory payload and inner-filesystem namespace/deletion/reopen | **EXT4-GOCRYPTFS-RMDIR completed with the recorded native comparator boundary:** pristine original-dependency upstream reproduces default ENOTEMPTY independently and on the exact FSKit-created ciphertext; fresh `noapplexattr` passes CLI/pristine namespace and normal reopens | No assigned product work remains under the approved native-only policy. The pristine control uses native macFUSE rather than FSKit. Existing sidecars are preserved; xattr/resource-fork workloads and immediate recursive ciphertext-fixture deletion remain outside the demonstrated boundary |
+| ext4 | Recorded encrypted image/directory payload and inner-filesystem namespace/deletion/reopen | **EXT4-GOCRYPTFS-RMDIR completed under the user-accepted comparator constraint:** pristine original-dependency upstream reproduces default ENOTEMPTY independently and on the exact FSKit-created ciphertext; fresh `noapplexattr` passes CLI/pristine namespace and normal reopens | Literal pristine upstream on FSKit was not performed: pinned upstream lacks that transport. The native macFUSE comparison is the accepted disposition, not equivalent transport evidence. Existing sidecars are preserved; xattr/resource-fork workloads and immediate recursive ciphertext-fixture deletion remain outside the demonstrated boundary |
 | Btrfs | Older native formatter/RW and compile/refusal controls under their original artifacts | **BTRFS-GUARDIAN, BTRFS-PRODUCT, BTRFS-QUALIFICATION done:** public native service/caller and terminal exit, released-library real mounts, sticky-error/custody controls, core/registry/fencing and actual encrypted VeraCrypt regular-file provider, exact installed CLI workflows, with prior helper/callback integration evidence | None assigned under the user’s CLI-only scope. Mapped/Apple/physical/read-only providers are refused by this route; no reboot result is claimed |
 | XFS | Older native formatter/RW and compile/refusal controls under their original artifacts | **MAC-XFS-SERVICE, MAC-XFS-NATIVE-PILOT, MAC-XFS-CORE-CREATE, MAC-XFS-INSTALLED done:** corresponding native service/real-library pilot/provider/core/owned-close and exact installed CLI/lifecycle/refusal/recovery qualification | None assigned under the user’s CLI-only scope. Same provider boundary; external administrator-controlled prerequisites remain required |
 | APFS | Six recorded native/directory payload lifecycles and deletion/reopen checks | **APFS-MOUNT-PRIVACY done:** native owners-on/off controls, narrow hdiutil/diskutil owners-on correction, actual foreign denial with public positive control, mounted deletion and exact installed three-cycle payload regression plus GUI callbacks | None assigned. Existing UID99 metadata is preserved rather than silently chowned |
@@ -245,7 +299,7 @@ No merge to main, push, public signing or publication was performed.
 
 ## Exact delivery and changes
 
-The one frozen DMG is retained privately as
+The original frozen DMG is retained privately as
 `Lurker-0.1.0-macos-arm64-b1219d28fd90.dmg` under the evidence root below.
 SHA-256: `bcad35034a8040eb149b12c4a6d41cbff21948920556f375f614acadff63ecba`.
 Its exact app was extracted/copied and installed at
@@ -304,7 +358,7 @@ The shared FreeBSD behavior owner approved the exact Darwin-only additive
 core/helper/desktop fence hunks at `2026-11-28T08:46:21.767359+00:00` in its
 coordination record. No BSD/Linux admission behavior was changed.
 
-## Final validation and evidence
+## Original frozen package validation and evidence
 
 All engineering execution was remote on `adjutant@buran`, UID/EUID501/GID20:
 Darwin 27.2.0 arm64, macOS 27.2.1/26B131, Xcode 27.2, Rust/Cargo 1.100.0 and
