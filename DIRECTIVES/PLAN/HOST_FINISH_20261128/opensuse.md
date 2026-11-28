@@ -1,50 +1,31 @@
-# Goal: finish the remaining Lurker work on openSUSE
+# Goal: complete the assigned openSUSE filesystem tasks
 
-## 1. Context and goal
+## 1. Context, already completed work and exact scope
 
-You are an independent Codex instance assigned only to **openSUSE**, inventory
-key **opensuse**. The user will give you this file and ask you to carry it out. Start
-from this prompt; no parent Codex, subagent, other chat or live coordinator is
-required. Do not spawn agents. Complete the retained tasks below, validate the
-actual product behavior and commit the results/report. Continue independent work
-when a shared dependency is blocked; do not stop at proposing another plan.
+You are an independent Codex instance assigned to **openSUSE** on inventory
+key **opensuse**. Read this file and carry it out. No parent session, subagents,
+shared chat or live coordinator is required. Do not spawn agents.
 
-Lurker provides a CLI and Slint desktop on the same lurker-core; the desktop uses
-lurker-helper, never shells out to the CLI. It wraps OS-native encryption,
-formatting and mount/unmount facilities. Independent eligible encryption engines
-are packaged privately; filesystem tools/drivers and FUSE are installed on the
-host, not bundled. Prefer minimal native integration and existing OS mechanisms.
-Use only free/open-source, freeware, OS-provided or eligible source-built solutions
-that are maintained or mature/stable. No paid-only/trial products, VM/microVM/WSL
-or network-mount compatibility workaround. A native userspace external driver is
-not a VM, but its actual source/provenance and transport must qualify.
+**Your filesystem scope is exactly: ext4, btrfs, xfs, apfs, ufs1, ufs2, hammer2, ntfs, exfat, zfs.** For each filesystem below,
+**Already done** identifies established work to reuse; **Remaining tasks** is the
+work you must execute. Do not restart completed work, implement an entire
+filesystem again or add a new OS/filesystem/backend campaign. If genuinely new
+scope becomes necessary, ask the user before doing that additional work.
 
-This goal finishes the latest assessed backlog, not a new full-matrix restart.
-There are **10 retained pairs** and **0 FINISHED pairs** on this host.
-The full round contains 45 retained pairs and 65 FINISHED pairs. Last consolidated
-assessment: commit 56587611dfe5f10a61f552d515701d29e43131f1, dated 2026-11-28.
-Old observations are starting evidence, not proof of current host state.
+Lurker is an encryption wrapper over native OS facilities. CLI and Slint desktop
+share lurker-core; desktop invokes its internal helper, never the CLI. Wrap normal
+OS format/mount/unmount and native crypto facilities. Package eligible independent
+encryption engines privately; keep filesystem tools/drivers and FUSE external.
+Use maintained/mature free/open-source, freeware, OS-provided or eligible
+source-built solutions. Paid-only/trial products and VM/microVM/WSL/network-mount
+compatibility routes do not qualify. Prefer minimal integration and documented
+upstream/mainstream facilities. Do not invent encryption or kernel primitives.
 
-**Filesystem support scores are FINAL capability ceilings. Never raise or lower
-them. Only Completion changes.** A final support 2/5, 3/5 or 4/5 can reach FINISHED;
-there is no requirement to chase support 5/5. Previously FINISHED scope stays
-closed; an unlocated old receipt or a different interpretation does not reopen it.
-Completion 5/5 means only documentation/reporting remains, with NO code, engineering
-or live cases left, queued or running. FINISHED also requires that closeout done.
-Use 4/5 minor, 3/5 substantial, 2/5 major work, with a concrete judgement.
-
-| Filesystem | Starting Completion | Final filesystem support | Your scope |
-| --- | --- | --- | --- |
-| ext4 | 4/5 | 4/5 | Finish the retained tasks below |
-| btrfs | 4/5 | 4/5 | Finish the retained tasks below |
-| xfs | 4/5 | 4/5 | Finish the retained tasks below |
-| apfs | 4/5 | 4/5 | Finish the retained tasks below |
-| ufs1 | 4/5 | 4/5 | Finish the retained tasks below |
-| ufs2 | 4/5 | 4/5 | Finish the retained tasks below |
-| hammer2 | 4/5 | 4/5 | Finish the retained tasks below |
-| ntfs | 4/5 | 4/5 | Finish the retained tasks below |
-| exfat | 4/5 | 4/5 | Finish the retained tasks below |
-| zfs | 4/5 | 4/5 | Finish the retained tasks below |
+Existing observations below come from the 2026-11-28 pair assessments, consolidated
+in commit 56587611dfe5f10a61f552d515701d29e43131f1. They are historical input, not
+proof of current host state. Validate current prerequisites and actual artifacts
+before relying on prior receipts. This execution prompt uses facts and task lists,
+not completion or capability scoring.
 
 ## 2. Prerequisites, tools and host access
 
@@ -73,8 +54,8 @@ Use 4/5 minor, 3/5 substantial, 2/5 major work, with a concrete judgement.
 - Read before changes: AGENTS.md; DIRECTIVES/LLM/CODEBASE.md, DEVELOPMENT.md,
   FILESYSTEM_QUALIFICATION.md and relevant ENCRYPTION.md; then
   DIRECTIVES/PLAN/KERNEL_SCOPE_RECONCILIATION_20261128.md and relevant portions of
-  CROSS_PLATFORMS.md. Support baseline: LAST_STATUS_BEFORE_GOL_CRASH.md under
-  DIRECTIVES/PLAN/. Latest pair reports and exact evidence pointers follow below.
+  CROSS_PLATFORMS.md. Existing findings are in the pair reports and evidence pointers below.
+  Do not import historical roadmap tasks into this assignment.
   Read docs/remote-testing.md and relevant native/build/package docs before using
   their scripts. Current user/native-round rules override old roadmap text;
   specifically old FUSE-T SMB recommendations do not qualify a network route.
@@ -135,37 +116,14 @@ local installed pass from another host's result. Resolve conflicts without
 resetting/discarding either input. Final cross-host merge/release is a later user
 or designated integration step; your job is a qualified committed host branch.
 
-FreeBSD only: you may copy the preserved phase-A guardian-service.h,
-guardian-platform.h and tests/guardian-service-control.c from canonical
-native/freebsd/lkl/ into your worktree AFTER capturing original hashes, comparing
-the retained manifest and reviewing the actual diff. Keep canonical originals
-unchanged. Reconcile mismatches before adoption; other dirty/untracked source is
-not automatically yours. Cut BSD kernel WIP stays historical.
+## 3. Execute the assigned tasks
 
-## 3. Carry out this host's remaining work
-
-1. First check that each route can use available documented/upstream facilities
-   with minimal integration. If it needs invented kernel behavior or a large
-   bespoke replacement system, apply the special notes below before developing
-   it. Record current source/package/component/driver/kernel/toolchain identities,
-   actual resources, preflight inventory and pending maintenance. Assemble a
-   case ledger from the exact tags below: filesystem, backend, inner-vs-backing,
-   container/device, frontend, caller, prerequisite/cohort, expected result and
-   prior receipt. Mark carry-forward, to-run, blocked, settled limitation or N/A
-   explicitly. Do not invent a whole backend Cartesian product.
-2. Follow the ordered host sequence below. Reuse prior qualified components where
-   exact inputs match. Group compatible findings/fixes so one native build can
-   validate multiple cases. Preserve failed originals and diagnose on disposable
-   copies. Compare unmodified pinned upstream under equivalent native transport,
-   workload and privilege before assigning upstream cause or a shared limitation.
-3. Commit each ready atomic change immediately. Freeze source before dispatch,
-   build/stage the affected candidate once per target/input set, and record package,
-   CLI/helper/desktop/engine/prerequisite hashes. Do not relabel older receipts as
-   a pass for newer inputs. A development binary, compile or native-tool control
-   does not qualify the installed product.
-4. Complete affected native tests, package/install and actual CLI/helper/desktop
-   paths, final validation, committed findings and report. Keep independent work
-   moving while another tag waits on shared code or resources.
+First record actual source/package/driver/kernel/toolchain identities, resources,
+owned jobs/fixtures and evidence paths. Before developing any route, check whether
+it can use documented native/upstream facilities with minimal integration. Do
+not turn a hard task into a new subsystem project. Build a task-to-case ledger,
+batch compatible fixes and builds, and continue independent tasks when a shared
+dependency is pending. Commit source before dispatching remote jobs.
 
 ### Execution sequence
 
@@ -228,7 +186,7 @@ active product jobs. Verify current state before maintenance or deletion.
    and an installed-path acceptance check; never claim a later full-tree pass
    from the old single-file overlay equivalence.
 7. Validate the affected installed helper/frontend/package path and close NTFS's
-   report. No new NTFS kernel driver or filesystem-support score change is needed.
+   report. No new NTFS kernel driver is needed.
 
 #### Shared Linux UFS2 failure investigation gate
 
@@ -257,292 +215,300 @@ precise limitation disposition for coordinator reconciliation with retained work
 do not manufacture a support downgrade or mark unknown cause fixed.
 
 
-### Retained work packages
 
-#### ext4 — Completion 4/5; fixed support 4/5
+### Filesystem-specific facts and task list
 
-Create/read-write/persistence and four representative owner/foreign-user scopes pass; four retained mounted namespace scopes still require execution. Minor qualification remains, not documentation only.
+#### ext4
 
-Assessment to inspect: `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/ext4.md` (commit `5e0213738e14078ad13fef2ce5a848ec71f8c51e`).
-Private detailed assessment: `target/goal-validation/pair-progress-20261128/opensuse/ext4/assessment.json`.
+**Already done:** The original native product/container/device qualification and recorded frontend/reboot coverage are complete for the identified configurations. Existing caller/foreign-user evidence applies only to its named scopes. The pair report identifies the still-uncovered namespace/permission supplement; no new filesystem implementation is required.
+
+**Evidence for that completed work:** `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/ext4.md`
+(report commit `5e0213738e14078ad13fef2ce5a848ec71f8c51e`). Detailed private index:
+`target/goal-validation/pair-progress-20261128/opensuse/ext4/assessment.json`. Historical target/ paths resolve against the
+canonical repository in section 2.
+
+**Remaining tasks — your scope:**
 
 - **EXT4-NAMESPACE:** Execute the existing identity-checked eleven-action namespace benchmark on native encrypted ext4 plus gocryptfs, CryFS and Cryptomator backed by ext4; preserve protected data, close normally, and reconcile existing passing permission receipts.
-  - Complexity: Low. Existing common harness and qualified ext4 lifecycles/permission samples make this four bounded native cases plus evidence reconciliation; no current ext4 defect or prerequisite implementation was demonstrated.
 
-Decisive evidence entry points (canonical-root paths; full index in assessment):
+**Required result:** Complete these named tasks using the execution sequence and
+benchmark below. Link each tag to the actual change/delivery/test/report evidence,
+or state exactly what remains and which user decision or dependency blocks it.
+No additional filesystem or method is assigned by the historical evidence index.
 
-- `target/goal-validation/pair-progress-20261128/opensuse/ext4/remote-observation.json`
-- `target/goal-validation/pair-progress-20261128/opensuse/ext4/local-lifecycle-review.json`
-- `target/goal-validation/pair-progress-20261128/opensuse/ext4/evidence-hashes.json`
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/validation/final-reboot-six-678.json`
+#### btrfs
 
-#### btrfs — Completion 4/5; fixed support 4/5
+**Already done:** The original native product/container/device qualification and recorded frontend/reboot coverage are complete for the identified configurations. Existing caller/foreign-user evidence applies only to its named scopes. The pair report identifies the still-uncovered namespace/permission supplement; no new filesystem implementation is required.
 
-Ordinary lifecycle, persistence and representative permissions are complete. Four explicitly retained Btrfs namespace scopes require minor live qualification; this is more than documentation consolidation.
+**Evidence for that completed work:** `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/btrfs.md`
+(report commit `9e8ee918ad2649b36d9e443931b3cf580c75fdd5`). Detailed private index:
+`target/goal-validation/pair-progress-20261128/opensuse/btrfs/assessment.json`. Historical target/ paths resolve against the
+canonical repository in section 2.
 
-Assessment to inspect: `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/btrfs.md` (commit `9e8ee918ad2649b36d9e443931b3cf580c75fdd5`).
-Private detailed assessment: `target/goal-validation/pair-progress-20261128/opensuse/btrfs/assessment.json`.
+**Remaining tasks — your scope:**
 
 - **BTRFS-NAMESPACE:** Execute and consolidate four retained eleven-action namespace scopes as UID 1300: one native Btrfs mount plus gocryptfs, CryFS and Cryptomator plaintext on Btrfs; verify mount/source identity, protected bytes/metadata, worker exit zero and normal closes.
-  - Complexity: Low. Four bounded sessions reuse qualified Btrfs product routes and the committed shared namespace harness. No implementation repair, new prerequisite, full matrix repeat or reboot identified.
 
-Decisive evidence entry points (canonical-root paths; full index in assessment):
+**Required result:** Complete these named tasks using the execution sequence and
+benchmark below. Link each tag to the actual change/delivery/test/report evidence,
+or state exactly what remains and which user decision or dependency blocks it.
+No additional filesystem or method is assigned by the historical evidence index.
 
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/cases/final-576-matrix.json`
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/device/final-device-576.json`
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/validation/final-reboot-six-678.json`
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/validation/final-reboot-physical-678.json`
+#### xfs
 
-#### xfs — Completion 4/5; fixed support 4/5
+**Already done:** The original native product/container/device qualification and recorded frontend/reboot coverage are complete for the identified configurations. Existing caller/foreign-user evidence applies only to its named scopes. The pair report identifies the still-uncovered namespace/permission supplement; no new filesystem implementation is required.
 
-Original native/container/device and e927 unprivileged XFS lifecycles are established; explicitly retained small namespace and caller/foreign-user supplements require live product sessions. No XFS implementation defect identified; these are technical checks rather than documentation-only work.
+**Evidence for that completed work:** `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/xfs.md`
+(report commit `45229c3cf5877fbc9be6c2d94c92e9a002b11072`). Detailed private index:
+`target/goal-validation/pair-progress-20261128/opensuse/xfs/assessment.json`. Historical target/ paths resolve against the
+canonical repository in section 2.
 
-Assessment to inspect: `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/xfs.md` (commit `45229c3cf5877fbc9be6c2d94c92e9a002b11072`).
-Private detailed assessment: `target/goal-validation/pair-progress-20261128/opensuse/xfs/assessment.json`.
+**Remaining tasks — your scope:**
 
 - **XFS-NAMESPACE:** Complete the retained eleven-action namespace supplement on one native XFS mount and each of gocryptfs, CryFS and Cryptomator backed by XFS, binding actual caller/mount identity, preserved payload, successful worker exit and normal product close.
-  - Complexity: Low. Four bounded mounted scopes can reuse the existing namespace probe and qualified routes. No new filesystem integration, driver or kernel work is indicated.
 - **XFS-PERMISSIONS:** Close uncovered XFS-specific owner access and unrelated-user denial with traversable ancestor controls and actual credentials; reconcile native and directory-backing scope without treating other-filesystem checks as XFS passes.
-  - Complexity: Low. Existing credential and owner/foreign controllers supply the machinery. Remaining work is scoped runtime verification and diagnosis only if an actual failure is exposed.
 
-Decisive evidence entry points (canonical-root paths; full index in assessment):
+**Required result:** Complete these named tasks using the execution sequence and
+benchmark below. Link each tag to the actual change/delivery/test/report evidence,
+or state exactly what remains and which user decision or dependency blocks it.
+No additional filesystem or method is assigned by the historical evidence index.
 
-- `target/goal-validation/pair-progress-20261128/opensuse/xfs/local-evidence-review.json`
-- `target/goal-validation/pair-progress-20261128/opensuse/xfs/ssh-observation.txt`
-- `target/goal-validation/pair-progress-20261128/opensuse/xfs/ssh-latest-gates.txt`
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/cases/final-576-matrix.json`
+#### apfs
 
-#### apfs — Completion 4/5; fixed support 4/5
+**Already done:** The original native product/container/device qualification and recorded frontend/reboot coverage are complete for the identified configurations. Existing caller/foreign-user evidence applies only to its named scopes. The pair report identifies the still-uncovered namespace/permission supplement; no new filesystem implementation is required.
 
-Original native APFS lifecycles pass. The explicitly retained four-scope namespace and actual caller/foreign-user APFS supplement remain minor live qualification work; no APFS implementation defect was established.
+**Evidence for that completed work:** `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/apfs.md`
+(report commit `ea91630422f24e0dd860e300be995aa2d2fae213`). Detailed private index:
+`target/goal-validation/pair-progress-20261128/opensuse/apfs/assessment.json`. Historical target/ paths resolve against the
+canonical repository in section 2.
 
-Assessment to inspect: `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/apfs.md` (commit `ea91630422f24e0dd860e300be995aa2d2fae213`).
-Private detailed assessment: `target/goal-validation/pair-progress-20261128/opensuse/apfs/assessment.json`.
+**Remaining tasks — your scope:**
 
 - **APFS-NAMESPACE:** Execute the retained native APFS plus three directory-plaintext namespace scopes with protected-data checks, caller identity and normal closes.
-  - Complexity: Low. Existing eleven-action identity-bound harness and established writable APFS provider are available; no implementation change is presently established.
 - **APFS-PERMISSIONS:** Resolve the retained APFS caller/foreign-user coverage with actual owner I/O and denial attempts under traversable ancestors, preserving existing ACL limits.
-  - Complexity: Low. Reuse the established separate-UID/traversal-control method and reconcile the bounded APFS routes; no new permission defect is assumed.
 
-Decisive evidence entry points (canonical-root paths; full index in assessment):
+**Required result:** Complete these named tasks using the execution sequence and
+benchmark below. Link each tag to the actual change/delivery/test/report evidence,
+or state exactly what remains and which user decision or dependency blocks it.
+No additional filesystem or method is assigned by the historical evidence index.
 
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/cases/final-576-matrix.json`
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/device/final-device-576.json`
-- `target/goal-validation/pair-progress-20261128/opensuse/apfs/apfs-lifecycle-summary.json`
-- `target/goal-validation/pair-progress-20261128/opensuse/apfs/remote-root-evidence.json`
+#### ufs1
 
-#### ufs1 — Completion 4/5; fixed support 4/5
+**Already done:** The original native product/container/device qualification and recorded frontend/reboot coverage are complete for the identified configurations. Existing caller/foreign-user evidence applies only to its named scopes. The pair report identifies the still-uncovered namespace/permission supplement; no new filesystem implementation is required.
 
-Original twelve UFS1 lifecycles passed. The retained four-scope mounted namespace supplement and uncovered UFS1 caller/foreign-access observations remain minor technical verification, not documentation-only consolidation. No new implementation defect was established.
+**Evidence for that completed work:** `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/ufs1.md`
+(report commit `12472bdd08f944f4308c6a3612acc8f9f32a8dce`). Detailed private index:
+`target/goal-validation/pair-progress-20261128/opensuse/ufs1/assessment.json`. Historical target/ paths resolve against the
+canonical repository in section 2.
 
-Assessment to inspect: `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/ufs1.md` (commit `12472bdd08f944f4308c6a3612acc8f9f32a8dce`).
-Private detailed assessment: `target/goal-validation/pair-progress-20261128/opensuse/ufs1/assessment.json`.
+**Remaining tasks — your scope:**
 
 - **UFS1-NAMESPACE:** Complete the existing eleven-action mounted namespace supplement on one native UFS1 mount and gocryptfs, CryFS and Cryptomator plaintext mounts backed by UFS1; bind actual caller, provider and mount identities, protect existing payload and record normal closes.
-  - Complexity: Low. Four bounded sessions use a qualified writable packaged UFS provider and existing namespace harness. Backend/protected-data identity and normal closes need care; no new code or broad matrix is presently indicated.
 - **UFS1-PERMISSIONS:** Resolve uncovered UFS1 caller/foreign-user observations using real owner/foreign processes with independently traversable ancestors and recorded capabilities. Reconcile representative coverage without inventing an exhaustive backend matrix.
-  - Complexity: Low. Reuse established owner/foreign-process procedure on missing UFS1 scope, with actual traversal and identity evidence. No new kernel work or permission mechanism is indicated.
 
-Decisive evidence entry points (canonical-root paths; full index in assessment):
+**Required result:** Complete these named tasks using the execution sequence and
+benchmark below. Link each tag to the actual change/delivery/test/report evidence,
+or state exactly what remains and which user decision or dependency blocks it.
+No additional filesystem or method is assigned by the historical evidence index.
 
-- `target/goal-validation/pair-progress-20261128/opensuse/ufs1/ssh-observation.txt`
-- `target/goal-validation/pair-progress-20261128/opensuse/ufs1/ssh-root-observation.txt`
-- `target/goal-validation/pair-progress-20261128/opensuse/ufs1/ssh-permission-scope.txt`
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/cases/final-576-matrix.json`
+#### ufs2
 
-#### ufs2 — Completion 4/5; fixed support 4/5
+**Already done:** The original UFS2 lifecycle and driver-prerequisite qualification passed. The deletion/daemon failure seen on Debian/Fedora/Ubuntu has not been reproduced here; only its applicability and the retained focused namespace/permission checks remain.
 
-Basic product integration, create/read/write/persistence and prerequisite controls are complete in their recorded scope. The shared-driver applicability assessment and small held namespace/permission supplement remain technical work, so this is not documentation-only 5/5 or FINISHED. No openSUSE unlink failure has been established.
+**Evidence for that completed work:** `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/ufs2.md`
+(report commit `599f9a0c43ee176abc16958bdf838e52ff4bd116`). Detailed private index:
+`target/goal-validation/pair-progress-20261128/opensuse/ufs2/assessment.json`. Historical target/ paths resolve against the
+canonical repository in section 2.
 
-Assessment to inspect: `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/ufs2.md` (commit `599f9a0c43ee176abc16958bdf838e52ff4bd116`).
-Private detailed assessment: `target/goal-validation/pair-progress-20261128/opensuse/ufs2/assessment.json`.
+**Remaining tasks — your scope:**
 
 - **UFS2-APPLICABILITY:** Resolve applicability of the shared ordinary-unlink/daemon-loss finding to the retained openSUSE driver and layouts before releasing the hold. No openSUSE failure or confirmed crash cause is currently established.
-  - Complexity: Moderate. The same allocator source is retained, but failures elsewhere are layout-dependent and lack captured daemon exit/backtrace. Source matching establishes exposure to the hypothesis, not its runtime cause or openSUSE applicability.
 - **UFS2-NAMESPACE:** After the applicability hold is resolved, finish the retained native UFS2 and three UFS2-backed directory-engine namespace scopes, including real unlink/rmdir, worker exit and normal close evidence; reconcile their exact source/driver scope.
-  - Complexity: Low, conditional. The eleven-action harness and prior fixtures/provenance exist; four bounded scopes remain after the hold. Any newly observed failure would require separate diagnosis rather than a presumed pass.
 - **UFS2-PERMISSIONS:** Finish the already prepared, unstarted LUKS1/UFS2 representative caller/foreign-user permission sample and report its scope, without duplicating completed other-filesystem samples.
-  - Complexity: Low, conditional. The approved single representative has an existing plan and controller; it was never launched. Actual owner/foreign calls with traversable ancestors are still needed, rather than metadata inference.
 
-Decisive evidence entry points (canonical-root paths; full index in assessment):
+**Required result:** Complete these named tasks using the execution sequence and
+benchmark below. Link each tag to the actual change/delivery/test/report evidence,
+or state exactly what remains and which user decision or dependency blocks it.
+No additional filesystem or method is assigned by the historical evidence index.
 
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/cases/final-678-ufs2-matrix.json`
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/device/final-device-678-ufs2.json`
-- `target/goal-validation/pair-progress-20261128/opensuse/ufs2/ssh-observation.stdout`
-- `target/goal-validation/pair-progress-20261128/opensuse/ufs2/ssh-retained.stdout`
+#### hammer2
 
-#### hammer2 — Completion 4/5; fixed support 4/5
+**Already done:** The original native product/container/device qualification and recorded frontend/reboot coverage are complete for the identified configurations. Existing caller/foreign-user evidence applies only to its named scopes. The pair report identifies the still-uncovered namespace/permission supplement; no new filesystem implementation is required.
 
-Original native integration and twelve container/device/backing lifecycles pass; retained HAMMER2 namespace/permission supplement remains unexecuted, a minor technical verification task.
+**Evidence for that completed work:** `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/hammer2.md`
+(report commit `866622423fde9983897ec8762712eb659c4f8714`). Detailed private index:
+`target/goal-validation/pair-progress-20261128/opensuse/hammer2/assessment.json`. Historical target/ paths resolve against the
+canonical repository in section 2.
 
-Assessment to inspect: `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/hammer2.md` (commit `866622423fde9983897ec8762712eb659c4f8714`).
-Private detailed assessment: `target/goal-validation/pair-progress-20261128/opensuse/hammer2/assessment.json`.
+**Remaining tasks — your scope:**
 
 - **HAMMER2-SUPPLEMENT:** Execute the retained representative native inner plus three directory-engine namespace scopes using the existing harness; bind caller/mount/artifact identities, settle the retained permission evidence, preserve protected data and prove normal closes.
-  - Complexity: Low. Existing native driver, formatter, product integration and eleven-action harness are available; bounded verification and evidence reconciliation remain, with no identified HAMMER2 implementation or kernel change.
 
-Decisive evidence entry points (canonical-root paths; full index in assessment):
+**Required result:** Complete these named tasks using the execution sequence and
+benchmark below. Link each tag to the actual change/delivery/test/report evidence,
+or state exactly what remains and which user decision or dependency blocks it.
+No additional filesystem or method is assigned by the historical evidence index.
 
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/cases/final-576-matrix.json`
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/device/final-device-576.json`
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/cases/filesystem-feature-observations.json`
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/build/foreign-uid-proof/audit-index.json`
+#### ntfs
 
-#### ntfs — Completion 4/5; fixed support 4/5
+**Already done:** The new-root permissions correction is committed. The separate candidate passed four fresh-create product workflows with 48 foreign-access denials, the six component permission scopes, preservation of old-root metadata, and all four eleven-action NTFS namespace scopes. The installed RPM still predates the fix; delivery and installed-path verification are the remaining gap.
 
-The fresh-root fix, native full-six candidate stage and targeted product/component/NTFS namespace qualification are complete. Actual installed RPM remains e927; release/install integration and affected installed verification remain minor technical work.
+**Evidence for that completed work:** `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/ntfs.md`
+(report commit `b60469db2ce94c4ecdc0840f665b87ea7f702af4`). Detailed private index:
+`target/goal-validation/pair-progress-20261128/opensuse/ntfs/assessment.json`. Historical target/ paths resolve against the
+canonical repository in section 2.
 
-Assessment to inspect: `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/ntfs.md` (commit `b60469db2ce94c4ecdc0840f665b87ea7f702af4`).
-Private detailed assessment: `target/goal-validation/pair-progress-20261128/opensuse/ntfs/assessment.json`.
+**Remaining tasks — your scope:**
 
 - **NTFS-RELEASE:** Integrate the qualified correction into the released/native installed artifact with explicit source/component identity, then finish affected installed-path verification; reuse matching completed candidate gates and preserve ordinary-open metadata.
-  - Complexity: Low. Reuse completed native builds, full-six staging and targeted product/component/namespace gates. Work is bounded package/install integration and affected verification, with no new driver/kernel/backend design established as necessary.
 
-Decisive evidence entry points (canonical-root paths; full index in assessment):
+**Required result:** Complete these named tasks using the execution sequence and
+benchmark below. Link each tag to the actual change/delivery/test/report evidence,
+or state exactly what remains and which user decision or dependency blocks it.
+No additional filesystem or method is assigned by the historical evidence index.
 
-- `crates/lurker-core/src/linux_workflow.rs`
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/build/ntfs-root-candidate-1/first4-result.json`
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/build/ntfs-root-candidate-1/followup-native-evidence/namespace-ntfs-v1/result.json`
-- `target/goal-validation/native-fresh-20261127/hosts/opensuse/build/ntfs-root-candidate-1/old-open-result.json`
+#### exfat
 
-#### exfat — Completion 4/5; fixed support 4/5
+**Already done:** The original native product/container/device qualification and recorded frontend/reboot coverage are complete for the identified configurations. Existing caller/foreign-user evidence applies only to its named scopes. The pair report identifies the still-uncovered namespace/permission supplement; no new filesystem implementation is required.
 
-Minor live testing remains: the explicitly retained four exFAT mounted namespace scopes are unexecuted. Original twelve lifecycle rows and representative inner-route owner/foreign access proof passed. Existing NTFS namespace work does not close this pair, so this is not documentation-only closeout.
+**Evidence for that completed work:** `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/exfat.md`
+(report commit `90ded28a3c80fe498f6b9657c209ab854efc347d`). Detailed private index:
+`target/goal-validation/pair-progress-20261128/opensuse/exfat/assessment.json`. Historical target/ paths resolve against the
+canonical repository in section 2.
 
-Assessment to inspect: `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/exfat.md` (commit `90ded28a3c80fe498f6b9657c209ab854efc347d`).
-Private detailed assessment: `target/goal-validation/pair-progress-20261128/opensuse/exfat/assessment.json`.
+**Remaining tasks — your scope:**
 
 - **EXFAT-NAMESPACE:** Run the existing eleven-action probe as the intended caller on one normally opened native exFAT encrypted filesystem and gocryptfs, CryFS, Cryptomator backed by exFAT; bind mount/backing identity, require normal zero worker exits, unchanged protected data and normal closes,then consolidate the four receipts. Preserve established representative permission scope; no broad matrix repetition is required.
-  - Complexity: Low. Four bounded sessions reuse a working native driver and qualified existing harness. No new kernel, formatter or encryption implementation was identified; live rename/unlink/rmdir proof remains technical work.
 
-Decisive evidence entry points (canonical-root paths; full index in assessment):
+**Required result:** Complete these named tasks using the execution sequence and
+benchmark below. Link each tag to the actual change/delivery/test/report evidence,
+or state exactly what remains and which user decision or dependency blocks it.
+No additional filesystem or method is assigned by the historical evidence index.
 
-- `target/goal-validation/pair-progress-20261128/opensuse/exfat/lifecycle-review.json`
-- `target/goal-validation/pair-progress-20261128/opensuse/exfat/ssh-observation.json`
-- `target/goal-validation/pair-progress-20261128/opensuse/exfat/ssh-relocated-observation.json`
-- `target/goal-validation/pair-progress-20261128/opensuse/exfat/ssh-reboot-source-observation.json`
+#### zfs
 
-#### zfs — Completion 4/5; fixed support 4/5
+**Already done:** The original native product/container/device qualification and recorded frontend/reboot coverage are complete for the identified configurations. Existing caller/foreign-user evidence applies only to its named scopes. The pair report identifies the still-uncovered namespace/permission supplement; no new filesystem implementation is required.
 
-Native route and ordinary container/device payload qualification are complete; the retained four-scope namespace supplement requires engineering execution. No new ZFS product defect was established.
+**Evidence for that completed work:** `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/zfs.md`
+(report commit `2d3a4e37fc6a10810f58f0bd1c8d4d14c3cf1587`). Detailed private index:
+`target/goal-validation/pair-progress-20261128/opensuse/zfs/assessment.json`. Historical target/ paths resolve against the
+canonical repository in section 2.
 
-Assessment to inspect: `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/zfs.md` (commit `2d3a4e37fc6a10810f58f0bd1c8d4d14c3cf1587`).
-Private detailed assessment: `target/goal-validation/pair-progress-20261128/opensuse/zfs/assessment.json`.
+**Remaining tasks — your scope:**
 
 - **ZFS-NAMESPACE:** Complete the retained four-scope eleven-action namespace supplement on one encrypted native ZFS mount and gocryptfs/CryFS/Cryptomator on ZFS backing, preserving caller/mount identity, ownership/permission observations, protected data, normal worker exit and normal closes.
-  - Complexity: Low. Four bounded scopes use the existing qualified harness and demonstrated native/engine routes; fixture selection and guarded functional execution remain, without indicated kernel or product design work.
 
-Decisive evidence entry points (canonical-root paths; full index in assessment):
+**Required result:** Complete these named tasks using the execution sequence and
+benchmark below. Link each tag to the actual change/delivery/test/report evidence,
+or state exactly what remains and which user decision or dependency blocks it.
+No additional filesystem or method is assigned by the historical evidence index.
 
-- `target/goal-validation/pair-progress-20261128/opensuse/zfs/selected-raw-receipts.json`
-- `target/goal-validation/pair-progress-20261128/opensuse/zfs/source-comparison.json`
-- `target/goal-validation/pair-progress-20261128/opensuse/zfs/ssh-inventory.txt`
-- `target/goal-validation/pair-progress-20261128/opensuse/zfs/ssh-inventory-continuation.txt`
+## 4. Validation benchmark and definition of done
 
-## 4. Validate against this benchmark and completion bar
+Validate only the assigned tasks and directly affected behavior, using
+DIRECTIVES/LLM/FILESYSTEM_QUALIFICATION.md and the approved ENCRYPTION.md profiles.
+Do not repeat completed work merely because this prompt references its evidence.
+Before tests, map each task tag to backend, inner-vs-directory-backing role,
+container/device, frontend, caller and prerequisite/cohort. Carry forward earlier
+results only under their actual unchanged input/source/artifact identities.
 
-- Use DIRECTIVES/LLM/FILESYSTEM_QUALIFICATION.md, approved ENCRYPTION.md profiles
-  and each retained case's agreed scope. Preserve closed scope and fixed support.
-  Run containers before affected disposable VM-device cases. Reuse authorized
-  qcow2 attachments only after verifying domain, serial, geometry and consumers;
-  never assume /dev/vdb is disposable. Limited Toshiba USB samples on Buran are
-  needed only if a changed retained device path requires them. No internal disks.
-- Prove actual native RW mount/provider identity. Use pinned bitcoin.pdf,
-  ethereum.pdf, transformer.pdf (or documented legacy lamport.pdf) and page.txt.
-  Write/sync -> normal close -> reopen/verify -> append/new file -> normal
-  close/reopen -> verify all five hashes. Reuse existing hashed payloads rather
-  than redownloading. Run the existing mounted payload/namespace harnesses and
-  reviewed host controllers, not a weaker replacement.
-- For retained namespace scopes verify real caller mkdir/write/read, file and
-  directory/cross-parent rename, unlink/rmdir, sync, absence after normal reopen,
-  protected hashes and actual worker exits. For permissions prove caller success
-  and foreign-user denial with real UID/EUID/GID, traversable ancestors and no
-  extra capabilities. Metadata alone is not access evidence. Never chmod a root
-  in the harness to manufacture a product pass; ordinary open preserves old
-  metadata. Foreign denial at mount admission is distinct from selective DAC.
-- Briefly report ownership/permissions/ACL, journal and CoW yes/no/unknown/N/A
-  where relevant, reusing valid prior observations. No deep filesystem-feature
-  certification. Wrong credentials, duplicate/alias, existing-destination, busy/
-  failed close, recovery and persistence checks are scoped to the retained work
-  and changed behavior, not a new blanket stress/fault campaign.
-- VM ordinary shutdown/reboot cases require owned fixtures, pre/post boot IDs,
-  recovery metadata, appropriate pre-import observations and normal nonforced
-  reopen/hash checks. No forced import, repair, forced unmount or abrupt power
-  cut counts as an ordinary pass. On Buran use extra normal close/reopen and mark
-  OS reboot unexercised. Never claim a small configured cohort covers a broader
-  failed cohort. Native/upstream, dummy-worker, staged and installed results stay
-  separate; compilation alone is not storage qualification.
-- For changed shared Rust/product code run cargo check --workspace and cargo
-  test --workspace remotely, plus meaningful affected native/backend/build/package
-  checks. For desktop-only work at least cargo test -p lurker-desktop. Record
-  actual executed/pass/fail/ignored counts. Documentation-only edits need diff/
-  reference review, not unnecessary rebuilds. Typical build/unit dispatch from
-  your worktree: `python scripts/remote-test.py start --hosts opensuse --suite workspace`.
-  Collect its RUN_ID and inspect named stages; this suite does NOT run runtime
-  encryption/package qualification. Use existing reviewed --spec recipes for
-  those, inspecting script flags rather than guessing commands.
-- Use one exact candidate per compatible batch; record full source SHA, separate
-  harness SHA, source pins/patch hashes, compiler/features/profile, host/boot,
-  installed package/component hashes, command/log paths and payload digests.
-  Re-run only affected changed inputs, carry valid unchanged receipts forward
-  with their original identity. A donor receipt does not cover this host.
+- For affected product workflows, prove the actual native read/write provider and
+  mount identity, then write/sync -> normal close -> reopen/verify -> append/new
+  file -> close/reopen -> verify all five payload hashes. Reuse pinned bitcoin.pdf,
+  ethereum.pdf, transformer.pdf (or documented lamport.pdf) and page.txt.
+- For the assigned namespace tests, verify actual caller operations, including
+  file/directory/cross-parent rename, unlink/rmdir, sync, absence after normal
+  reopen, protected hashes and real worker exit codes. Use the reviewed existing
+  mounted payload/namespace harness and host controller.
+- For assigned permissions tests prove caller success and unrelated-user denial
+  with actual UID/EUID/GID, traversable ancestors and no extra capabilities.
+  Metadata alone is not an access test. Do not chmod a root in a test harness to
+  manufacture a product pass. Ordinary open preserves existing metadata. Mount
+  admission denial is distinct from selective filesystem permissions.
+- Containers precede affected disposable device cases. Verify VM disk domain,
+  serial, geometry and consumers; never assume a device name is disposable. Use
+  Buran's limited Toshiba USB only if an assigned changed device route requires
+  it. Never touch internal/system disks or unrelated fixtures.
+- VM ordinary shutdown cases require owned fixtures, pre/post boot identity,
+  recovery metadata, appropriate pre-import evidence and normal nonforced reopen.
+  Force import, repair, forced unmount and power cuts are not normal passes.
+  NEVER reboot/shut down Buran; use extra normal reopen and state reboot was not
+  exercised. A small configured cohort does not qualify a broader failed cohort.
+- Brief journal/CoW/ACL/ownership observations are enough where relevant; reuse
+  valid existing evidence. Do not expand into deep filesystem certification or
+  unrelated stress/fault testing. Wrong credentials, aliases, overwrite, busy/
+  failed close and recovery checks apply only where the task/change affects them.
+- Compare unmodified pinned upstream on equivalent native transport, workload,
+  privilege and filesystem before attributing an external failure or accepting a
+  bounded upstream limit. Preserve original failures and diagnose disposable
+  copies. Separate source hypotheses from demonstrated causes and the worker's
+  exit from the backing daemon's exit.
+- Build/test remotely on this host. For changed shared Rust/product code run
+  cargo check --workspace and cargo test --workspace, plus meaningful affected
+  native/backend/build/package checks. Desktop-only changes require at least
+  cargo test -p lurker-desktop. Record actual pass/fail/ignored counts. Docs-only
+  changes need diff/reference review, not unnecessary builds. The remote runner's
+  workspace suite is build/unit coverage, not installed encryption qualification;
+  use existing reviewed --spec recipes for the actual affected product cases.
+- Freeze source and reuse one candidate per compatible batch. Record full product
+  and harness SHAs, toolchain/features/profile, external source/patch pins,
+  host/boot/prerequisites, package and CLI/helper/desktop/engine hashes, commands,
+  decisive logs and payload digests. A native tool, dummy worker, ABI control,
+  staged binary or donor-host pass is not an installed product pass here.
 
-**Definition of done:** every retained tag maps to an actual completed result or
-an explicitly accepted, demonstrated bounded limitation, all required affected
-installed/product/frontend cases have passed, the final inventory accounts for
-workers/mounts/devices/hooks/authorization/packages, and findings/evidence/report
-are committed. Unknown cause, unresolved required code/test, unavailable peer or
-resource exhaustion remains unfinished. Never call an agent stopping a success.
-Only use Completion 5/5 when engineering is fully done and just docs remain;
-FINISHED requires those docs/report finished too. Do not change filesystem support.
+**A task is done** when its assigned implementation/test/delivery/report work is
+actually complete and linked to decisive evidence. An unresolved required test,
+unknown cause or pending dependency remains a named task; do not substitute a
+numerical progress ranking. A limitation disposition must satisfy the already
+agreed scope; if it would remove or change a requirement, ask the user first.
+**The host assignment is done** when every listed task is accounted for, the
+required affected CLI/helper/desktop/package validation passed, results are
+committed, and jobs/mounts/devices/hooks/authorization/scratch match the accounted
+final inventory. Preserve intentional failed fixtures with owner and next action.
+Do not change established capability findings or documentation ratings as a side
+effect of this execution report; this prompt does not request any scoring.
 
-New private evidence:
-`/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/opensuse/`
-with clear preflight/build/cases/validation/logs/checkpoints/manifests and unique
-run IDs. Use remote isolated source/staging and durable cache/build storage whose
-location/capacity was measured. Large logs, binaries, PDFs and failed fixtures
-stay uncommitted. Track concise human results in your worktree at
-`DIRECTIVES/PLAN/HOST_FINISH_20261128/results/opensuse.md`, linking decisive raw receipts.
-Do not rewrite historical failures. A disconnected SSH job is unknown until its
-controller/state/identity is reconciled, not a reason to restart it blindly.
+New private evidence: `/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/opensuse/`
+Use unique run IDs with preflight/build/cases/validation/logs/checkpoints/manifests.
+Keep large logs, PDFs and binaries out of git. Read historical ignored evidence
+from the canonical repository, not a fresh worktree's empty target/ directory.
+Track human results in `DIRECTIVES/PLAN/HOST_FINISH_20261128/results/opensuse.md` in
+your own worktree. Include each task's done/not-done facts, exact commits, run and
+artifact identities, limitations, evidence paths and any user decisions. Preserve
+failed/partial attempts. Lost SSH means unknown until reconciled, not a pass or
+permission to restart an existing controller blindly.
 
-At each milestone update your durable status and give this instance's user a
-short factual update: host, filesystem/tags, commit/candidate/run IDs, result
-counts, evidence, blocker and next step. Commit ready atomic changes promptly,
-reviewing diff and index, staging only your work; never add/reset/clean/stash
-others' files or amend/squash. Preserve intentionally retained failures with
-owner/reason/next action. At completion return nested OS/filesystem rows with
-Completion/judgement, unchanged support, closed tag->receipt mapping, limitations,
-remaining work (or None), branch/commits and final report path. Do not merge to
-main, push or publish without a separate instruction. Global integration is not
-implied by one host's successful branch.
+Commit each ready atomic change immediately after its appropriate checks and diff
+review, staging only your own paths/hunks. Preserve unrelated WIP; no reset/clean/
+stash, amend/squash or blind whole-tree staging. Give concise milestone updates
+and persist your status/checkpoint before ending. Return each assigned filesystem
+with **Already done**, **Work completed in this run**, **Still remaining**, evidence,
+limits, branch/commits and final report path. No progress scores. No main merge,
+external push or public release without a separate user instruction.
 
-## Special notes for the agent
+## Special notes and scope control
 
-- **Do not overengineer.** Use the smallest necessary wrapper/adapter change and
-  established host facilities. No generic coordinator/scheduler, new filesystem
-  stack, replacement FUSE/FSKit framework or unrelated abstraction project.
-- **Do not invent new kernel behavior or undertake a complex replacement-system
-  development attempt.** Only existing documented guidelines, supported options
-  and established mainstream/upstream patches qualify. Record exact project,
-  source/version, published patch or procedure, hashes/configuration diff and
-  reproducible steps before prerequisite changes. A small conventional local
-  patch or a passing prototype does not make kernel invention eligible.
-- This boundary includes kernel modules and embedded kernels such as LKL. Cut
-  NetBSD/OpenBSD/DragonFly timer_quiesce/syscall-bounds/novel kernel repair work
-  stays CUT. Preserve it as history; do not build or resume it. New eligible
-  custom kernel builds remain deferred until ordinary-route assessment/reporting
-  is done; reuse already-qualified cohorts where explicitly required.
-- Existing retained userspace lifecycle/service work is not blanket permission
-  for a new infrastructure project. First seek available documented/upstream
-  facilities and minimal integration. If a route requires novel kernel behavior
-  or a large bespoke replacement system, stop that branch, document the exact
-  dependency/limitation and tell the user; continue other in-scope tasks. Do not
-  secretly expand the goal, weaken lifecycle/privacy checks or mark it FINISHED.
-- Do not invent extra features, read-only/no-mount/no-format modes, backends or
-  tests to fill time. Users want create/encrypt/decrypt/format/mount/dismount RW;
-  settled driver/OS limitations stay explicit. No security-flag avoidance work
-  is part of this goal. No paid/trial or network/VM workaround.
-- Preserve user WIP and completed results. Batch compatible builds, but commit
-  small completed changes promptly. Missing receipts are not proof of regression;
-  source hypotheses are not root causes; dummy/ABI controls are not product passes.
+- Do not overengineer. Prefer existing OS facilities, documented host tools and
+  the smallest necessary wrapper/adapter change. No new generic scheduler,
+  coordination service, filesystem stack or replacement FUSE/FSKit framework.
+- Do not invent kernel behavior or embark on a complex replacement-system
+  development attempt. Only established mainstream/upstream patches and existing
+  documented configuration/guidelines qualify. Record project, source/version,
+  published patch/procedure, hashes/config diff and reproducible steps first.
+  This includes modules and embedded kernels such as LKL. A small or conventional
+  locally invented kernel patch is still outside scope.
+- Previously cut experimental kernel/ABI/shutdown-hook routes stay cut. Preserve
+  historical code; do not execute/revive it. New eligible custom kernel builds
+  remain deferred until ordinary-route assessment/reporting is complete; reuse
+  the already-qualified existing cohort when this assignment explicitly needs it.
+- Existing retained userspace lifecycle work permits minimal integration with
+  established facilities, not an open-ended infrastructure project. If a route
+  needs new kernel functionality or a large bespoke replacement system, stop that
+  branch and ask the user about the concrete constraint; continue other tasks.
+- **This file is the scope.** Do not add another filesystem, OS, backend, feature,
+  test campaign or redesign. Ordinary implementation details and directly required
+  checks for a listed task are already authorized. If genuinely new scope is
+  necessary, ask a follow-up question explaining the finding, proposed addition,
+  why it is needed, alternatives and impact. Wait for the user's answer before
+  that expansion; continue independent listed work. New findings alone do not
+  silently authorize a broader project.
