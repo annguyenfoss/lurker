@@ -230,7 +230,7 @@ def main():
             published=next(row for row in first.record["events"] if row["event"]=="mounted")
             receipt=fixture/"namespace.json"
             wrapper=Path(__file__).with_name("namespace.py")
-            run([sys.executable,wrapper,first.mount,"--expect-mount-id",str(published["fsid0"])+":"+str(published["fsid1"]),
+            run([sys.executable,wrapper,first.mount,"--expect-mount-id="+str(published["fsid0"])+":"+str(published["fsid1"]),
                  "--expect-source",first.label,"--expect-fstype","fuse","--expect-euid","1300",
                  "--receipt",receipt,"--protect-tree","Lurker test payload"],120)
             result["namespace"]=json.loads(receipt.read_text())
