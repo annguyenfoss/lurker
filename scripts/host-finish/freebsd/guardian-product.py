@@ -17,6 +17,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--attempt', type=int, default=5)
 parser.add_argument('--backend', choices=('geli', 'veracrypt'), default='geli')
 parser.add_argument('--install-candidate', action='store_true')
+parser.add_argument('--candidate-id', type=int, default=5)
+parser.add_argument('--device-plan', type=Path)
 arguments = parser.parse_args()
 assert 1 <= arguments.attempt <= 99
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
@@ -30,7 +32,8 @@ spec.loader.exec_module(suite)
 base = Path('/srv/lurker-fresh-20261127')
 output = base / f'host-finish-20261128-guardian-product-{arguments.attempt:02d}'
 output.mkdir(mode=0o700)
-prefix = Path('/usr/local/libexec/lurker-host-finish-20261128-guardian-product05')
+assert 1 <= arguments.candidate_id <= 99
+prefix = Path(f'/usr/local/libexec/lurker-host-finish-20261128-guardian-product{arguments.candidate_id:02d}')
 product_source = os.environ['LURKER_TEST_SOURCE_COMMIT']
 build = base / 'cache/cargo/2cdf04fe079cd0fda5b5/target/debug'
 parent = Path('/var/run/lurker-product-mounts-20261128')
@@ -96,10 +99,32 @@ try:
     trusted(driver)
     assert digest(driver) == 'be6c28fd3f5830e692181fa7f514db4b242d6c0f22349ba0b184e5931de22681'
     assert run([driver, '--freebsd-guardian-version'], 'driver-version').stdout.strip() == b'freebsd-lkl-guardian-5'
+    plan = None
+    if arguments.device_plan:
+        trusted(arguments.device_plan)
+        assert digest(arguments.device_plan) == 'b47c8864bae35031544b097bc549f026c56965dc127737284820b6ecc377dbd4'
+        plan = json.loads(arguments.device_plan.read_text())
+        assert plan['serial'] == 'lurker-hf28-freebsd' and plan['disk'] == '/dev/vtbd5'
+        listing = root(['/sbin/geom', '-p', 'vtbd5'], 'owned-disk-serial').stdout.decode()
+        assert listing.count('ident: lurker-hf28-freebsd') == 1
+        geometry = root(['/usr/sbin/diskinfo', plan['disk']], 'owned-disk-geometry').stdout.decode().split()
+        assert geometry[:3] == [plan['disk'], '512', '25769803776']
+        report.update(device_plan=plan, qualification='Installed development CLI/helper owned GPT devices; final canonical package/Slint/shutdown remains')
     if arguments.install_candidate:
         assert not prefix.exists()
         trusted(prefix.parent)
         root(['/bin/mkdir', '-m', '0755', prefix], 'install-prefix')
+        sdk = Path('/usr/local/libexec/lurker-host-finish-20261128-veracrypt-device03')
+        trusted(sdk / 'bsd-veracrypt-source.json')
+        assert digest(sdk / 'bsd-veracrypt-source.json') == '97e1206022018dd753935ea3421ce5882a116072ecff6a900030b82be33ad91c'
+        sdk_manifest = json.loads((sdk / 'bsd-veracrypt-source.json').read_text())
+        for name, expected in sdk_manifest['files'].items():
+            trusted(sdk / name)
+            assert digest(sdk / name) == expected
+        root(['/bin/cp', '-R', sdk, prefix / 'backends'], 'install-verified-private-sdk')
+        for name, expected in sdk_manifest['files'].items():
+            trusted(prefix / 'backends' / name)
+            assert digest(prefix / 'backends' / name) == expected
         product_hashes = {}
         for name in ('lurker', 'lurker-helper'):
             product_hashes[name] = digest(build / name)
@@ -128,7 +153,7 @@ try:
     report['status'] = 'running'
     save()
     for filesystem, size in (('xfs', '0.5'), ('btrfs', '2')):
-        row = dict(filesystem=filesystem, backend=arguments.backend, source_kind='file-container', status='running')
+        row = dict(filesystem=filesystem, backend=arguments.backend, source_kind='owned-device' if plan else 'file-container', status='running')
         report['rows'].append(row)
         mountpoint = parent / f'{arguments.backend}-{filesystem}-{arguments.attempt:02d}'
         root(['/bin/mkdir', '-m', '0700', mountpoint], filesystem + '-mount-leaf')
@@ -145,6 +170,13 @@ try:
                 '--commit', product_source, '--payload-dir', str(base / 'payload'),
                 '--timeout', '180', '--freebsd-mount-snapshot', str(job / 'mount-snapshot'),
                 '--namespace-probe', '--freebsd-privacy', '--password-file', str(password_path)]
+        if plan:
+            device = Path(plan[arguments.backend][filesystem])
+            assert device.parent == Path('/dev') and str(device).startswith(plan['disk'] + 'p')
+            assert stat.S_ISCHR(device.lstat().st_mode)
+            row['device_geometry'] = root(['/usr/sbin/diskinfo', device], filesystem + '-device-geometry').stdout.decode().split()
+            assert row['device_geometry'][1] == '512'
+            argv += ['--freebsd-device', str(device)]
         row['argv'] = argv
         save()
         with (output / (filesystem + '-cli.stdout')).open('xb') as out, (output / (filesystem + '-cli.stderr')).open('xb') as err:
@@ -158,7 +190,10 @@ try:
         assert row['cli_exit'] == 0 and receipt['status'] == 'passed' and not receipt['mount_remaining']
         image = Path(receipt['source'])
         row['ciphertext_metadata'] = dict(uid=image.stat().st_uid, mode=oct(stat.S_IMODE(image.stat().st_mode)))
-        assert image.stat().st_uid == 1300 and stat.S_IMODE(image.stat().st_mode) == 0o600
+        if plan:
+            assert image == device and image.stat().st_uid == 0 and stat.S_ISCHR(image.stat().st_mode)
+        else:
+            assert image.stat().st_uid == 1300 and stat.S_IMODE(image.stat().st_mode) == 0o600
         alias = output / (filesystem + '-alias.img')
         alias.symlink_to(image)
         request = dict(action='mount', privilege_mode='privileged', source=str(alias),
@@ -194,10 +229,15 @@ try:
         assert row['busy_consumer_owned_wait'] == 0
         row['helper_normal_close'] = helper(close, filesystem + '-helper-close')
         idle(filesystem + '-final')
-        before = digest(image)
+        def ciphertext_fingerprint():
+            if not plan:
+                return digest(image)
+            code = 'import os,hashlib,sys;f=os.open(sys.argv[1],os.O_RDONLY|os.O_NOFOLLOW);n=int(sys.argv[2]);print(hashlib.sha256(os.pread(f,65536,0)+os.pread(f,65536,n-65536)).hexdigest());os.close(f)'
+            return root(['/usr/local/bin/python3.14', '-I', '-c', code, image, row['device_geometry'][2]], filesystem + '-ciphertext-ends-' + str(len(report['commands']))).stdout.decode().strip()
+        before = ciphertext_fingerprint()
         overwrite = suite.terminal(['/usr/local/bin/sudo', '-n', str(prefix / 'lurker'), 'create', '--type', arguments.backend, '--filesystem', filesystem,
-                                    '--color=never', str(image), size], password, 180, output / (filesystem + '-overwrite-refusal.log'))
-        assert overwrite['exit_code'] != 0 and not overwrite['timed_out'] and digest(image) == before
+                                    '--color=never', str(image), *([] if plan else [size])], password, 180, output / (filesystem + '-overwrite-refusal.log'))
+        assert overwrite['exit_code'] != 0 and not overwrite['timed_out'] and ciphertext_fingerprint() == before
         row['overwrite_refused_unchanged'] = overwrite
         row['status'] = 'passed'
         save()

@@ -526,6 +526,8 @@ def main():
     parser.add_argument("--unprivileged", action="store_true")
     parser.add_argument("--sudo-cli", action="store_true",
                         help="FreeBSD: invoke installed CLI through noninteractive sudo; payload stays the caller")
+    parser.add_argument("--freebsd-device", type=Path,
+                        help="Destructive: explicit owned data partition already verified by the host controller")
     parser.add_argument("--timeout", type=int, default=240)
     parser.add_argument("--freebsd-mount-snapshot", type=Path)
     parser.add_argument("--namespace-probe", action="store_true")
@@ -539,6 +541,9 @@ def main():
         parser.error("--sudo-cli cannot be combined with --unprivileged")
     if args.sudo_cli and platform.system() != "FreeBSD":
         parser.error("--sudo-cli currently requires FreeBSD")
+    if args.freebsd_device and (platform.system() != "FreeBSD" or not args.sudo_cli
+                               or args.backend not in {"geli", "veracrypt"} or not args.filesystem):
+        parser.error("--freebsd-device requires a privileged FreeBSD native backend and filesystem")
     if args.namespace_probe and platform.system() != "Linux" and not args.freebsd_mount_snapshot:
         parser.error("Native namespace probe requires --freebsd-mount-snapshot on FreeBSD")
     if args.freebsd_privacy and (platform.system() != "FreeBSD" or not args.freebsd_mount_snapshot):
@@ -577,6 +582,12 @@ def main():
         mountpoint = directory / "mount"
         mountpoint.mkdir(mode=0o700)
     source = directory / ("encrypted" if args.backend in DIRECTORIES else "vault.img")
+    if args.freebsd_device:
+        source = args.freebsd_device.resolve(strict=True)
+        metadata = source.lstat()
+        if (source.parent != Path("/dev") or not stat.S_ISCHR(metadata.st_mode)
+                or metadata.st_uid != 0):
+            raise ValueError("FreeBSD device must be a canonical root-owned character provider")
     peer = directory / "peer.img"
     # Meet ordinary host password policies without changing their settings.
     password = "Lurker9!" + secrets.token_urlsafe(24)
@@ -609,6 +620,7 @@ def main():
               "keyfile_sha256": file_hash(keyfile) if keyfile else None,
               "unprivileged": args.unprivileged,
               "sudo_cli": args.sudo_cli,
+              "source_kind": "device" if args.freebsd_device else "file-container",
               "payload_dir": str(args.payload_dir.resolve()) if args.payload_dir else None,
               "input_sha256": {name: hashlib.sha256(data).hexdigest()
                                for name, data in expected.items()},
@@ -651,7 +663,9 @@ def main():
         if args.backend == "raid1c":
             operands.extend(["--member", peer])
         operands.append(source)
-        if args.backend not in DIRECTORIES:
+        if args.freebsd_device:
+            operands.insert(0, "--force")
+        elif args.backend not in DIRECTORIES:
             operands.append(args.size_gb)
         cli("create", operands)
         for phase in ("write", "append", "verify"):
