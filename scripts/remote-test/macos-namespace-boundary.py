@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Attribute the assigned ext4/gocryptfs and exFAT/CryFS syscall boundaries.
+
+Fresh file fixtures only, under the existing runner host lock. Direct-engine
+controls keep their actual patch/artifact identity; they are not automatically
+called unmodified-upstream controls. Failed namespace entries are preserved.
+"""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import secrets
+import subprocess
+import sys
+import tempfile
+import time
+
+
+APP = Path("/usr/local/libexec/lurker-qualification/native-fresh-20261127-macos-renewed-package/Lurker.app")
+DRIVERS = Path("/usr/local/libexec/lurker-filesystems")
+HASHES = {
+    "cli": "4054078be9a26388be0d5c7ccfadb9b4a3e610eefc691e40cfdbf95c4974dc54",
+    "ext4": "4d9c707622f1744a9860fc0c782587b76e66cc2346823c3c940097c3785904d8",
+    "exfat": "c11f6960a81e52c37e43d6655d2339796d24cf783e1383385a8700e3fa599a73",
+    "gocryptfs": "a41e5a377a8ba31d3f1c1809b160a838ed3ffa7b7406561f868592fce2d2c578",
+}
+
+
+def digest(path):
+    return hashlib.file_digest(Path(path).open("rb"), "sha256").hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("filesystem", choices=["ext4", "exfat"])
+    args = parser.parse_args()
+    assert sys.platform == "darwin" and os.getuid() == os.geteuid() == 501
+    assert os.environ.get("LURKER_TEST_JOB_DIR"), "requires serialized runner"
+    os.umask(0o022)
+    os.environ["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
+    os.environ["LC_ALL"] = "C"
+    for key in list(os.environ):
+        if key.startswith(("DYLD_", "LURKER_BACKEND_")):
+            del os.environ[key]
+    backend = "gocryptfs" if args.filesystem == "ext4" else "cryfs"
+    binary = APP / "Contents/MacOS/lurker"
+    engine = APP / "Contents/Helpers/backends" / backend
+    # Package layout is resolved explicitly, never by PATH/developer overrides.
+    if not engine.exists():
+        engine = APP / "Contents/Helpers" / backend
+    assert digest(binary) == HASHES["cli"]
+    if backend in HASHES:
+        assert digest(engine) == HASHES[backend]
+    driver = DRIVERS / ("fuse-ext2-macfuse" if backend == "gocryptfs" else "fuse-exfat-macfuse")
+    assert digest(driver) == HASHES[args.filesystem]
+    spec = importlib.util.spec_from_file_location("cli_harness", Path(__file__).parents[1] / "test-filesystem-cli.py")
+    harness = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(harness)
+    root = Path(tempfile.mkdtemp(prefix="lurker-boundary-" + args.filesystem + "-", dir="/private/tmp"))
+    backing = root / "backing"
+    backing.mkdir(mode=0o700)
+    image = root / "backing.dmg"
+    result = {"status": "running", "root": str(root), "started": time.time(),
+              "controller_commit": os.environ["LURKER_TEST_SOURCE_COMMIT"],
+              "product_commit": "025f558499695a9962ff9754ee9663c0ba7bc95e",
+              "controller_sha256": digest(__file__), "uid": os.getuid(), "euid": os.geteuid(),
+              "backend": backend, "filesystem": args.filesystem,
+              "engine": str(engine), "engine_sha256": digest(engine),
+              "driver_sha256": digest(driver), "commands": [], "cases": []}
+    receipt = root / "result.json"
+
+    def save():
+        temporary = receipt.with_suffix(".tmp")
+        temporary.write_text(json.dumps(result, indent=2) + "\n")
+        temporary.replace(receipt)
+
+    def run(argv, data=None, expected=0):
+        argv = list(map(str, argv))
+        value = subprocess.run(argv, input=data, capture_output=True, timeout=100)
+        result["commands"].append({"argv": argv, "exit": value.returncode,
+                                   "stdout": value.stdout.decode(errors="replace"),
+                                   "stderr": value.stderr.decode(errors="replace")})
+        save()
+        if expected is not None and value.returncode != expected:
+            raise RuntimeError(f"{argv[0]} exit {value.returncode}")
+        return value
+
+    def mounted(point, process):
+        deadline = time.monotonic() + 35
+        while not os.path.ismount(point):
+            if process.poll() is not None:
+                raise RuntimeError(f"owned driver/engine exited {process.returncode} before mount")
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f"owned mount startup timed out; process {process.pid} retained")
+            time.sleep(0.1)
+        rows = run(["/sbin/mount"]).stdout.decode().splitlines()
+        row = next(row for row in rows if " on " + str(point) + " (" in row)
+        assert "macfuse" in row or ("fuse-t" in row and "fskit" in row)
+        return {"row": row, "st_dev": point.stat().st_dev}
+
+    def payload_probe(point):
+        # Each syscall is recorded independently; metadata after an error is
+        # evidence only and cannot retroactively make that syscall successful.
+        rows = []
+
+        def operation(label, fn):
+            try:
+                fn()
+                rows.append({"operation": label, "errno": 0})
+                return True
+            except OSError as error:
+                rows.append({"operation": label, "errno": error.errno, "error": str(error)})
+                return False
+
+        def durable(path, data):
+            with path.open("xb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+
+        def syncdir(path):
+            fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+
+        assert os.path.ismount(point)
+        operation("protected-create-write-fsync", lambda: durable(point / "protected", b"protected namespace canary\n"))
+        directory = point / "Lurker namespace proof"
+        made = operation("mkdir-0755", lambda: directory.mkdir(mode=0o755))
+        if made or directory.is_dir():
+            operation("chmod-0755", lambda: os.chmod(directory, 0o755))
+            empty = directory / "remove-me"
+            if operation("mkdir-empty-0700", lambda: empty.mkdir(mode=0o700)):
+                operation("rmdir-empty", lambda: os.rmdir(empty))
+            operation("create-file-fsync", lambda: durable(directory / "file", b"rename canary\n"))
+            if operation("mkdir-parent", lambda: (directory / "parent").mkdir()):
+                operation("rename-file-cross-parent", lambda: os.rename(directory / "file", directory / "parent/renamed"))
+                operation("unlink-file", lambda: os.unlink(directory / "parent/renamed"))
+                operation("rename-directory", lambda: os.rename(directory / "parent", directory / "parent-renamed"))
+                operation("rmdir-parent", lambda: os.rmdir(directory / "parent-renamed"))
+            operation("fsync-directory", lambda: syncdir(directory))
+        operation("fsync-root", lambda: syncdir(point))
+        return {"syscalls": rows, "plaintext_names": sorted(str(p.relative_to(point)) for p in point.rglob("*")),
+                "protected_sha256": digest(point / "protected") if (point / "protected").is_file() else None}
+
+    driver_process = None
+    try:
+        result["boot"] = run(["/usr/sbin/sysctl", "-n", "kern.boottime"]).stdout.decode()
+        if args.filesystem == "ext4":
+            with image.open("xb") as stream:
+                stream.truncate(512 * 1024**2)
+            seed = root / "seed"
+            seed.mkdir(mode=0o700)
+            run(["/opt/homebrew/opt/e2fsprogs/sbin/mkfs.ext4", "-F", "-E", "root_owner=501:20", "-d", seed, image])
+            argv = [driver, image, backing, "-o", "rw+,debug"]
+        else:
+            # OS formatter, same native macFUSE backing transport. With no
+            # partition map the exFAT boot record starts at byte0, not at a
+            # guessed physical-device offset. Keep this formatter identity.
+            run(["/usr/bin/hdiutil", "create", "-size", "512m", "-layout", "NONE",
+                 "-fs", "exFAT", "-format", "UDRW", image])
+            argv = [driver, "-d", "-o", "rw,uid=501,gid=20,umask=077,fmask=177,dmask=077", image, backing]
+        with image.open("rb") as stream:
+            head = stream.read(4096)
+        assert (head[1080:1082] == b"\x53\xef" if args.filesystem == "ext4" else head[3:11] == b"EXFAT   ")
+        with (root / "backing-driver.log").open("wb") as output:
+            driver_process = subprocess.Popen(list(map(str, argv)), stdout=output, stderr=output, start_new_session=True)
+        result["driver_pid"] = driver_process.pid
+        result["backing_native"] = mounted(backing, driver_process)
+        for route in ["product", "direct-packaged-engine"]:
+            vault = backing / route
+            point = root / route
+            point.mkdir(mode=0o700)
+            password = secrets.token_urlsafe(30)
+            case = {"route": route, "vault": str(vault), "point": str(point), "cli": []}
+            result["cases"].append(case)
+
+            def cli(action, operands):
+                log = root / f"{route}-{len(case['cli'])}-{action}.log"
+                value = harness.terminal([str(binary), action, "--type", backend, "--color=never", *map(str, operands)],
+                                         password, 120, log)
+                case["cli"].append({"action": action, "log": str(log), **value})
+                save()
+                assert not value["timed_out"] and value["exit_code"] == 0
+
+            if route == "product":
+                cli("create", [vault])
+            else:
+                vault.mkdir(mode=0o700)
+                if backend == "gocryptfs":
+                    run([engine, "-q", "-init", "-scryptn", "16", "-passfile", "/dev/stdin", vault], password.encode() + b"\n")
+            for phase in ["probe", "reopen"]:
+                process = None
+                if route == "product":
+                    cli("mount", [vault, point])
+                    assert os.path.ismount(point)
+                    case[phase + "_native"] = harness.darwin_mount_metadata(point, args.filesystem, backend, vault)
+                else:
+                    argv = ([engine, "-fg", "-fusedebug", "-passfile", "/dev/stdin", vault, point]
+                            if backend == "gocryptfs" else [engine, "--foreground", "-o", "backend=fskit", vault, point])
+                    env = dict(os.environ, CRYFS_FRONTEND="noninteractive", CRYFS_NO_UPDATE_CHECK="1")
+                    with (root / f"direct-{phase}.log").open("wb") as output:
+                        process = subprocess.Popen(list(map(str, argv)), stdin=subprocess.PIPE, stdout=output, stderr=output,
+                                                   env=env, start_new_session=True)
+                    process.stdin.write(password.encode() + b"\n")
+                    process.stdin.close()
+                    case[phase + "_pid"] = process.pid
+                    case[phase + "_native"] = mounted(point, process)
+                if phase == "probe":
+                    case["workload"] = harness.bounded_payload_call(lambda: payload_probe(point), 60)
+                else:
+                    case["reopen"] = harness.bounded_payload_call(lambda: {
+                        "protected_sha256": digest(point / "protected"),
+                        "plaintext_names": sorted(str(p.relative_to(point)) for p in point.rglob("*"))}, 45)
+                    assert case["reopen"]["protected_sha256"] == case["workload"]["protected_sha256"]
+                save()
+                if route == "product":
+                    cli("unmount", [point])
+                else:
+                    # Retry only ordinary transient busy after rechecking that
+                    # this exact owned process and mount are still present.
+                    value = run(["/sbin/umount", point], expected=None)
+                    if value.returncode and os.path.ismount(point) and process.poll() is None:
+                        time.sleep(0.3)
+                        run(["/sbin/umount", point])
+                    case[phase + "_worker_exit"] = process.wait(timeout=25)
+                    assert process.returncode == 0
+                assert not os.path.ismount(point)
+            case["ciphertext_names"] = sorted(str(p.relative_to(vault)) for p in vault.rglob("*"))
+            save()
+        run(["/sbin/umount", backing])
+        result["backing_worker_exit"] = driver_process.wait(timeout=25)
+        assert driver_process.returncode == 0 and not os.path.ismount(backing)
+        result["status"] = "diagnostic-completed"
+    except Exception as error:
+        result.update(status="failed-retained", error=repr(error))
+    finally:
+        result["backing_mounted"] = os.path.ismount(backing)
+        result["backing_worker_exit_now"] = driver_process.poll() if driver_process else None
+        save()
+    print(json.dumps({"status": result["status"], "receipt": str(receipt)}))
+    return 0 if result["status"] == "diagnostic-completed" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
