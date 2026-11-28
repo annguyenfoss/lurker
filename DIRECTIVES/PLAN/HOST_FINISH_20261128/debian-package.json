@@ -1,0 +1,9 @@
+{
+  "suite": "debian-host-finish-native-package",
+  "privilege_route": "build-only",
+  "inner_filesystem": "ntfs",
+  "stages": [
+    {"name": "native-package", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-package.py", "/tmp/lurker-matrix-1300/runs/20261128T072600Z-046f7650-debian"]], "timeout": 1800}
+  ],
+  "artifacts": []
+}
