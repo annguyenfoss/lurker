@@ -1,50 +1,31 @@
-# Goal: finish the remaining Lurker work on Ubuntu
+# Goal: complete the assigned Ubuntu filesystem tasks
 
-## 1. Context and goal
+## 1. Context, already completed work and exact scope
 
-You are an independent Codex instance assigned only to **Ubuntu**, inventory
-key **ubuntu**. The user will give you this file and ask you to carry it out. Start
-from this prompt; no parent Codex, subagent, other chat or live coordinator is
-required. Do not spawn agents. Complete the retained tasks below, validate the
-actual product behavior and commit the results/report. Continue independent work
-when a shared dependency is blocked; do not stop at proposing another plan.
+You are an independent Codex instance assigned to **Ubuntu** on inventory
+key **ubuntu**. Read this file and carry it out. No parent session, subagents,
+shared chat or live coordinator is required. Do not spawn agents.
 
-Lurker provides a CLI and Slint desktop on the same lurker-core; the desktop uses
-lurker-helper, never shells out to the CLI. It wraps OS-native encryption,
-formatting and mount/unmount facilities. Independent eligible encryption engines
-are packaged privately; filesystem tools/drivers and FUSE are installed on the
-host, not bundled. Prefer minimal native integration and existing OS mechanisms.
-Use only free/open-source, freeware, OS-provided or eligible source-built solutions
-that are maintained or mature/stable. No paid-only/trial products, VM/microVM/WSL
-or network-mount compatibility workaround. A native userspace external driver is
-not a VM, but its actual source/provenance and transport must qualify.
+**Your filesystem scope is exactly: ufs2, ntfs.** For each filesystem below,
+**Already done** identifies established work to reuse; **Remaining tasks** is the
+work you must execute. Do not restart completed work, implement an entire
+filesystem again or add a new OS/filesystem/backend campaign. If genuinely new
+scope becomes necessary, ask the user before doing that additional work.
 
-This goal finishes the latest assessed backlog, not a new full-matrix restart.
-There are **2 retained pairs** and **8 FINISHED pairs** on this host.
-The full round contains 45 retained pairs and 65 FINISHED pairs. Last consolidated
-assessment: commit 56587611dfe5f10a61f552d515701d29e43131f1, dated 2026-11-28.
-Old observations are starting evidence, not proof of current host state.
+Lurker is an encryption wrapper over native OS facilities. CLI and Slint desktop
+share lurker-core; desktop invokes its internal helper, never the CLI. Wrap normal
+OS format/mount/unmount and native crypto facilities. Package eligible independent
+encryption engines privately; keep filesystem tools/drivers and FUSE external.
+Use maintained/mature free/open-source, freeware, OS-provided or eligible
+source-built solutions. Paid-only/trial products and VM/microVM/WSL/network-mount
+compatibility routes do not qualify. Prefer minimal integration and documented
+upstream/mainstream facilities. Do not invent encryption or kernel primitives.
 
-**Filesystem support scores are FINAL capability ceilings. Never raise or lower
-them. Only Completion changes.** A final support 2/5, 3/5 or 4/5 can reach FINISHED;
-there is no requirement to chase support 5/5. Previously FINISHED scope stays
-closed; an unlocated old receipt or a different interpretation does not reopen it.
-Completion 5/5 means only documentation/reporting remains, with NO code, engineering
-or live cases left, queued or running. FINISHED also requires that closeout done.
-Use 4/5 minor, 3/5 substantial, 2/5 major work, with a concrete judgement.
-
-| Filesystem | Starting Completion | Final filesystem support | Your scope |
-| --- | --- | --- | --- |
-| ext4 | FINISHED | 5/5 | Preserve closed scope |
-| btrfs | FINISHED | 5/5 | Preserve closed scope |
-| xfs | FINISHED | 5/5 | Preserve closed scope |
-| apfs | FINISHED | 5/5 | Preserve closed scope |
-| ufs1 | FINISHED | 5/5 | Preserve closed scope |
-| ufs2 | 3/5 | 3/5 | Finish the retained tasks below |
-| hammer2 | FINISHED | 5/5 | Preserve closed scope |
-| ntfs | 4/5 | 4/5 | Finish the retained tasks below |
-| exfat | FINISHED | 5/5 | Preserve closed scope |
-| zfs | FINISHED | 5/5 | Preserve closed scope |
+Existing observations below come from the 2026-11-28 pair assessments, consolidated
+in commit 56587611dfe5f10a61f552d515701d29e43131f1. They are historical input, not
+proof of current host state. Validate current prerequisites and actual artifacts
+before relying on prior receipts. This execution prompt uses facts and task lists,
+not completion or capability scoring.
 
 ## 2. Prerequisites, tools and host access
 
@@ -73,8 +54,8 @@ Use 4/5 minor, 3/5 substantial, 2/5 major work, with a concrete judgement.
 - Read before changes: AGENTS.md; DIRECTIVES/LLM/CODEBASE.md, DEVELOPMENT.md,
   FILESYSTEM_QUALIFICATION.md and relevant ENCRYPTION.md; then
   DIRECTIVES/PLAN/KERNEL_SCOPE_RECONCILIATION_20261128.md and relevant portions of
-  CROSS_PLATFORMS.md. Support baseline: LAST_STATUS_BEFORE_GOL_CRASH.md under
-  DIRECTIVES/PLAN/. Latest pair reports and exact evidence pointers follow below.
+  CROSS_PLATFORMS.md. Existing findings are in the pair reports and evidence pointers below.
+  Do not import historical roadmap tasks into this assignment.
   Read docs/remote-testing.md and relevant native/build/package docs before using
   their scripts. Current user/native-round rules override old roadmap text;
   specifically old FUSE-T SMB recommendations do not qualify a network route.
@@ -135,45 +116,21 @@ local installed pass from another host's result. Resolve conflicts without
 resetting/discarding either input. Final cross-host merge/release is a later user
 or designated integration step; your job is a qualified committed host branch.
 
-FreeBSD only: you may copy the preserved phase-A guardian-service.h,
-guardian-platform.h and tests/guardian-service-control.c from canonical
-native/freebsd/lkl/ into your worktree AFTER capturing original hashes, comparing
-the retained manifest and reviewing the actual diff. Keep canonical originals
-unchanged. Reconcile mismatches before adoption; other dirty/untracked source is
-not automatically yours. Cut BSD kernel WIP stays historical.
+## 3. Execute the assigned tasks
 
-## 3. Carry out this host's remaining work
-
-1. First check that each route can use available documented/upstream facilities
-   with minimal integration. If it needs invented kernel behavior or a large
-   bespoke replacement system, apply the special notes below before developing
-   it. Record current source/package/component/driver/kernel/toolchain identities,
-   actual resources, preflight inventory and pending maintenance. Assemble a
-   case ledger from the exact tags below: filesystem, backend, inner-vs-backing,
-   container/device, frontend, caller, prerequisite/cohort, expected result and
-   prior receipt. Mark carry-forward, to-run, blocked, settled limitation or N/A
-   explicitly. Do not invent a whole backend Cartesian product.
-2. Follow the ordered host sequence below. Reuse prior qualified components where
-   exact inputs match. Group compatible findings/fixes so one native build can
-   validate multiple cases. Preserve failed originals and diagnose on disposable
-   copies. Compare unmodified pinned upstream under equivalent native transport,
-   workload and privilege before assigning upstream cause or a shared limitation.
-3. Commit each ready atomic change immediately. Freeze source before dispatch,
-   build/stage the affected candidate once per target/input set, and record package,
-   CLI/helper/desktop/engine/prerequisite hashes. Do not relabel older receipts as
-   a pass for newer inputs. A development binary, compile or native-tool control
-   does not qualify the installed product.
-4. Complete affected native tests, package/install and actual CLI/helper/desktop
-   paths, final validation, committed findings and report. Keep independent work
-   moving while another tag waits on shared code or resources.
+First record actual source/package/driver/kernel/toolchain identities, resources,
+owned jobs/fixtures and evidence paths. Before developing any route, check whether
+it can use documented native/upstream facilities with minimal integration. Do
+not turn a hard task into a new subsystem project. Build a task-to-case ledger,
+batch compatible fixes and builds, and continue independent tasks when a shared
+dependency is pending. Commit source before dispatching remote jobs.
 
 ### Execution sequence
 
 Two retained pairs: deliver/qualify NTFS without waiting for the UFS2 investigation.
 Preserve the UFS2 failed fixture and supply its exact Cryptomator/FUSE/driver
 inputs to Fedora. Reproduce and requalify only the identified remedial candidate,
-not a new independent allocator patch. Existing write-enabled UFS1 and all closed
-filesystem work stay closed. Read UBUNTU_RESULTS.md and UBUNTU_NAMESPACE.md in
+not a new independent allocator patch. Read UBUNTU_RESULTS.md and UBUNTU_NAMESPACE.md in
 NATIVE_FRESH_20261127 for package/cohort/controllers and carry-forward identities.
 #### Linux NTFS delivery and validation sequence
 
@@ -206,7 +163,7 @@ NATIVE_FRESH_20261127 for package/cohort/controllers and carry-forward identitie
    and an installed-path acceptance check; never claim a later full-tree pass
    from the old single-file overlay equivalence.
 7. Validate the affected installed helper/frontend/package path and close NTFS's
-   report. No new NTFS kernel driver or filesystem-support score change is needed.
+   report. No new NTFS kernel driver is needed.
 
 #### Shared Linux UFS2 failure investigation gate
 
@@ -235,152 +192,154 @@ precise limitation disposition for coordinator reconciliation with retained work
 do not manufacture a support downgrade or mark unknown cause fixed.
 
 
-### Retained work packages
 
-#### ufs2 — Completion 3/5; fixed support 3/5
+### Filesystem-specific facts and task list
 
-Substantial diagnosis and affected product qualification remain: actual Cryptomator unlink EIO and backing-daemon loss persist without captured cause or qualified remedy. Earlier payload/reboot and three namespace profiles remain scoped successes.
+#### ufs2
 
-Assessment to inspect: `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/ubuntu/ufs2.md` (commit `afed3bd2c15a55151839396a0dc89848a3a06c94`).
-Private detailed assessment: `target/goal-validation/pair-progress-20261128/ubuntu/ufs2/assessment.json`.
+**Already done:** Earlier creation, read/write payload and normal persistence workflows passed. The newer namespace action produced EIO and the backing filesystem daemon disappeared; the failed fixture and evidence were preserved. The action groups deletion, fsync and absence verification: the actual failing syscall, daemon exit and root cause have not been established.
+
+**Evidence for that completed work:** `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/ubuntu/ufs2.md`
+(report commit `afed3bd2c15a55151839396a0dc89848a3a06c94`). Detailed private index:
+`target/goal-validation/pair-progress-20261128/ubuntu/ufs2/assessment.json`. Historical target/ paths resolve against the
+canonical repository in section 2.
+
+**Remaining tasks — your scope:**
 
 - **UFS2-UNLINK-DIAGNOSIS:** Capture the actual backing-daemon failure and establish its relationship to the Cryptomator unlink on safe disposable fixtures; preserve the failed original and choose an eligible remedy or precise retained limitation.
-  - Complexity: High. The action crosses Cryptomator, FUSE and UFS allocation paths. No actual daemon exit/assertion/backtrace was retained, and the allocator source hypothesis has not been confirmed.
 - **UFS2-REQUALIFICATION:** After diagnosis/disposition, qualify the affected installed Ubuntu product/backing paths for deletion, protected-data integrity and ordinary close/reopen; integrate any required prerequisite/product correction and preserve original result identities.
-  - Complexity: Medium. Existing installed lifecycle/reboot and namespace infrastructure is reusable, but affected actual product execution is required against the chosen prerequisite/artifact; driver primitives and other distributions cannot clear this case.
 
-Decisive evidence entry points (canonical-root paths; full index in assessment):
+**Required result:** Complete these named tasks using the execution sequence and
+benchmark below. Link each tag to the actual change/delivery/test/report evidence,
+or state exactly what remains and which user decision or dependency blocks it.
+No additional filesystem or method is assigned by the historical evidence index.
 
-- `target/goal-validation/pair-progress-20261128/ubuntu/ufs2/ssh-observation.json`
-- `target/goal-validation/pair-progress-20261128/ubuntu/ufs2/ssh-driver-source.json`
-- `target/goal-validation/pair-progress-20261128/ubuntu/ufs2/ssh-final-logs.json`
-- `target/goal-validation/pair-progress-20261128/ubuntu/ufs2/local-evidence.json`
+#### ntfs
 
-#### ntfs — Completion 4/5; fixed support 4/5
+**Already done:** The earlier native container/device payload and normal close/reopen workflows were qualified within their recorded method scopes. The shared new-root permissions correction is already committed as 4cdd3e6. Its corrected product and namespace reference tests passed on openSUSE; they do not qualify this host's still-older installed package.
 
-Minor technical delivery and affected qualification remain. The new-root application fix is already present in source, but Ubuntu still runs e927e40 and all four NTFS namespace scopes are expressly held. Historical payload/device/reboot passes remain valid within their original identities; this is more than documentation-only work.
+**Evidence for that completed work:** `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/ubuntu/ntfs.md`
+(report commit `8fa46d67ff4e6f3b9f2e45a0da44e51d0ea8eafb`). Detailed private index:
+`target/goal-validation/pair-progress-20261128/ubuntu/ntfs/assessment.json`. Historical target/ paths resolve against the
+canonical repository in section 2.
 
-Assessment to inspect: `DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/ubuntu/ntfs.md` (commit `8fa46d67ff4e6f3b9f2e45a0da44e51d0ea8eafb`).
-Private detailed assessment: `target/goal-validation/pair-progress-20261128/ubuntu/ntfs/assessment.json`.
+**Remaining tasks — your scope:**
 
 - **NTFS-CANDIDATE:** Release/install an Ubuntu native package containing 4cdd3e6 and bind the deployed CLI/helper/desktop hashes to its source; installed e927e40 predates the fix.
-  - Complexity: Low. The shared application fix is committed; native package delivery and artifact/source verification use the existing Ubuntu packaging path.
 - **NTFS-VERIFY:** Complete bounded Ubuntu affected-product checks for newly formatted NTFS root privacy, caller and foreign-user access, normal close/reopen and preservation of existing metadata on ordinary open, using the corrected package.
-  - Complexity: Moderate. Bounded security and persistence qualification must distinguish caller/foreign I/O, new-root initialization and existing-root preservation across actual CLI/helper/native driver routes; no new filesystem implementation is indicated.
 - **NTFS-NAMESPACE:** Complete the four explicitly held native/gocryptfs/CryFS/Cryptomator mounted namespace scopes with the existing eleven-action probe and exact corrected candidate identities.
-  - Complexity: Low. Four known scopes reuse the frozen eleven-action probe and established folder engines; admission, mount/process identities and normal closes still need real receipts.
 
-Decisive evidence entry points (canonical-root paths; full index in assessment):
+**Required result:** Complete these named tasks using the execution sequence and
+benchmark below. Link each tag to the actual change/delivery/test/report evidence,
+or state exactly what remains and which user decision or dependency blocks it.
+No additional filesystem or method is assigned by the historical evidence index.
 
-- `target/goal-validation/native-fresh-20261127/hosts/ubuntu/validation/reboot-cohorts/07-ntfs/manifest.json`
-- `target/goal-validation/native-fresh-20261127/hosts/ubuntu/device/inner.json`
-- `target/goal-validation/native-fresh-20261127/hosts/ubuntu/device/backings.json`
-- `target/goal-validation/native-fresh-20261127/hosts/ubuntu/build/unprivileged-e927/receipts/native-install.json`
+## 4. Validation benchmark and definition of done
 
-## 4. Validate against this benchmark and completion bar
+Validate only the assigned tasks and directly affected behavior, using
+DIRECTIVES/LLM/FILESYSTEM_QUALIFICATION.md and the approved ENCRYPTION.md profiles.
+Do not repeat completed work merely because this prompt references its evidence.
+Before tests, map each task tag to backend, inner-vs-directory-backing role,
+container/device, frontend, caller and prerequisite/cohort. Carry forward earlier
+results only under their actual unchanged input/source/artifact identities.
 
-- Use DIRECTIVES/LLM/FILESYSTEM_QUALIFICATION.md, approved ENCRYPTION.md profiles
-  and each retained case's agreed scope. Preserve closed scope and fixed support.
-  Run containers before affected disposable VM-device cases. Reuse authorized
-  qcow2 attachments only after verifying domain, serial, geometry and consumers;
-  never assume /dev/vdb is disposable. Limited Toshiba USB samples on Buran are
-  needed only if a changed retained device path requires them. No internal disks.
-- Prove actual native RW mount/provider identity. Use pinned bitcoin.pdf,
-  ethereum.pdf, transformer.pdf (or documented legacy lamport.pdf) and page.txt.
-  Write/sync -> normal close -> reopen/verify -> append/new file -> normal
-  close/reopen -> verify all five hashes. Reuse existing hashed payloads rather
-  than redownloading. Run the existing mounted payload/namespace harnesses and
-  reviewed host controllers, not a weaker replacement.
-- For retained namespace scopes verify real caller mkdir/write/read, file and
-  directory/cross-parent rename, unlink/rmdir, sync, absence after normal reopen,
-  protected hashes and actual worker exits. For permissions prove caller success
-  and foreign-user denial with real UID/EUID/GID, traversable ancestors and no
-  extra capabilities. Metadata alone is not access evidence. Never chmod a root
-  in the harness to manufacture a product pass; ordinary open preserves old
-  metadata. Foreign denial at mount admission is distinct from selective DAC.
-- Briefly report ownership/permissions/ACL, journal and CoW yes/no/unknown/N/A
-  where relevant, reusing valid prior observations. No deep filesystem-feature
-  certification. Wrong credentials, duplicate/alias, existing-destination, busy/
-  failed close, recovery and persistence checks are scoped to the retained work
-  and changed behavior, not a new blanket stress/fault campaign.
-- VM ordinary shutdown/reboot cases require owned fixtures, pre/post boot IDs,
-  recovery metadata, appropriate pre-import observations and normal nonforced
-  reopen/hash checks. No forced import, repair, forced unmount or abrupt power
-  cut counts as an ordinary pass. On Buran use extra normal close/reopen and mark
-  OS reboot unexercised. Never claim a small configured cohort covers a broader
-  failed cohort. Native/upstream, dummy-worker, staged and installed results stay
-  separate; compilation alone is not storage qualification.
-- For changed shared Rust/product code run cargo check --workspace and cargo
-  test --workspace remotely, plus meaningful affected native/backend/build/package
-  checks. For desktop-only work at least cargo test -p lurker-desktop. Record
-  actual executed/pass/fail/ignored counts. Documentation-only edits need diff/
-  reference review, not unnecessary rebuilds. Typical build/unit dispatch from
-  your worktree: `python scripts/remote-test.py start --hosts ubuntu --suite workspace`.
-  Collect its RUN_ID and inspect named stages; this suite does NOT run runtime
-  encryption/package qualification. Use existing reviewed --spec recipes for
-  those, inspecting script flags rather than guessing commands.
-- Use one exact candidate per compatible batch; record full source SHA, separate
-  harness SHA, source pins/patch hashes, compiler/features/profile, host/boot,
-  installed package/component hashes, command/log paths and payload digests.
-  Re-run only affected changed inputs, carry valid unchanged receipts forward
-  with their original identity. A donor receipt does not cover this host.
+- For affected product workflows, prove the actual native read/write provider and
+  mount identity, then write/sync -> normal close -> reopen/verify -> append/new
+  file -> close/reopen -> verify all five payload hashes. Reuse pinned bitcoin.pdf,
+  ethereum.pdf, transformer.pdf (or documented lamport.pdf) and page.txt.
+- For the assigned namespace tests, verify actual caller operations, including
+  file/directory/cross-parent rename, unlink/rmdir, sync, absence after normal
+  reopen, protected hashes and real worker exit codes. Use the reviewed existing
+  mounted payload/namespace harness and host controller.
+- For assigned permissions tests prove caller success and unrelated-user denial
+  with actual UID/EUID/GID, traversable ancestors and no extra capabilities.
+  Metadata alone is not an access test. Do not chmod a root in a test harness to
+  manufacture a product pass. Ordinary open preserves existing metadata. Mount
+  admission denial is distinct from selective filesystem permissions.
+- Containers precede affected disposable device cases. Verify VM disk domain,
+  serial, geometry and consumers; never assume a device name is disposable. Use
+  Buran's limited Toshiba USB only if an assigned changed device route requires
+  it. Never touch internal/system disks or unrelated fixtures.
+- VM ordinary shutdown cases require owned fixtures, pre/post boot identity,
+  recovery metadata, appropriate pre-import evidence and normal nonforced reopen.
+  Force import, repair, forced unmount and power cuts are not normal passes.
+  NEVER reboot/shut down Buran; use extra normal reopen and state reboot was not
+  exercised. A small configured cohort does not qualify a broader failed cohort.
+- Brief journal/CoW/ACL/ownership observations are enough where relevant; reuse
+  valid existing evidence. Do not expand into deep filesystem certification or
+  unrelated stress/fault testing. Wrong credentials, aliases, overwrite, busy/
+  failed close and recovery checks apply only where the task/change affects them.
+- Compare unmodified pinned upstream on equivalent native transport, workload,
+  privilege and filesystem before attributing an external failure or accepting a
+  bounded upstream limit. Preserve original failures and diagnose disposable
+  copies. Separate source hypotheses from demonstrated causes and the worker's
+  exit from the backing daemon's exit.
+- Build/test remotely on this host. For changed shared Rust/product code run
+  cargo check --workspace and cargo test --workspace, plus meaningful affected
+  native/backend/build/package checks. Desktop-only changes require at least
+  cargo test -p lurker-desktop. Record actual pass/fail/ignored counts. Docs-only
+  changes need diff/reference review, not unnecessary builds. The remote runner's
+  workspace suite is build/unit coverage, not installed encryption qualification;
+  use existing reviewed --spec recipes for the actual affected product cases.
+- Freeze source and reuse one candidate per compatible batch. Record full product
+  and harness SHAs, toolchain/features/profile, external source/patch pins,
+  host/boot/prerequisites, package and CLI/helper/desktop/engine hashes, commands,
+  decisive logs and payload digests. A native tool, dummy worker, ABI control,
+  staged binary or donor-host pass is not an installed product pass here.
 
-**Definition of done:** every retained tag maps to an actual completed result or
-an explicitly accepted, demonstrated bounded limitation, all required affected
-installed/product/frontend cases have passed, the final inventory accounts for
-workers/mounts/devices/hooks/authorization/packages, and findings/evidence/report
-are committed. Unknown cause, unresolved required code/test, unavailable peer or
-resource exhaustion remains unfinished. Never call an agent stopping a success.
-Only use Completion 5/5 when engineering is fully done and just docs remain;
-FINISHED requires those docs/report finished too. Do not change filesystem support.
+**A task is done** when its assigned implementation/test/delivery/report work is
+actually complete and linked to decisive evidence. An unresolved required test,
+unknown cause or pending dependency remains a named task; do not substitute a
+numerical progress ranking. A limitation disposition must satisfy the already
+agreed scope; if it would remove or change a requirement, ask the user first.
+**The host assignment is done** when every listed task is accounted for, the
+required affected CLI/helper/desktop/package validation passed, results are
+committed, and jobs/mounts/devices/hooks/authorization/scratch match the accounted
+final inventory. Preserve intentional failed fixtures with owner and next action.
+Do not change established capability findings or documentation ratings as a side
+effect of this execution report; this prompt does not request any scoring.
 
-New private evidence:
-`/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/ubuntu/`
-with clear preflight/build/cases/validation/logs/checkpoints/manifests and unique
-run IDs. Use remote isolated source/staging and durable cache/build storage whose
-location/capacity was measured. Large logs, binaries, PDFs and failed fixtures
-stay uncommitted. Track concise human results in your worktree at
-`DIRECTIVES/PLAN/HOST_FINISH_20261128/results/ubuntu.md`, linking decisive raw receipts.
-Do not rewrite historical failures. A disconnected SSH job is unknown until its
-controller/state/identity is reconciled, not a reason to restart it blindly.
+New private evidence: `/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/ubuntu/`
+Use unique run IDs with preflight/build/cases/validation/logs/checkpoints/manifests.
+Keep large logs, PDFs and binaries out of git. Read historical ignored evidence
+from the canonical repository, not a fresh worktree's empty target/ directory.
+Track human results in `DIRECTIVES/PLAN/HOST_FINISH_20261128/results/ubuntu.md` in
+your own worktree. Include each task's done/not-done facts, exact commits, run and
+artifact identities, limitations, evidence paths and any user decisions. Preserve
+failed/partial attempts. Lost SSH means unknown until reconciled, not a pass or
+permission to restart an existing controller blindly.
 
-At each milestone update your durable status and give this instance's user a
-short factual update: host, filesystem/tags, commit/candidate/run IDs, result
-counts, evidence, blocker and next step. Commit ready atomic changes promptly,
-reviewing diff and index, staging only your work; never add/reset/clean/stash
-others' files or amend/squash. Preserve intentionally retained failures with
-owner/reason/next action. At completion return nested OS/filesystem rows with
-Completion/judgement, unchanged support, closed tag->receipt mapping, limitations,
-remaining work (or None), branch/commits and final report path. Do not merge to
-main, push or publish without a separate instruction. Global integration is not
-implied by one host's successful branch.
+Commit each ready atomic change immediately after its appropriate checks and diff
+review, staging only your own paths/hunks. Preserve unrelated WIP; no reset/clean/
+stash, amend/squash or blind whole-tree staging. Give concise milestone updates
+and persist your status/checkpoint before ending. Return each assigned filesystem
+with **Already done**, **Work completed in this run**, **Still remaining**, evidence,
+limits, branch/commits and final report path. No progress scores. No main merge,
+external push or public release without a separate user instruction.
 
-## Special notes for the agent
+## Special notes and scope control
 
-- **Do not overengineer.** Use the smallest necessary wrapper/adapter change and
-  established host facilities. No generic coordinator/scheduler, new filesystem
-  stack, replacement FUSE/FSKit framework or unrelated abstraction project.
-- **Do not invent new kernel behavior or undertake a complex replacement-system
-  development attempt.** Only existing documented guidelines, supported options
-  and established mainstream/upstream patches qualify. Record exact project,
-  source/version, published patch or procedure, hashes/configuration diff and
-  reproducible steps before prerequisite changes. A small conventional local
-  patch or a passing prototype does not make kernel invention eligible.
-- This boundary includes kernel modules and embedded kernels such as LKL. Cut
-  NetBSD/OpenBSD/DragonFly timer_quiesce/syscall-bounds/novel kernel repair work
-  stays CUT. Preserve it as history; do not build or resume it. New eligible
-  custom kernel builds remain deferred until ordinary-route assessment/reporting
-  is done; reuse already-qualified cohorts where explicitly required.
-- Existing retained userspace lifecycle/service work is not blanket permission
-  for a new infrastructure project. First seek available documented/upstream
-  facilities and minimal integration. If a route requires novel kernel behavior
-  or a large bespoke replacement system, stop that branch, document the exact
-  dependency/limitation and tell the user; continue other in-scope tasks. Do not
-  secretly expand the goal, weaken lifecycle/privacy checks or mark it FINISHED.
-- Do not invent extra features, read-only/no-mount/no-format modes, backends or
-  tests to fill time. Users want create/encrypt/decrypt/format/mount/dismount RW;
-  settled driver/OS limitations stay explicit. No security-flag avoidance work
-  is part of this goal. No paid/trial or network/VM workaround.
-- Preserve user WIP and completed results. Batch compatible builds, but commit
-  small completed changes promptly. Missing receipts are not proof of regression;
-  source hypotheses are not root causes; dummy/ABI controls are not product passes.
+- Do not overengineer. Prefer existing OS facilities, documented host tools and
+  the smallest necessary wrapper/adapter change. No new generic scheduler,
+  coordination service, filesystem stack or replacement FUSE/FSKit framework.
+- Do not invent kernel behavior or embark on a complex replacement-system
+  development attempt. Only established mainstream/upstream patches and existing
+  documented configuration/guidelines qualify. Record project, source/version,
+  published patch/procedure, hashes/config diff and reproducible steps first.
+  This includes modules and embedded kernels such as LKL. A small or conventional
+  locally invented kernel patch is still outside scope.
+- Previously cut experimental kernel/ABI/shutdown-hook routes stay cut. Preserve
+  historical code; do not execute/revive it. New eligible custom kernel builds
+  remain deferred until ordinary-route assessment/reporting is complete; reuse
+  the already-qualified existing cohort when this assignment explicitly needs it.
+- Existing retained userspace lifecycle work permits minimal integration with
+  established facilities, not an open-ended infrastructure project. If a route
+  needs new kernel functionality or a large bespoke replacement system, stop that
+  branch and ask the user about the concrete constraint; continue other tasks.
+- **This file is the scope.** Do not add another filesystem, OS, backend, feature,
+  test campaign or redesign. Ordinary implementation details and directly required
+  checks for a listed task are already authorized. If genuinely new scope is
+  necessary, ask a follow-up question explaining the finding, proposed addition,
+  why it is needed, alternatives and impact. Wait for the user's answer before
+  that expansion; continue independent listed work. New findings alone do not
+  silently authorize a broader project.
