@@ -35,9 +35,9 @@ acceptance passes. No new product code is presently required.
 | Filesystem / tags | Already done | Work completed in this run | Still remaining |
 |---|---|---|---|
 | NTFS / NTFS-RELEASE | Four fresh-root routes, six permission scopes, four namespace scopes, old-root preservation on exact candidate | Native RPM delivered; installed four routes/28 operations/48 foreign denials; 44 namespace actions; old-open preservation; desktop window and RPM integrity | None within the assigned installed scope; final inventory remains part of host closeout |
-| ext4 / EXT4-NAMESPACE | Original lifecycle and representative permissions | Scope reconciled | Native + gocryptfs/CryFS/Cryptomator: 4 eleven-action namespace scopes |
-| Btrfs / BTRFS-NAMESPACE | Original lifecycle and representative permissions | Scope reconciled | Same 4 scopes as UID 1300 |
-| XFS / XFS-NAMESPACE, XFS-PERMISSIONS | Original lifecycle | Scope reconciled | 4 namespace scopes and representative actual caller/foreign permission supplement |
+| ext4 / EXT4-NAMESPACE | Original lifecycle and representative permissions | Four installed namespace scopes, 44 actions, normal reopen/absence/protected payload passed | None; final host inventory pending |
+| Btrfs / BTRFS-NAMESPACE | Original lifecycle and representative permissions | Four installed namespace scopes as UID 1300, 44 actions and normal reopen checks passed | None; final host inventory pending |
+| XFS / XFS-NAMESPACE, XFS-PERMISSIONS | Original lifecycle | Four installed namespace scopes/44 actions; owner I/O and 16 foreign denials; normal reopen passed | None; final host inventory pending |
 | APFS / APFS-NAMESPACE, APFS-PERMISSIONS | Original lifecycle, existing ACL limits | Scope reconciled | 4 namespace scopes and representative actual caller/foreign permission supplement |
 | UFS1 / UFS1-NAMESPACE, UFS1-PERMISSIONS | Original lifecycle | Scope reconciled | 4 namespace scopes and representative actual caller/foreign permission supplement |
 | UFS2 / UFS2-APPLICABILITY, UFS2-NAMESPACE, UFS2-PERMISSIONS | Twelve original container/device lifecycles | Installed driver hash matches retained cohort `6ca60980b0963fe6f73b17098ba197f9fd77548e855d53fe571017812c9a0e63` | Fedora shared gate/input comparison, bounded disposable sample; then 4 namespace scopes and prepared LUKS1 permission case |
@@ -128,3 +128,25 @@ The compatible eight-filesystem supplement is running as
 `20261128T073414Z-d35e18e5`, frozen harness source
 `b5bbb1991ff7b007818f507cfc6a53b1e00f90a0`. Its script syntax was checked on
 openSUSE before dispatch; runtime results remain pending.
+
+
+## First supplement milestone
+
+ext4, Btrfs and XFS completed all four installed scopes in run
+`20261128T073414Z-d35e18e5`: native LUKS1/AES/keyfile container, then gocryptfs,
+CryFS and Cryptomator plaintext on that filesystem. Each filesystem passed all
+44 namespace actions with actual UID 1300, worker exit zero, protected bytes and
+metadata unchanged, normal close/reopen, removed namespace absent after reopen,
+and final normal closes. Each scope also passed pinned five-file payload
+write/close/reopen/append/close/reopen/verify.
+
+XFS additionally passed owner I/O before/after sixteen real UID/EUID 65534 access
+denials across the four scopes, with zero capabilities and verified traversable
+ancestors/public control. Existing ext4/Btrfs representative permission receipts
+remain credited; those permission matrices were not repeated.
+
+Decisive local receipts and raw command logs are under private
+`opensuse/supplements/{ext4,btrfs,xfs}/`, each with `result.json` and four
+namespace receipts. The remaining batch stages are still running. All native
+formatters and five module files were independently identified/hashed in
+`opensuse/preflight/native-providers.json`; no tool prerequisite was missing.
