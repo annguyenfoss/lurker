@@ -83,3 +83,12 @@ No required item is marked done by the imported draft. No capability finding or
 score changes. No deep-memory/kernel-injection operation is currently queued.
 The host claim and preparation runner lock remain owned by this execution;
 the work disk is intentional storage with the next action being native build.
+
+Native compile attempt `20261128T072847Z-3e8c3d1c`, source
+`e380faa1413c06040c568a303e312dbddcb99c00`, failed after applying and formatting
+all draft files. Native errors identified missing seek/futimens/readlinkat/stat
+adapters and xattr wrappers. The follow-up uses standard seek origin, x/sys's
+native syscall constants, native signed Mknod argument and explicit stat fields.
+Unavailable xattrs return EOPNOTSUPP; listxattr now propagates that failure rather
+than silently reporting an empty supported list. No transport is enabled.
+Exact failure and result are retained under `build/20261128T072847Z-3e8c3d1c/`.

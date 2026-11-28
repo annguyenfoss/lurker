@@ -107,6 +107,109 @@
 +	return q
 +}
 --- /dev/null
++++ b/internal/syscallcompat/raw_dragonfly.go
+@@ -0,0 +1,30 @@
++package syscallcompat
++
++import (
++ "syscall"
++ "unsafe"
++ "golang.org/x/sys/unix"
++)
++
++// DragonFly exposes readlinkat(2), but this pinned x/sys lacks its wrapper.
++func readlinkat(fd int, path string, buf []byte) (int, error) {
++ p, err := unix.BytePtrFromString(path)
++ if err != nil { return 0, err }
++ if len(buf) == 0 { return 0, unix.EINVAL }
++ n, _, errno := unix.Syscall6(unix.SYS_READLINKAT, uintptr(fd), uintptr(unsafe.Pointer(p)), uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)), 0, 0)
++ if errno != 0 { return 0, errno }
++ return int(n), nil
++}
++
++func fgetxattr(int, string, []byte) (int, error) { return 0, unix.EOPNOTSUPP }
++func lgetxattr(string, string, []byte) (int, error) { return 0, unix.EOPNOTSUPP }
++func flistxattr(int, []byte) (int, error) { return 0, unix.EOPNOTSUPP }
++func llistxattr(string, []byte) (int, error) { return 0, unix.EOPNOTSUPP }
++
++func Unix2syscall(u unix.Stat_t) syscall.Stat_t {
++ return syscall.Stat_t{
++  Dev:u.Dev, Ino:u.Ino, Nlink:u.Nlink, Mode:u.Mode, Uid:u.Uid, Gid:u.Gid,
++  Rdev:u.Rdev, Size:u.Size, Blksize:u.Blksize, Blocks:u.Blocks,
++  Atim:syscall.Timespec(u.Atim), Mtim:syscall.Timespec(u.Mtim), Ctim:syscall.Timespec(u.Ctim),
++ }
++}
+--- /dev/null
++++ b/internal/syscallcompat/raw_other.go
+@@ -0,0 +1,11 @@
++//go:build !dragonfly
++
++package syscallcompat
++
++import "golang.org/x/sys/unix"
++
++func readlinkat(fd int, path string, buf []byte) (int, error) { return unix.Readlinkat(fd, path, buf) }
++func fgetxattr(fd int, name string, buf []byte) (int, error) { return unix.Fgetxattr(fd, name, buf) }
++func lgetxattr(path, name string, buf []byte) (int, error) { return unix.Lgetxattr(path, name, buf) }
++func flistxattr(fd int, buf []byte) (int, error) { return unix.Flistxattr(fd, buf) }
++func llistxattr(path string, buf []byte) (int, error) { return unix.Llistxattr(path, buf) }
+--- a/internal/syscallcompat/sys_common.go
++++ b/internal/syscallcompat/sys_common.go
+@@ -19,7 +19,7 @@
+ 	// Allocate the buffer exponentially like os.Readlink does.
+ 	for bufsz := 128; ; bufsz *= 2 {
+ 		buf := make([]byte, bufsz)
+-		n, err := unix.Readlinkat(dirfd, path, buf)
++		n, err := readlinkat(dirfd, path, buf)
+ 		if err != nil {
+ 			return "", err
+ 		}
+@@ -120,7 +120,7 @@
+ // Fgetxattr is a wrapper around unix.Fgetxattr that handles the buffer sizing.
+ func Fgetxattr(fd int, attr string) (val []byte, err error) {
+ 	fn := func(buf []byte) (int, error) {
+-		return unix.Fgetxattr(fd, attr, buf)
++		return fgetxattr(fd, attr, buf)
+ 	}
+ 	return getxattrSmartBuf(fn)
+ }
+@@ -128,7 +128,7 @@
+ // Lgetxattr is a wrapper around unix.Lgetxattr that handles the buffer sizing.
+ func Lgetxattr(path string, attr string) (val []byte, err error) {
+ 	fn := func(buf []byte) (int, error) {
+-		return unix.Lgetxattr(path, attr, buf)
++		return lgetxattr(path, attr, buf)
+ 	}
+ 	return getxattrSmartBuf(fn)
+ }
+@@ -183,7 +183,7 @@
+ // parsing the returned blob to a string slice.
+ func Flistxattr(fd int) (attrs []string, err error) {
+ 	listxattrSyscall := func(buf []byte) (int, error) {
+-		return unix.Flistxattr(fd, buf)
++		return flistxattr(fd, buf)
+ 	}
+ 	return listxattrSmartBuf(listxattrSyscall)
+ }
+@@ -192,7 +192,7 @@
+ // parsing the returned blob to a string slice.
+ func Llistxattr(path string) (attrs []string, err error) {
+ 	listxattrSyscall := func(buf []byte) (int, error) {
+-		return unix.Llistxattr(path, buf)
++		return llistxattr(path, buf)
+ 	}
+ 	return listxattrSmartBuf(listxattrSyscall)
+ }
+@@ -219,6 +219,8 @@
+ 			return nil, err
+ 		}
+ 	}
++	if err != nil { return nil, err }
++	if sz < 0 || sz > len(buf) { return nil, syscall.EOVERFLOW }
+ 	return parseListxattrBlob(buf[:sz]), nil
+ }
+ 
+--- /dev/null
 +++ b/internal/syscallcompat/sys_dragonfly.go
 @@ -0,0 +1,27 @@
 +package syscallcompat

@@ -1,6 +1,14 @@
 --- a/fs/dirstream.go
 +++ b/fs/dirstream.go
-@@ -125,10 +125,7 @@
+@@ -6,6 +6,7 @@
+ 
+ import (
+ 	"context"
++	"io"
+ 	"sync"
+ 	"syscall"
+ 	"unsafe"
+@@ -125,10 +126,7 @@
  // NewLoopbackDirStreamFd reads the directory opened at file descriptor fd as
  // a DirStream
  func NewLoopbackDirStreamFd(fd int) (DirStream, syscall.Errno) {
@@ -12,7 +20,16 @@
  }
  
  func (ds *loopbackDirStream) Close() {
-@@ -197,6 +194,7 @@
+@@ -151,7 +149,7 @@
+ func (ds *loopbackDirStream) Seekdir(ctx context.Context, off uint64) syscall.Errno {
+ 	ds.mu.Lock()
+ 	defer ds.mu.Unlock()
+-	_, errno := unix.Seek(ds.fd, int64(off), unix.SEEK_SET)
++	_, errno := unix.Seek(ds.fd, int64(off), io.SeekStart)
+ 	if errno != nil {
+ 		return ToErrno(errno)
+ 	}
+@@ -197,6 +195,7 @@
  	}
  	var res fuse.DirEntry
  	n := res.Parse(ds.todo)
@@ -53,10 +70,10 @@
 +++ b/fs/files_dragonfly.go
 @@ -0,0 +1,5 @@
 +package fs
-+import("syscall";"time";"unsafe";"github.com/hanwen/go-fuse/v2/fuse")
++import("syscall";"time";"unsafe";"github.com/hanwen/go-fuse/v2/fuse";"golang.org/x/sys/unix")
 +func setBlocks(out *fuse.Attr) {}
 +func(f *LoopbackFile) utimens(a,m *time.Time)syscall.Errno{ts:=[2]syscall.Timespec{fuse.UtimeToTimespec(a),fuse.UtimeToTimespec(m)};return f.withFd(func(fd int)syscall.Errno{return ToErrno(futimens(fd,&ts))})}
-+func futimens(fd int,ts *[2]syscall.Timespec)error{_,_,e:=syscall.Syscall(syscall.SYS_FUTIMENS,uintptr(fd),uintptr(unsafe.Pointer(ts)),0);if e!=0{return e};return nil}
++func futimens(fd int,ts *[2]syscall.Timespec)error{_,_,e:=syscall.Syscall(unix.SYS_FUTIMENS,uintptr(fd),uintptr(unsafe.Pointer(ts)),0);if e!=0{return e};return nil}
 --- a/fs/files_unix.go
 +++ b/fs/files_unix.go
 @@ -1,4 +1,4 @@
@@ -99,7 +116,7 @@
 +import("context";"syscall";"golang.org/x/sys/unix")
 +const unix_UTIME_OMIT=unix.UTIME_OMIT
 +func doCopyFileRange(int,int64,int,int64,int,int)(uint32,syscall.Errno){return 0,syscall.ENOSYS}
-+func intDev(dev uint32)uint64{return uint64(dev)}
++func intDev(dev uint32)int{return int(dev)}
 +func lstat(path string,st *syscall.Stat_t,btime *syscall.Timespec)error{*btime=syscall.Timespec{};return syscall.Lstat(path,st)}
 +func stat(path string,st *syscall.Stat_t,btime *syscall.Timespec)error{*btime=syscall.Timespec{};return syscall.Stat(path,st)}
 +func fstatFd(fd int,st *syscall.Stat_t,btime *syscall.Timespec)error{*btime=syscall.Timespec{};return syscall.Fstat(fd,st)}
