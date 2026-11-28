@@ -5,6 +5,8 @@ use crate::new_filesystem::{self, Owner};
 use std::ffi::CString;
 use std::os::fd::FromRawFd;
 use std::os::unix::ffi::OsStrExt;
+mod close;
+pub(super) use close::{observation, previous_boot, startup_failed_without_mount, unmount};
 
 fn native_command() -> AppResult<Command> {
     let mut command = Command::new(native_tool()?);
@@ -120,6 +122,74 @@ pub(super) fn runtime() -> AppResult<PathBuf> {
         "lurker-folders-{}",
         new_filesystem::invoking_owner()?.uid
     )))
+}
+
+pub(super) fn validate_command(command: &CommandAction) -> AppResult<()> {
+    if matches!(command, CommandAction::Create(_)) {
+        if crate::effective_uid() == 0 {
+            return Err(AppError::new(
+                "Create directory vaults as your login user, without sudo.",
+            ));
+        }
+        return Ok(());
+    }
+    caller()?;
+    if command.privilege_mode() != PrivilegeMode::Privileged {
+        return Err(AppError::new(
+            "DragonFly directory mounts use administrator authorization.",
+        ));
+    }
+    Ok(())
+}
+
+pub(super) fn ensure_mountpoint(path: &Path) -> AppResult<()> {
+    let owner = caller()?;
+    if !path.is_absolute() {
+        return Err(AppError::new("Use an absolute native mountpoint."));
+    }
+    match fs::symlink_metadata(path) {
+        Ok(m) if m.file_type().is_symlink() => {
+            return Err(AppError::new("Mountpoint must not be a symlink."));
+        }
+        Ok(_) => (),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            // Directory creation runs under the caller's ordinary permissions.
+            // Root never changes ownership or mode of an existing target.
+            let mkdir = crate::trusted_privileged_executable(Path::new("/bin/mkdir"))?;
+            let result = Command::new(mkdir)
+                .env_clear()
+                .env("PATH", "/bin:/usr/bin")
+                .env("LC_ALL", "C")
+                .args(["-m", "0700", "--"])
+                .arg(path)
+                .uid(owner.uid)
+                .gid(owner.gid)
+                .stdin(Stdio::null())
+                .output()
+                .map_err(|e| AppError::io("Create caller mountpoint", e))?;
+            if !result.status.success() {
+                return Err(AppError::new(
+                    "Cannot create a private mountpoint as your login user; choose a writable location or prepare the directory first.",
+                ));
+            }
+        }
+        Err(e) => return Err(AppError::io("Inspect native mountpoint", e)),
+    }
+    let canonical =
+        fs::canonicalize(path).map_err(|e| AppError::io("Resolve native mountpoint", e))?;
+    private_owned(&directory(&canonical)?, owner.uid)
+}
+
+pub(super) fn handles_target(target: &Path, sessions: &[(PathBuf, Session)]) -> AppResult<bool> {
+    for (dir, session) in sessions {
+        if session.source == target
+            || session.mountpoint == target
+            || observation(dir, session)?.is_some_and(|row| row.target == target)
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 fn boot() -> AppResult<String> {
@@ -245,7 +315,9 @@ pub(super) fn validate_backend(path: &Path) -> AppResult<PathBuf> {
         .map_err(|e| AppError::io("Inspect native mount tool version", e))?;
     if !version.status.success() || version.stdout != b"lurker DragonFly native folder adapter 4\n"
     {
-        return Err(AppError::new("Install the current administrator-owned DragonFly directory backend and native mount tool."));
+        return Err(AppError::new(
+            "Install the current administrator-owned DragonFly directory backend and native mount tool.",
+        ));
     }
     Ok(executable)
 }

@@ -109,8 +109,13 @@ fn run_helper_checked(
     command: CommandAction,
     cryptomator_fence: bool,
 ) -> Result<OperationResponse, String> {
-    let directory_backend =
+    let user_session =
         lurker_core::request_requires_user_session(&command).map_err(|e| e.message)?;
+    let directory_backend = user_session || matches!(command.volume_type(),
+        lurker_core::VolumeType::Gocryptfs | lurker_core::VolumeType::Cryfs | lurker_core::VolumeType::Cryptomator);
+    // Auto can identify a native folder session only after authorization.
+    let dragonfly_directory = cfg!(target_os = "dragonfly") && matches!(command.volume_type(),
+        lurker_core::VolumeType::Auto | lurker_core::VolumeType::Gocryptfs);
     // Directory requests have their own login-session capability. A row's
     // Unprivileged mode must not require Linux's separate VeraCrypt transport.
     let unprivileged =
@@ -119,7 +124,7 @@ fn run_helper_checked(
     // fusermount, even if package helpers have since been removed.
     let check_userspace_ready = unprivileged && !matches!(&command, CommandAction::Unmount(_));
     let privileged_tools = !cfg!(target_os = "macos")
-        && !directory_backend
+        && !user_session
         && command.privilege_mode() == lurker_core::PrivilegeMode::Privileged;
     let keyfile = match &command {
         CommandAction::Create(c) => c.keyfile.is_some(),
@@ -151,6 +156,7 @@ fn run_helper_checked(
         || filesystem
         || raid1c
         || cryptomator_fence
+        || dragonfly_directory
     {
         let mut query = Command::new(helper_path);
         query.arg("capabilities");
@@ -180,6 +186,12 @@ fn run_helper_checked(
                 || capabilities["cryptomator_fence_protocol"].as_u64() != Some(1))
         {
             return Err("Installed lurker-helper does not support fail-closed Cryptomator mountpoints on macOS. Update it together with the desktop app.".into());
+        }
+        if dragonfly_directory
+            && (capabilities["protocol_version"] != 3
+                || capabilities["dragonfly_directory_protocol"].as_u64() != Some(1))
+        {
+            return Err("Installed lurker-helper does not support the current DragonFly directory lifecycle. Update it together with the desktop app.".into());
         }
         if unprivileged && capabilities["unprivileged_veracrypt"] != true {
             return Err("Installed lurker-helper does not support unprivileged operation. Update it together with the desktop app.".into());
@@ -305,6 +317,49 @@ mod tests {
     static HELPER_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     #[test]
+    #[cfg(target_os = "dragonfly")]
+    fn native_directory_contract_is_checked_before_request_stdin() {
+        let _guard = HELPER_TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let directory = std::env::temp_dir().join(format!("lurker-dragonfly-directory-helper-{}", std::process::id()));
+        fs::create_dir(&directory).unwrap();
+        let helper = directory.join("helper");
+        let mut commands = vec![CommandAction::Create(lurker_core::CreateCommand {
+            privilege_mode: PrivilegeMode::Privileged, target: directory.join("vault"), peer_sources: Vec::new(),
+            size_gb: None, force: false, source_kind: lurker_core::SourceKind::Directory,
+            volume_type: VolumeType::Gocryptfs, cipher: lurker_core::CreateCipher::Aes, filesystem: None,
+            passphrase: Some("fixture password".into()), keyfile: None,
+        })];
+        for kind in [VolumeType::Gocryptfs, VolumeType::Auto] {
+            commands.push(CommandAction::Mount(lurker_core::MountCommand {
+                privilege_mode: PrivilegeMode::Privileged, source: directory.join("unresolved-vault"),
+                peer_sources: Vec::new(), allow_degraded: false, mountpoint: directory.join("mount"),
+                tag: None, volume_type: kind, passphrase: Some("fixture password".into()), keyfile: None, readonly: false,
+            }));
+            commands.push(CommandAction::Unmount(UnmountCommand {
+                privilege_mode: PrivilegeMode::Privileged, target: directory.join("mount"), tag: None, volume_type: kind,
+            }));
+        }
+        for value in [serde_json::Value::Null, serde_json::json!(true), serde_json::json!("1"), serde_json::json!(1.0), serde_json::json!(0), serde_json::json!(2), serde_json::json!(1)] {
+            let capabilities = serde_json::json!({"protocol_version":3,"directory_backends":true,"folder_supervision_protocol":1,
+                "trusted_privileged_tools":true,"noninteractive_sudo":true,"dragonfly_directory_protocol":value});
+            fs::write(&helper, format!("#!/bin/sh\nif [ \"$1\" = capabilities ]; then printf '%s\\n' '{}'; else cat >\"${{0}}.ran\"; printf '%s\\n' '{{\"ok\":true,\"logs\":[],\"error\":null}}'; fi\n", capabilities)).unwrap();
+            fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
+            for command in &commands {
+                let result = run_helper(&helper, command.clone());
+                if value.as_u64() == Some(1) {
+                    assert!(result.unwrap().ok);
+                    assert!(directory.join("helper.ran").is_file());
+                    fs::remove_file(directory.join("helper.ran")).unwrap();
+                } else {
+                    assert!(result.unwrap_err().contains("DragonFly directory lifecycle"));
+                    assert!(!directory.join("helper.ran").exists());
+                }
+            }
+        }
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
     fn cryptomator_fence_capability_is_required_before_secret_stdin() {
         let _guard = HELPER_TEST_LOCK
             .lock()
@@ -353,7 +408,7 @@ mod tests {
             serde_json::json!(0),
             serde_json::json!(2),
         ] {
-            let capabilities = serde_json::json!({"protocol_version":3,"directory_backends":true,"folder_supervision_protocol":1,"cryptomator_fence_protocol":capability});
+            let capabilities = serde_json::json!({"protocol_version":3,"directory_backends":true,"folder_supervision_protocol":1,"dragonfly_directory_protocol":1,"cryptomator_fence_protocol":capability});
             fs::write(&helper, format!("#!/bin/sh\nif [ \"$1\" = capabilities ]; then printf '%s\\n' '{}'; else : > \"${{0}}.ran\"; fi\n", capabilities)).unwrap();
             fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
             for command in &commands {
@@ -364,7 +419,7 @@ mod tests {
         }
         fs::write(&helper, r#"#!/bin/sh
 if [ "$1" = capabilities ]; then
-  printf '%s\n' '{"protocol_version":3,"directory_backends":true,"folder_supervision_protocol":1,"cryptomator_fence_protocol":1}'
+  printf '%s\n' '{"protocol_version":3,"directory_backends":true,"folder_supervision_protocol":1,"dragonfly_directory_protocol":1,"cryptomator_fence_protocol":1}'
 else
   cat >/dev/null
   printf '%s\n' '{"ok":true,"logs":[],"error":null}'
@@ -708,7 +763,7 @@ fi
             &helper,
             r#"#!/bin/sh
 if [ "$1" = capabilities ]; then
-  printf '%s\n' '{"protocol_version":3,"directory_backends":true,"folder_supervision_protocol":1,"unprivileged_veracrypt":false,"userspace_backend_ready":false}'
+  printf '%s\n' '{"protocol_version":3,"directory_backends":true,"folder_supervision_protocol":1,"dragonfly_directory_protocol":1,"unprivileged_veracrypt":false,"userspace_backend_ready":false}'
 else
   cat >/dev/null
   printf '%s\n' '{"ok":true,"logs":[],"error":null}'

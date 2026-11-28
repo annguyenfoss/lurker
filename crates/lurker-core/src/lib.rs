@@ -120,6 +120,20 @@ pub fn run_configured_close(command: UnmountCommand, output: Output) -> AppResul
 /// native authorization; OpenBSD CryFS then limits root identity to its mount
 /// acquisition while ordinary vault I/O runs as the invoking account.
 pub fn request_requires_user_session(command: &CommandAction) -> AppResult<bool> {
+    #[cfg(target_os = "dragonfly")]
+    {
+        if command.volume_type() == VolumeType::Gocryptfs {
+            return Ok(matches!(command, CommandAction::Create(_)));
+        }
+        if command.volume_type() == VolumeType::Auto {
+            match command {
+                CommandAction::Unmount(_) => return Ok(false),
+                CommandAction::Mount(c) if c.source.is_dir()
+                    && folder::detect_type(&c.source)? == VolumeType::Gocryptfs => return Ok(false),
+                _ => (),
+            }
+        }
+    }
     #[cfg(target_os = "openbsd")]
     {
         if command.volume_type() == VolumeType::Cryfs { return Ok(false); }
@@ -256,7 +270,7 @@ pub fn list_native_active_volumes() -> AppResult<Vec<ActiveVolume>> {
             ));
         }
         let mut volumes = bsd::list_active_volumes()?;
-        #[cfg(target_os = "openbsd")]
+        #[cfg(any(target_os = "openbsd", target_os = "dragonfly"))]
         volumes.extend(folder::list_active_volumes()?);
         Ok(volumes)
     }
@@ -367,7 +381,8 @@ pub fn run_folder_supervisor_if_requested() -> Option<i32> {
         target_os = "macos",
         target_os = "freebsd",
         target_os = "netbsd",
-        target_os = "openbsd"
+        target_os = "openbsd",
+        target_os = "dragonfly"
     ))]
     {
         folder::run_supervisor_if_requested()
@@ -377,7 +392,8 @@ pub fn run_folder_supervisor_if_requested() -> Option<i32> {
         target_os = "macos",
         target_os = "freebsd",
         target_os = "netbsd",
-        target_os = "openbsd"
+        target_os = "openbsd",
+        target_os = "dragonfly"
     )))]
     {
         None

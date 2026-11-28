@@ -90,6 +90,9 @@ pub(crate) fn handles(command: &CommandAction) -> AppResult<bool> {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
                 Err(error) => return Err(AppError::io("Cannot resolve unmount target", error)),
             };
+            #[cfg(target_os = "dragonfly")]
+            { return dragonfly::handles_target(&target, &sessions); }
+            #[cfg(not(target_os = "dragonfly"))]
             Ok(sessions
                 .iter()
                 .any(|(_, s)| s.source == target || s.mountpoint == target))
@@ -781,7 +784,11 @@ fn mount_identity(path: &Path) -> AppResult<Option<String>> {
     }
 }
 
-fn session_mount_observation(session: &Session) -> AppResult<Option<String>> {
+fn session_mount_observation(_dir: &Path, session: &Session) -> AppResult<Option<String>> {
+    #[cfg(target_os = "dragonfly")]
+    { return Ok(dragonfly::observation(_dir, session)?.map(|row| row.fsid)); }
+    #[cfg(not(target_os = "dragonfly"))]
+    {
     #[cfg(target_os = "freebsd")]
     if session.managed.is_some() {
         // Positive readiness/listing observation only. NOWAIT can omit busy
@@ -789,6 +796,7 @@ fn session_mount_observation(session: &Session) -> AppResult<Option<String>> {
         return crate::bsd::folder_mount_identity(&session.mountpoint);
     }
     mount_identity(&session.mountpoint)
+    }
 }
 
 fn password(value: Option<String>, create: bool) -> AppResult<String> {
@@ -873,6 +881,8 @@ fn mount_args(
 pub(crate) fn run(command: CommandAction, output: Output) -> AppResult<()> {
     #[cfg(target_os = "openbsd")]
     openbsd::validate_command(&command)?;
+    #[cfg(target_os = "dragonfly")]
+    dragonfly::validate_command(&command)?;
     let runtime = user_runtime()?;
     match command {
         CommandAction::Create(c) => create(&runtime, c, output),
@@ -888,11 +898,13 @@ pub(crate) fn run(command: CommandAction, output: Output) -> AppResult<()> {
 pub(crate) fn unmount_source(command: UnmountCommand, output: Output) -> AppResult<()> {
     #[cfg(target_os = "openbsd")]
     openbsd::validate_command(&CommandAction::Unmount(command.clone()))?;
+    #[cfg(target_os = "dragonfly")]
+    dragonfly::validate_command(&CommandAction::Unmount(command.clone()))?;
     unmount(&user_runtime()?, command, output, true)
 }
 
 fn user_runtime() -> AppResult<Runtime> {
-    if crate::effective_uid() == 0 && !cfg!(target_os = "openbsd") {
+    if crate::effective_uid() == 0 && !cfg!(any(target_os = "openbsd", target_os = "dragonfly")) {
         return Err(AppError::new(
             "Directory encryption runs as your login user; do not use sudo.",
         ));
@@ -1138,6 +1150,8 @@ fn mount_inner(
     let executable = find_program(c.volume_type)?;
     #[cfg(target_os = "openbsd")]
     let executable = openbsd::validate_backend(&executable)?;
+    #[cfg(target_os = "dragonfly")]
+    dragonfly::validate_backend(&executable)?;
     if fence::required(c.volume_type) {
         let capabilities = backend_command(c.volume_type, &executable).arg("--capabilities")
             .stdout(Stdio::piped()).output()
@@ -1181,7 +1195,9 @@ fn mount_inner(
     }
     #[cfg(target_os = "openbsd")]
     openbsd::ensure_mountpoint(&c.mountpoint)?;
-    #[cfg(not(target_os = "openbsd"))]
+    #[cfg(target_os = "dragonfly")]
+    dragonfly::ensure_mountpoint(&c.mountpoint)?;
+    #[cfg(not(any(target_os = "openbsd", target_os = "dragonfly")))]
     if !c.mountpoint.exists() {
         fs::DirBuilder::new()
             .mode(0o700)
@@ -1190,7 +1206,7 @@ fn mount_inner(
     }
     let mountpoint = fs::canonicalize(&c.mountpoint)
         .map_err(|e| AppError::io("Cannot resolve mountpoint", e))?;
-    if cfg!(target_os = "freebsd") && sessions.iter().any(|(_, s)| s.mountpoint == mountpoint) {
+    if cfg!(any(target_os = "freebsd", target_os = "dragonfly")) && sessions.iter().any(|(_, s)| s.mountpoint == mountpoint) {
         return Err(AppError::new(
             "Mountpoint has an active or recoverable session; close it before reusing it.",
         ));
@@ -1255,11 +1271,13 @@ fn mount_inner(
     }
     let supervisor = std::env::current_exe()
         .map_err(|e| AppError::io("Cannot locate folder supervisor", e))?;
-    #[cfg(target_os = "openbsd")]
+    #[cfg(any(target_os = "openbsd", target_os = "dragonfly"))]
     let supervisor = crate::trusted_privileged_executable(&supervisor)?;
     let mut command = Command::new(supervisor);
     #[cfg(target_os = "openbsd")]
     openbsd::configure_supervisor(&mut command, &executable)?;
+    #[cfg(target_os = "dragonfly")]
+    dragonfly::configure_supervisor(&mut command, &executable)?;
     command.arg("--lurker-folder-supervisor").arg(&dir).arg(&executable)
         .arg(if initializing { "init" } else { "mount" })
         .stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
@@ -1303,7 +1321,11 @@ fn mount_inner(
                 return Err(AppError::new("Cryptomator startup retained its resources; explicitly close this source before retrying."));
             }
         }
-        if let Some(identity) = session_mount_observation(&session)? {
+        #[cfg(target_os = "dragonfly")]
+        if let Some(row) = dragonfly::observation(&dir, &session)? {
+            session.mountpoint = row.target;
+        }
+        if let Some(identity) = session_mount_observation(&dir, &session)? {
             if session.process.is_none() {
                 return Err(AppError::new("Mounted backend identity unavailable; session retained."));
             }
@@ -1340,6 +1362,10 @@ fn mount_inner(
         {
             let diagnostic = supervisor::check_close(&dir, session.backend).err()
                 .map(|error| error.message).unwrap_or_default();
+            #[cfg(target_os = "dragonfly")]
+            if !dragonfly::startup_failed_without_mount(&dir)? {
+                return Err(AppError::new(format!("Backend startup ended ({status}) without confirmed resource release; session retained at {}. {diagnostic}", dir.display())));
+            }
             let archive = runtime.path.join(format!("failed-{}", dir.file_name().unwrap().to_string_lossy()));
             fs::rename(&dir, &archive).map_err(|e| AppError::io("Cannot preserve failed startup", e))?;
             sync_dir(&runtime.path)?;
@@ -1421,6 +1447,14 @@ fn darwin_fuse_t_fskit_mount(identity: &str) -> bool {
 }
 
 fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bool) -> AppResult<()> {
+    #[cfg(target_os = "dragonfly")]
+    { return dragonfly::unmount(runtime, c, output, source_only); }
+    #[cfg(not(target_os = "dragonfly"))]
+    unmount_generic(runtime, c, output, source_only)
+}
+
+#[cfg(not(target_os = "dragonfly"))]
+fn unmount_generic(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bool) -> AppResult<()> {
     if c.tag.is_some() {
         return Err(AppError::new(
             "Directory unmount does not accept mapper tags.",
@@ -1433,7 +1467,7 @@ fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bo
         .into_iter()
         .filter(|(_, s)| s.source == target || (!source_only && s.mountpoint == target))
         .collect();
-    let [(dir, mut session)] = matches.try_into().map_err(|_| {
+    let [(dir, session)] = matches.try_into().map_err(|_| {
         AppError::new("Target must identify exactly one directory session owned by you.")
     })?;
     if c.volume_type != VolumeType::Auto && c.volume_type != session.backend {
@@ -1494,6 +1528,10 @@ fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bo
             "Mount remains active; preserving its session.",
         ));
     }
+    finish_close(runtime, dir, session, output)
+}
+
+fn finish_close(runtime: &Runtime, dir: PathBuf, mut session: Session, output: Output) -> AppResult<()> {
     session.mount_identity = None;
     session.mounted_directory = None;
     save(&dir, &session)?;
@@ -1598,17 +1636,24 @@ fn unmount_managed(dir: &Path, session: &Session, output: Output) -> AppResult<(
 }
 
 pub(crate) fn list_active_volumes() -> AppResult<Vec<ActiveVolume>> {
-    if (crate::effective_uid() == 0 && !cfg!(target_os = "openbsd"))
-        || (cfg!(target_os = "openbsd") && crate::effective_uid() != 0) {
+    if (crate::effective_uid() == 0 && !cfg!(any(target_os = "openbsd", target_os = "dragonfly")))
+        || (cfg!(any(target_os = "openbsd", target_os = "dragonfly")) && crate::effective_uid() != 0) {
         return Ok(Vec::new());
     }
     let mut result = Vec::new();
     for (dir, s) in session_snapshot(&runtime_path()?)? {
+        #[cfg(target_os = "dragonfly")]
+        let mut s = s;
         #[cfg(target_os = "freebsd")]
         if from_previous_freebsd_boot(&s)? {
             continue;
         }
-        let mounted = session_mount_observation(&s)?
+        #[cfg(target_os = "dragonfly")]
+        {
+            if dragonfly::previous_boot(&s)? { continue; }
+            if let Some(row) = dragonfly::observation(&dir, &s)? { s.mountpoint = row.target; }
+        }
+        let mounted = session_mount_observation(&dir, &s)?
             .is_some_and(|identity| s.mount_identity.as_ref() == Some(&identity));
         let running = match s.process.as_ref() {
             Some(process) => alive(process)?,
@@ -1618,9 +1663,13 @@ pub(crate) fn list_active_volumes() -> AppResult<Vec<ActiveVolume>> {
         let managed_retained = s.managed.is_some();
         #[cfg(not(target_os = "freebsd"))]
         let managed_retained = false;
-        if mounted || running || managed_retained || s.fence.as_ref().is_some_and(|journal| journal.armed) {
+        #[cfg(target_os = "dragonfly")]
+        let native_retained = s.dragonfly.is_some();
+        #[cfg(not(target_os = "dragonfly"))]
+        let native_retained = false;
+        if mounted || running || managed_retained || native_retained || s.fence.as_ref().is_some_and(|journal| journal.armed) {
             result.push(ActiveVolume {
-                privilege_mode: if cfg!(target_os = "openbsd") { PrivilegeMode::Privileged } else { PrivilegeMode::Unprivileged },
+                privilege_mode: if cfg!(any(target_os = "openbsd", target_os = "dragonfly")) { PrivilegeMode::Privileged } else { PrivilegeMode::Unprivileged },
                 source_path: Some(s.source),
                 readonly: s.readonly,
                 mapper_name: format!(

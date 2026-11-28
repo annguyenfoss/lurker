@@ -40,6 +40,7 @@ fn run() -> i32 {
                     "directory_backends": true,
                     "native_volume_listing": if native_listing_supported() { Some(1) } else { None },
                     "folder_supervision_protocol": 1,
+                    "dragonfly_directory_protocol": if cfg!(target_os = "dragonfly") { Some(1) } else { None },
                     "cryptomator_fence_protocol": if cfg!(target_os = "macos") { Some(1) } else { None },
                     "raid1c_members": cfg!(target_os = "openbsd"),
                     "dragonfly_veracrypt_filesystem": cfg!(target_os = "dragonfly"),
