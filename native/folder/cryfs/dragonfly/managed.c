@@ -27,6 +27,7 @@
 #include "managed.h"
 
 static int admitted;
+static char original_source[4096];
 static _Atomic int channel_active;
 
 static unsigned caller_number(const char *name) {
@@ -49,7 +50,9 @@ int df_cryfs_bootstrap(int argc,const char *argv[]) {
                   strcmp(argv[4],"--blocksize") || strcmp(argv[5],"16384"))) return -1;
     const char *source_path=argv[argc-2],*mount_path=argv[argc-1];
     const char *marker=getenv("LURKER_CRYFS_MANAGED"),*state_path=getenv("CRYFS_LOCAL_STATE_DIR");
-    if(!marker || strcmp(marker,"1") || !state_path) return -1;
+    const char *original=getenv("LURKER_CRYFS_ORIGINAL_SOURCE");
+    if(!marker || strcmp(marker,"1") || !state_path || !original || original[0]!='/' || strlen(original)>=sizeof(original_source)) return -1;
+    strcpy(original_source,original);
     uid_t uid=caller_number("SUDO_UID");gid_t gid=caller_number("SUDO_GID");
     char prefix[80],target[90],localstate[90];
     if(strlen(source_path)>=sizeof(prefix)) return -1;
@@ -81,6 +84,11 @@ int df_cryfs_bootstrap(int argc,const char *argv[]) {
 int df_cryfs_finish(int status) {
     if(!admitted || atomic_load(&channel_active) || df_key_arena_close()) _exit(83);
     return status;
+}
+
+const char *df_cryfs_original_source(void) {
+    if(!admitted) _exit(83);
+    return original_source;
 }
 
 static int acknowledgement(const char *message) {

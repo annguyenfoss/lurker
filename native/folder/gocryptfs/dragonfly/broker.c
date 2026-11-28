@@ -426,12 +426,13 @@ int main(int argc, char **argv)
 #ifdef BROKER_CRYFS
         if (dup2(fds[4], 6) < 0) _exit(125);
         closefrom(7);
-        char uid_env[64], gid_env[64], state_env[128];
+        char uid_env[64], gid_env[64], state_env[128], original_env[4140];
         snprintf(uid_env, sizeof(uid_env), "SUDO_UID=%u", uid);
         snprintf(gid_env, sizeof(gid_env), "SUDO_GID=%u", gid);
         snprintf(state_env, sizeof(state_env), "CRYFS_LOCAL_STATE_DIR=%s", aliases[1]);
+        if (snprintf(original_env, sizeof(original_env), "LURKER_CRYFS_ORIGINAL_SOURCE=%s", argv[1]) >= (int)sizeof(original_env)) _exit(125);
         char *env[] = {"PATH=/usr/bin:/bin", home_env, uid_env, gid_env, state_env,
-                       "LURKER_CRYFS_MANAGED=1", "CRYFS_FRONTEND=noninteractive", "CRYFS_NO_UPDATE_CHECK=1", NULL};
+                       original_env, "LURKER_CRYFS_MANAGED=1", "CRYFS_FRONTEND=noninteractive", "CRYFS_NO_UPDATE_CHECK=1", NULL};
         char *create_args[] = {argv[3], "-f", "--cipher", "aes-256-gcm", "--blocksize", "16384", aliases[0], target, NULL};
         char *open_args[] = {argv[3], "-f", aliases[0], target, NULL};
         // The identified engine locks only empty pages then permanently drops

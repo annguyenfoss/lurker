@@ -113,3 +113,27 @@
  			_checkMountdirDoesntContainBasedir(options);
  		} else {
  			if (bf::exists(options.mountDir())) {
+--- a/src/cryfs-cli/Cli.cpp
++++ b/src/cryfs-cli/Cli.cpp
+@@ -1,4 +1,7 @@
+ #include "Cli.h"
++#ifdef __DragonFly__
++#include "managed.h"
++#endif
+ 
+ #include <blockstore/implementations/ondisk/OnDiskBlockStore2.h>
+ #include <cmath>
+@@ -212,7 +215,13 @@
+                     throw CryfsException("Could not find the cryfs.config file. Are you sure this is a valid CryFS file system?", ErrorCode::InvalidFilesystem);
+             }
+         }
++#ifdef __DragonFly__
++        // The protected session alias changes on reopen. Keep upstream's stable
++        // accepted-source identity key; this path is metadata only, never I/O.
++        _checkConfigIntegrity(bf::path(df_cryfs_original_source()), localStateDir, *config.right().configFile, options.allowReplacedFilesystem());
++#else
+         _checkConfigIntegrity(options.baseDir(), localStateDir, *config.right().configFile, options.allowReplacedFilesystem());
++#endif
+         return std::move(config.right());
+     }
+ 
