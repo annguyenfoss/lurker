@@ -284,7 +284,7 @@ If cipher choices change, also update:
 - Encryption protects the virtual disk image; the selected inner filesystem is not separately encrypted. APFS remains the default.
 - AES-256 is fixed. Reject Serpent/Twofish instead of silently ignoring the selected cipher.
 - Mount uses `hdiutil attach -stdinpass`; any access restriction follows the actual storage/driver capability rather than a user-selectable mode. Unmount detaches the virtual disk without force.
-- macOS VeraCrypt retains the existing cipher names, SHA-512, PIM 0, password-or-keyfile authentication and full initialization. Its default inner filesystem is exFAT; explicit ext4/NTFS/UFS2/ZFS use qualified host-native routes. XFS is refused pending driver persistence qualification. A legacy Btrfs VM route does not qualify as native support.
+- macOS VeraCrypt retains the existing cipher names, SHA-512, PIM 0, password-or-keyfile authentication and full initialization. Its default inner filesystem is exFAT; explicit ext4/NTFS/UFS2/ZFS use qualified host-native routes. Explicit XFS/Btrfs regular-file containers use the separately installed native guardian prerequisites described above; that route refuses Apple/mapped/physical and read-only providers and never selects the legacy VM transport.
 
 ## Native APFS encrypted data volumes (macOS)
 
