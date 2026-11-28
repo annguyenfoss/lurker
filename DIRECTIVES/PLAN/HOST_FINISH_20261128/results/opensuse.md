@@ -34,7 +34,7 @@ acceptance passes. No new product code is presently required.
 
 | Filesystem / tags | Already done | Work completed in this run | Still remaining |
 |---|---|---|---|
-| NTFS / NTFS-RELEASE | Four fresh-root routes, six permission scopes, four namespace scopes, old-root preservation on exact candidate | Candidate binary identity and old RPM verified | Native RPM delivery; installed CLI/helper/desktop acceptance and input-equivalence audit |
+| NTFS / NTFS-RELEASE | Four fresh-root routes, six permission scopes, four namespace scopes, old-root preservation on exact candidate | Native RPM delivered; installed four routes/28 operations/48 foreign denials; 44 namespace actions; old-open preservation; desktop window and RPM integrity | None within the assigned installed scope; final inventory remains part of host closeout |
 | ext4 / EXT4-NAMESPACE | Original lifecycle and representative permissions | Scope reconciled | Native + gocryptfs/CryFS/Cryptomator: 4 eleven-action namespace scopes |
 | Btrfs / BTRFS-NAMESPACE | Original lifecycle and representative permissions | Scope reconciled | Same 4 scopes as UID 1300 |
 | XFS / XFS-NAMESPACE, XFS-PERMISSIONS | Original lifecycle | Scope reconciled | 4 namespace scopes and representative actual caller/foreign permission supplement |
@@ -91,3 +91,40 @@ before parent fsync. Unmodified-upstream comparison and agreed remedy are still
 pending; this is Fedora evidence, not a locally reproduced openSUSE failure.
 Exact openSUSE allocator hashes/layout/driver identity were published in our
 coordination record for the behavior owner.
+
+
+## NTFS-RELEASE passed
+
+Installed acceptance run `20261128T073104Z-07cd4672`, full harness commit
+`0cc1fcb099cdede62a8347e585f4e87bdf2877bb`, passed all four required stages:
+
+- Fresh LUKS1, LUKS2 and privileged VeraCrypt CLI NTFS containers plus LUKS2
+  helper: 28 product operations, twelve payload opens, 48 actual foreign-user
+  denials and owner I/O before/after. Every root was UID/GID 1300 and 0700.
+  No mounted-root chmod/chown was performed by the harness.
+- Separate disposable clone: two normal installed-helper opens/closes preserved
+  deliberate old root 0777, ACL and recorded data. Original image and key remained
+  unchanged. This is preservation evidence, not a privacy pass for the old root.
+- Native NTFS plus the three actual directory engines on NTFS: four scopes,
+  44 actions, worker exits zero, protected bytes/metadata unchanged, normal closes.
+- Exact installed desktop executable passed the X11/winit software-window probe;
+  the helper route above is the affected frontend protocol acceptance.
+
+Private decisive receipts: `opensuse/installed/installed-fresh4.json`,
+`installed-old-open.json`, `installed-namespace-ntfs.json`, and runner
+`20261128T073104Z-07cd4672/result.json` beneath the evidence root. The desktop
+probe retains `/tmp/lurker-desktop-window-m598z0ro/result.json` on the host;
+its copied receipt is retained with installed evidence. Source/package provenance
+remains the exact base-plus-overlay identity above. Earlier six-component
+permission gates are carried under that unchanged binary/engine identity.
+
+Explicit scope exclusions: no new physical-device correction suite, unprivileged
+FS5 NTFS suite, cipher permutation matrix, reboot or NTFS-selected GUI callback
+is claimed. The assigned fresh-root container CLI/helper routes, installed
+window, package integrity and installed namespace routes passed. Historical
+physical/device/frontend results retain their original identities.
+
+The compatible eight-filesystem supplement is running as
+`20261128T073414Z-d35e18e5`, frozen harness source
+`b5bbb1991ff7b007818f507cfc6a53b1e00f90a0`. Its script syntax was checked on
+openSUSE before dispatch; runtime results remain pending.
