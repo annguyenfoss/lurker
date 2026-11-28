@@ -1455,3 +1455,69 @@ still incomplete. Final ordinary observation confirms unchanged boot, the two
 older backing mounts, twelve aliases and three caller CryFS workers. Item3 has
 no active source/build dependency; those old experimental runtime resources
 remain a separate safe-cleanup obligation.
+
+### Resumed ordinary Go port and refreshed remaining-work assessment
+
+The goal is active. The earlier assessment-time pause does not describe the
+resumed campaign. Current implementation source is
+`4ff780decc1ef9f9959f76a0bfdfd58bc90c9f04`; commits `d2a558f`, `6f1ecda`,
+`580dfed`, `bbc50d3` and `4ff780d` add ordinary native Go bindings, adopted FUSE
+descriptor transport, held source CWD, a short-lived native mount/process wrapper
+and a test-only pilot. The archived custom authority service, allocator/bootstrap
+and Java bridge remain inactive. Current core/model admission excludes all three
+DragonFly directory engines; no installed product pass is claimed.
+
+Runs `20261128T175557Z-5e9d6a86` and `20261128T180147Z-ac6c5664` passed native
+build/seven Go ABI/parser/syscall controls. The latter also passed public native
+caller, unreaped/reaped child and unprivileged-mutation-refusal controls. These
+results do not qualify a mounted filesystem. The new native tests have their own
+JSON counts; the custom runner's zero Rust test count is not their test result.
+
+`20261128T181438Z-3bdf7649` passed the build/seven controls but failed mount with
+ENOENT: native `fuse_mount_info.from` must name the real device, not a diagnostic
+label. No plaintext mount was published. Its startup child 23894 was subsequently
+cooperatively terminated after process identity and mount-table checks and
+observed absent; the original failed receipt was preserved. Commit `4ff780d`
+uses `/dev/fuse` and handles owned startup-child cleanup in future pilot failures.
+
+`20261128T181911Z-12ded376` passed build/seven controls and actual native mount.
+The worker had real/effective/saved UID 1300, and the cached native mount was RW.
+The first payload write/readback failed for bitcoin.pdf. The root controller's
+identity-bound normal cleanup unmount exceeded 60 seconds. Namespace, foreign
+access, busy/signal, reopen/append and successful close controls were not reached.
+Original root receipt:
+`/var/run/lurker-go-pilot-59b747b5bf897ea2/receipt.json`.
+
+The engine repeatedly logs `createHeader: prealloc failed: operation not supported`.
+The current native `EnospcPrealloc` returns EOPNOTSUPP, and pinned upstream
+`createHeader` returns that error before writing a header. Review upstream's
+existing optional-preallocation handling and preserve real storage errors. This
+is a demonstrated adapter issue, not yet a complete explanation of the payload
+mismatch, its error propagation or the unmount wait. No kernel cause is proved.
+
+Read-only public process/cached-mount reconciliation still finds worker 24078
+(birth 1795889967.117352, UID 1300) and native unmount helper 24088
+(birth 1795889969.839306, UID 0). Cached FSID `3dffab6c0c000000` is absent; that
+does not establish a successful unmount or successful child wait. Preserve source
+fixture `native-go-pilot-e013564c61e5668d`, root state and original failure.
+Do not stat/list the stuck target, force cleanup or claim a clean host. The two
+older ext4/UFS1 outers, twelve null aliases and old CryFS failures remain separately
+accounted. All historical closed Go/Cryptomator failures stay closed.
+
+Canonical evidence is under this host's ignored
+`validation/native-go-adapter-20261129/<run>/`: runner/source manifests, native
+results and every native command log verified against its receipt, raw stage
+logs, original failed root receipts and engine logs. Latest read-only snapshot
+SHA-256: `f993ac39ee5707b5a3e99fb7b8e42639a90c5fed540e52d39a9e5ef92242dcda`.
+Both mounted jobs are terminal failed, with passing build stages. No signals,
+forced teardown, reboot, kernel changes or target probes were made in this
+assessment. Latest observed free space is 314460 KiB on `/tmp`, 6086336 KiB on `/`
+and 1495616 KiB on ordinary work storage. Preserve existing resource floors.
+
+The refreshed `DRAGONFLY_REMAINING_20261129.md` records all original tasks,
+current-versus-historical evidence, concrete Go write/close work, independent
+Cryptomator and bounded CryFS work, shared product/build integration, five backing
+cells, devices, exact package/installed CLI/helper/Slint, failure/recovery,
+ordinary reboot and final resource accounting. Installed directory acceptance,
+device and reboot work have not started for an eligible current engine. Native
+LUKS1/VeraCrypt work remains complete; CryFS is not a whole-goal blocker.

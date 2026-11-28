@@ -21,16 +21,17 @@ The user explicitly retained CryFS items 1 and 2 and excluded item 3 from this s
 
 Retained-fix source: `9fdaf7e56f88347ab407f9c7460edc566e89c988`.
 The new DragonFly block-publication patch is selected by the shared builder;
-`folder.rs` retains180 seconds for DragonFly CryFS startup only. The existing
+`folder.rs` retains 180 seconds for DragonFly CryFS startup only. The existing
 common close budget and other platforms/backends remain unchanged. Neither change
 admits CryFS on DragonFly. The key allocator remains the upstream implementation.
 No archived broker, custom readiness/close protocol, native provider bridge or
 six-module core experiment was restored with these fixes.
 
-The broad implementation campaign remains paused while this assessment is
-prepared. Only the expressly requested retention of fixes 1 and 2 and its validation
-are being executed. The plan below is the order for subsequent implementation;
-it is not a claim that those implementation jobs have started.
+The goal is active following the user's instruction to resume. Current source is
+`4ff780decc1ef9f9959f76a0bfdfd58bc90c9f04`. Ordinary Go native bindings and
+one-shot mount/process wrappers have now been implemented and tested separately
+from the archive. Their mounted pilot failed; they are not integrated into the
+product. Section 7 records the latest results and immediate execution order.
 
 Earlier reports overgeneralized the CryFS constraint into a whole-goal blocker.
 That was incorrect. gocryptfs and Cryptomator have independent engineering and
@@ -78,9 +79,9 @@ be relabeled as an admitted current product.
 
 | Work / assigned tags | Current assessment | Exactly what remains |
 | --- | --- | --- |
-| Go compile/ABI: DFLY-GOCRYPTFS-PORT, GOC-PORT | Historical bounded draft-review/build checks completed; local port is archived | Review reusable ordinary bindings independently of excluded lifecycle code. New/changed binding inputs need their own native compile/ABI checks; no need to rerun unchanged old artifacts just to reconstruct history |
-| Go product port: GOCRYPTFS-PORT, DF-GOCRYPTFS-PORT, NTFS-GOCRYPTFS-PORT | Partial; real prototypes passed, current platform admission is off | Eligible native transport, caller identity, safe startup/close integration, current shared builder/core and actual installed workflows |
-| Native mounting/lifecycle: DFLY-DIRECTORY-BROKER, DIR-BROKER-CLOSE | Partial; base mounting interface reviewed, experimental authority framework archived | Small authorized native adapter using existing helper/supervisor/journal, real INIT/FSID/process ownership, normal/busy/signal/failed-close behavior; no wholesale custom authority-protocol restoration |
+| Go compile/ABI: DFLY-GOCRYPTFS-PORT, GOC-PORT | Partial overall; current ordinary port builds and seven native ABI/parser/syscall controls pass | Resolve the real mounted write/error behavior; pure controls do not complete the port's lifecycle requirements |
+| Go product port: GOCRYPTFS-PORT, DF-GOCRYPTFS-PORT, NTFS-GOCRYPTFS-PORT | Partial; new caller-owned native mount succeeds, first payload readback fails; platform admission remains off | Correct native write/error handling, pass representative lifecycle, integrate shared builder/core, then installed workflows |
+| Native mounting/lifecycle: DFLY-DIRECTORY-BROKER, DIR-BROKER-CLOSE | Partial; thin native wrapper and process controls pass, current pilot cleanup unmount times out | Diagnose retained normal close; prove busy/signal/identity behavior and actual child completion; integrate existing helper/supervisor/journal without restoring archived authority service |
 | CryFS caller route: CRYFS-BROKER, DFLY-CRYFS-CALLER, DF-CRYFS-CALLER, NTFS-CRYFS-BROKER | Partial; ordinary fixes retained, upstream caller mlock still EPERM | Verify retained fix in a clean full engine without item 3; establish whether an existing eligible caller route can satisfy upstream locking/mounting. No substitute allocator, disabled locking or routine root encryption/I/O. Preserve the precise unresolved constraint separately |
 | Cryptomator provider: CRYPTOMATOR-PROVIDER, DFLY-CRYPTOMATOR-PROVIDER, DF-CRYPTOMATOR-PROVIDER, NTFS-CRYPTOMATOR-PROVIDER | Partial; JDK/native ABI/fsync/mounted prototype evidence exists, provider/bridge inactive | Reviewed ordinary native bindings and provider registration, real directory fsync, supported mounting/normal disposal, runtime closure, current integration/admission and installed validation |
 | ext4: EXT4-DIRECTORY-QUALIFICATION | Partial; prototype backing and outer reopen passed | Current eligible engine through actual core/CLI/helper, permissions, namespace/payload/sync, normal close/reopen/append, failures, applicable device and reboot scope |
@@ -94,7 +95,7 @@ be relabeled as an admitted current product.
 | Directory-backed disposable devices | Not started | Applicable qcow2 backing cases after corresponding container cases pass; reuse already-qualified outer crypto profiles and verify disk identity/consumers |
 | Directory-engine reboot persistence | Not started | Saved owned-state/preboot proof, orderly VM reboot, normal reopen and five-hash verification on the actual candidate; no repair/force substituted for acceptance |
 | Failure/recovery matrix | Partial historical controls; current product matrix incomplete | Wrong credential, duplicate/alias/overwrite, target/source changes, startup failure, busy/signal close, daemon/control loss, relevant backing I/O/full-storage failures and verified recovery |
-| Retained resources | Inventory complete at latest observation; cleanup incomplete | Safely resolve or explicitly retain the old experimental workers, aliases and outer mappings with exact owner/evidence. No blind force/kill, no clean-host claim |
+| Retained resources | Old inventory collected; new Go failure additionally accounted in section 7; cleanup incomplete | Resolve or explicitly retain old experimental workers/aliases/mappings and Go 24078/native-unmount 24088 with exact owner/evidence. No blind force/kill or clean-host claim |
 
 The first ten rows map every one of the original 20 task tags once. Additional
 rows expose the delivery/test requirements shared by those tags; they do not add
@@ -274,9 +275,10 @@ One broker and two old ls probes remain in native filesystem waits; two other
 brokers paused after authentication deadlines. Worker 5519 has durable exit86;
 absence of the other terminal receipts is not proof of clean close.
 
-The failed Go/Cryptomator sessions and worker-free exFAT outer were already
-separately normally closed. Preserve those completed cleanup results. Do not
-reopen their recovery work or stat/list the known stuck unmount target.
+The historical failed Go/Cryptomator sessions and worker-free exFAT outer were
+already separately normally closed. Preserve those completed cleanup results.
+The new Go pilot in section 7 is a different retained failure. Do not reopen old
+completed recovery work or stat/list either known stuck unmount target.
 
 | Dependency | What it holds up | What it does not hold up |
 | --- | --- | --- |
@@ -318,6 +320,115 @@ receipt. Effective blockstore unit SHA-256:
 The blockstore receipt SHA-256 is
 `ed51386bceca840741fa5c0ba614ab430337b0b06b112f2c2ddd8b809b8dcef1`.
 
-Final bounded host observation confirms the original boot, both old backing mount
+The retained-fix run's bounded host observation confirmed the original boot, both old backing mount
 rows, twelve null aliases and caller workers 9026/10057/11428. No new mounted engine
-or clean-host result is claimed. No general implementation campaign was resumed.
+or clean-host result was claimed by that run. The later resumed implementation
+and new retained Go failure are recorded below.
+
+## 7. Resumed implementation: current evidence and next work
+
+This section supersedes earlier pre-resumption descriptions of an entirely
+archived Go port. It does not reclassify historical experimental passes as release
+qualification. Current `model.rs::supports_platform` and `folder.rs::supported`
+still exclude all three directory engines on DragonFly.
+
+### Current ordinary Go implementation
+
+Commits `d2a558f`, `6f1ecda`, `580dfed`, `bbc50d3` and `4ff780d` add independently
+reviewed userspace adapters under `native/folder/gocryptfs/dragonfly/`:
+
+- Native stat/time/dirent/syscall and FUSE packet bindings, direct adoption of a
+  verified inherited `/dev/fuse` descriptor, and held relative ciphertext CWD.
+- A short-lived C wrapper for public native process birth/UID observations,
+  cached mount identities, authorized descriptor-based mount and normal unmount.
+  It is not an installed service or a replacement close-authority protocol.
+- A test-only root-controlled launcher that runs the encryption worker and payload
+  as UID 1300, with root confined to native mount/control operations.
+- A bounded pilot using existing payload and namespace harnesses. Tests written
+  into a pilot are not tests passed: the latest run stops before namespace,
+  unrelated-user, busy/signal, reopen/append and successful normal-close controls.
+
+| Native run | Actual result | Limit |
+| --- | --- | --- |
+| `20261128T175557Z-5e9d6a86` | Native build and seven ABI/parser/syscall tests passed | No live mount or installed product |
+| `20261128T180147Z-ac6c5664` | Seven tests plus native caller/zombie/reaped-child/privilege-refusal controls passed | No live mount or installed product |
+| `20261128T181438Z-3bdf7649` | Build/seven tests passed; mount rejected diagnostic source label with ENOENT | No plaintext mount published; startup worker 23894 was later cooperatively terminated and observed absent, preserving the failed receipt |
+| `20261128T181911Z-12ded376` | Build/seven tests passed; corrected `/dev/fuse` native mount returned 0; worker real/effective/saved UID 1300; native RW FSID published | First write-phase readback differed for bitcoin.pdf; recovery normal unmount exceeded 60 seconds; no successful close or persistence result |
+
+Latest artifact hashes: gocryptfs
+`0f49cb7089284a5c5eb005cb901ddd60c4a6c29657a8fee65ad0e2e071dc295f`;
+native wrapper
+`55ce72431fbe12ad83d395cd6248b7cd66879edca21c3b579f41edf0de4d54d2`.
+Original failures, raw engine/command logs, native results, runner/source manifests
+and verified log hashes are collected under canonical ignored
+`validation/native-go-adapter-20261129/<run>/` in this host's evidence directory.
+The custom recipe's generic runner reports zero Rust tests; the seven Go results
+come from the native JSON test events, not from that generic counter.
+
+### Immediate work, before another mounted Go run
+
+1. Preserve and reconcile the newest failure using cached mount/process queries
+   and exact root receipts. Worker 24078 has birth 1795889967.117352, UID 1300;
+   unmount helper 24088 has birth 1795889969.839306, UID 0. Both remain present in the
+   native public process snapshot. Root state is
+   `/var/run/lurker-go-pilot-59b747b5bf897ea2`; source is the vault under
+   `~/.cache/lurker/host-finish-20261128-dragonflybsd/native-go-pilot-e013564c61e5668d`;
+   target is `/tmp/lng-pilot-3e5ef583e3ba632c/mount`. Cached FSID
+   `3dffab6c0c000000` is now absent. That absence is not a recorded successful
+   unmount or child wait. Do not create new blocked path probes or force cleanup.
+2. Correct the ordinary preallocation policy before rerunning the write pilot.
+   Current `EnospcPrealloc` returns EOPNOTSUPP; upstream `createHeader` treats it
+   as fatal, matching repeated engine-log errors. Review the existing upstream
+   no-preallocation option and platform fallback rather than inventing a storage
+   reservation technique. Preserve real ENOSPC/EIO failures and document the
+   upstream durability limitation when preallocation is unavailable.
+3. Separately explain why attempted writes/sync reached a readback mismatch
+   instead of reporting the header-creation error. Verify native FUSE write/error
+   propagation with a focused ordinary control. The log/source match identifies
+   a real preallocation issue, not yet the complete cause of the mismatch.
+4. Diagnose normal unmount using ordinary logs and the pinned native source.
+   Determine whether outstanding failed I/O, descriptor ownership, worker behavior
+   or established host behavior explains it. No kernel cause has been proved.
+   Do not enlarge the close timeout, terminate crypto to manufacture a pass or
+   restore the archived lifecycle framework.
+5. Reclaim only terminal source trees after verified archive/restore inventory.
+   Preserve logs, caches, ciphertext, root state and failure receipts. Latest free
+   space is about 314460 KiB on `/tmp`, 6086336 KiB on `/`, 1495616 KiB on ordinary
+   work storage. Keep the existing 256 MiB run/1 GiB cache floors and one compiler
+   worker. These are scheduling constraints, not permission to lower the guards.
+
+Read-only failure snapshot:
+`validation/native-go-adapter-20261129/20261128T181911Z-12ded376/read-only-status-20261129.json`;
+SHA-256 `f993ac39ee5707b5a3e99fb7b8e42639a90c5fed540e52d39a9e5ef92242dcda`.
+No force, signal, reboot, kernel modification or target path probe was performed
+for this assessment. Existing old CryFS resource associations remain as section 5.
+
+### Subsequent batches and completion criteria
+
+| Order | Work batch | Required completion evidence |
+| --- | --- | --- |
+| 1 | Repair/retest current Go writes and normal close | Representative HAMMER2 payload/namespace, caller/foreign access, source/target identity changes, busy refusal/retry, cooperative signal, three mounts with normal unmount and actual successful worker waits; separately reconcile the retained failure |
+| 2 | Integrate eligible Go into existing shared lifecycle | Current builder patch selection; create/mount/list/close in core and helper; source locking, native FSID/process identity, root-controlled executable checks, capability gates and durable failed-close retention; no archived authority service |
+| Independent | Finish ordinary Cryptomator provider adaptation | Actual-header ABI bindings/provider registration, unchanged crypto jars, real directory fsync including renamed/released/error handles, public FUSE transport, natural loop completion and nonforced disposal; repeat current mounted privacy/namespace/payload/busy/signal/persistence pilot |
+| Independent | Finish the bounded CryFS work | Clean pinned full-engine build with only retained ordinary patches; verify no allocator/bootstrap dependency. Reconcile the upstream caller-mlock constraint with established facilities only. A full eligible mounted lifecycle remains pending; no invented allocator, unlocked keys or root data-I/O substitute |
+| 3, per eligible engine | Shared product/build/runtime delivery | Core/helper admission only for demonstrated behavior; reproducible pinned private engine and any Java runtime; external FUSE requirements, dependency closure, notices; remote affected builder and workspace check/tests |
+| 4, per eligible engine | Five backing-container cases | ext4/UFS1/HAMMER2/NTFS/exFAT actual-product caller/privacy/namespace/file+directory-sync, normal close/reopen/append and all five hashes; verify outer close/reopen where applicable |
+| 5, after each container case | Applicable disposable-device backing cases | Verified VM disk identity/geometry/consumers, actual engine on corresponding backing filesystem, same normal persistence and ownership checks; reuse qualified outer crypto profiles |
+| 6 | Exact package and installed CLI/helper/Slint | Trusted install paths and component hashes, dependency/notices checks, installed create/mount/list/unmount/reopen flows, real desktop callbacks and platform window, isolated install/remove |
+| 7 | Current candidate failure/recovery coverage | Credential/duplicate/alias/no-clobber/changed identity/startup/busy/signal/control-loss cases; relevant EIO/ENOSPC; retained state on uncertain close and verified normal recovery. Reuse earlier passes only for unchanged inputs |
+| 8 | Ordinary reboot persistence and final accounting | Safe preboot failed-session record and owned fixtures, changed boot identity, normal reopen/five hashes; final process/mount/mapper/vnode/device/hooks/authorization inventory and per-tag committed evidence |
+
+Packaging preparation and focused failure controls can run alongside source
+integration; their final acceptance uses the exact frozen candidate. Engine-specific
+work does not wait for another engine's prerequisite. Go's present write/close
+failure blocks Go admission, not Cryptomator source/runtime work or CryFS's bounded
+clean build. Shared final completion still requires every original tag to be
+fulfilled or explicitly resolved under the agreed scope; no waiver is assumed.
+
+For ext4/UFS1/HAMMER2/NTFS, only historical prototype directory-backing passes
+exist. Current eligible product cells are unqualified. exFAT has no completed
+mounted directory pilot: move only the harness alias/symlink control onto a host
+filesystem that supports it, keeping the vault on exFAT, then test real engine
+requirements. Device, reboot and eligible installed-directory-package acceptance
+have not started. None of these pending directory jobs reopens the completed
+five-filesystem native encrypted disk/container/device campaign.
