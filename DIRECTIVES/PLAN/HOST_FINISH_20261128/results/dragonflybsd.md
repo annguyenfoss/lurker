@@ -1169,3 +1169,51 @@ Collected resumed-repair receipts are indexed under canonical ignored evidence
 `validation/resumed-native-repairs/manifest.json` (33 files at this checkpoint),
 with exact native paths and per-file hashes. No kernel change or queued deep
 inspection/debugger operation was introduced.
+
+### Four encrypted backings passed; exFAT harness correction and native core validation
+
+Run `20261128T145357Z-662c23fb`, source
+`b7be5ca04ffdafdad8cba6a537f43e7307d0965e`, completed ext4, UFS1, HAMMER2
+and NTFS. For each backing all three exact staged engines passed create,
+caller/foreign checks, payload and eleven namespace operations, busy/signal,
+three normal closes, reopen/append/final hashes and authenticated reconnect.
+The encrypted outer backing then closed, reopened with its actual requested
+superblock/native identity, all three vaults verified again, and finally closed.
+These are twelve engine/backing container cases; they remain staged native
+workflow proof, not installed Lurker product, device or reboot qualification.
+The two older failed encrypted outer sessions were unchanged throughout.
+
+The same run failed before the first exFAT engine worker: Go initialization
+returned0, then the harness attempted a symlink on exFAT and got native ENOSYS78.
+There was no plaintext worker/session in failed fixture9e433d0a92533bc5.
+Its receipt and the still-mounted outer exFAT backing at `/tmp/lhfb-dv93b92g`
+are preserved. Source b505338 moves only the symlink-refusal control to owned
+native `/tmp` storage. It also adds exact retained-cell resume with strict
+original session comparison and unchanged accounted baseline, so no reformat
+or rerun of the four passed backings is needed.
+
+Frozen source `02e93eaa4f` dispatches `20261128T154204Z-67c5a577`: native
+`cargo check --workspace --locked`, `cargo test --workspace --locked`, caller-target
+broker compilation and the exact exFAT retry. It is in progress. One Cargo worker
+and debug information disabled bound memory/storage; no workstation tests run.
+
+Source changes after the qualified native pilots are candidates until native
+validation: DragonFly public process-metadata projection/ABI controls; a root
+broker client requiring authenticated close plus correlated durable normal-unmount
+and wait0 receipts; actual-caller ancestor-access checks before broker FD handoff;
+caller-only bounded O_EXCL/config-last vault publication; a shared native journal
+lease bound to owner, boot and broker state; fresh shared CMake CryFS build and
+private DPorts dependency closure; and relocatable Cryptomator bridge lookup with
+actual nonroot caller checks and freshly rebuilt authority controls. Public
+DragonFly directory admission is still unchanged. Full core workflow dispatch,
+package/stager integration, installed CLI/helper/Slint, applicable physical
+backings, ordinary reboot and the remaining failure/recovery cases are open.
+
+Evidence collection now indexes192 files/1769666 bytes in canonical ignored
+`validation/resumed-native-repairs/manifest.json`, including all twelve completed
+backing pilots/reopen receipts, raw batch command logs, Cryptomator03 build/pilot
+and the original exFAT failure. Archive operation010 verified complete restoration
+inventories for six more terminal source snapshots, bringing the total to81;
+only terminal source directories were removed, retaining logs/artifacts/fixtures.
+It restored `/tmp` free space to536977408 bytes. No kernel/debugger work was
+introduced or queued.
