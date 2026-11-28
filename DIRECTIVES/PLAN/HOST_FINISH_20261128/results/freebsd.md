@@ -2,7 +2,7 @@
 
 Branch: `host-finish-20261128-freebsd`. Handoff: `c8148ab2010aad831da7984e3ccf965fa08d32ae`; all eleven host plans and manifest verified in that tree. Only the three explicitly authorized guardian WIP files were adopted after exact retained-manifest comparison and source review; canonical originals remain unchanged.
 
-The assignment remains active. Existing installed `d601bc5c4d2af95ecf24145829d7c282a8284791` results keep their original scope. Frozen `7c919a7ea6f3641449c204e33f4c5baabc08cbaf` now passes installed CLI/helper containers and owned devices plus a canonical package install/remove/reinstall cycle. All seven Cryptomator file and device backings pass. Actual desktop lifecycles and broader configured shutdown qualification remain underway; the preserved original ext4 failure remains separately recorded.
+The assignment remains active. Existing installed `d601bc5c4d2af95ecf24145829d7c282a8284791` results keep their original scope. Frozen `7c919a7ea6f3641449c204e33f4c5baabc08cbaf` now passes installed CLI/helper containers and owned devices plus a canonical package install/remove/reinstall cycle. All seven Cryptomator file and device backings pass. Actual desktop/helper lifecycles and the installed X11/winit window now pass; broader configured shutdown qualification remains underway; the preserved original ext4 failure remains separately recorded.
 
 ## Fresh inventory
 
@@ -16,34 +16,34 @@ Cryptomator rows share one native ZFS pilot, followed by individual encrypted ba
 
 | Filesystem | Assigned tag | Current evidence / next gate |
 | --- | --- | --- |
-| ext4 | FREEBSD-CRYPTOMATOR-EXT4 | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical install cycle passes, actual desktop and shutdown remain |
+| ext4 | FREEBSD-CRYPTOMATOR-EXT4 | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical package/helper/desktop pass; the separately named shutdown task remains |
 | ext4 | EXT4-SHUTDOWN | Original preserved; native/product refusal and fsck-n4 reproduced on unchanged separate copies; writable-reopen and broader shutdown remain |
-| ext4 | EXT4-DELIVERY | Canonical package661d30f5 built and install/remove/reinstall with all1220 payload entries verified; actual desktop/helper lifecycle batch remains |
+| ext4 | EXT4-DELIVERY | Done: package661d30f5 install/remove/reinstall verifies all1220 entries; actual Slint/helper lifecycles and installed winit window pass |
 | btrfs | BTRFS-SERVICE-COMPOSITION | Done: reviewed three-file adoption, native composition11 + six primitive regressions; receipts below |
 | btrfs | BTRFS-CUSTODY-LIFECYCLE | Done: reviewed native05 composition, real workers, native READY/absence, sticky failures, caller transition, terminal ACK and file/device custody controls pass |
 | btrfs | BTRFS-CORE-ADMISSION | Done: persisted Create/open/close/recovery and helper fence pass for GELI/VeraCrypt containers and guarded data partitions; admitted7c919a7 |
 | btrfs | BTRFS-PRODUCT-QUALIFICATION | Installed candidate7c919 container/device CLI/helper payload/privacy/namespace/failure cases pass; ordinary reboot remains |
-| btrfs | BTRFS-RELEASE-FRONTENDS | Canonical package661d30f5 built and install/remove/reinstall with all1220 payload entries verified; actual desktop/helper lifecycle batch remains |
+| btrfs | BTRFS-RELEASE-FRONTENDS | Done: package661d30f5 install/remove/reinstall verifies all1220 entries; actual Slint/helper lifecycles and installed winit window pass |
 | xfs | XFS-GUARDIAN | Done: reviewed native05 composition, real workers, native READY/absence, sticky failures, caller transition, terminal ACK and file/device custody controls pass |
 | xfs | XFS-CORE-CUSTODY | Done: persisted Create/open/close/recovery and helper fence pass for GELI/VeraCrypt containers and guarded data partitions; admitted7c919a7 |
 | xfs | XFS-ENCRYPTED-QUALIFICATION | Installed candidate7c919 container/device CLI/helper payload/privacy/namespace/failure cases pass; ordinary reboot remains |
-| xfs | XFS-PACKAGE-FRONTENDS | Canonical package661d30f5 built and install/remove/reinstall with all1220 payload entries verified; actual desktop/helper lifecycle batch remains |
+| xfs | XFS-PACKAGE-FRONTENDS | Done: package661d30f5 install/remove/reinstall verifies all1220 entries; actual Slint/helper lifecycles and installed winit window pass |
 | ufs1 | FREEBSD-CRYPTOMATOR-REAL | Done: refreshed resources and genuine shared pilot03, normal close/persistence/busy retry; UFS1 backing remains the separate product tag |
-| ufs1 | UFS1-CRYPTOMATOR-PRODUCT | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical install cycle passes, actual desktop and shutdown remain |
+| ufs1 | UFS1-CRYPTOMATOR-PRODUCT | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical package/helper/desktop pass; the separately named shutdown task remains |
 | ufs1 | FREEBSD-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| ufs2 | UFS2-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical install cycle passes, actual desktop and shutdown remain |
-| ufs2 | UFS2-PRODUCT | Canonical package661d30f5 built and install/remove/reinstall with all1220 payload entries verified; actual desktop/helper lifecycle batch remains |
+| ufs2 | UFS2-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical package/helper/desktop pass; the separately named shutdown task remains |
+| ufs2 | UFS2-PRODUCT | Done: package661d30f5 install/remove/reinstall verifies all1220 entries; actual Slint/helper lifecycles and installed winit window pass |
 | ufs2 | UFS2-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| hammer2 | HAMMER2-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical install cycle passes, actual desktop and shutdown remain |
-| hammer2 | HAMMER2-CANDIDATE | Canonical package661d30f5 built and install/remove/reinstall with all1220 payload entries verified; actual desktop/helper lifecycle batch remains |
+| hammer2 | HAMMER2-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical package/helper/desktop pass; the separately named shutdown task remains |
+| hammer2 | HAMMER2-CANDIDATE | Done: package661d30f5 install/remove/reinstall verifies all1220 entries; actual Slint/helper lifecycles and installed winit window pass |
 | hammer2 | HAMMER2-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| ntfs | NTFS-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical install cycle passes, actual desktop and shutdown remain |
-| ntfs | NTFS-DELIVERY | Canonical package661d30f5 built and install/remove/reinstall with all1220 payload entries verified; actual desktop/helper lifecycle batch remains |
+| ntfs | NTFS-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical package/helper/desktop pass; the separately named shutdown task remains |
+| ntfs | NTFS-DELIVERY | Done: package661d30f5 install/remove/reinstall verifies all1220 entries; actual Slint/helper lifecycles and installed winit window pass |
 | ntfs | NTFS-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| exfat | EXFAT-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical install cycle passes, actual desktop and shutdown remain |
+| exfat | EXFAT-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical package/helper/desktop pass; the separately named shutdown task remains |
 | exfat | EXFAT-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| exfat | EXFAT-CANDIDATE | Canonical package661d30f5 built and install/remove/reinstall with all1220 payload entries verified; actual desktop/helper lifecycle batch remains |
-| zfs | ZFS-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical install cycle passes, actual desktop and shutdown remain |
+| exfat | EXFAT-CANDIDATE | Done: package661d30f5 install/remove/reinstall verifies all1220 entries; actual Slint/helper lifecycles and installed winit window pass |
+| zfs | ZFS-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical package/helper/desktop pass; the separately named shutdown task remains |
 | zfs | ZFS-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
 
 ## Work completed in this run
@@ -967,7 +967,7 @@ physical proof, trusted native provider and live guardian checks remain required
 Installed product validation is a separate current batch,
 `20261128T124320Z-ee9b6778`, frozen source `7c919a7`: one protected candidate07
 and SDK03, containers before devices, then the other seven directly affected
-VeraCrypt device flush regressions. Its outcome remains pending.
+VeraCrypt device flush regressions. The later section records all fifteen passes.
 
 ### FreeBSD desktop filesystem selection
 
@@ -1062,3 +1062,59 @@ be counted; this checkpoint does not claim the whole batch passed. A separate
 configured broader shutdown recipe is committed, gated on this desktop batch,
 and has not yet run. The original ext4 failure stays preserved and unresolved
 until that engineering track is reconciled.
+
+### Completed canonical desktop/helper qualification
+
+Actual GUI attempt02 passes GELI XFS/Btrfs files and VeraCrypt/XFS, then its
+VeraCrypt/Btrfs2GiB creation is rejected with Incorrect volume size on the
+space-constrained system/tmp. Native sessions and MDs are empty afterward.
+The original failed receipt/password remains. `e3d0529` provisions a new owned
+data-only ZFS dataset on the buildpool at
+`/tmp/lurker-host-finish-desktop-storage-20261128` (exec/setuid/devices off),
+with a private caller-owned child workspace. No mounted product root is changed.
+Attempt03/run `20261128T141411Z-d1202179` carries the three exact completed
+rows and passes the same2GiB VeraCrypt/Btrfs GUI request on the buildpool in
+93.56 seconds, then all four physical GUI rows and Cryptomator on ext4/UFS1/
+UFS2/HAMMER2. Installed product/runtime bytes remain unchanged throughout.
+
+On NTFS the GUI completes create/write/sync/normal close/reopen/verify/normal
+close, then its out-of-band recursive fixture deletion raises DirectoryNotEmpty.
+That original attempt is retained as failed, with its partially deleted fixture.
+Only its outer GELI/NTFS backing remains mounted. After confirming exact saved
+sourcep9/mapping/FSID/target and canonical CLI SHA203b5eb, the ordinary public
+unmount closes it; no repair/force is used. This cleanup failure is not relabeled
+as a successful original test or a failed managed-close contract.
+
+`ae3ebf9` adds a test-only opt-in to retain successfully verified fixtures. All
+production crates/apps and Cargo inputs are compared to frozen7c919; the sole
+main.rs difference is inside cfg(test), outside every production callback.
+Run `20261128T142645Z-fd6c2037` passes desktop47/0/1 ignored, carries the twelve
+completed GUI rows under their original receipts, and freshly passes NTFS,
+exFAT and ZFS with retained fixtures. Aggregate actual GUI coverage is eight
+native GELI/VeraCrypt XFS/Btrfs file/device lifecycles plus seven Cryptomator
+physical-backend lifecycles, all UID1300 through the canonical helper. Every
+GUI case writes/fsyncs1MiB and reads identical bytes after normal reopen. Each
+Cryptomator row also opens its pre-existing canonical vault, verifies the full
+five benchmark payload hashes/deleted namespace, and closes normally before the
+GUI lifecycle. Final outer/native/folder resources are idle.
+
+The real installed desktop also passes the existing native X11/winit software
+renderer probe as UID1300, without loader overrides:1280x860,1090 sampled colors,
+frame SHA256 `6f76a22736d37d9c6f6b156f6837211a916c35f334540973c6457c9b5e3d41f7`.
+The actual window was visually inspected. Owned desktop/Xvfb children are reaped,
+authentication cookie removed, and display socket/lock removed. This is separately
+recorded from the real-helper callback lifecycles.
+
+Safe archive `validation/canonical-desktop-receipts.tar` SHA256
+`16ad05995ad5293464a3e4d345fa12f048d4dbf44f114ec03c14ce45ebeb8027`
+has278 indexed files. It excludes passwords, ciphertext and the X cookie.
+`validation/canonical-native-window.png` is a lossless view of the actual frame.
+
+Configured broader shutdown is the current remaining functional track. The first
+preparation dispatcha0f135f0 rejects an uppercase stage label before host mutation;
+`c8768f6` uses the existing lowercase runner contract. Current run
+`20261128T142946Z-49eb15db` passes the real installed window check and is preparing
+the explicit cohort. It will exercise the existing opt-in administrator service,
+measure normal close before requesting one ordinary VM reboot, verify all
+postboot writable payloads and restore the exact prior rc.conf/owned hook state.
+No reboot or full-cohort result is claimed at this checkpoint.
