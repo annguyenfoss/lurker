@@ -1,0 +1,9 @@
+{
+  "suite": "dragonfly-gocryptfs-cryfs-five-directory-backing-containers",
+  "privilege_route": "reuse root-controlled qualified8ca disk package solely for backing fixtures; root-controlled qualified engine/brokers; payload/namespace actual UID1300",
+  "stages": [{
+    "name": "five-backing-container-cases",
+    "commands": [["{python}", "native/folder/gocryptfs/dragonfly/backing.py"]],
+    "timeout": 3600
+  }]
+}

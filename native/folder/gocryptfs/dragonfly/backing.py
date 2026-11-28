@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Bounded directory-backing cases over the already qualified disk package."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import secrets
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+
+DISK=Path("/opt/lurker-native-fresh-20261127/candidate/bin/lurker")
+DISK_SHA="9d6fb4e4a24ab192ec7dfcb8a3720035969517276c312354f4b0f622d6e3e93b"
+PREFIX=Path("/usr/local/libexec/lurker-dfly-pilot")
+ENGINES={"gocryptfs":PREFIX/"gocbroker02","cryfs":PREFIX/"cryfsmanaged05"}
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def trusted(path):
+    for p in [path,*path.parents,path.resolve(),*path.resolve().parents]:
+        info=p.lstat()
+        if info.st_uid or (not stat.S_ISLNK(info.st_mode) and info.st_mode&0o022):
+            raise RuntimeError("untrusted privileged executable ancestry: "+str(p))
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--filesystem",choices=["ext4","ufs1","hammer2","ntfs","exfat"],action="append")
+    args=parser.parse_args()
+    selected=args.filesystem or ["ext4","ufs1","hammer2","ntfs","exfat"]
+    if len(set(selected))!=len(selected):raise RuntimeError("duplicate backing cases refused")
+    if platform.system()!="DragonFly" or os.getuid()!=1300 or os.geteuid()!=1300:
+        raise RuntimeError("native caller1300 required")
+    if any(n.startswith("LD_") for n in os.environ):raise RuntimeError("loader overrides refused")
+    trusted(DISK)
+    if sha(DISK)!=DISK_SHA:raise RuntimeError("qualified disk artifact changed")
+    for name in ["/bin/dd","/bin/ls","/bin/cat"]:trusted(Path(name))
+    for engine,prefix in ENGINES.items():
+        trusted(prefix)
+        manifest=json.loads((prefix/"manifest.json").read_text())
+        for name in [engine,"broker"]:
+            trusted(prefix/name)
+            if sha(prefix/name)!=manifest["sha256"][name]:raise RuntimeError("qualified engine image changed")
+    here=Path(__file__).resolve().parent
+    root=Path.home()/".cache/lurker/host-finish-20261128-dragonflybsd"/("directory-backing-"+Path(os.environ["LURKER_TEST_JOB_DIR"]).name)
+    root.mkdir(mode=0o700)
+    record={"status":"running","source":os.environ["LURKER_TEST_SOURCE_COMMIT"],"started":time.time(),
+            "disk_source":"8ca1a4e26d5f3701c379bb256382a72b388e2078","disk_binary_sha256":DISK_SHA,
+            "role":"directory-backing containers; native inner disk matrix remains closed; no directory product admission",
+            "uid":os.getuid(),"euid":os.geteuid(),"gid":os.getgid(),"selected":selected,"commands":[],"cases":[]}
+    def save():
+        temporary=root/"result.json.tmp";temporary.write_text(json.dumps(record,indent=2)+"\n");temporary.replace(root/"result.json")
+    def run(argv,timeout=180,raw=False):
+        if shutil.disk_usage(root).free<2*1024**3 or shutil.disk_usage("/tmp").free<256*1024**2:
+            raise RuntimeError("resource safety floor reached; retain current state")
+        log=root/("command-%03d.log"%len(record["commands"]))
+        row={"argv":list(map(str,argv)),"log":str(log),"started":time.time()};record["commands"].append(row);save()
+        with log.open("wb") as stream:
+            p=subprocess.run(row["argv"],stdout=subprocess.PIPE if raw else stream,stderr=stream,timeout=timeout)
+        row.update(exit=p.returncode,sha256=sha(log));save()
+        if p.returncode:raise RuntimeError("backing command failed; preserve resources: "+str(log))
+        if raw:
+            binary=log.with_suffix(".bin");binary.write_bytes(p.stdout);row.update(binary=str(binary),binary_sha256=sha(binary));save();return p.stdout
+        return log.read_text()
+    def sessions():
+        registry=Path("/var/run/lurker-bsd")
+        if not registry.exists():return {}
+        names=run(["sudo","-n","/bin/ls","-1",registry]).splitlines()
+        result={}
+        for name in names:
+            if name.endswith(".json"):
+                if Path(name).name!=name:raise RuntimeError("unexpected registry name")
+                result[name]=json.loads(run(["sudo","-n","/bin/cat",registry/name]))
+        return result
+    def backing_identity(cell):
+        current=sessions()
+        if len(current)!=1:raise RuntimeError("expected exactly one owned outer disk session")
+        session=next(iter(current.values()));mounted=session["mounted"]
+        if session["source"]!=cell["container"] or not mounted or mounted["target"]!=cell["mountpoint"] or mounted["readonly"]:
+            raise RuntimeError("outer disk session identity differs")
+        wanted={"ext4":"fuse","ntfs":"fuse","exfat":"fuse","ufs1":"ufs","hammer2":"hammer2"}[cell["filesystem"]]
+        if mounted["filesystem"]!=wanted:raise RuntimeError("wrong native backing provider")
+        mapped=session["mapped"]
+        if not mapped.startswith("/dev/mapper/lurker_luks1_"):raise RuntimeError("unexpected owned mapper")
+        raw=run(["sudo","-n","/bin/dd","if="+mapped,"bs=16384","count=1"],raw=True)
+        if len(raw)!=16384:raise RuntimeError("short key-free filesystem metadata probe")
+        fs=cell["filesystem"]
+        correct={"ufs1":int.from_bytes(raw[9564:9568],"little")==0x11954,
+                 "hammer2":int.from_bytes(raw[:8],"little")==0x48414d3205172011,
+                 "ext4":raw[1080:1082]==bytes.fromhex("53ef") and bool(int.from_bytes(raw[1120:1124],"little")&0x40),
+                 "ntfs":raw[3:11]==b"NTFS    ","exfat":raw[3:11]==b"EXFAT   "}[fs]
+        if not correct:raise RuntimeError("backing superblock differs from exact requested filesystem")
+        target=Path(cell["mountpoint"]);info=target.stat()
+        if not os.path.ismount(target) or info.st_uid!=1300 or stat.S_IMODE(info.st_mode)!=0o700:
+            raise RuntimeError("actual backing root is not privately caller accessible")
+        return {"session":session,"superblock_sha256":hashlib.sha256(raw).hexdigest(),"superblock_matches":True,
+                "native_mounts":run(["/sbin/mount","-p"]),"root_uid":info.st_uid,"root_gid":info.st_gid,"root_mode":oct(stat.S_IMODE(info.st_mode))}
+    try:
+        record["boot"]=run(["/sbin/sysctl","-n","kern.boottime"])
+        record["mounts_before"]=run(["/sbin/mount","-p"])
+        record["space_before"]={p:shutil.disk_usage(p).free for p in ["/","/tmp",str(root)]}
+        if sessions():raise RuntimeError("reconcile existing disk sessions before creating backing fixtures")
+        for fs in selected:
+            fixture=root/fs;fixture.mkdir(mode=0o700)
+            key=fixture/"backing.key";key.write_bytes(secrets.token_bytes(4096));key.chmod(0o600)
+            container=fixture/"backing.img"
+            target=Path(tempfile.mkdtemp(prefix="lhfb-",dir="/tmp"))
+            cell={"filesystem":fs,"source_kind":"container","container":str(container),"mountpoint":str(target),"status":"starting","engines":{}}
+            record["cases"].append(cell);record["live_backing"]=cell;save()
+            common=["sudo","-n",DISK]
+            run([*common,"create","--type","luks1","--color=never","--key-file",key,"--filesystem",fs,"--cipher","aes",container,"0.3"],240)
+            mount=[*common,"mount","--type","auto","--color=never","--key-file",key,container,target]
+            close=[*common,"unmount","--type","luks1","--color=never",target]
+            run(mount);cell["initial_identity"]=backing_identity(cell);save()
+            for engine,prefix in ENGINES.items():
+                text=run([sys.executable,here/"pilot.py","--prefix",prefix,"--engine",engine,
+                          "--fixture-parent",target,"--backing-fs",fs,"--namespace"],900)
+                rows=[json.loads(line) for line in text.splitlines() if line.startswith("{")]
+                if len(rows)!=1 or rows[0]["status"]!="passed-staged-native-pilot":raise RuntimeError("directory backing pilot incomplete")
+                receipt=Path(rows[0]["receipt"]);observed=json.loads(receipt.read_text())
+                preserved=fixture/(engine+"-pilot-receipt.json");shutil.copyfile(receipt,preserved)
+                cell["engines"][engine]={"fixture":observed["fixture"],"receipt":str(receipt),"receipt_sha256":sha(receipt),"collected":str(preserved)};save()
+            run(close)
+            if sessions() or os.path.ismount(target):raise RuntimeError("outer backing close remains unconfirmed")
+            cell["first_outer_close"]=True;save()
+            run(mount);cell["reopen_identity"]=backing_identity(cell);save()
+            for engine,prefix in ENGINES.items():
+                entry=cell["engines"][engine]
+                text=run([sys.executable,here/"pilot.py","--prefix",prefix,"--engine",engine,
+                          "--backing-fs",fs,"--existing-fixture",entry["fixture"]],900)
+                rows=[json.loads(line) for line in text.splitlines() if line.startswith("{")]
+                if len(rows)!=1 or rows[0]["status"]!="passed-staged-native-backing-reopen":raise RuntimeError("backing-reopen verification incomplete")
+                receipt=Path(rows[0]["receipt"]);shutil.copyfile(receipt,fixture/(engine+"-backing-reopen-receipt.json"))
+                entry.update(backing_reopen_receipt=str(receipt),backing_reopen_sha256=sha(receipt));save()
+            run(close)
+            if sessions() or os.path.ismount(target):raise RuntimeError("final outer backing close remains unconfirmed")
+            cell["status"]="passed-staged-directory-backing-container";record["live_backing"]=None;save()
+        record["status"]="passed-staged-directory-backing-containers"
+    except BaseException as error:
+        record.update(status="failed-retained",error=repr(error))
+    finally:
+        record["finished"]=time.time();save()
+        print(json.dumps({"status":record["status"],"result":str(root/"result.json")}))
+    return record["status"]!="passed-staged-directory-backing-containers"
+
+
+if __name__=="__main__":
+    raise SystemExit(main())
