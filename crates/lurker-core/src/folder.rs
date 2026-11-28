@@ -29,6 +29,8 @@ mod netbsd_process;
 mod dragonfly_process;
 #[cfg(target_os = "dragonfly")]
 mod dragonfly_broker;
+#[cfg(target_os = "dragonfly")]
+mod dragonfly_files;
 #[cfg(target_os = "openbsd")]
 mod openbsd_process;
 #[cfg(target_os = "openbsd")]
@@ -40,6 +42,8 @@ mod netbsd;
 mod macos_publication;
 
 pub(crate) fn run_supervisor_if_requested() -> Option<i32> {
+    #[cfg(target_os = "dragonfly")]
+    if let Some(code) = dragonfly_files::dispatch() { return Some(code); }
     #[cfg(target_os = "openbsd")]
     if let Some(code) = openbsd::dispatch_publisher() { return Some(code); }
     supervisor::dispatch()
