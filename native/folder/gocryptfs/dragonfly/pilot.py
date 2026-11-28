@@ -166,6 +166,8 @@ def main():
         first.guard()
         harness = Path(__file__).resolve().parents[4] / "scripts/test-mounted-payload.py"
         result["write"] = json.loads(run([sys.executable, harness, "write", first.mount, payload]))
+        if (first.mount / "foreign-created").exists():
+            raise RuntimeError("foreign-create control name already exists")
         foreign = '''import errno,json,os,pathlib,socket,sys
 root=pathlib.Path(sys.argv[1]);control=sys.argv[2]
 assert os.getuid()==os.geteuid()==65534 and 0 not in os.getgroups()
@@ -178,13 +180,26 @@ operations={'list':lambda:list(root.iterdir()),'read':lambda:(root/'Lurker test 
  'control':lambda:socket.socket(socket.AF_UNIX).connect(control)}
 for name,operation in operations.items():
  try: operation()
- except PermissionError as error: results[name]={'denied':True,'errno':error.errno}
+ except OSError as error:
+  if error.errno not in [errno.EACCES,errno.EPERM] and not (name=='create' and error.errno==errno.EEXIST): raise
+  results[name]={'refused':True,'errno':error.errno}
  else: raise AssertionError('foreign access succeeded: '+name)
 print(json.dumps({'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'egid':os.getegid(),
  'groups':os.getgroups(),'ancestors_traversable':True,'results':results}))
 '''
         result["foreign_denials"] = json.loads(run(["sudo", "-n", "-u", "#65534", sys.executable,
                                                     "-c", foreign, first.mount, first.state / "control.sock"]))
+        # Native VFS may report EEXIST for this foreign O_EXCL request. Prove
+        # refusal had no side effect, and that the actual caller can create the
+        # identical absent name with identical flags, without metadata changes.
+        path = first.mount / "foreign-created"
+        if path.exists():
+            raise RuntimeError("foreign caller created an entry despite its refusal")
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        os.fsync(fd)
+        os.close(fd)
+        path.unlink()
+        result["same_name_caller_create_succeeded"] = True
         # Keep an actual caller cwd open during the normal unmount attempt.
         busy = subprocess.Popen([sys.executable, "-c",
             "import os,sys;os.chdir(sys.argv[1]);print('ready',flush=True);sys.stdin.read()", str(first.mount)],
