@@ -59,3 +59,22 @@ native LUKS1/VeraCrypt disk/container routes are outside this withdrawal.
 
 No kernel patch or deep-memory inspection was installed or performed in this
 experiment. That fact does not qualify the custom userspace mechanisms for release.
+
+
+## User clarification, 2026-11-29
+
+The user explicitly retained CryFS block-publication fix 1 and measured startup
+allowance 2 in code, and excluded custom allocator/bootstrap 3 from this session.
+Commit `9fdaf7e56f88347ab407f9c7460edc566e89c988` copies only the ordinary
+exclusive-create blockstore patch into active source and supplies the startup
+allowance in the existing shared core. It restores no allocator, root bootstrap,
+custom broker/provider bridge or six-module experimental core integration.
+The upstream key allocator is unchanged. The allocator experiment stays dormant.
+
+The original samples, snapshot hashes and baseline rollback receipts are historical
+and remain unchanged. They do not describe the post-clarification product source
+as byte-identical to the rollback baseline. See
+`DIRECTIVES/PLAN/HOST_FINISH_20261128/DRAGONFLY_REMAINING_20261129.md` for the retained
+fixes, validation scope and all remaining tasks. Historical full-engine passes
+that depended on allocator 3 are not current release qualification. Existing old
+failed native workers remain a separately accounted cleanup obligation.

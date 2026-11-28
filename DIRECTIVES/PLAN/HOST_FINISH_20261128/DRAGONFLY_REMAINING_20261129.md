@@ -1,0 +1,323 @@
+# DragonFly remaining work: assessment and execution plan
+
+Date: 2026-11-29 (Asia/Saigon). Branch: `host-finish-20261128-dragonflybsd`.
+This supplements `dragonflybsd.md`; it does not replace or reduce its requirements.
+Historical details and exact receipts remain in `results/dragonflybsd.md`.
+
+## 1. Decisions and present source
+
+The user explicitly retained CryFS items 1 and 2 and excluded item 3 from this session:
+
+1. Keep exclusive creation of new ciphertext blocks and synced atomic replacement
+   of existing blocks. The common fsync/flush foundation remains.
+2. Keep the measured bounded 180-second DragonFly CryFS startup allowance. Do not
+   extend close timeouts merely because password authentication takes longer.
+3. Keep the custom prelocked-key allocator, root bootstrap and its implementation
+   documented under `DIRECTIVES/INVENTIONS/20261128-dragonfly-directory/`. They are
+   excluded from this session and from active product/build workflows. Do not plan
+   their reinstatement, improve them or invent a replacement allocator here.
+4. Preserve the historical tests. Their success cannot qualify an implementation
+   that depended on the excluded allocator as a current release route.
+
+Retained-fix source: `9fdaf7e56f88347ab407f9c7460edc566e89c988`.
+The new DragonFly block-publication patch is selected by the shared builder;
+`folder.rs` retains180 seconds for DragonFly CryFS startup only. The existing
+common close budget and other platforms/backends remain unchanged. Neither change
+admits CryFS on DragonFly. The key allocator remains the upstream implementation.
+No archived broker, custom readiness/close protocol, native provider bridge or
+six-module core experiment was restored with these fixes.
+
+The broad implementation campaign remains paused while this assessment is
+prepared. Only the expressly requested retention of fixes 1 and 2 and its validation
+are being executed. The plan below is the order for subsequent implementation;
+it is not a claim that those implementation jobs have started.
+
+Earlier reports overgeneralized the CryFS constraint into a whole-goal blocker.
+That was incorrect. gocryptfs and Cryptomator have independent engineering and
+validation work. A CryFS-only failure must not stop them, shared delivery for an
+eligible engine, or qualification of that engine on the five backing filesystems.
+
+Ordinary bindings to published native structures/syscalls, use of base mount
+commands and documented upstream extension points are reviewed by their actual
+effect. Newly written integration code is not automatically a substantial
+invention. Conversely, a locally passing custom security/lifecycle mechanism is
+not approved merely because it calls public syscalls. Review ordinary adapters
+separately; do not restore the connected archive wholesale.
+
+## 2. What is already complete and must stay closed
+
+The installed native disk candidate `8ca1a4e26d5f3701c379bb256382a72b388e2078`
+qualified LUKS1 and VeraCrypt on ext4, UFS1, HAMMER2, NTFS and exFAT, including
+assigned container/device, caller, installed frontend and representative reboot
+work. These are inner filesystems of native encrypted disks/containers. Do not
+repeat that completed cipher/filesystem campaign to finish directory encryption.
+
+The following useful bounded historical work also exists:
+
+- Go native ABI/build tests and real mounted pilots; the target-identity fix was
+  retested and old failed Go sessions were separately normally closed.
+- Patched CryFS blockstore/full-engine pilots, measured startup timing and normal
+  closes, but the complete engine used the excluded allocator.
+- Cryptomator native ABI/provider controls, real directory fsync and mounted
+  lifecycle/persistence pilots; the complete provider used the archived bridge.
+- Experimental ext4/UFS1/HAMMER2/NTFS backing-container tests for all three engines,
+  including outer close/reopen/reverification. These are staged prototype results.
+- Failed Cryptomator sessions were separately recovered/closed. The worker-free
+  exFAT outer container was normally closed. Original failures remain failures.
+- Restored baseline workspace check and134 passing tests, zero failed/five ignored;
+  19 passing builder tests. These are build/unit coverage, not installed directory
+  qualification. Retained-fix validation is recorded separately below.
+
+## 3. Remaining task ledger
+
+“Partial” means implementation or relevant native evidence exists, while current
+acceptance remains incomplete. “Not started” identifies a specific missing test
+or deliverable, not an assertion that no related code or harness was ever written.
+A historical build pass stays a historical build pass after archival; it cannot
+be relabeled as an admitted current product.
+
+| Work / assigned tags | Current assessment | Exactly what remains |
+| --- | --- | --- |
+| Go compile/ABI: DFLY-GOCRYPTFS-PORT, GOC-PORT | Historical bounded draft-review/build checks completed; local port is archived | Review reusable ordinary bindings independently of excluded lifecycle code. New/changed binding inputs need their own native compile/ABI checks; no need to rerun unchanged old artifacts just to reconstruct history |
+| Go product port: GOCRYPTFS-PORT, DF-GOCRYPTFS-PORT, NTFS-GOCRYPTFS-PORT | Partial; real prototypes passed, current platform admission is off | Eligible native transport, caller identity, safe startup/close integration, current shared builder/core and actual installed workflows |
+| Native mounting/lifecycle: DFLY-DIRECTORY-BROKER, DIR-BROKER-CLOSE | Partial; base mounting interface reviewed, experimental authority framework archived | Small authorized native adapter using existing helper/supervisor/journal, real INIT/FSID/process ownership, normal/busy/signal/failed-close behavior; no wholesale custom authority-protocol restoration |
+| CryFS caller route: CRYFS-BROKER, DFLY-CRYFS-CALLER, DF-CRYFS-CALLER, NTFS-CRYFS-BROKER | Partial; ordinary fixes retained, upstream caller mlock still EPERM | Verify retained fix in a clean full engine without item 3; establish whether an existing eligible caller route can satisfy upstream locking/mounting. No substitute allocator, disabled locking or routine root encryption/I/O. Preserve the precise unresolved constraint separately |
+| Cryptomator provider: CRYPTOMATOR-PROVIDER, DFLY-CRYPTOMATOR-PROVIDER, DF-CRYPTOMATOR-PROVIDER, NTFS-CRYPTOMATOR-PROVIDER | Partial; JDK/native ABI/fsync/mounted prototype evidence exists, provider/bridge inactive | Reviewed ordinary native bindings and provider registration, real directory fsync, supported mounting/normal disposal, runtime closure, current integration/admission and installed validation |
+| ext4: EXT4-DIRECTORY-QUALIFICATION | Partial; prototype backing and outer reopen passed | Current eligible engine through actual core/CLI/helper, permissions, namespace/payload/sync, normal close/reopen/append, failures, applicable device and reboot scope |
+| UFS1: DFLY-UFS1-DIRECTORY-QUALIFICATION | Partial; prototype backing and outer reopen passed | Same current-product backing gates; original failed CryFS startup is not repaired by a newer successful fixture |
+| HAMMER2: DF-DIRECTORY-PRODUCT | Partial; representative and encrypted-container prototypes passed | Current shared product delivery plus HAMMER2 backing acceptance, applicable devices/reboot and failure cases |
+| NTFS: NTFS-DIRECTORY-QUALIFICATION | Partial prototype evidence; installed directory workflow not started | Actual packaged CLI/helper directory cases over native writable NTFS backing, then applicable device/reboot/failures |
+| exFAT: DIR-EXFAT-QUALIFY | Full mounted directory qualification not started; harness failed before inner worker | Repair the misplaced alias/symlink control, then actual backing lifecycle/payload/sync/close; continue installed/device/reboot/failure gates |
+| Shared core/helper and discovery | Partial source foundations were written and archived; no admitted current directory route | Backend-specific create/mount/close/list dispatch through common core; caller-only records and helper capabilities; desktop never invokes CLI |
+| Builders/runtime/dependencies/notices | Partial; experimental Go shared build passed; other native build foundations exist | Reproducible eligible engine builds, native private Java runtime where needed, dependency closure, external host-FUSE requirements and complete notices |
+| Full directory package and installed frontends | Not started against an eligible final package | Trusted installation, packaged CLI, helper and real Slint flows; install/dependency/remove checks using exact artifact identities |
+| Directory-backed disposable devices | Not started | Applicable qcow2 backing cases after corresponding container cases pass; reuse already-qualified outer crypto profiles and verify disk identity/consumers |
+| Directory-engine reboot persistence | Not started | Saved owned-state/preboot proof, orderly VM reboot, normal reopen and five-hash verification on the actual candidate; no repair/force substituted for acceptance |
+| Failure/recovery matrix | Partial historical controls; current product matrix incomplete | Wrong credential, duplicate/alias/overwrite, target/source changes, startup failure, busy/signal close, daemon/control loss, relevant backing I/O/full-storage failures and verified recovery |
+| Retained resources | Inventory complete at latest observation; cleanup incomplete | Safely resolve or explicitly retain the old experimental workers, aliases and outer mappings with exact owner/evidence. No blind force/kill, no clean-host claim |
+
+The first ten rows map every one of the original 20 task tags once. Additional
+rows expose the delivery/test requirements shared by those tags; they do not add
+new backends, filesystems, a fault campaign or capability-score changes.
+
+## 4. Execution sequence and acceptance gates
+
+### A. Preserve the bounded fixes and exclude the allocator
+
+Before a resumed host mutation, reconcile the actual host claim/runner lock,
+boot, live retained processes/mounts and package/driver identities. Measure RAM,
+swap and free space on /, /tmp and native/Cargo caches. Start with one compiler
+worker, preserve the existing resource floors and qualified kernel/module cohort,
+and perform only genuinely pending authorized prerequisite maintenance. Record
+full source, patch, toolchain and artifact identities for each new candidate.
+
+Review/select only common durability + existing native platform guard + exclusive
+block creation. Apply from pinned CryFS 1.0.3 sources. Verify actual blockstore bytes,
+not just a patch filename. Test collision/no-clobber, complete replacement, a held
+reader retaining the prior inode, short-write/EIO preservation of the old block,
+removal of a failed new block and normal remove/readback. Build with the unchanged
+upstream allocator. Keep the180-second startup allowance separate from close.
+
+Check every selected source, module dispatch, link input, builder and package path
+for dependency on item 3. Preserve its source/design/evidence samples only. Existing
+failed workers on the test host are a separate cleanup obligation; removing source
+activation does not prove those already-running processes were safely closed.
+
+Done for this gate means retained code is committed, native checks pass and item 3
+has no product/build dependency. A full eligible CryFS mounted pass is a later,
+separate gate. Do not label the allocator problem solved by retaining fixes 1 and 2.
+
+### B. Finish gocryptfs independently
+
+1. Review the pinned Go-FUSE/gocryptfs ABI/syscall changes against the measured
+   stock native headers. Retain ordinary stat/time/dirent/errno/write-packet
+   marshalling only where needed. Avoid foreign layout casts and invented syscall
+   numbers. Unsupported optional operations must return real errors.
+2. Use existing upstream algorithms/interfaces where possible. Separate the
+   native bindings from old fixed FD/env acknowledgments, prepare/cancel/commit
+   protocol and custom authority/disposal framework. Do not silently import those
+   pieces while copying a compatibility patch.
+3. Build the current candidate natively as the login user, with the pinned Go
+   toolchain and existing module cache. Run bounded pure ABI/parser/syscall tests;
+   do not run an upstream test suite that implicitly mounts unrelated fixtures.
+4. Integrate the smallest native mount/unmount adapter through existing product
+   helper/supervisor/session mechanisms. Base mount_fusefs accepts a FUSE FD, but
+   root authorization is still required. Keep ciphertext I/O unprivileged and
+   privileged executables administrator controlled. Qualify the actual startup
+   interface rather than inventing a replacement mount service.
+5. Run a representative HAMMER2 create/write/sync/normal close/reopen/append pilot.
+   Include held source/target identity, native INIT/FSID, process birth, caller/
+   foreign access, busy refusal and signal behavior. Confirm natural child wait0.
+   A missing process or mount row is insufficient proof of successful close.
+
+The old target-identity recovery is already demonstrated for its exact archived
+artifact. Rerun only what new adapter/lifecycle inputs invalidate; do not reclaim
+an old failed receipt as a new success. Finish current shared integration and
+installed acceptance even if CryFS remains unresolved.
+
+### C. Finish Cryptomator independently
+
+1. Reuse the verified native JDK 25 and pinned CryptoFS/cryptolib/jFUSE inputs. Do
+   not repeat a Java package installation as if it supplied a native provider.
+2. Follow documented upstream platform-binding extension steps against actual
+   DragonFly C headers. Review mode_t, stat/statfs, callback widths and errno.
+   Generated native bindings and existing libFUSE public APIs are distinct from
+   the archived custom lifecycle/authority bridge; assess them separately.
+3. Retain real directory synchronization through the public CryptoFS ciphertext
+   mapping and native directory-channel force. Prove correct mapping, handles held
+   across rename, invalid/released-handle refusal and propagation of real errors.
+   Never return success merely because an unsupported callback was omitted.
+4. Supply eligible native mounting and normal disposal using the shared native
+   adapter where appropriate. Do not call the BSD library's default forced
+   unmount path as normal close. Dispose CryptoFS only after successful close;
+   retain usable state on busy/uncertain failure. Avoid resurrecting an entire
+   custom provider/close framework just to reuse a passing prototype.
+5. Requalify actual mounted startup, privacy without rewriting stored metadata,
+   directory sync, namespace mutations, busy/signal behavior, normal close,
+   reopen/append/five payload hashes and actual JVM exit result.
+
+Done means a native provider on the current candidate, ordinary lifecycle proof
+and runtime/dependency closure. An unsupported upstream factory is a specific
+provider task, not a reason to suspend Go or already-eligible engine delivery.
+
+### D. Integrate and package each engine as it becomes eligible
+
+Do not wait for all three engines before integrating an eligible one. Keep one
+shared core, one internal helper route and existing session supervision. Reuse
+common policy and native disk facilities. Add only justified DragonFly dispatch
+and capability gates; coordinate overlapping common hunks with their behavior
+owner. Do not fork the whole lifecycle or add another authority service.
+
+For each passing engine: complete create/mount/unmount/list, source locking and
+caller ownership, explicit helper capabilities and truthful platform admission.
+Produce pinned private engine/runtime builds and source/patch/build manifests.
+Keep FUSE, filesystem drivers and OS mount/format tools external. Verify notices,
+private runtime dependencies and root-controlled install paths. Never elevate a
+user-writable engine path. Desktop invokes the internal helper, not the CLI.
+
+Run affected builder tests and cargo check/test --workspace remotely, including
+desktop tests. Freeze one candidate per compatible batch and reuse its exact
+outputs. Build/unit success does not substitute for installed native workflows.
+
+### E. Qualify the five actual backing filesystems
+
+For each admitted engine, run ext4, UFS1, HAMMER2, NTFS and exFAT container/backing
+cases using the actual product route. Record directory backing separately from
+the inner filesystem of the outer encrypted disk. Existing native disk passes
+supply the outer capability; do not redo their entire cipher matrix.
+
+Every cell needs authenticated real RW mount/identity; caller/foreign checks;
+file/directory and cross-parent rename, unlink/rmdir; file/directory sync; pinned
+payload hashes; normal close; reopen/verify; append/new file; second close/reopen
+and all five final hashes. Check owned worker exit and outer close/reopen where
+applicable. Keep original failures and source/artifact identities.
+
+For exFAT, first fix the harness: a security alias/symlink fixture must live on a
+host filesystem that supports that fixture, while the vault stays on actual exFAT.
+This must not bypass a mandatory vault operation. If an operation required by the
+engine itself needs an unsupported backing feature, record that actual limit;
+do not manufacture a pass by moving the vault elsewhere or returning success.
+
+Historical four-filesystem prototype results guide focused regression selection;
+they do not qualify a new eligible installed engine. Do not run an unavailable
+CryFS cell merely to keep pace with other engines, or block the other cells on it.
+
+### F. Finish devices, persistence, frontends and failures
+
+After corresponding container cells pass, run applicable disposable qcow2 backing
+cases. Verify VM domain, serial, geometry, consumers and ownership; do not assume
+a device name is safe. Reuse approved outer encryption profiles. This remains
+inside the assigned five-filesystem/device scope.
+
+Freeze/package trusted artifacts, then exercise installed CLI create/open/close/
+list and equivalent Slint create/mount/unmount/reopen/active-volume flows via the
+helper. Validate the actual platform window where required, dependency closure,
+notices and isolated install/remove behavior. Do not replace GUI/helper tests
+with CLI calls or a compiler check. Test only current installed capabilities;
+never advertise an unqualified engine merely to make a frontend test reachable.
+
+Run the scoped failure cases on that same candidate: wrong password; nonempty or
+replaced target; duplicate/alias source; no-clobber overwrite; invalid/foreign
+session; startup timeout/worker failure; busy close and retry; cooperative signal;
+process/control loss; changed mount/process identities; relevant EIO/ENOSPC and
+retained-session recovery. A final positive close needs the owned process result
+and native mount/source proof. Missing or uncertain evidence retains the session.
+
+Complete ordinary VM reboot persistence with pre/post boot identity and saved owned
+state, then normal reopen/final payload hashes. Resolve safe host/recovery ordering
+first: reboot must not conceal the old failed CryFS sessions. No force/repair is a
+normal persistence pass. Assigned ordinary crash/forced-dismount cases stay in
+normal order; only actual deep-memory/kernel-injection/debugging belongs last.
+Do not invent a new crash, kernel repair or filesystem campaign.
+
+### G. Finish the inventory and report
+
+At completion, reconcile jobs, hooks, processes, source/target mounts, vnode
+attachments, mapper nodes, scratch disks and authorization changes. Explicitly
+identify every intentionally retained failure with owner and next safe action.
+Full cleanup and complete accounting are different claims. Preserve original
+failed receipts, ciphertext, required recovery metadata and exact exit outcomes.
+
+Publish atomic committed fixes and a requirement-to-evidence ledger for every
+original tag. State actual installed CLI/helper/desktop/package, backing/device/
+reboot/failure results. Keep unchanged finalized filesystem capability findings;
+implementation progress must not silently change them. No main merge, external
+push or public release is included.
+
+## 5. Current retained resources and concrete dependencies
+
+Latest complete inventory: canonical ignored evidence
+`target/goal-validation/host-finish-20261128/dragonflybsd/preflight/resumed-resource-inventory-002.json`.
+It records two old outer sessions (ext4/UFS1), vn4/vn5 and vn6/vn7, four linear/crypto
+mappings, twelve null aliases and CryFS workers 9026/10057/11428 with their brokers.
+One broker and two old ls probes remain in native filesystem waits; two other
+brokers paused after authentication deadlines. Worker 5519 has durable exit86;
+absence of the other terminal receipts is not proof of clean close.
+
+The failed Go/Cryptomator sessions and worker-free exFAT outer were already
+separately normally closed. Preserve those completed cleanup results. Do not
+reopen their recovery work or stat/list the known stuck unmount target.
+
+| Dependency | What it holds up | What it does not hold up |
+| --- | --- | --- |
+| CryFS caller memory locking without item 3 | CryFS admission and its own mounted product cells | Go/Cryptomator native adaptation, their package/frontend/backing work |
+| Reviewed native mounting/normal close adapter | Representative native engine admission and current product lifecycle | Pure ABI/source review, retained blockstore tests, runtime/dependency preparation |
+| Each engine's representative native pilot | That engine's admission and broader backing matrix | Another eligible engine's independent delivery |
+| Passing container/backing cell | Corresponding device case | Other already-eligible container cells |
+| Exact eligible package | Installed CLI/helper/desktop acceptance | Source/native engine controls and package preparation |
+| Safe saved host/failed-session state | Reboot scheduling and a clean-host claim | Independent non-reboot builds and isolated native tests |
+
+No global “wait for CryFS” dependency exists. No pending release-scope question
+is required to continue the independent retained tasks. Item3 is excluded, not
+an actionable future step in this session.
+
+## 6. Validation of retained fixes 1 and 2
+
+Run `20261128T173748Z-4c80e183` is frozen at
+`9fdaf7e56f88347ab407f9c7460edc566e89c988`.
+The native runner is terminal **passed**. Actual patched blockstore controls
+passed without the custom allocator; shared builder tests20 passed/0 failed;
+cargo check --workspace --locked passed; cargo test --workspace --locked reported
+135 passed/0 failed/5 existing ignored, including the startup/close-budget
+regression and43 passing desktop tests. No archived broker/allocator or mounted
+engine was executed. The runner lock was absent after completion.
+
+The blockstore control uses verified pre-allocator native archives and dummy
+bytes, not an encrypted engine or root bootstrap. It reconstructs the real unit
+from pinned upstream source plus the retained patches and checks its exact hash
+against the earlier passed blockstore unit. No mounted CryFS release support is
+claimed by this control. The full engine without item 3 remains a separate task.
+
+
+Collected evidence: canonical ignored
+`target/goal-validation/host-finish-20261128/dragonflybsd/validation/retained-ordinary-cryfs-fixes/manifest.json`.
+Manifest SHA-256: `a8cabaa433d8067a7f5d958f9545779102e734ee73bd83ab14f42eacd60da1cd`.
+It indexes the exact runner/source manifests, raw stage logs and native blockstore
+receipt. Effective blockstore unit SHA-256:
+`67599a4204864d163a0863c83eb7fb537f2b4d50392fe7ad8aa81adfa2515368`.
+The blockstore receipt SHA-256 is
+`ed51386bceca840741fa5c0ba614ab430337b0b06b112f2c2ddd8b809b8dcef1`.
+
+Final bounded host observation confirms the original boot, both old backing mount
+rows, twelve null aliases and caller workers 9026/10057/11428. No new mounted engine
+or clean-host result is claimed. No general implementation campaign was resumed.

@@ -1,32 +1,30 @@
 # DragonFly BSD host finish execution
 
-> Current disposition — ORIGINAL GOAL ACTIVE. The user clarified that the
-> no-invention reminder and archive/revert request were side work, not a
-> cancellation of the DragonFly assignment. Archived inventions remain inactive.
-> Continue eligible upstream/OS integration and qualification; do not count
-> historical prototypes as release support or silently drop required tasks.
-> Current code/evidence reassessment is recorded at the end of this report.
+> Current disposition — BROAD IMPLEMENTATION PAUSED; scoped retention/assessment
+> requested. The user retained ordinary CryFS block-publication/startup fixes 1 and 2,
+> excluded custom allocator/bootstrap 3 from this session and requested the detailed
+> remaining-work assessment. See `../DRAGONFLY_REMAINING_20261129.md`. No global
+> CryFS-only dependency or release-scope waiver is assumed. Historical prototypes
+> are not current product qualification.
 
 Branch: `host-finish-20261128-dragonflybsd`. Handoff:
 `c8148ab2010aad831da7984e3ccf965fa08d32ae` (all eleven host plans present).
 Worktree: `/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-dragonflybsd`.
 This is an active execution checkpoint, not a completion claim.
 
-Current assessment: product code remains at the restored handoff baseline;
-control source is `f8a718372f23b52120071622bdaa2f3e5e7d4059`. The three directory
-engines are unselected on DragonFly. Historical Go build/close, CryFS full-engine
-and Cryptomator directory-sync/lifecycle successes belong to the withdrawn
-experiment; none is current release delivery. No filesystem's full retained
-directory assignment is complete. The latest task-to-code ledger and native
-prerequisite controls at the end supersede the earlier chronological checkpoints.
+Current retained-fix source is `9fdaf7e56f88347ab407f9c7460edc566e89c988`.
+It keeps the ordinary CryFS exclusive-block publication patch and separate
+180-second DragonFly startup allowance. The upstream allocator remains unchanged;
+custom arena/bootstrap 3 and connected broker/provider framework remain archived.
+Platform admission for all three directory engines is still off. The detailed
+remaining-work plan separates partial integration from not-started installed,
+device and reboot tests, and accounts for all 20 original tags.
 
-The native disk assignment remains complete for all five filesystems. The
-baseline native workspace check and tests passed (134 passed, zero failed,
-five ignored), as did 19 shared builder tests. New unmodified upstream-provider
-controls passed by reproducing the actual prerequisite constraints; these are
-negative feasibility controls, not mounted-product passes. Old CryFS failures,
-two outer backing mounts, mappings and aliases remain retained and accounted.
-No kernel patch was installed and no archived mechanism was reactivated.
+The native disk assignment remains complete for all five filesystems. Previous
+baseline workspace134/0/5 ignored and builder19/0 results remain historical unit
+coverage. Retained-fix native validation is recorded in the latest section.
+Old CryFS failures, two outer backing mounts, mappings and aliases remain retained
+and accounted. No kernel patch was installed.
 
 ## Already done
 
@@ -1411,3 +1409,49 @@ as explicitly required by the host plan's definition of done. No decision or
 waiver is assumed. The named engine, backing, device, reboot and product-delivery
 tasks remain open; existing native disk work stays closed. The archive side work
 is complete and continues to have no activation in product workflows.
+
+
+### User-retained ordinary CryFS fixes and detailed remaining-work plan
+
+On 2026-11-29 the user retained fixes 1 and 2 (block publication and measured startup
+allowance) and excluded allocator/bootstrap 3 from this session. This supersedes
+the earlier whole-goal blocker/release-scope question. The original task scope
+remains; CryFS's specific dependency does not suspend Go/Cryptomator, their
+eligible delivery or backing qualification. The broad goal remains paused while
+this scoped retention/assessment is prepared.
+
+Source `9fdaf7e56f88347ab407f9c7460edc566e89c988` retains exactly the ordinary
+exclusive-create patch and a bounded 180-second DragonFly CryFS startup allowance
+in the existing shared readiness loop. Existing close waits and other platforms/
+backends remain unchanged. Shared builder patch selection includes only common
+durability, the existing DragonFly memory-size query guard and exclusive-create.
+No custom allocator, bootstrap, broker, native provider bridge or six Rust
+experiment modules are restored. The original archive samples stay immutable.
+Full engine admission and its eligible caller route remain unfinished.
+
+`DRAGONFLY_REMAINING_20261129.md` in the parent directory gives the detailed
+assessment/plan: all 20 tag, actual code versus historical tests, partial versus
+not-started delivery, minimal Go/native mounting and Cryptomator work, per-engine
+core/helper/build/package integration, all five backing matrices, devices,
+installed CLI/Slint, ordinary reboot, failures/recovery and final inventory.
+It gives acceptance and concrete dependencies without an all-engines/CryFS gate.
+
+Native run `20261128T173748Z-4c80e183` checks the retained real blockstore unit using
+verified pre-allocator libraries and dummy bytes, builder selection and native
+workspace check/tests. The run is terminal **passed**: actual blockstore collision,
+replacement/held-reader/short-write/EIO/removal controls passed; builder 20 passed/0 failed;
+workspace check passed; workspace 135 passed/0 failed/5 existing ignored, including 43 desktop
+passes. No archived allocator/broker or encrypted engine was run, and no mount
+was created. The native runner lock was absent after completion.
+
+Collected evidence is indexed by canonical ignored
+`validation/retained-ordinary-cryfs-fixes/manifest.json` under this host's evidence
+root. Manifest SHA-256:
+`a8cabaa433d8067a7f5d958f9545779102e734ee73bd83ab14f42eacd60da1cd`.
+The actual effective blockstore unit remains exactly67599a42 from the earlier
+native control. These are retained-fix/code regression results; the complete
+eligible CryFS caller route, full engine/package and mounted qualification are
+still incomplete. Final ordinary observation confirms unchanged boot, the two
+older backing mounts, twelve aliases and three caller CryFS workers. Item3 has
+no active source/build dependency; those old experimental runtime resources
+remain a separate safe-cleanup obligation.
