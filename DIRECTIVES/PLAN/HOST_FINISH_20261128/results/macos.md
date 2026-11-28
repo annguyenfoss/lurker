@@ -84,3 +84,14 @@ creates files with owners enabled before comparing off/on and diskutil mounts.
 Attempt 2's fixture remains `/private/tmp/lurker-apfs-policy-qavgpmx9` pending
 normal detach. Raw receipt and inspection are `apfs-policy-attempt2.json` and
 `preflight/apfs-owners-inspection.txt`. Neither attempt is a product pass.
+
+Attempt 3 (`20261128T073056Z-b8835c63`, source
+`56506f980f2` abbreviated; full source in runner manifest) normally detached
+attempt 2 and passed five native policy probes: on/off/on/diskutil-on/on. All
+caller reads, deleted-name absence and unchanged protected hashes passed across
+normal detach/reopen. Actual nobody credentials, public positive controls and
+private read/write denials passed with owners enabled and searchable ancestors;
+the same files were accessible with owners disabled. No mounted-root chmod was
+used. Fixture `/private/tmp/lurker-apfs-policy-41prup66` is normally detached.
+This demonstrates the narrow userspace correction, now applied to both native
+mount entry points. Workspace and packaged-product checks remain pending.

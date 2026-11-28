@@ -396,6 +396,8 @@ pub(super) fn mount(c: MountCommand, output: Output) -> AppResult<()> {
         }
         a.extend([
             "nobrowse".into(),
+            "-mountOptions".into(),
+            "owners".into(),
             "-mountPoint".into(),
             mountpoint.clone().into(),
             volume.uuid.clone().into(),

@@ -5,6 +5,15 @@ ext4, NTFS or OpenZFS inside. APFS/exFAT retain the ordinary native image path.
 The desktop keeps its native default filesystem; its UI does not currently
 expose these explicit foreign-filesystem selections.
 
+Apple image mounts explicitly enable stored ownership with `hdiutil -owners on`;
+native encrypted APFS volumes use `diskutil mount -mountOptions owners`. This
+honors caller-owned private files even with searchable mount ancestors. Opening
+an existing volume preserves all ownership and modes. Files previously stored
+with Darwin's UID99 ("current effective user") ownership are not converted into
+caller-owned files by a mount-option change; correcting that existing metadata
+requires a separate explicit owner action. Filesystems without Unix ownership,
+such as exFAT, do not acquire selective file permissions from this option.
+
 ```
 lurker create --type apple --filesystem ext4 vault.dmg 0.75
 lurker mount --type auto vault.dmg mountpoint

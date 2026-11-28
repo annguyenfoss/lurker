@@ -828,7 +828,11 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
     };
     let (program, mut arguments) = if kind == VolumeType::Apple {
         pass.push(0);
-        let mut a = args(&["attach", "-plist", "-stdinpass", "-nobrowse", "-mountpoint"]);
+        // Honor stored ownership instead of Darwin's removable-volume
+        // noowners policy, which makes private files accessible to other UIDs.
+        let mut a = args(&[
+            "attach", "-plist", "-stdinpass", "-nobrowse", "-owners", "on", "-mountpoint",
+        ]);
         a.push(mountpoint.as_os_str().into());
         if c.readonly {
             a.push("-readonly".into());
