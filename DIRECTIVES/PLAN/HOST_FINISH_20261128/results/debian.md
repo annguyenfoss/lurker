@@ -1,11 +1,11 @@
-# Debian host finish — runtime passes; frontend acceptance remains unclosed
+# Debian host finish — six assigned tasks complete after frontend closeout
 
-Reassessment at 2026-11-28 13:53 UTC supersedes the earlier unconditional completion
-claim. The recorded CLI/helper, package and twelve namespace scopes pass, but the
-required affected desktop/frontend acceptance is not closed by the retained
-evidence. See `debian-interruption-audit.md` beside this report for the exact
-remaining check and the cybersecurity interruption timeline. This is an
-acceptance-evidence gap, not an observed desktop malfunction or a new test campaign.
+The desktop/frontend gap identified at 13:53 UTC is now closed by fresh Debian
+validation and a strengthened final audit. The earlier unconditional completion
+claim was premature; the current completion rests on the additional receipts,
+including failed attempts and cleanup, in `debian-frontend-closeout.md` beside
+this report. `debian-interruption-audit.md` preserves the actual cybersecurity
+interruption and the assessment that led to this follow-up.
 
 Branch: `host-finish-20261128-debian`. No main merge, external push or public
 release was performed; unrelated canonical changes were preserved.
@@ -20,19 +20,21 @@ branch plan blobs both equal `dde10469730dcd48da9b03a28704fb24535827bb`.
 
 | Tag | Decisive acceptance | Result |
 | --- | --- | --- |
-| NTFS-DEPLOY | Native package; trusted installed CLI/helper/desktop and backend provenance; 1,115 manifest files; clean package integrity | Package/installed-helper checks pass; affected desktop/frontend acceptance unclosed |
+| NTFS-DEPLOY | Native package; trusted installed CLI/helper/desktop and backend provenance; 1,115 manifest files; clean package integrity | Done; installed-helper and current desktop callback acceptance now pass |
 | NTFS-PRIVACY | Four fresh native routes, owner payloads and 48 foreign-user denials; two separate old-metadata preservation opens | Done |
 | NTFS-NAMESPACE | Four actual scopes, 44 actions, zero-exit workers, protected hashes/metadata, normal closes and both-layer reopens | Done |
 | HAMMER2-NAMESPACE | Four actual scopes with the same acceptance on matching official 7.3.4/module cohort; default 6.12 restored | Done |
 | UFS2-UNLINK-DIAGNOSIS | Installed and unmodified upstream syscall/daemon failures establish cause; minimal userspace repair passes matching regression | Done |
-| UFS2-REQUALIFICATION | Corrected trusted external driver with installed CLI/helper: four scopes, 44 actions, payload cycles and both-layer reopens | Named scopes pass; host frontend acceptance remains unclosed |
+| UFS2-REQUALIFICATION | Corrected trusted external driver with installed CLI/helper: four scopes, 44 actions, payload cycles and both-layer reopens | Done; affected desktop Auto-open/persistence/close acceptance now passes |
 
 ## Exact products, source and validation runs
 
 Application source: `6b58e2cb2f0ea7344f9ac101d691e39a7ca0ae02`, including NTFS
 correction `4cdd3e6ddd9fb728e12e4260c4e227bddfb34e1c`. Later branch changes affect
-only the host plan/controllers/report and external UFS2 patch. Compiled application
-sources, Cargo inputs, private directory engines and package builders are unchanged.
+the host plan/controllers/report, external UFS2 patch and existing opt-in desktop
+test module. The frontend follow-up verifies 140 application/Cargo input identities
+against this candidate, hashing only the production prefix of `main.rs` before
+its test module. Production code, private engines and installed products are unchanged.
 Product, external-driver and harness identities remain separate.
 
 | Gate | Run | Actual result |
@@ -47,6 +49,8 @@ Product, external-driver and harness identities remain separate.
 | Corrected UFS2 build/native regression | `20261128T081609Z-21eb0d45` | 28 passed, 0 failed, 0 ignored; 11 actions and daemon/worker exit 0 |
 | Corrected installed UFS2 scopes and reopens | `20261128T081832Z-afcfcd18` | Passed |
 | Final receipt/artifact/resource audit | `20261128T125506Z-6bbd877e` | Implemented gates passed; desktop storage/frontend gate was omitted, as reassessed below |
+| Current desktop unit/native callback acceptance | `20261128T140939Z-fc9ae842` | 48 passed, 0 failed, 1 ignored; three explicit native callback cases pass |
+| Strengthened final audit and frontend evidence rejection checks | `20261128T141303Z-9ee3059a` | Passed; six invalid evidence variants rejected |
 
 Full harness commits in the same row order:
 
@@ -60,6 +64,8 @@ Full harness commits in the same row order:
 8. `215c31b5af0c8f21a959dd56abb1c646d96a66f8`
 9. `5e07968b144284c3cdcfe9b9bfd0dd318b635d91`
 10. `d1ca87bc98017b0d64ef3feb2090a62a5a33c0fa`
+11. `807efa8c8a1db5ec527a720ef95ec159881fe415`
+12. `721ca88156c399cf3ffe9e8211a2243d079b2795`
 
 All builds/tests ran on Debian with managed Rust/Cargo 1.100.0, Python 3.15.2,
 one Cargo worker, verified existing caches and the evidence disk. Initial APT
@@ -114,12 +120,13 @@ are strict whole-stdout JSON. The installed desktop launcher renders a real
 1280×860 X11/winit software window (1,125 sampled colors), with no loader override
 and all owned private display resources reaped.
 
-**Still remaining:** Close affected desktop/frontend acceptance for the current
-candidate. The current desktop receipt only proves window rendering and explicitly
-records `storage_operations: false`. Earlier callback receipts use different
-desktop/helper source and bytes; their equivalence has not been demonstrated.
-The direct installed-helper checks remain valid, separate evidence. New device,
-other cipher/credential/helper permutations and NTFS reboot cases were not added.
+**Frontend closeout:** The current production callback code with the installed
+helper passes Auto-open, three mounted write/persistence phases and three normal
+closes for helper-prepared NTFS, observing `ntfs3` each time. A separate current
+default-filesystem desktop create/mount/write/reopen/close test passes. Linux's
+desktop does not expose explicit NTFS/UFS2 creation; that remains the CLI/helper
+API path. The separate installed desktop window receipt stays renderer evidence.
+No additional device, cipher, credential or reboot campaign was introduced.
 Optional unprivileged VeraCrypt is outside
 this native-only candidate's assigned scope.
 
@@ -203,13 +210,14 @@ open upstream allocator rewrite was reviewed as optional input and not adopted.
 
 https://github.com/realchonk/fuse-ufs
 
-**Still remaining:** The named four-scope CLI/helper requalification passes; close
-the affected frontend acceptance identified in `debian-interruption-audit.md`
-before declaring the overall host assignment complete. Ordinary logs, strace, source
-comparison and unwind output sufficed; no deep-memory inspection or kernel
-injection/debugging was used or remains. Existing failed plaintext integrity is
-unproven; failed originals were not repaired or used as new pass fixtures.
-Upstream's experimental-write and no-ACL limitations remain unchanged.
+**Frontend closeout:** Helper-prepared UFS2 now passes current desktop Auto-open,
+write/sync, close/reopen, append/new-file, close/reopen, byte verification and final
+normal close, observing `fuse.ufs` on all three mounts and using the repaired
+installed driver. No active driver or storage resources remain. Ordinary logs,
+strace, source comparison and unwind output sufficed; no deep-memory inspection
+or kernel injection/debugging was used or remains. Existing historical failed
+plaintext integrity remains unproven; those originals were not repaired or used
+as passing fixtures. Upstream experimental-write and no-ACL limits are unchanged.
 
 ## Evidence, failed attempts and final inventory
 
@@ -223,15 +231,16 @@ off `/tmp` under `retained-jobs` and `retained-final-jobs-1`.
 
 Decisive local JSON: `validation/ntfs-closeout.json`, `hammer2-closeout.json`,
 `ufs2-upstream-comparison.json`, `ufs2-candidate-summary.json`, `ufs2-closeout.json`
-and `final-audit.json`. The final audit independently checks raw command exits/log
-hashes, all namespace actions/workers, payload/metadata, both-layer reopens,
+and the original `final-audit.json`. The superseding `final-audit-2.json` also
+requires `frontend-storage.json` and `frontend-retention.json`. It independently
+checks raw command exits/log hashes, all namespace actions/workers, payload/metadata, both-layer reopens,
 foreign identities/denials, old metadata, desktop, installed manifest/ancestors,
 driver, boot/defaults and failure hashes. It is receipt/artifact/resource
 verification, not another runtime matrix claim.
 
 | Collected artifact | SHA-256 |
 | --- | --- |
-| `validation/final-audit.json` | `72afa8f2804fca4485cab520ffebaeb72098fe9dd421cbf26b0e27ec924ee05d` |
+| Original `validation/final-audit.json` (frontend gate omitted) | `72afa8f2804fca4485cab520ffebaeb72098fe9dd421cbf26b0e27ec924ee05d` |
 | `validation/normal-stage-evidence.tar.gz` | `ae686b665a3bc55c92bbf5b5816c0038a60c231dde2c15066169b9d7fba05f7c` |
 | `validation/ufs2-upstream-evidence.tar.gz` | `24efc1f07469494eff411daa7c95e51bcb0cf3df92b7a266c47f54b699e1e915` |
 | `validation/ufs2-correction-and-final-evidence.tar.gz` | `efa49bc19d2ce8182fb8afe2d07131e84edf22a22120be22d1e9d263a7ece913` |
@@ -258,7 +267,7 @@ Retained failure hashes:
 - Unmodified upstream native diagnostic:
   `ebfb86c8ad1ba5734bbd5cf0bc4eb070f0d850a90b051564eb535a513b1bc88c`.
 
-Final default kernel `6.12.118+deb13-cloud-amd64`, boot
+Original pre-follow-up final inventory: default kernel `6.12.118+deb13-cloud-amd64`, boot
 `4445b401-a9b1-4b58-876d-7c96a95b5172`; unchanged `/etc/default/grub`, empty
 one-shot selection. No test worker, runner, mapper, loop, plaintext mount or
 private display resource remains. No authorization/hook was added. Evidence and
@@ -275,8 +284,25 @@ Final inventory: `validation/final-terminal-inventory.txt` and
 `validation/final-disk-and-prefix-inventory.txt`. The independent final session
 inventory has no folder session or loop-lease directory; only the inert folder
 lock file remains, and no native runner lock exists. Its receipt is
-`validation/final-session-inventory.json`. The host claim is released after
-these accounted results. The frontend acceptance gap above supersedes the prior
-all-complete declaration; capability findings and support scores are unchanged.
-Cross-host integration/release remains later work and is not the missing check
-identified by this reassessment.
+`validation/final-session-inventory.json`. The original host claim was released after
+those accounted results, then reacquired for the frontend follow-up below. The
+13:53 reassessment correctly held completion until that missing gate was closed.
+
+## Superseding frontend completion and inventory
+
+Follow-up details, both failed setup attempts, exact source/artifact equivalence,
+raw evidence and acceptance limits are recorded in `debian-frontend-closeout.md`.
+The stronger audit requires actual storage callbacks; window-only, no-storage,
+missing-UFS2, wrong-helper, incomplete-event and wrong-source receipts all fail its
+regression checks. The previous frontend gap is closed; all six assigned task tags
+are complete within their recorded scope. Finalized support scores are unchanged.
+
+The post-run inventory at 2026-11-28T14:14:09Z verifies no active test
+worker, mapper, loop, plaintext mount, loop-lease directory, frontend fixture root
+or remote runner lock. The inert folder lock alone remains. Both failed frontend
+fixture trees were copied off tmpfs and byte/mode verified before their original
+paths were removed; they remain on the evidence disk. Root free space is
+2,800,836,608 bytes and evidence free space is 10,649,755,648 bytes after retention
+and archiving. Kernel, boot, disk identities and package bytes are unchanged.
+Local `validation/frontend-final-inventory.json` supersedes the earlier live-state
+inventory. Cross-host integration/release remains outside this host assignment.

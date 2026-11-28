@@ -10,6 +10,14 @@ desktop/frontend acceptance gate. Recorded runtime passes remain valid. This
 assessment does not add another filesystem, backend, cipher/device matrix,
 kernel-debugging campaign, cross-host integration or release requirement.
 
+## Follow-up disposition
+
+The two remaining requirements below were subsequently executed and closed by
+runs `20261128T140939Z-fc9ae842` and `20261128T141303Z-9ee3059a`.
+See `debian-frontend-closeout.md` and the current `debian.md` for actual results,
+failed setup attempts, candidate equivalence, stricter audit and final inventory.
+This document retains the 13:53 assessment and interruption timeline as history.
+
 ## Actual cybersecurity interruption
 
 The session JSONL has an explicit `event_msg/task_complete` error at
