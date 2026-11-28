@@ -208,3 +208,13 @@ that intentional correction is retained and recorded, not silently restored to
 the state that prevented runner use. No queued jobs remain. Future evidence
 review can normally remount the authenticated work wedge; no live fixture is
 required. No merge, push, release or support-rating change was performed.
+
+## Subsequent integration validation
+
+The small branch commits were preserved in main merge
+`700bddefe61a8383c103be7004c446d660bbeb81`. Native NetBSD workspace check/tests
+passed on that merged source: **144 passed, zero failed, five ignored**, runner
+`20261128T164322Z-90783887`. This is build/test validation; the installed storage
+qualification above remains pinned to `438b88e`. Before worktree removal, all 15
+untracked/ignored files (98,761,363 bytes) were moved into the main checkout with
+hash verification; `E4/handoff/worktree-transfer.json` records their destinations.
