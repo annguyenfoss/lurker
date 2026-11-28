@@ -7,7 +7,7 @@ import hashlib,importlib.util,json,os,pathlib,re,stat,subprocess,sys,time
 C=pathlib.Path(__file__).parent
 for item in [C/'zfs-round.py',*(C/'zfs-round.py').parents]:
  info=os.lstat(item);assert not stat.S_ISLNK(info.st_mode) and info.st_uid==0 and not info.st_mode&0o022,item
-assert hashlib.sha256((C/'zfs-round.py').read_bytes()).hexdigest()=='73c806264722632e486f1cc9c2b0ef41ecb034ed860439fcb06596e1a446c004'
+assert hashlib.sha256((C/'zfs-round.py').read_bytes()).hexdigest()=='33036dc6bced2b47c638da732c1830874d65741b0deb13d2e4fe63030c75c343'
 spec=importlib.util.spec_from_file_location('z',C/'zfs-round.py');z=importlib.util.module_from_spec(spec);spec.loader.exec_module(z)
 D,M,V,PARAMS=z.D,z.M,z.V,z.PARAMS
 HOOK=pathlib.Path('/etc/rc.shutdown.final')
@@ -18,7 +18,7 @@ NEWNAME='after-configured-reboot.txt'
 def setup(action):
  assert os.getuid()==0 and sys.flags.optimize==0
  z.trusted(pathlib.Path(__file__).absolute());z.trusted(C/'zfs-round.py')
- assert z.sha(C/'zfs-round.py')=='73c806264722632e486f1cc9c2b0ef41ecb034ed860439fcb06596e1a446c004'
+ assert z.sha(C/'zfs-round.py')=='33036dc6bced2b47c638da732c1830874d65741b0deb13d2e4fe63030c75c343'
  z.load_modules();z.secret=(D/'fixture-password').read_text().strip()
  z.RECEIPT='reboot-'+action+'.json'
  z.r={'pid':os.getpid(),'utc':time.time(),'scope':'one configured encrypted-CGD ordinary shutdown; no force/repair','status':'running','operations':[]}

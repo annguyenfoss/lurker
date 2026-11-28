@@ -1,4 +1,4 @@
-"""Fixed replacement fixture; reviewed v4 worker with only directory/mount adaptation.
+"""Fixed original fixture; reviewed v4 worker with explicit receipt/source separation.
 
 No configure/detach/repair; unknown native children retain this guardian and the
 same core registry flock until actual terminal status. Never kill on timeout.
@@ -286,7 +286,9 @@ def validate_and_export(g):
     trusted_file(D/'identity.json');assert (D/'identity.json').stat().st_size<65536
     e=json.loads((D/'identity.json').read_text());g.r['expected']=e
     assert e['profile']==PROFILE
-    assert e['source']==str(D/'vault.img') and e['params']==str(D/'vault.img.cgdparams')
+    original=D.parent/'zfs-cgd-shutdown-config-proof-20261127'
+    assert e['source']==str(original/'vault.img') and e['params']==str(original/'vault.img.cgdparams')
+    assert e['source_metadata']['inode']==203920 and e['pool_guid']=='4204438331015295971'
     trusted_file(e['source'],1300);trusted_file(e['params'],1300)
     assert metadata(e['source'])==e['source_metadata'] and e['source_metadata']['size']==536870912
     assert metadata(e['params'])==e['params_metadata'] and e['params_metadata']['size']<4096

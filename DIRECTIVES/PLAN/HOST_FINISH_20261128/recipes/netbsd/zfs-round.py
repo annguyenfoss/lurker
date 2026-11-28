@@ -126,7 +126,7 @@ def trusted(path):
   st=os.lstat(item);assert not stat.S_ISLNK(st.st_mode) and st.st_uid==0 and not st.st_mode&0o022,item
 
 def load_modules():
- for path,want in [(B,'29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'),(C/'test-filesystem-cli.py','540a21224474a8be240a314bb4dae67eaf1011434a5eec446b586bad586a50a1'),(C/'export-cgd-worker.py','bb3daa9b28e2322062524b05db903f0432d98f63826c06fd329aabeab44a274a'),(C/'namespace_ops.py','52e75304efc3a1d47701e502a4d3b8972a1dc2419613bd6088babdc7ab070b36'),(C/'cgd-chain-probe','7cb5ce8a88c676756642012cb0586061155a025aa920206869d1d081b5aeccd9'),(C/'mount-identity','42f0f6955f8a96ab26685525ce3502c84b2e1ecbcd0f7e6f883657b6c1868de9')]:
+ for path,want in [(B,'29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'),(C/'test-filesystem-cli.py','540a21224474a8be240a314bb4dae67eaf1011434a5eec446b586bad586a50a1'),(C/'export-cgd-worker.py','255b3900246b9ba5cddf4d5d0bd8ad7c0615605e75f428d5895cb1b7eec28268'),(C/'namespace_ops.py','52e75304efc3a1d47701e502a4d3b8972a1dc2419613bd6088babdc7ab070b36'),(C/'cgd-chain-probe','7cb5ce8a88c676756642012cb0586061155a025aa920206869d1d081b5aeccd9'),(C/'mount-identity','42f0f6955f8a96ab26685525ce3502c84b2e1ecbcd0f7e6f883657b6c1868de9')]:
   trusted(path);assert sha(path)==want,path
  for name,path in [('h',C/'test-filesystem-cli.py'),('w',C/'export-cgd-worker.py'),('ns',C/'namespace_ops.py')]:
   trusted(path)
@@ -153,13 +153,13 @@ def resume_original():
  write_json(D/'resumed-fixture.json',frozen)
  print(json.dumps({'status':frozen['status'],'pool':identity['pool'],'guid':identity['pool_guid']}),flush=True)
 
-def phase_a():
- global expected,secret,busy
+def phase_a(resume=False):
+ global expected,secret,busy,r
  try:
   assert os.getuid()==0 and sys.flags.optimize==0
   assert not os.path.lexists('/etc/rc.shutdown.final')
   assert sha(B)=='29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'
-  assert sha(C/'export-cgd-worker.py')=='bb3daa9b28e2322062524b05db903f0432d98f63826c06fd329aabeab44a274a'
+  assert sha(C/'export-cgd-worker.py')=='255b3900246b9ba5cddf4d5d0bd8ad7c0615605e75f428d5895cb1b7eec28268'
   assert sha(C/'cgd-chain-probe')=='7cb5ce8a88c676756642012cb0586061155a025aa920206869d1d081b5aeccd9'
   assert sha(C/'test-filesystem-cli.py')=='540a21224474a8be240a314bb4dae67eaf1011434a5eec446b586bad586a50a1'
   assert sha(C/'namespace_ops.py')=='52e75304efc3a1d47701e502a4d3b8972a1dc2419613bd6088babdc7ab070b36'
@@ -169,38 +169,58 @@ def phase_a():
    trusted(executable)
   for p in [pathlib.Path('/'),pathlib.Path('/srv'),D.parent,D]:
    st=os.lstat(p);assert stat.S_ISDIR(st.st_mode) and st.st_uid==0 and not st.st_mode&0o022
-  old=json.loads((D/'resumed-fixture.json').read_text());assert old['status']=='original-recovered-frozen-mounted-no-payload'
-  r['original_stop']={'path':str(D/'resumed-fixture.json'),'sha256':sha(D/'resumed-fixture.json')}
-  r['before_cgd']=cmd(['/sbin/cgdconfig','-lv']);r['before_vnd']=cmd(['/usr/sbin/vndconfig','-l']);r['before_mounts']=cmd(['/sbin/mount'])
-  assert len(r['before_mounts']['stdout'].splitlines())==5 and r['before_mounts']['stdout'].count('type zfs')==1
-  r['before_pools']=cmd(['/sbin/zpool','list','-o','name,guid']);assert r['before_pools']['stdout'].splitlines()[1].split()==[old['current_identity']['pool'],old['current_identity']['pool_guid']] and len(r['before_pools']['stdout'].splitlines())==2
-  r['before_processes']=cmd(['/bin/ps','-axww','-o','pid,ppid,pgid,uid,args']);assert not [x for x in r['before_processes']['stdout'].splitlines()[1:] if re.search(r'(?:^|/)(cargo|rustc|cmake|ninja|make|cryfs|ntfs-3g|lklfuse)(?:\s|$)',x)]
-  r['resources']=cmd(['/bin/df','-k','/','/srv/lurker-lkl-native-20261127']);assert os.statvfs(D).f_bavail*os.statvfs(D).f_frsize>1024**3
-  for name,path in [('h',C/'test-filesystem-cli.py'),('w',C/'export-cgd-worker.py'),('ns',C/'namespace_ops.py')]:
-   spec=importlib.util.spec_from_file_location(name,path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);globals()[name]=module
-  secret=(D/'fixture-password').read_text().strip();r['namespace_relative']=old['namespace_relative']
-  initial=capture()
-  for key in ['source_metadata','params_metadata','params_sha256','session_file','session_sha256','chain','pool','pool_guid','pool_vdev','pool_vdev_metadata','mount']:
-   assert initial[key]==old['current_identity'][key],key
-  assert not (M/'Lurker payload').exists() and not (M/r['namespace_relative']).exists()
-  # Actual SAME core flock coupling; invalid session hash guarantees no export after release.
-  bad=copy.deepcopy(initial);bad['session_sha256']='0'*64;write_json(D/'identity.json',bad);lock=lock_registry()
-  try:
-   coupling=worker('rejected-or-terminal-timeout-failure',lock)
-   gate=r['workers'][-1]['actual_core_flock_gate'];assert gate['worker_alive_while_parent_holds_lock'] and gate['mount_unchanged_while_lock_held']
-   assert coupling['registry_lock']['device']==gate['device'] and coupling['registry_lock']['inode']==gate['inode']
-   assert not any(z['argv'][:2]==['/sbin/zpool','export'] for z in coupling['operations']);assert native_mount()==initial['mount']
-   r['actual_core_flock_gate']=gate;save()
-  finally:
-   if lock is not None:
-    try:fcntl.flock(lock,fcntl.LOCK_UN);os.close(lock)
-    except OSError:pass
-   write_json(D/'identity.json',initial)
-  expected=h.load_payload(R/'payload');r['initial_payload']=payload('write')
-  protected={'Lurker payload/'+name:hashlib.sha256(data).hexdigest() for name,data in expected.items()};r['namespace_remove']=namespace('remove',protected)
-  cli('unmount',[M]);cli('mount',[V,M],'auto');capture();r['namespace_after_reopen']=namespace('check',protected);r['original_hashes_after_reopen']=payload('verify')
-  r['append']=payload('append');expected['page.txt']+=h.APPEND;expected['second.txt']=h.SECOND
-  cli('unmount',[M]);cli('mount',[V,M],'auto');base=capture();r['final_payload']=payload('verify');r['namespace_final_absence']=namespace('check',{'Lurker payload/'+n:hashlib.sha256(v).hexdigest() for n,v in expected.items()})
+  if resume:
+   prior=D/'phase-A-first-attempt.json';assert not prior.exists()
+   prior.write_bytes((D/'phase-A.json').read_bytes())
+   r=json.loads(prior.read_text());assert r['status']=='failed-preserved-no-autocleanup'
+   assert r['busy_releases'][-1]['terminal_rc']==0 and 'final_payload' in r
+   r['previous_attempt']={'path':str(prior),'sha256':sha(prior),'error':r.pop('error')}
+   r['status']='resuming-original-controls-after-fixed-source-guard'
+   load_modules();secret=(D/'fixture-password').read_text().strip()
+   expected=h.load_payload(R/'payload');expected['page.txt']+=h.APPEND;expected['second.txt']=h.SECOND
+   before=r['current_identity'];base=capture();assert base==before
+   r['resumed_payload']=payload('verify');r['resumed_absence']=namespace('check',{'Lurker payload/'+n:hashlib.sha256(v).hexdigest() for n,v in expected.items()})
+   bad=copy.deepcopy(base);bad['session_sha256']='0'*64;write_json(D/'identity.json',bad);lock=lock_registry()
+   try:
+    coupling=worker('rejected-or-terminal-timeout-failure',lock)
+    gate=r['workers'][-1]['actual_core_flock_gate'];assert gate['worker_alive_while_parent_holds_lock'] and gate['mount_unchanged_while_lock_held']
+    assert coupling['registry_lock']['device']==gate['device'] and coupling['registry_lock']['inode']==gate['inode']
+    assert not any(x['argv'][:2]==['/sbin/zpool','export'] for x in coupling['operations'])
+    r['actual_core_flock_gate']=gate
+   finally:fcntl.flock(lock,fcntl.LOCK_UN);os.close(lock);write_json(D/'identity.json',base)
+  else:
+   old=json.loads((D/'resumed-fixture.json').read_text());assert old['status']=='original-recovered-frozen-mounted-no-payload'
+   r['original_stop']={'path':str(D/'resumed-fixture.json'),'sha256':sha(D/'resumed-fixture.json')}
+   r['before_cgd']=cmd(['/sbin/cgdconfig','-lv']);r['before_vnd']=cmd(['/usr/sbin/vndconfig','-l']);r['before_mounts']=cmd(['/sbin/mount'])
+   assert len(r['before_mounts']['stdout'].splitlines())==5 and r['before_mounts']['stdout'].count('type zfs')==1
+   r['before_pools']=cmd(['/sbin/zpool','list','-o','name,guid']);assert r['before_pools']['stdout'].splitlines()[1].split()==[old['current_identity']['pool'],old['current_identity']['pool_guid']] and len(r['before_pools']['stdout'].splitlines())==2
+   r['before_processes']=cmd(['/bin/ps','-axww','-o','pid,ppid,pgid,uid,args']);assert not [x for x in r['before_processes']['stdout'].splitlines()[1:] if re.search(r'(?:^|/)(cargo|rustc|cmake|ninja|make|cryfs|ntfs-3g|lklfuse)(?:\s|$)',x)]
+   r['resources']=cmd(['/bin/df','-k','/','/srv/lurker-lkl-native-20261127']);assert os.statvfs(D).f_bavail*os.statvfs(D).f_frsize>1024**3
+   for name,path in [('h',C/'test-filesystem-cli.py'),('w',C/'export-cgd-worker.py'),('ns',C/'namespace_ops.py')]:
+    spec=importlib.util.spec_from_file_location(name,path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);globals()[name]=module
+   secret=(D/'fixture-password').read_text().strip();r['namespace_relative']=old['namespace_relative']
+   initial=capture()
+   for key in ['source_metadata','params_metadata','params_sha256','session_file','session_sha256','chain','pool','pool_guid','pool_vdev','pool_vdev_metadata','mount']:
+    assert initial[key]==old['current_identity'][key],key
+   assert not (M/'Lurker payload').exists() and not (M/r['namespace_relative']).exists()
+   # Actual SAME core flock coupling; invalid session hash guarantees no export after release.
+   bad=copy.deepcopy(initial);bad['session_sha256']='0'*64;write_json(D/'identity.json',bad);lock=lock_registry()
+   try:
+    coupling=worker('rejected-or-terminal-timeout-failure',lock)
+    gate=r['workers'][-1]['actual_core_flock_gate'];assert gate['worker_alive_while_parent_holds_lock'] and gate['mount_unchanged_while_lock_held']
+    assert coupling['registry_lock']['device']==gate['device'] and coupling['registry_lock']['inode']==gate['inode']
+    assert not any(z['argv'][:2]==['/sbin/zpool','export'] for z in coupling['operations']);assert native_mount()==initial['mount']
+    r['actual_core_flock_gate']=gate;save()
+   finally:
+    if lock is not None:
+     try:fcntl.flock(lock,fcntl.LOCK_UN);os.close(lock)
+     except OSError:pass
+    write_json(D/'identity.json',initial)
+   expected=h.load_payload(R/'payload');r['initial_payload']=payload('write')
+   protected={'Lurker payload/'+name:hashlib.sha256(data).hexdigest() for name,data in expected.items()};r['namespace_remove']=namespace('remove',protected)
+   cli('unmount',[M]);cli('mount',[V,M],'auto');capture();r['namespace_after_reopen']=namespace('check',protected);r['original_hashes_after_reopen']=payload('verify')
+   r['append']=payload('append');expected['page.txt']+=h.APPEND;expected['second.txt']=h.SECOND
+   cli('unmount',[M]);cli('mount',[V,M],'auto');base=capture();r['final_payload']=payload('verify');r['namespace_final_absence']=namespace('check',{'Lurker payload/'+n:hashlib.sha256(v).hexdigest() for n,v in expected.items()})
   # Busy consumer exits only on the explicit R byte; EOF alone retains cwd.
   code="import os,sys,time,json;os.setgroups([1300]);os.setgid(1300);os.setuid(1300);os.chdir(%r);f=open('Lurker payload/bitcoin.pdf','rb');print(json.dumps({'pid':os.getpid(),'uid':os.getuid(),'euid':os.geteuid()}),flush=True);\nwhile sys.stdin.buffer.read(1)!=b'R':time.sleep(.05)"%str(M)
   busy=subprocess.Popen(['/usr/pkg/bin/python3.14','-u','-c',code],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=False)
@@ -227,4 +247,5 @@ if __name__=='__main__':
  if sys.argv[1:]==['resume-original']:
   RECEIPT='resume-original.json';resume_original()
  elif sys.argv[1:]==['phase-a']:phase_a()
+ elif sys.argv[1:]==['resume-controls']:phase_a(True)
  else:raise SystemExit('expected resume-original or phase-a; creation is forbidden')
