@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import platform
 import secrets
+import stat
+import subprocess
 import time
 
 
@@ -19,6 +21,20 @@ def main():
     work=Path.home()/".cache/lurker/host-finish-20261128-dragonflybsd"/("publication-control-"+Path(os.environ["LURKER_TEST_JOB_DIR"]).name)
     work.mkdir(mode=0o700)
     record={"source":os.environ["LURKER_TEST_SOURCE_COMMIT"],"status":"running","uid":os.getuid(),"euid":os.geteuid(),"started":time.time(),"cases":[]}
+    prior=work.parent/"directory-backing-20261128T111138Z-51f54a33-dragonflybsd/result.json"
+    frozen=json.loads(prior.read_text())
+    session=frozen["cases"][0]["initial_identity"]["session"]
+    if frozen["status"]!="failed-retained" or frozen["cases"][0]["filesystem"]!="ext4" or session["id"]!="8803-1795864399985867254-0":
+        raise RuntimeError("retained backing identity changed")
+    mounts=subprocess.check_output(["/sbin/mount","-p"],text=True,timeout=10)
+    rows=[line.split() for line in mounts.splitlines()]
+    expected=session["mounted"]
+    if sum(row[:3]==[expected["source"],expected["target"],"fuse"] for row in rows)!=1:
+        raise RuntimeError("exact retained external backing provider not mounted")
+    info=Path(expected["target"]).stat()
+    if info.st_uid!=1300 or stat.S_IMODE(info.st_mode)!=0o700:
+        raise RuntimeError("retained backing root ownership changed")
+    record["backing_identity"]={"prior_receipt":str(prior),"receipt_sha256":digest(prior.read_bytes()),"session":session,"mounts":mounts}
     def save():(work/"result.json").write_text(json.dumps(record,indent=2)+"\n")
     def syncdir(directory):
         fd=os.open(directory,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
@@ -90,7 +106,7 @@ def main():
             observe(cell,"replace-open-file-and-parent-fsync-%02d"%index,replace)
     record.update(status="native-publication-comparison-recorded",finished=time.time());save()
     print(json.dumps({"status":record["status"],"result":str(work/"result.json")}))
-    if any(o["status"]!="passed" for c in record["cases"] for o in c["operations"] if not o["action"].startswith("open-target-")):
+    if any(o["status"]!="passed" for c in record["cases"] for o in c["operations"] if not (c["filesystem"]=="ext4" and o["action"].startswith("open-target-"))):
         return 1
     return 0
 
