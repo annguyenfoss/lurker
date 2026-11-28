@@ -37,6 +37,9 @@ def main():
     parser.add_argument("filesystem", choices=["ext4", "exfat"])
     parser.add_argument("--backing-noapplexattr", action="store_true",
                         help="documented macFUSE option; new disposable backing only")
+    parser.add_argument("--direct-engine", type=Path)
+    parser.add_argument("--direct-engine-sha256")
+    parser.add_argument("--direct-only", action="store_true")
     args = parser.parse_args()
     assert sys.platform == "darwin" and os.getuid() == os.geteuid() == 501
     assert os.environ.get("LURKER_TEST_JOB_DIR"), "requires serialized runner"
@@ -53,7 +56,11 @@ def main():
     if not engine.exists():
         engine = APP / "Contents/Helpers" / backend
     assert digest(binary) == HASHES["cli"]
-    if backend in HASHES:
+    assert bool(args.direct_engine) == bool(args.direct_engine_sha256)
+    if args.direct_engine:
+        engine = args.direct_engine.resolve(strict=True)
+        assert digest(engine) == args.direct_engine_sha256
+    elif backend in HASHES:
         assert digest(engine) == HASHES[backend]
     driver = DRIVERS / ("fuse-ext2-macfuse" if backend == "gocryptfs" else "fuse-exfat-macfuse")
     assert digest(driver) == HASHES[args.filesystem]
@@ -136,6 +143,8 @@ def main():
         made = operation("mkdir-0755", lambda: directory.mkdir(mode=0o755))
         if made or directory.is_dir():
             operation("chmod-0755", lambda: os.chmod(directory, 0o755))
+            operation("chmod-0700", lambda: os.chmod(directory, 0o700))
+            operation("chmod-0755-restore", lambda: os.chmod(directory, 0o755))
             empty = directory / "remove-me"
             if operation("mkdir-empty-0700", lambda: empty.mkdir(mode=0o700)):
                 operation("rmdir-empty", lambda: os.rmdir(empty))
@@ -177,7 +186,8 @@ def main():
             driver_process = subprocess.Popen(list(map(str, argv)), stdout=output, stderr=output, start_new_session=True)
         result["driver_pid"] = driver_process.pid
         result["backing_native"] = mounted(backing, driver_process)
-        for route in ["product", "direct-packaged-engine"]:
+        routes = ["direct-engine"] if args.direct_only else ["product", "direct-packaged-engine"]
+        for route in routes:
             vault = backing / route
             point = root / route
             point.mkdir(mode=0o700)
@@ -221,6 +231,8 @@ def main():
                 else:
                     case["reopen"] = harness.bounded_payload_call(lambda: {
                         "protected_sha256": digest(point / "protected"),
+                        "deleted_names_absent": not any((point / "Lurker namespace proof" / name).exists()
+                            for name in ["file", "parent", "parent/renamed", "parent-renamed", "remove-me"]),
                         "plaintext_names": sorted(str(p.relative_to(point)) for p in point.rglob("*"))}, 45)
                     assert case["reopen"]["protected_sha256"] == case["workload"]["protected_sha256"]
                 save()
