@@ -241,6 +241,9 @@ struct Session {
     backend: VolumeType,
     source: PathBuf,
     source_identity: Identity,
+    #[cfg(target_os = "dragonfly")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    dragonfly: Option<dragonfly::Binding>,
     #[cfg(target_os = "openbsd")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     openbsd_underlay: Option<Identity>,
@@ -285,6 +288,8 @@ fn validate_private_directory(m: &fs::Metadata) -> AppResult<()> {
 }
 
 fn runtime_path() -> AppResult<PathBuf> {
+    #[cfg(target_os = "dragonfly")]
+    if crate::effective_uid() == 0 { return dragonfly::runtime(); }
     #[cfg(target_os = "openbsd")]
     if crate::effective_uid() == 0 { return openbsd::runtime(); }
     // /tmp is a persistent location across CLI invocations on the supported OSs.
@@ -1216,11 +1221,15 @@ fn mount_inner(
     let managed = if c.volume_type == VolumeType::Cryptomator { Some(managed::Lease::new()?) } else { None };
     #[cfg(target_os = "freebsd")]
     let managed_underlay = if managed.is_some() { Some(Identity::read(&mountpoint)?) } else { None };
+    #[cfg(target_os = "dragonfly")]
+    let dragonfly = Some(dragonfly::binding(&source, &mountpoint)?);
     let mut session = Session {
         schema: SCHEMA,
         backend: c.volume_type,
         source,
         source_identity,
+        #[cfg(target_os = "dragonfly")]
+        dragonfly,
         #[cfg(target_os = "openbsd")]
         openbsd_underlay: Some(openbsd::held_mountpoint(&mountpoint)?),
         #[cfg(target_os = "freebsd")]
@@ -1761,6 +1770,8 @@ mod tests {
                 device: 1,
                 inode: 2,
             },
+            #[cfg(target_os = "dragonfly")]
+            dragonfly: None,
             #[cfg(target_os = "openbsd")]
             openbsd_underlay: None,
             #[cfg(target_os = "freebsd")]
@@ -1950,6 +1961,8 @@ mod tests {
                 device: 1,
                 inode: 2,
             },
+            #[cfg(target_os = "dragonfly")]
+            dragonfly: None,
             #[cfg(target_os = "openbsd")]
             openbsd_underlay: None,
             #[cfg(target_os = "freebsd")]

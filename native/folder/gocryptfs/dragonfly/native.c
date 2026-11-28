@@ -21,6 +21,12 @@ static int fail(const char *what)
     return 1;
 }
 
+static int mounted_failure(const char *what)
+{
+    fail(what);
+    return 3; /* mount succeeded; identity observation is unconfirmed */
+}
+
 static int number(const char *value, int minimum)
 {
     char *end;
@@ -72,16 +78,28 @@ static int process(int pid)
     return 0;
 }
 
-static int mount_fd(int fusefd, int targetfd, int owner)
+static int mount_fd(int fusefd, int targetfd, int owner, const char *source)
 {
-    struct stat held, device, target;
-    if (fstat(fusefd, &held) || stat("/dev/fuse", &device) || fstat(targetfd, &target))
+    struct stat held, device, target, alias;
+    char link[PATH_MAX];
+    struct statfs dimensions;
+    if (*source != '/' || strlen(source) >= sizeof(dimensions.f_mntfromname) ||
+        lstat(source, &alias) || !S_ISLNK(alias.st_mode) || alias.st_uid != 0 ||
+        readlink(source, link, sizeof(link)) != 9 || memcmp(link, "/dev/fuse", 9)) {
+        errno = EINVAL; return fail("protected native FUSE source alias");
+    }
+    if (fstat(fusefd, &held) || stat(source, &device) || fstat(targetfd, &target))
         return fail("mount descriptors");
     if (!S_ISCHR(held.st_mode) || held.st_rdev != device.st_rdev ||
         !S_ISDIR(target.st_mode) || target.st_uid != (uid_t)owner || (target.st_mode & 077)) {
         errno = EPERM; return fail("mount descriptor ownership");
     }
     if (fchdir(targetfd)) return fail("held mount directory");
+    char initial[PATH_MAX];
+    if (!getcwd(initial, sizeof(initial))) return fail("held mount path");
+    if (strlen(initial) >= sizeof(dimensions.f_mntonname)) {
+        errno = ENAMETOOLONG; return fail("native mount table path limit");
+    }
     struct fuse_mount_info info = {
         .flags = FUSE_MOUNT_DEFAULT_PERMISSIONS | FUSE_MOUNT_ALLOW_OTHER,
         .fd = fusefd,
@@ -89,35 +107,37 @@ static int mount_fd(int fusefd, int targetfd, int owner)
         .subtype = NULL,
         /* Native fuse_mount resolves this as a device pathname, just as the
          * base mount_fusefs tool does. FSID identifies the individual mount. */
-        .from = "/dev/fuse",
+        .from = (char *)source,
     };
     /* The native mount waits for the actual FUSE INIT response. The engine
      * remains an ordinary caller process on the other side of this descriptor. */
-    if (mount("fuse", ".", MNT_NOSUID | MNT_NODEV | MNT_NOEXEC, &info))
-        return fail("native FUSE mount");
+    if (mount("fuse", ".", MNT_NOSUID | MNT_NODEV | MNT_NOEXEC, &info)) {
+        fail("native FUSE mount");
+        return 2; /* the native mount syscall failed */
+    }
     /* getcwd follows the held target, including an ancestor rename. Bind the
      * successful syscall to a positive native row, never a guessed path label. */
     for (unsigned attempt = 0; attempt < 16; attempt++) {
         char before[PATH_MAX], after[PATH_MAX];
-        if (!getcwd(before, sizeof(before))) return fail("mounted target path");
+        if (!getcwd(before, sizeof(before))) return mounted_failure("mounted target path");
         struct statfs *entries, *found = NULL;
         int count = getmntinfo(&entries, MNT_NOWAIT);
-        if (count <= 0) return fail("mounted native table");
+        if (count <= 0) return mounted_failure("mounted native table");
         unsigned matches = 0;
         for (int i = 0; i < count; i++) {
             if (!strcmp(entries[i].f_mntonname, before) &&
-                !strcmp(entries[i].f_mntfromname, "/dev/fuse") &&
+                !strcmp(entries[i].f_mntfromname, source) &&
                 !strcmp(entries[i].f_fstypename, "fuse") && !(entries[i].f_flags & MNT_RDONLY)) {
                 found = &entries[i]; matches++;
             }
         }
-        if (!getcwd(after, sizeof(after))) return fail("mounted target path");
+        if (!getcwd(after, sizeof(after))) return mounted_failure("mounted target path");
         if (matches == 1 && !strcmp(before, after)) {
             print_mount(found); putchar('\n'); return 0;
         }
     }
     errno = ESTALE;
-    return fail("mounted target identity unconfirmed; preserve worker and mount");
+    return mounted_failure("mounted target identity unconfirmed; preserve worker and mount");
 }
 
 static void quoted(const char *value)
@@ -201,7 +221,7 @@ static int held_identity(const char *path, int fd)
     return 0;
 }
 
-static int unmount_fd(const char *hex, int parentfd, const char *leaf)
+static int unmount_fd(const char *hex, int parentfd, const char *leaf, const char *source)
 {
     fsid_t expected;
     if (strlen(hex) != sizeof(expected) * 2 || !*leaf || strchr(leaf, '/') ||
@@ -233,7 +253,7 @@ static int unmount_fd(const char *hex, int parentfd, const char *leaf)
     for (int i = 0; i < count; i++) {
         if (!memcmp(&mounts[i].f_fsid, &expected, sizeof(expected)) &&
             !strcmp(mounts[i].f_mntonname, target) && !strcmp(mounts[i].f_fstypename, "fuse") &&
-            !strcmp(mounts[i].f_mntfromname, "/dev/fuse")) found++;
+            !strcmp(mounts[i].f_mntfromname, source)) found++;
     }
     if (found != 1) { errno = ESTALE; return fail("owned unmount fsid"); }
     /* Resolve relative to the held parent. A mounted leaf cannot be renamed
@@ -246,7 +266,7 @@ int main(int argc, char **argv)
 {
     if (getuid() != geteuid()) return 77;
     if (argc == 2 && !strcmp(argv[1], "--version")) {
-        puts("lurker DragonFly native folder adapter 2"); return 0;
+        puts("lurker DragonFly native folder adapter 4"); return 0;
     }
     if (argc == 3 && !strcmp(argv[1], "process")) {
         int pid = number(argv[2], 1);
@@ -258,13 +278,13 @@ int main(int argc, char **argv)
         return fd < 0 ? 64 : held_identity(argv[2], fd);
     }
     if (getuid() != 0) return 77;
-    if (argc == 5 && !strcmp(argv[1], "mount")) {
+    if (argc == 6 && !strcmp(argv[1], "mount")) {
         int fusefd = number(argv[2], 3), targetfd = number(argv[3], 3), owner = number(argv[4], 1);
-        return fusefd < 0 || targetfd < 0 || owner < 0 ? 64 : mount_fd(fusefd, targetfd, owner);
+        return fusefd < 0 || targetfd < 0 || owner < 0 ? 64 : mount_fd(fusefd, targetfd, owner, argv[5]);
     }
-    if (argc == 5 && !strcmp(argv[1], "unmount")) {
+    if (argc == 6 && !strcmp(argv[1], "unmount")) {
         int parentfd = number(argv[3], 3);
-        return parentfd < 0 ? 64 : unmount_fd(argv[2], parentfd, argv[4]);
+        return parentfd < 0 ? 64 : unmount_fd(argv[2], parentfd, argv[4], argv[5]);
     }
     return 64;
 }

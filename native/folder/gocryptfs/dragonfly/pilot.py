@@ -113,7 +113,8 @@ def root_pilot():
     current = None
     try:
         for number, phase in enumerate(['write', 'append', 'verify']):
-            native_source = '/dev/fuse'
+            native_source = str(state / ('fuse-%d' % number))
+            os.symlink('/dev/fuse', native_source)
             fusefd = os.open('/dev/fuse', os.O_RDWR | os.O_CLOEXEC | os.O_NOFOLLOW)
             log = (state / ('engine-%d.log' % number)).open('xb')
             def enter_source():
@@ -135,7 +136,7 @@ def root_pilot():
                 raise RuntimeError('Engine retained a privileged identity')
             current['process'] = identity
             try:
-                mounted = json.loads(run([native, 'mount', str(fusefd), str(targetfd), str(uid)],
+                mounted = json.loads(run([native, 'mount', str(fusefd), str(targetfd), str(uid), native_source],
                     inherited=(fusefd, targetfd), timeout=60))
             finally:
                 os.close(fusefd)
@@ -148,6 +149,15 @@ def root_pilot():
                 raise RuntimeError('Native mount result differs from the observed filesystem')
             current.update(mounted=True, identity=row)
             save()
+            if number:
+                previous = report['mounts'][number - 1]['identity']
+                # A stale close must fail even when the kernel reuses an FSID.
+                run([native, 'unmount', row['fsid'], str(parentfd), mountpoint.name, previous['source']],
+                    inherited=(parentfd,), expected=1)
+                if worker.poll() is not None:
+                    raise RuntimeError('Stale source identity affected the current engine')
+                current['stale_source_refused'] = True
+                current['fsid_reused'] = previous['fsid'] == row['fsid']
             run([sys.executable, checkout / 'scripts/test-mounted-payload.py', phase, mountpoint, payload], True)
             if number == 0:
                 run([sys.executable, checkout / 'native/folder/gocryptfs/dragonfly/namespace.py', mountpoint,
@@ -171,7 +181,7 @@ def root_pilot():
                 if not select.select([busy.stdout], [], [], 30)[0] or busy.stdout.readline() != b'ready\n':
                     raise RuntimeError('Caller busy-file control did not open')
                 try:
-                    run([native, 'unmount', row['fsid'], str(parentfd), mountpoint.name],
+                    run([native, 'unmount', row['fsid'], str(parentfd), mountpoint.name, native_source],
                         inherited=(parentfd,), timeout=60, expected=1)
                     if 'busy' not in report['commands'][-1]['stderr'].lower():
                         raise RuntimeError('Native close failure was not EBUSY')
@@ -186,7 +196,7 @@ def root_pilot():
                     busy.stdin.close()
                     if busy.wait(timeout=10):
                         raise RuntimeError('Busy caller did not exit normally')
-            run([native, 'unmount', row['fsid'], str(parentfd), mountpoint.name],
+            run([native, 'unmount', row['fsid'], str(parentfd), mountpoint.name, native_source],
                 inherited=(parentfd,), timeout=60)
             current['normal_unmount'] = True
             current['wait'] = worker.wait(timeout=30)
@@ -211,7 +221,7 @@ def root_pilot():
         # cleanup while this controller still owns the child wait handle.
         if current and current.get('mounted') and not current.get('normal_unmount'):
             try:
-                run([native, 'unmount', current['identity']['fsid'], str(parentfd), mountpoint.name],
+                run([native, 'unmount', current['identity']['fsid'], str(parentfd), mountpoint.name, current['identity']['source']],
                     inherited=(parentfd,), timeout=60)
                 current['recovery_normal_unmount'] = True
                 current['recovery_wait'] = worker.wait(timeout=30)
