@@ -1,4 +1,4 @@
-# Ubuntu host finish — NTFS qualified; UFS2 blocked on shared remedy
+# Ubuntu host finish — NTFS qualified; independent UFS2 repair resumed
 
 Branch: `host-finish-20261128-ubuntu`. Handoff baseline:
 `c8148ab2010aad831da7984e3ccf965fa08d32ae` (all eleven handoffs verified).
@@ -217,3 +217,29 @@ match. Receipt: `checkpoints/blocked-host-custody.json`; live runner observation
 `dependency-observations/{ubuntu,fedora}-live-runner-check.json`. Evidence/build
 ext4 mounts, closed NTFS fixtures, package/cache and original UFS2 failure material
 remain intentionally retained. No running job was stopped or restarted.
+
+
+## Independent-authority resumption
+
+The latest complete handoff revision is
+`222dab60fbf81788ef0eef709a8af50df583e4ef`. Its Ubuntu-specific authority change
+`0b3827e17706b407a8ea8d77376f4bbe45c34a00` was reviewed and cherry-picked as
+`c505bcb`; its plan contents match canonical. It explicitly supersedes the older
+shared-owner approval restriction. The blocked handoff above is historical;
+Ubuntu now performs its own bounded userspace diagnosis, repair and requalification.
+No peer response or ownership transfer is required.
+
+Fresh read-only host reconciliation found the same boot, installed NTFS product
+and CLI/helper/desktop hashes, original driver/formatter identities, no active
+runner/storage/backend job and approximately3.4GB available RAM, no swap,
+root5.2GB/build8.4GB/evidence3.4GB free. Existing evidence/build ext4 mounts and
+original failed fixtures remain owned and preserved. The completed NTFS results
+are carried forward under their original product/harness identities.
+
+Remaining ledger: reproduce the UFS2 daemon failure with exact syscall/exit/log
+identity on disposable comparable native/Cryptomator paths; compare unmodified
+pinned upstream; implement the confirmed eligible userspace correction; qualify
+all four affected installed Ubuntu native/directory-backing namespace scopes,
+five-file payloads and normal close/reopen. No kernel or memory debugging is
+currently necessary. New evidence root:
+`target/goal-validation/host-finish-20261128/ubuntu/ufs2-independent-20261128T081224Z/`.
