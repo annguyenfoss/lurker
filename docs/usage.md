@@ -326,6 +326,15 @@ filesystem. Lurker reserves and syncs that space before formatting when the
 filesystem supports native preallocation. On filesystems that decline
 preallocation, new images use sparse files.
 
+FreeBSD Btrfs and XFS selections require separately installed native formatters
+and `/usr/local/sbin/lklfuse-host-guardian` with guardian marker5. New GELI
+containers or data partitions with either explicit filesystem use 512-byte
+encrypted sectors. Other GELI selections retain 4096-byte sectors and the same
+AES-XTS/password profile. Existing volumes keep their geometry. Native driver,
+mountpoint and shutdown prerequisites and the qualified artifact identities are
+recorded in `DIRECTIVES/PLAN/HOST_FINISH_20261128/results/freebsd.md` and
+`native/freebsd/lkl/README.md`.
+
 DragonFly uses the stock `dm_target_linear` module. Unlock accepts the
 DragonFly LUKS1 cipher and keyslot profiles in
 `DIRECTIVES/LLM/ENCRYPTION.md` and uses a private metadata copy during each
