@@ -52,6 +52,16 @@ IV file remains. A fresh backing mounted with the documented macFUSE
 rmdir and synchronization operations through both routes, then normal close
 and reopen with protected bytes intact. The encryption engine is unchanged.
 
+A later pristine gocryptfs 2.7.0 build, with its original Go-FUSE dependency and
+no source patches or module replacements, independently reproduced the default
+failure through native macFUSE plaintext. It also reproduced the failure after
+opening the exact ciphertext left by the CLI's FSKit workflow. Both pristine
+upstream and the CLI passed the configured namespace and normal-reopen checks.
+That pristine upstream dependency selects macFUSE rather than FUSE-T FSKit;
+the report keeps this transport difference and the strict comparator decision
+explicit. These controls show the local FSKit adapter is not necessary for the
+failure; they do not attribute the precise OS sidecar-creation mechanism.
+
 For this scoped configuration, mount the separately installed backing driver
 with `-o rw+,debug,noapplexattr`. This denies `com.apple.*` extended attributes
 on ciphertext backing storage. It does not remove or hide existing sidecars,

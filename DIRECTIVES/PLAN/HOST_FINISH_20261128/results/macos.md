@@ -1,12 +1,100 @@
-# macOS host finish — completed within the CLI-only scope
+# macOS host finish — CLI results and the strict ext4 comparator constraint
 
 The current user instruction is: “testing the desktop app is OUT of scope.
 only need to test cli”. That instruction supersedes the earlier desktop
-qualification wording for this completion batch. All ten named tasks are
-accounted for within that CLI scope; no required CLI work remains. Actual
+qualification wording for this completion batch. Nine named tasks are complete
+within that CLI scope. EXT4-GOCRYPTFS-RMDIR has a passing configured CLI workflow
+and now an independent pristine native-upstream reproduction, but the literal
+pristine-upstream **FSKit** comparison remains unavailable at the original pins.
+Accepting the native comparison in its place is a scope decision under section 4
+of the host plan; this report does not silently count it as the requested FSKit
+result. No additional product repair is indicated by these controls. Actual
 release-desktop storage interaction was not performed and is not a pending gate.
 Earlier helper/callback results remain historical integration evidence.
 No capability rating was changed. Buran was never rebooted or shut down.
+
+## ext4 pristine upstream closing controls
+
+The strict comparator investigation requested after the CLI-only closing batch
+is executed. Source `23e1eb2b6e65736fc75bc7ae5c1cfc1251ecc4ad`, run
+`20261128T145747Z-b2387728`, builds gocryptfs 2.7.0 revision
+`756cd453d7afe69fd2a00a7592fd2d9869a6f756` with **zero source patches and zero
+module replacements**. It uses the original locked Go-FUSE dependency
+`v2.12.1-0.20261018182834-2d50fff207d7`, existing Go 1.27.4, CGO disabled,
+two build workers and the existing offline module cache. All 455 tracked source
+entries, including symlink target bytes, and 238 Go-FUSE files match before and
+after the build. `go mod verify` passes before and after; the actual binary's
+module inventory contains no replacement. Pristine binary SHA-256:
+`25591bbfe5736addc8fb70efeadf3cad423810c69bcc5dad706f3ba3aa09235e`.
+The application, shipped engines and frozen DMG remain unchanged.
+
+The original Go-FUSE Darwin source selects the native macFUSE mount helper,
+with an osxfuse fallback; it contains no FUSE-T/FSKit transport selector. Its
+unchanged executable therefore cannot provide the literal same-FSKit comparison.
+The published FUSE-T vendor fork at
+`37474d962a878555599c596487277ad7b1266a70` was also source-reviewed: that older
+adapter does not forward a `backend=fskit` selector. It was not built or mounted,
+and no default/network transport was exercised. Neither finding authorizes
+inventing another transport or relabeling a patched build as pristine.
+
+Instead, run `20261128T145941Z-9576de01`, harness
+`099cd62437c75ff7485275b22c77d27173eeb48f`, supplies a pristine native
+control on the same native macFUSE ext4 backing, UID/EUID501/GID20 and identical
+15-operation workload. It additionally reopens the **exact ciphertext created
+by the CLI's FSKit route**, preserving its existing sidecars, through pristine
+upstream. The plaintext transport difference is explicit:
+
+| Backing configuration | Installed CLI / FUSE-T FSKit | Pristine upstream / native macFUSE | Pristine follow-up on the exact CLI-created vault |
+| --- | --- | --- | --- |
+| Default | Empty and parent rmdir each ENOTEMPTY66; other 13 operations pass | The same two rmdir failures; other 13 operations pass | Both retained directories and a newly created empty directory return ENOTEMPTY66 |
+| Fresh `noapplexattr` | All 15 operations pass | All 15 operations pass | All three directory create/remove checks pass |
+
+Default fixture: `/private/tmp/lurker-boundary-ext4-zdfc_z23`.
+Configured fixture: `/private/tmp/lurker-boundary-ext4-c8qgonti`.
+Both preserve protected hashes through normal reopen. The configured case proves
+deleted-name absence through both routes and the exact-vault follow-up; failed
+names remain present in the default negative control. All eight directly owned
+upstream engine processes exit0, and both actual backing drivers exit0 after
+ordinary unmount. CLI mount/close commands also exit0. No sidecars were manually
+removed or hidden. This independently demonstrates that Lurker's FSKit adapter
+is **not necessary for the default-backing rmdir failure**; it does not certify
+every behavior of that adapter or attribute the precise OS sidecar-creation path.
+
+Audit run `20261128T150156Z-a2ec6e78`, source
+`c2ca1669b5574548c7afc1ba1a6a23bcf73db9f3`, verifies the exact expected default
+errno66/configured errno0 results, actual waits, receipt hashes, pristine inputs,
+unchanged frozen bundle/signatures, empty owned mount/crypto/session inventories,
+restored prerequisite alias and all six intentional negative guardians.
+No runner/controller/build remains. Boot is unchanged at `1795846978.652740`;
+80% memory is free/reclaimable, swap is unallocated, and APFS has 453624840 KiB
+available. Unrelated mounts and the six intentional custody fixtures are preserved.
+No desktop test, new privilege rule, host configuration or product change occurred.
+
+Two original build-harness failures remain preserved: run
+`20261128T145634Z-0afd2951` encountered an intentionally dangling upstream test
+symlink while inventorying it; `a20a938cce` corrects inventory to hash symlink
+target bytes. Run `20261128T145718Z-9fb42821` refused the already existing native
+cache directory before building; `23e1eb2b6e` isolates attempts beneath their
+own run IDs. Neither attempt mounted storage or is relabeled a pass.
+
+Private closing evidence: `pristine-gocryptfs.json`,
+`pristine-gocryptfs-comparison.json`, `gocryptfs-finish-audit.json`,
+`gocryptfs-post-run.json` and `gocryptfs-finish-evidence-manifest.json`.
+`gocryptfs-finish-evidence.tgz` contains **78 individually SHA-verified files**,
+archive SHA-256
+`495f0b7ac8fe4ac6672045d592b821fcfd7fc1df2b2df8ad6dd867a1673ce241`.
+Original failed build receipts, raw controls, module/source inventories and
+published vendor source are retained; binaries, images and password files are
+excluded. No new Cargo run is needed for these Python harness/documentation
+changes; the exact frozen product's workspace check and 161/0/12 still apply.
+
+**Remaining decision:** whether the source-pristine native control, including
+its exact-ciphertext follow-up and the matching FSKit CLI configuration control,
+is accepted in place of the literal pristine same-FSKit comparison. Without that
+scope decision, the strict comparison subrequirement of EXT4-GOCRYPTFS-RMDIR is
+partial. No further existing upstream interface was identified that can execute
+it unchanged at the recorded pins. The functional configuration disposition and
+all executable controls described above are complete.
 
 ## CLI-only closing validation
 
@@ -98,7 +186,7 @@ No merge to main, push, public signing or publication was performed.
 
 | Filesystem | Already done (reused historical scope) | Work completed in this run | Still remaining |
 | --- | --- | --- | --- |
-| ext4 | Recorded encrypted image/directory payload and inner-filesystem namespace/deletion/reopen | **EXT4-GOCRYPTFS-RMDIR done:** reproduced product/direct pinned-engine Rmdir ENOTEMPTY; attributed the upstream directory-IV/AppleDouble boundary; qualified fresh ciphertext backing with documented `noapplexattr`, actual CLI/direct namespace and exact-helper GUI payload/reopens | None assigned. Existing sidecars are preserved; xattr/resource-fork workloads and immediate recursive deletion of the disposable ciphertext fixture are outside the demonstrated boundary |
+| ext4 | Recorded encrypted image/directory payload and inner-filesystem namespace/deletion/reopen | **EXT4-GOCRYPTFS-RMDIR functional controls complete; strict comparator partial:** pristine original-dependency upstream reproduces default ENOTEMPTY independently and on the exact FSKit-created ciphertext; fresh `noapplexattr` passes CLI/pristine namespace and normal reopens | Decision on accepting native macFUSE plaintext control in place of unavailable pristine same-FSKit control. Existing sidecars are preserved; xattr/resource-fork workloads and immediate recursive ciphertext-fixture deletion remain outside the demonstrated boundary |
 | Btrfs | Older native formatter/RW and compile/refusal controls under their original artifacts | **BTRFS-GUARDIAN, BTRFS-PRODUCT, BTRFS-QUALIFICATION done:** public native service/caller and terminal exit, released-library real mounts, sticky-error/custody controls, core/registry/fencing and actual encrypted VeraCrypt regular-file provider, exact installed CLI workflows, with prior helper/callback integration evidence | None assigned under the user’s CLI-only scope. Mapped/Apple/physical/read-only providers are refused by this route; no reboot result is claimed |
 | XFS | Older native formatter/RW and compile/refusal controls under their original artifacts | **MAC-XFS-SERVICE, MAC-XFS-NATIVE-PILOT, MAC-XFS-CORE-CREATE, MAC-XFS-INSTALLED done:** corresponding native service/real-library pilot/provider/core/owned-close and exact installed CLI/lifecycle/refusal/recovery qualification | None assigned under the user’s CLI-only scope. Same provider boundary; external administrator-controlled prerequisites remain required |
 | APFS | Six recorded native/directory payload lifecycles and deletion/reopen checks | **APFS-MOUNT-PRIVACY done:** native owners-on/off controls, narrow hdiutil/diskutil owners-on correction, actual foreign denial with public positive control, mounted deletion and exact installed three-cycle payload regression plus GUI callbacks | None assigned. Existing UID99 metadata is preserved rather than silently chowned |
