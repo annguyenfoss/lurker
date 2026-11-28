@@ -125,6 +125,17 @@ def main():
             raise RuntimeError("CryFS source identity history used a session alias or changed label")
         return values
 
+    def ciphertext_metadata():
+        return {str(path.relative_to(source)):[info.st_uid,info.st_gid,stat.S_IMODE(info.st_mode)]
+                for path in [source,*source.rglob("*")] for info in [path.lstat()]}
+
+    def check_ciphertext_metadata():
+        if "initial_ciphertext_metadata" not in result:return
+        actual=ciphertext_metadata()
+        if any(actual.get(name)!=value for name,value in result["initial_ciphertext_metadata"].items()):
+            raise RuntimeError("existing encrypted-vault permissions changed during ordinary open")
+        result["existing_ciphertext_permissions_preserved"]=True
+
     class Broker:
         def __init__(self):
             self.state = Path("/var/run/ldf-" + secrets.token_hex(8))
@@ -238,12 +249,14 @@ def main():
         result["payload_sha256"] = {name: sha(payload / name) for name in names}
         if args.existing_fixture:
             result["original_receipt_sha256"]=sha(fixture/"receipt.json")
+            if args.engine=="cryptomator":result["initial_ciphertext_metadata"]=ciphertext_metadata()
             current=Broker();current.guard()
             result["verify"]=json.loads(run([sys.executable,harness,"verify",current.mount,payload]))
             if "namespace" in previous:
                 deleted=Path(previous["namespace"]["test_directory"]).name
                 if (current.mount/deleted).exists():raise RuntimeError("deleted namespace returned after backing reopen")
             current.close()
+            check_ciphertext_metadata()
             result["status"]="passed-staged-native-backing-reopen"
             return 0
         if not Path("/dev/fuse").exists():
@@ -252,6 +265,7 @@ def main():
             run([args.prefix / args.engine, "-q", "-init", "-passfile", credential, source], 120)
         elif args.engine == "cryptomator":
             run([args.prefix / args.engine, "init", source], 120, password+b"\n")
+            result["initial_ciphertext_metadata"]=ciphertext_metadata()
         if args.product_target_control:
             negative=fixture/"target-refusals";negative.mkdir(mode=0o700)
             nonempty=negative/"nonempty";nonempty.mkdir(mode=0o700)
@@ -393,6 +407,7 @@ print(json.dumps({'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'egid'
         third.record["exit"] = third.process.returncode
         third.stderr.close()
         third.check_underlay()
+        check_ciphertext_metadata()
         if any(row.split()[1] == str(third.mount) for row in subprocess.check_output(
                 ["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):
             raise RuntimeError("reconnected close left a native mount")
