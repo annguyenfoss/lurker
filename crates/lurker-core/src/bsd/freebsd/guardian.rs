@@ -131,21 +131,38 @@ struct Provider {
 }
 
 impl Provider {
-    fn capture(path: &Path, backend: crate::VolumeType) -> AppResult<Self> {
+    fn capture(path: &Path, backend: crate::VolumeType, physical: bool) -> AppResult<Self> {
         let canonical =
             fs::canonicalize(path).map_err(|e| AppError::io("Resolve LKL provider", e))?;
         let m = fs::symlink_metadata(path).map_err(|e| AppError::io("Inspect LKL provider", e))?;
         let name = path.to_str().ok_or_else(retained)?;
-        let unit = name.strip_prefix("/dev/md").and_then(|s| match backend {
-            crate::VolumeType::Geli => s.strip_suffix(".eli"),
-            crate::VolumeType::Veracrypt => Some(s),
-            _ => None,
-        });
+        let allowed = if backend == crate::VolumeType::Geli && physical {
+            name.strip_prefix("/dev/")
+                .and_then(|s| s.strip_suffix(".eli"))
+                .is_some_and(|s| {
+                    !s.is_empty()
+                        && !s.starts_with(['.', '-'])
+                        && s.bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
+                })
+        } else {
+            name.strip_prefix("/dev/md")
+                .and_then(|s| match backend {
+                    crate::VolumeType::Geli => s.strip_suffix(".eli"),
+                    crate::VolumeType::Veracrypt => Some(s),
+                    _ => None,
+                })
+                .is_some_and(|s| {
+                    s.parse::<u32>()
+                        .ok()
+                        .is_some_and(|n| n <= i32::MAX as u32 && n.to_string() == s)
+                })
+        };
         if canonical != path
             || !m.file_type().is_char_device()
             || m.uid() != 0
             || m.mode() & 0o022 != 0
-            || unit.is_none_or(|s| s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()))
+            || !allowed
         {
             return Err(retained());
         }
@@ -191,6 +208,8 @@ pub(in crate::bsd) struct Lease {
     backend: crate::VolumeType,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     veracrypt_binding: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    physical_binding: Option<String>,
     target: PathBuf,
     underlay: Identity,
     payload_uid: u32,
@@ -211,6 +230,18 @@ fn veracrypt_binding(session: &Session) -> AppResult<Option<String>> {
         .map(|proof| {
             let bytes = serde_json::to_vec(proof)
                 .map_err(|e| AppError::new(format!("Encode native VeraCrypt binding: {e}")))?;
+            Ok(crate::sha256::hex_digest(&bytes))
+        })
+        .transpose()
+}
+
+fn physical_binding(session: &Session) -> AppResult<Option<String>> {
+    session
+        .physical
+        .as_ref()
+        .map(|proof| {
+            let bytes = serde_json::to_vec(proof)
+                .map_err(|e| AppError::new(format!("Encode native physical binding: {e}")))?;
             Ok(crate::sha256::hex_digest(&bytes))
         })
         .transpose()
@@ -266,10 +297,12 @@ impl Lease {
                 session.backend,
                 crate::VolumeType::Geli | crate::VolumeType::Veracrypt
             )
-            || session.physical.is_some()
         {
             return Err(retained());
         }
+        // Native mapping and original file/GPT/serial identity must already
+        // belong to this journal before the external driver can acquire it.
+        super::super::verify_session(session)?;
         let component = PathBuf::from(COMPONENT);
         let component_sha256 = component_hash(&component)?;
         if exec(COMPONENT, &args(&["--freebsd-guardian-version"]), None)?.trim() != MARKER {
@@ -278,6 +311,7 @@ impl Lease {
         let provider = Provider::capture(
             Path::new(session.mapped.as_deref().ok_or_else(retained)?),
             session.backend,
+            session.physical.is_some(),
         )?;
         if fs::canonicalize(target).map_err(|e| AppError::io("Resolve LKL target", e))? != target {
             return Err(retained());
@@ -315,6 +349,7 @@ impl Lease {
             backing: session.backing.clone(),
             backend: session.backend,
             veracrypt_binding: vc_binding,
+            physical_binding: physical_binding(session)?,
             target: target.into(),
             underlay: Identity::from_metadata(&m)?,
             payload_uid: owner.uid,
@@ -338,6 +373,9 @@ impl Lease {
 
     fn check_session(&self, registry: &Registry, session: &Session) -> AppResult<()> {
         let vc_binding = veracrypt_binding(session)?;
+        if let Some(proof) = &session.physical {
+            proof.verify(&session.source)?;
+        }
         if session.backend != self.backend
             || !matches!(
                 self.backend,
@@ -351,7 +389,8 @@ impl Lease {
                         .is_some_and(|proof| Some(proof) != self.veracrypt_binding.as_ref())
                     || session.mapped.is_some() && vc_binding.is_none())
             || session.readonly
-            || session.physical.is_some()
+            || physical_binding(session)? != self.physical_binding
+            || !self.source_identity.matches(&session.source)
             || !matches!(self.filesystem.as_str(), "xfs" | "btrfs")
             || self.payload_uid == 0
             || self.directory != registry.directory.join(format!("guardian-{}", session.id))
@@ -669,7 +708,12 @@ pub(in crate::bsd) fn reconcile(registry: &Registry, session: &mut Session) -> A
     }
     if let Some(mapped) = &session.mapped {
         if Path::new(mapped).exists() {
-            if Provider::capture(Path::new(mapped), session.backend)? != lease.provider {
+            if Provider::capture(
+                Path::new(mapped),
+                session.backend,
+                session.physical.is_some(),
+            )? != lease.provider
+            {
                 return Err(retained());
             }
         } else {
@@ -784,6 +828,7 @@ mod tests {
             backing: session.backing.clone(),
             backend: crate::VolumeType::Geli,
             veracrypt_binding: None,
+            physical_binding: None,
             target: work.path().join("target"),
             underlay: Identity { dev: 8, ino: 9 },
             payload_uid: 1300,

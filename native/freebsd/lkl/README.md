@@ -558,3 +558,11 @@ auxiliary-generation/kernel-md recovery proof; an absent mapper is accepted only
 after a live completed drain and that independent recovery verification. The native/core GELI and VeraCrypt container controls passed all twelve cycles
 before VeraCrypt file admission was enabled. Installed product qualification
 remains separate; physical XFS/Btrfs remains guarded.
+
+Physical-provider core preparation additionally fingerprints the saved GPT/serial/
+geometry proof inside the guardian lease. Source identity and native crypto
+mapping are verified before reserve, and the current physical proof is verified
+again before recovery. Only actual root-controlled512 character providers are
+eligible; native .eli capture accepts a physical canonical GEOM name only for a
+session already carrying that physical proof. Public physical Create and mount
+remain guarded until owned-device runtime qualification.

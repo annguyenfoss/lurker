@@ -1208,6 +1208,9 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
         #[cfg(target_os = "freebsd")]
         if !c.readonly {
             if let Some(kind) = freebsd::guardian::filesystem_type(session.mapped.as_deref().unwrap())? {
+                if session.physical.is_some() {
+                    return Err(AppError::new("FreeBSD XFS/Btrfs device mounts await native guardian provider qualification."));
+                }
                 freebsd::guardian::mount(&registry, &mut session, &target, kind)?;
             } else {
                 mount_filesystem(session.mapped.as_deref().unwrap(), &target, false)?;
