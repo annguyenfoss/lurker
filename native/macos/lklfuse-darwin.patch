@@ -2,7 +2,7 @@ diff --git a/tools/lkl/lklfuse-darwin.c b/tools/lkl/lklfuse-darwin.c
 new file mode 100644
 --- /dev/null
 +++ b/tools/lkl/lklfuse-darwin.c
-@@ -0,0 +1,1787 @@
+@@ -0,0 +1,1807 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/* Native Darwin adapter derived from tools/lkl/lklfuse.c (LKL project).
 + * macFUSE 3 official vanilla callback ABI; no callback casts or bundled driver.
@@ -18,6 +18,7 @@ new file mode 100644
 +#include <lkl.h>
 +#include <lkl_host.h>
 +#include "lkl-guardian-launch.h"
++#include "guardian-client.h"
 +#include <stdbool.h>
 +#include <stddef.h>
 +#include <stdint.h>
@@ -1528,6 +1529,25 @@ new file mode 100644
 +  return 0;
 +}
 +int main(int argc, char **argv) {
++  if (argc == 2 && !strcmp(argv[1], "--lurker-capabilities")) {
++    if (!getuid() || geteuid() != getuid() || getegid() != getgid())
++      return 77;
++    puts("{\"macos_guardian_protocol\":2,\"caller_protocol\":1,"
++         "\"regular_source\":true,\"mapped_source\":false,"
++         "\"fresh_root_protocol\":1,\"terminal_exit_protocol\":1}");
++    return 0;
++  }
++  if (argc > 1 && !strcmp(argv[1], "--guardian-rpc-v2")) {
++    if (argc != 4 || !getuid() || geteuid() != getuid() || getegid() != getgid())
++      return 77;
++    struct lgs_executable component;
++    if (lgs_self(&component))
++      return 77;
++    int rc = lgc_request(argv[2], argv[3], component.sha256);
++    if (close(component.fd))
++      rc = 1;
++    return rc;
++  }
 +  if (argc > 1 && !strcmp(argv[1], "--guardian-v2"))
 +    return lgd_main(argc, argv);
 +  int worker_v2 = argc > 1 && !strcmp(argv[1], "--worker-v2");

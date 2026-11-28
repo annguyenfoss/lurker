@@ -207,7 +207,7 @@ def main() -> int:
         guardian_headers = {
             name: root / directory / name for directory, names in (
                 ("native/lkl", ("guardian-protocol.h", "guardian-runtime.h")),
-                ("native/macos", ("lkl-guardian.h", "guardian-service.h",
+                ("native/macos", ("lkl-guardian.h", "guardian-service.h", "guardian-client.h",
                                   "lkl-guardian-native.h", "lkl-guardian-worker.h",
                                   "lkl-guardian-launch.h")),
             ) for name in names
