@@ -19,6 +19,7 @@ baseline = Path("/usr/local/libexec/lurker-qualification/native-fresh-20261127-m
 prefix = baseline.parents[1] / ("host-finish-core-" + commit[:12])
 assert not prefix.exists()
 record = {"scope": __doc__, "source_commit": commit, "baseline": str(baseline), "prefix": str(prefix), "commands": []}
+record["products_source_commit"] = os.environ.get("LURKER_PRODUCT_SOURCE_COMMIT", commit)
 
 
 def sha(path):
