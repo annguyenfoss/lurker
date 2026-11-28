@@ -346,3 +346,25 @@ userspace correction to this instance. The host plan states "Fedora is the share
 investigation/remedy owner" and prohibits competing patches. No correction will
 be developed under a transferred role unless that authorization arrives. This
 request changes no filesystem, backend, kernel boundary or validation requirement.
+
+## Blocked execution checkpoint
+
+The latest audit still finds no published Fedora remedy/ownership agreement and
+no answer authorizing transfer of the shared repair. Fedora's branch remains
+`17d82b71066b2721822a7cbba9d1e01d1078d548`, with no uncommitted repair. The
+automatic request to continue does not answer the pending ownership question.
+The explicit host-plan ownership rule therefore prevents developing a competing
+correction, and its remedial gate prevents running the four held product scopes
+against the known-failing provider. All independent Debian work is complete.
+
+Fresh `validation/resume-02-blocked-inventory.json` confirms the same restored
+6.12 boot, no live runner/driver/compiler/backend/display worker, no runner lock,
+no loop/mapper/test mount and clean installed package integrity. Intentional
+retained evidence and failed fixtures keep the ownership/next-action records
+above. The Debian host claim can be released after this accounted inventory;
+continuation must reacquire it and reconcile the host before mutation.
+
+Execution is blocked, not complete. Resume when Fedora publishes the named agreed
+userspace correction, or when the user explicitly transfers shared repair
+ownership. Then validate that prerequisite on Debian and complete the four held
+namespace scopes plus affected installed payload/normal-close/reopen checks.
