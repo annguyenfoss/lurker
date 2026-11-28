@@ -85,6 +85,9 @@ def main():
         abi = json.loads((work / result["commands"][-1]["log"]).read_text())
         if abi != json.loads((original / "native-abi.json").read_text()):
             raise RuntimeError("native ABI differs from frozen ABI002")
+        run(["cc", "-Wall", "-Wextra", "-Werror", Path(__file__).with_name("time-control.c").resolve(),
+             "-o", work / "time-control"])
+        env["DF_TIME_CONTROL"] = str(work / "time-control")
         check = work / "engine/internal/dragonflycheck"
         check.mkdir()
         shutil.copyfile(Path(__file__).with_name("adapter_test.go"), check / "adapter_test.go")

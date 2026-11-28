@@ -6,7 +6,9 @@ package dragonflycheck
 import (
     "context"
     "encoding/binary"
+    "encoding/json"
     "os"
+    "os/exec"
     "path/filepath"
     "syscall"
     "testing"
@@ -36,8 +38,17 @@ func TestNativeReadlinkAndTimes(t *testing.T) {
     if err := sc.FutimesNano(int(f.Fd()), &a, &m); err != nil { t.Fatal(err) }
     var st unix.Stat_t
     if err := unix.Fstat(int(f.Fd()), &st); err != nil { t.Fatal(err) }
-    if st.Atim.Sec != a.Unix() || st.Atim.Nsec != int64(a.Nanosecond()) ||
-       st.Mtim.Sec != m.Unix() || st.Mtim.Nsec != int64(m.Nanosecond()) { t.Fatalf("times: %+v", st) }
+    // Compare against native libc on the same backing filesystem. HAMMER2 can
+    // expose a shared atime/mtime and microsecond precision; do not mistake that
+    // for Go marshalling, or claim distinct nanosecond preservation there.
+    output, err := exec.Command(os.Getenv("DF_TIME_CONTROL"), filepath.Join(dir, "native-control")).Output()
+    if err != nil { t.Fatal(err) }
+    var native [4]int64
+    if err := json.Unmarshal(output, &native); err != nil { t.Fatal(err) }
+    t.Logf("native libc timestamps: %v", native)
+    if observed := [4]int64{st.Atim.Sec, st.Atim.Nsec, st.Mtim.Sec, st.Mtim.Nsec}; observed != native {
+        t.Fatalf("Go timestamps %v differ from native libc %v", observed, native)
+    }
     if err := sc.FutimesNano(int(f.Fd()), nil, nil); err != nil { t.Fatal(err) }
     converted, err := sc.Fstatat2(int(d.Fd()), "file", unix.AT_SYMLINK_NOFOLLOW)
     if err != nil || converted.Atim != syscall.Timespec(st.Atim) || converted.Mtim != syscall.Timespec(st.Mtim) ||
