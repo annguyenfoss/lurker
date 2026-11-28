@@ -1,0 +1,57 @@
+{
+  "suite": "ubuntu-independent-ufs2-diagnosis",
+  "stages": [
+    {
+      "name": "prepare",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/ufs2-diagnose.py",
+          "prepare"
+        ]
+      ],
+      "timeout": 650
+    },
+    {
+      "name": "upstream-build",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/ufs2-diagnose.py",
+          "upstream-build"
+        ]
+      ],
+      "timeout": 1200
+    },
+    {
+      "name": "installed",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/ufs2-diagnose.py",
+          "installed"
+        ]
+      ],
+      "timeout": 650
+    },
+    {
+      "name": "upstream",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/ufs2-diagnose.py",
+          "upstream"
+        ]
+      ],
+      "timeout": 650
+    }
+  ]
+}
