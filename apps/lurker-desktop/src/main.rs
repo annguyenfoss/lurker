@@ -707,6 +707,8 @@ mod tests {
             use std::os::unix::fs::FileTypeExt;
             assert!(
                 (cfg!(target_os = "macos") && backend == lurker_core::VolumeType::Veracrypt)
+                    || (cfg!(target_os = "freebsd")
+                        && matches!(backend, lurker_core::VolumeType::Geli | lurker_core::VolumeType::Veracrypt))
                     || (cfg!(target_os = "dragonfly")
                         && matches!(
                             backend,
@@ -725,7 +727,7 @@ mod tests {
             assert!(
                 partition.starts_with("/dev")
                     && (file_type.is_block_device()
-                        || (cfg!(any(target_os = "openbsd", target_os = "dragonfly"))
+                        || (cfg!(any(target_os = "openbsd", target_os = "dragonfly", target_os = "freebsd"))
                             && file_type.is_char_device()))
             );
             partition
@@ -750,11 +752,29 @@ mod tests {
         } else {
             fixture.join("encrypted-peer")
         };
-        let mountpoint = fixture.join("mount");
-        std::fs::DirBuilder::new()
-            .mode(0o700)
-            .create(&mountpoint)
-            .unwrap();
+        let mountpoint = if let Some(target) = std::env::var_os("LURKER_DESKTOP_NATIVE_MOUNTPOINT") {
+            use std::os::unix::fs::MetadataExt;
+            assert!(cfg!(target_os = "freebsd") && !backend.is_directory());
+            let target = std::path::PathBuf::from(target);
+            assert_eq!(target.canonicalize().unwrap(), target);
+            let metadata = target.symlink_metadata().unwrap();
+            assert!(metadata.file_type().is_dir());
+            assert_eq!(metadata.uid(), uid);
+            assert_eq!(metadata.mode() & 0o7777, 0o700);
+            assert!(target.read_dir().unwrap().next().is_none());
+            for parent in target.ancestors().skip(1) {
+                let metadata = parent.symlink_metadata().unwrap();
+                assert!(metadata.file_type().is_dir());
+                assert_eq!(metadata.uid(), 0);
+                assert_eq!(metadata.mode() & 0o022, 0);
+                assert_ne!(metadata.mode() & 0o001, 0);
+            }
+            target
+        } else {
+            let target = fixture.join("mount");
+            std::fs::DirBuilder::new().mode(0o700).create(&target).unwrap();
+            target
+        };
         let owns_volume = |volume: &lurker_core::ActiveVolume| {
             volume
                 .source_path
@@ -832,8 +852,18 @@ mod tests {
             if mirrored {
                 ui.set_create_peer_source(peer.to_string_lossy().as_ref().into());
             }
+            let freebsd_filesystem = std::env::var("LURKER_DESKTOP_NATIVE_FILESYSTEM").ok();
+            if let Some(filesystem) = &freebsd_filesystem {
+                assert!(cfg!(target_os = "freebsd") && !backend.is_directory());
+                assert!(lurker_core::CreateFilesystem::parse(filesystem).is_some());
+                ui.set_create_filesystem(filesystem.as_str().into());
+            }
             ui.set_create_size(
-                if cfg!(target_os = "dragonfly") && backend == lurker_core::VolumeType::Veracrypt {
+                if cfg!(target_os = "freebsd") && freebsd_filesystem.as_deref() == Some("btrfs") {
+                    "2048"
+                } else if cfg!(target_os = "freebsd") && freebsd_filesystem.as_deref() == Some("xfs") {
+                    "512"
+                } else if cfg!(target_os = "dragonfly") && backend == lurker_core::VolumeType::Veracrypt {
                     "260"
                 } else if cfg!(target_os = "linux") {
                     "256"
