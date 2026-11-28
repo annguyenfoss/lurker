@@ -35,9 +35,20 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--filesystem",choices=["ext4","ufs1","hammer2","ntfs","exfat"],action="append")
     parser.add_argument("--resume-backing-receipt",type=Path,help="Resume the exact single retained first backing before any engine passed")
+    parser.add_argument("--accounted-backing-receipt",type=Path,help="Leave the exact failed backing session untouched while testing separate containers")
     args=parser.parse_args()
     selected=args.filesystem or ["ext4","ufs1","hammer2","ntfs","exfat"]
     resumed=None
+    baseline={}
+    if args.accounted_backing_receipt:
+        if args.resume_backing_receipt:raise RuntimeError("resume and retained baseline are mutually exclusive")
+        original=json.loads(args.accounted_backing_receipt.read_text())
+        if original["status"]!="failed-retained" or len(original["cases"])!=1:
+            raise RuntimeError("accounted baseline requires one failed retained backing")
+        cell=original["cases"][0]
+        if cell["filesystem"] in selected:raise RuntimeError("do not rerun the retained failed backing case")
+        session=cell["initial_identity"]["session"]
+        baseline={session["id"]+".json":session}
     if args.resume_backing_receipt:
         original=json.loads(args.resume_backing_receipt.read_text())
         if original["status"]!="failed-retained" or len(original["cases"])!=1 or original["cases"][0]["engines"]:
@@ -90,8 +101,11 @@ def main():
         return result
     def backing_identity(cell):
         current=sessions()
-        if len(current)!=1:raise RuntimeError("expected exactly one owned outer disk session")
-        session=next(iter(current.values()));mounted=session["mounted"]
+        if {name:current.get(name) for name in baseline}!=baseline:
+            raise RuntimeError("accounted failed session changed; retain all fixtures")
+        owned={name:value for name,value in current.items() if name not in baseline}
+        if len(owned)!=1:raise RuntimeError("expected exactly one new owned outer disk session")
+        session=next(iter(owned.values()));mounted=session["mounted"]
         if session["source"]!=cell["container"] or not mounted or mounted["target"]!=cell["mountpoint"] or mounted["readonly"]:
             raise RuntimeError("outer disk session identity differs")
         wanted={"ext4":"fuse","ntfs":"fuse","exfat":"fuse","ufs1":"ufs","hammer2":"hammer2"}[cell["filesystem"]]
@@ -120,7 +134,11 @@ def main():
             if list(existing.values())!=[resumed["initial_identity"]["session"]]:
                 raise RuntimeError("retained outer session changed; reconcile before reuse")
             record["resumed_receipt"]={"path":str(args.resume_backing_receipt),"sha256":sha(args.resume_backing_receipt)}
-        elif existing:raise RuntimeError("reconcile existing disk sessions before creating backing fixtures")
+        elif existing!=baseline:raise RuntimeError("existing disk sessions differ from the accounted baseline")
+        if args.accounted_backing_receipt:
+            record["accounted_baseline"]={"receipt":str(args.accounted_backing_receipt),
+                    "sha256":sha(args.accounted_backing_receipt),"sessions":baseline,
+                    "scope":"retained failed backing is never read, closed or modified by this controller"};save()
         for fs in selected:
             fixture=root/fs;fixture.mkdir(mode=0o700)
             resume_this=resumed is not None and fs==resumed["filesystem"]
@@ -151,7 +169,7 @@ def main():
                 preserved=fixture/(engine+"-pilot-receipt.json");shutil.copyfile(receipt,preserved)
                 cell["engines"][engine]={"fixture":observed["fixture"],"receipt":str(receipt),"receipt_sha256":sha(receipt),"collected":str(preserved)};save()
             run(close)
-            if sessions() or os.path.ismount(target):raise RuntimeError("outer backing close remains unconfirmed")
+            if sessions()!=baseline or os.path.ismount(target):raise RuntimeError("outer backing close remains unconfirmed or retained baseline changed")
             cell["first_outer_close"]=True;save()
             run(mount);cell["reopen_identity"]=backing_identity(cell);save()
             for engine,prefix in ENGINES.items():
@@ -163,7 +181,7 @@ def main():
                 receipt=Path(rows[0]["receipt"]);shutil.copyfile(receipt,fixture/(engine+"-backing-reopen-receipt.json"))
                 entry.update(backing_reopen_receipt=str(receipt),backing_reopen_sha256=sha(receipt));save()
             run(close)
-            if sessions() or os.path.ismount(target):raise RuntimeError("final outer backing close remains unconfirmed")
+            if sessions()!=baseline or os.path.ismount(target):raise RuntimeError("final outer backing close remains unconfirmed or retained baseline changed")
             cell["status"]="passed-staged-directory-backing-container";record["live_backing"]=None;save()
         record["status"]="passed-staged-directory-backing-containers"
     except BaseException as error:
