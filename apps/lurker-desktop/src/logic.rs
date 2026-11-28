@@ -501,7 +501,7 @@ mod tests {
         for (os, default, expected_count) in [
             ("linux", "luks", 6),
             ("macos", "apple", 6),
-            ("freebsd", "geli", 5),
+            ("freebsd", "geli", 6),
             ("netbsd", "cgd", 2),
             ("openbsd", "softraid", 4),
             ("dragonfly", "luks1", 2),
