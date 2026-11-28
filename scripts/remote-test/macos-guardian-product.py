@@ -60,6 +60,7 @@ def cli(action, operands, success=True, secret=password):
     result["cases"].append({"argv": argv, "log": str(log), **status})
     save()
     assert not status["timed_out"] and (status["exit_code"] == 0) == success, str(log)
+    return status
 
 
 def record():
@@ -213,7 +214,38 @@ try:
             result["component_identity_refusal_recovery"] = "invalid component digest refused; exact original owned record restored before normal close"
         if phase != "write":
             assert not Path(result["namespace"]["test_directory"]).exists()
-        cli("unmount", [source])
+        if phase == "write":
+            # This alias was installed solely for this owned qualification.
+            # Existing close must use its recorded versioned component even
+            # when new-session discovery is temporarily unavailable.
+            alias = Path("/usr/local/libexec/lurker-filesystems/native-guardian-v2")
+            held = alias.with_name("native-guardian-v2.host-finish-held-" + str(os.getpid()))
+            assert alias.is_symlink() and alias.lstat().st_uid == 0 and not held.exists()
+            assert alias.resolve(strict=True) == Path(row["guardian"]["driver"]).parent
+            result["prerequisite_alias_hold"] = {"alias": str(alias), "held": str(held), "target": os.readlink(alias)}
+            save()
+
+            def move(old, new):
+                p = subprocess.run(["/usr/bin/sudo", "-n", "/bin/mv", str(old), str(new)], capture_output=True, timeout=15)
+                result.setdefault("prerequisite_commands", []).append({"old": str(old), "new": str(new), "exit": p.returncode})
+                save()
+                assert p.returncode == 0
+
+            move(alias, held)
+            try:
+                rejected = root / "missing-prerequisite-must-not-exist.hc"
+                status = cli("create", ["--filesystem", args.filesystem, rejected, size], success=False)
+                assert status["prompts"] == 0 and not rejected.exists()
+                query()
+                cli("unmount", [source])
+                result["missing_prerequisite_refusal_and_recorded_component_close"] = "passed"
+            finally:
+                move(held, alias)
+                assert alias.resolve(strict=True) == Path(row["guardian"]["driver"]).parent
+                result["prerequisite_alias_restored"] = True
+                save()
+        else:
+            cli("unmount", [source])
         assert not os.path.ismount(point) and not Path(row["image"]).exists()
         assert not Path("/private/tmp/lurker-macos-filesystems-501").joinpath(
             "session-" + str(source.stat().st_dev) + "-" + str(source.stat().st_ino)).exists()
