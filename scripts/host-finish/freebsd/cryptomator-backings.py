@@ -17,6 +17,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--filesystem', required=True,
                     choices=('ext4', 'ufs1', 'ufs2', 'hammer2', 'ntfs', 'exfat', 'zfs'))
 parser.add_argument('--attempt', type=int, default=1)
+parser.add_argument('--device-plan', type=Path)
 args = parser.parse_args()
 assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
@@ -30,7 +31,7 @@ suite = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(suite)
 base = Path('/srv/lurker-fresh-20261127')
 assert 1 <= args.attempt <= 99
-output = base / ('host-finish-20261128-cryptomator-backing-' + args.filesystem + f'-{args.attempt:02d}')
+output = base / ('host-finish-20261128-cryptomator-backing-' + args.filesystem + f'-{args.attempt:02d}' + ('-device' if args.device_plan else ''))
 output.mkdir(mode=0o700)
 image = base / 'host-finish-20261128-cryptomator-image-01'
 frozen = base / 'host-finish-20261128-cryptomator-product-01/binaries'
@@ -116,10 +117,23 @@ try:
             stream.flush()
             os.fsync(stream.fileno())
     outer = output / 'outer.img'
+    if args.device_plan:
+        trusted(args.device_plan)
+        assert sha(args.device_plan) == 'b47c8864bae35031544b097bc549f026c56965dc127737284820b6ecc377dbd4'
+        plan = json.loads(args.device_plan.read_text())
+        assert plan['serial'] == 'lurker-hf28-freebsd' and plan['disk'] == '/dev/vtbd5'
+        serial = run(['sudo', '-n', '/sbin/geom', '-p', 'vtbd5'], 'owned-disk-serial').stdout.decode()
+        assert serial.count('ident: lurker-hf28-freebsd') == 1
+        geometry = run(['sudo', '-n', '/usr/sbin/diskinfo', plan['disk']], 'owned-disk-geometry').stdout.decode().split()
+        assert geometry[:3] == [plan['disk'], '512', '25769803776']
+        outer = Path(plan['cryptomator'][args.filesystem])
+        assert outer.parent == Path('/dev') and str(outer).startswith(plan['disk'] + 'p')
+        assert outer.resolve() == outer and stat.S_ISCHR(outer.lstat().st_mode) and outer.lstat().st_uid == 0
+        report.update(source_kind='owned-device', device_plan=plan)
     outer_mount = Path(tempfile.mkdtemp(prefix='lhf-' + args.filesystem + '-', dir='/tmp'))
     report.update(outer=str(outer), outer_mount=str(outer_mount))
     save()
-    terminal('create', ['--filesystem', args.filesystem, outer, '0.5'], outer_password, root=True)
+    terminal('create', ['--filesystem', args.filesystem, *(['--force', outer] if args.device_plan else [outer, '0.5'])], outer_password, root=True)
     terminal('mount', [outer, outer_mount], outer_password, root=True)
     report['outer_mounted'] = True
     value = native.snapshot(job / 'mount-snapshot')
@@ -136,7 +150,10 @@ try:
                      if line.strip().startswith('/dev/')]
         assert len(providers) == 1
         provider = providers[0]
-    assert provider.startswith('/dev/md') and provider.endswith('.eli')
+    if args.device_plan:
+        assert provider == str(outer) + '.eli'
+    else:
+        assert provider.startswith('/dev/md') and provider.endswith('.eli')
     run(['sudo', '-n', '/sbin/mdconfig', '-lv'], 'mapped-md')
     run(['sudo', '-n', '/sbin/geli', 'list', provider.removeprefix('/dev/')], 'native-geli')
     run(['sudo', '-n', '/usr/bin/file', '-s', provider], 'native-superblock')
