@@ -113,6 +113,11 @@ fn bind_callbacks(window: &MainWindow, state: &AppState) {
                         .ok_or_else(|| "Choose HAMMER2 or FAT32.".to_string())?,
                 );
             }
+            command = logic::with_freebsd_create_filesystem(
+                command,
+                &w.get_create_filesystem(),
+                std::env::consts::OS,
+            )?;
             logic::with_create_members(command, &w.get_create_peer_source(), std::env::consts::OS)
         }) {
             Ok(command) => {
@@ -1004,6 +1009,41 @@ mod tests {
     }
 
     #[test]
+    fn freebsd_filesystem_forms_render_at_native_scales() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let window = setup_test_window();
+        let ui = super::MainWindow::new().unwrap();
+        super::configure_platform(&ui, "freebsd");
+        assert_eq!(ui.get_create_filesystem(), "ufs2");
+        ui.show().unwrap();
+        for format in ["geli", "vera"] {
+            ui.set_create_format(format.into());
+            render(&window);
+            for kind in ["file", "partition"] {
+                ui.set_create_target_kind(kind.into());
+                ui.set_create_partition("/dev/vtbd5p1".into());
+                ui.set_create_filesystem("btrfs".into());
+                for scale in [1.0, 1.2] {
+                    ui.set_ui_scale(scale);
+                    ui.set_current_view("create".into());
+                    for (position, delta) in [("top", 10000.0), ("bottom", -10000.0)] {
+                        ui.window().dispatch_event(slint::platform::WindowEvent::PointerScrolled {
+                            position: slint::LogicalPosition::new(1000.0, 500.0),
+                            delta_x: 0.0,
+                            delta_y: delta,
+                        });
+                        render(&window);
+                        assert_eq!(ui.get_create_filesystem(), "btrfs");
+                        assert_eq!(ui.get_create_target_kind(), kind);
+                        snapshot(&window, &format!("freebsd-{format}-{kind}-{position}-{scale}"));
+                    }
+                }
+            }
+        }
+        ui.hide().unwrap();
+    }
+
+    #[test]
     fn dragonfly_physical_forms_render_at_native_scales() {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
         let window = setup_test_window();
@@ -1476,6 +1516,9 @@ fn configure_platform(window: &MainWindow, os: &str) {
     window.set_platform_os(os.into());
     window.set_is_macos(os == "macos");
     window.set_backend_label(os.to_uppercase().into());
+    if os == "freebsd" {
+        window.set_create_filesystem("ufs2".into());
+    }
     set_create_formats(window, os, false);
     let format = logic::create_formats(os, false)
         .first()

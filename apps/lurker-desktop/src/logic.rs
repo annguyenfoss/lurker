@@ -55,6 +55,31 @@ fn parse_format(format: &str) -> Option<VolumeType> {
     .filter(|backend| *backend != VolumeType::Auto)
 }
 
+pub fn with_freebsd_create_filesystem(
+    mut command: CreateCommand,
+    selected: &str,
+    os: &str,
+) -> Result<CreateCommand, String> {
+    if os == "freebsd"
+        && matches!(
+            command.volume_type,
+            VolumeType::Geli | VolumeType::Veracrypt
+        )
+    {
+        command.filesystem = Some(
+            lurker_core::CreateFilesystem::parse(selected)
+                .filter(|filesystem| {
+                    !matches!(
+                        filesystem,
+                        lurker_core::CreateFilesystem::Apfs | lurker_core::CreateFilesystem::Fat32
+                    )
+                })
+                .ok_or_else(|| "Choose a supported FreeBSD filesystem.".to_string())?,
+        );
+    }
+    Ok(command)
+}
+
 pub fn validate_create_platform(
     command: &CreateCommand,
     os: &str,
@@ -451,6 +476,76 @@ mod tests {
     use super::{build_create_command, build_mount_command, volume_rows};
     use lurker_core::{ActiveVolume, CreateCipher, SourceKind, VolumeType};
     use std::path::PathBuf;
+
+    #[test]
+    fn freebsd_filesystem_selection_reaches_both_native_create_requests() {
+        for format in ["geli", "vera"] {
+            for target in ["file", "partition"] {
+                let command = build_create_command(
+                    target,
+                    format,
+                    "/tmp",
+                    "image",
+                    "/dev/vtbd5p1",
+                    "3",
+                    "GB",
+                    "aes",
+                    "password",
+                    "password",
+                    "pass",
+                    "",
+                )
+                .unwrap();
+                for selected in [
+                    "ufs2", "ufs1", "ext4", "btrfs", "xfs", "hammer2", "ntfs", "exfat", "zfs",
+                ] {
+                    let updated =
+                        super::with_freebsd_create_filesystem(command.clone(), selected, "freebsd")
+                            .unwrap();
+                    updated.validate_filesystem("freebsd").unwrap();
+                    assert_eq!(updated.filesystem.unwrap().as_str(), selected);
+                    assert_eq!(updated.target, command.target);
+                    assert_eq!(updated.passphrase, command.passphrase);
+                    assert_eq!(updated.cipher, command.cipher);
+                }
+                for invalid in ["", "apfs", "fat32", "unknown"] {
+                    assert!(super::with_freebsd_create_filesystem(
+                        command.clone(),
+                        invalid,
+                        "freebsd"
+                    )
+                    .is_err());
+                }
+                assert!(
+                    super::with_freebsd_create_filesystem(command, "unknown", "dragonfly")
+                        .unwrap()
+                        .filesystem
+                        .is_none()
+                );
+            }
+        }
+        let directory = build_create_command(
+            "directory",
+            "cryptomator",
+            "/tmp",
+            "vault",
+            "",
+            "",
+            "GB",
+            "aes",
+            "password",
+            "password",
+            "pass",
+            "",
+        )
+        .unwrap();
+        assert!(
+            super::with_freebsd_create_filesystem(directory, "ufs2", "freebsd")
+                .unwrap()
+                .filesystem
+                .is_none()
+        );
+    }
 
     #[test]
     fn mirrored_forms_validate_members_and_ignore_inactive_recovery_fields() {
