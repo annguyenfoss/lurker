@@ -37,6 +37,8 @@ def main():
     parser.add_argument("--namespace",action="store_true")
     parser.add_argument("--parent-target-control",action="store_true")
     parser.add_argument("--product-target-control",action="store_true")
+    parser.add_argument("--caller-access-control", action="store_true")
+    parser.add_argument("--durable-close-proof", action="store_true")
     parser.add_argument("--existing-fixture",type=Path,help="Only verify the final five hashes after backing-storage reopen")
     args = parser.parse_args()
     if args.product_target_control:args.parent_target_control=True
@@ -233,7 +235,20 @@ def main():
                         for row in subprocess.check_output(["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):
                     raise RuntimeError("Managed source/state alias remains after normal close")
                 self.check_underlay()
+                self.check_close_proof()
             save()
+
+        def check_close_proof(self):
+            if not args.durable_close_proof:return
+            worker=next(row for row in self.record["events"] if row["event"]=="worker")
+            mounted=next(row for row in self.record["events"] if row["event"]=="mounted")
+            proof=json.loads(run(["sudo","-n","/bin/cat",self.state/"normal-unmount.json"]))
+            expected={"protocol":1,"pid":worker["pid"],"source_dev":worker["source_dev"],
+                      "source_ino":worker["source_ino"],"fsid":[mounted["fsid0"],mounted["fsid1"]],"status":0}
+            if proof!=expected:raise RuntimeError("durable normal-unmount proof is not correlated with original worker/source/FSID")
+            waited=json.loads(run(["sudo","-n","/bin/cat",self.state/"worker-exit.json"]))
+            if waited!={"pid":worker["pid"],"wait_status":0}:raise RuntimeError("worker wait proof differs")
+            self.record["durable_close_proof"]={"unmount":proof,"wait":waited}
 
         def check_underlay(self):
             if self.underlay is None:return
@@ -283,6 +298,32 @@ def main():
                 result["target_admission_refusals"].append({"target":str(target),"reply":reply,"state_absent":True})
             if (nonempty/"keep").read_bytes()!=b"caller-owned existing data\n":raise RuntimeError("existing target data changed")
             save()
+        if args.caller_access_control:
+            if not args.product_target_control:raise RuntimeError("access controls require product-target broker")
+            hidden=Path("/var/run/ldf-access-"+secrets.token_hex(8))
+            run(["sudo","-n","/bin/mkdir","-m","0700",hidden])
+            child=hidden/"owned"
+            run(["sudo","-n","/usr/bin/install","-d","-o",str(os.getuid()),"-g",str(os.getgid()),"-m","0700",child])
+            try:
+                os.open(child,os.O_RDONLY|os.O_DIRECTORY)
+            except OSError as error:
+                if error.errno!=errno.EACCES:raise
+            else:raise RuntimeError("root-private ancestor control is accessible to caller")
+            target=fixture/"accessible-empty-target";target.mkdir(mode=0o700)
+            cases=[("source",child,target,localstate,"caller_source_access"),
+                   ("target",source,child,localstate,"caller_target_access")]
+            if args.engine in ["cryfs","cryptomator"]:cases.append(("local-state",source,target,child,"caller_state_access"))
+            result["caller_access_refusals"]=[]
+            for label,vault,mount,local,event in cases:
+                state=Path("/var/run/ldf-"+secrets.token_hex(8))
+                command=["sudo","-n",args.prefix/"broker",vault,state,args.prefix/args.engine]
+                if args.engine in ["cryfs","cryptomator"]:command.append(local)
+                command.append(mount)
+                reply=[json.loads(line) for line in run(command,credential_input=b"dummy-never-read\n",expected=1).splitlines()]
+                if state.exists() or len(reply)!=1 or reply[0]["event"]!=event or reply[0]["errno"]!=errno.EACCES:
+                    raise RuntimeError("caller access denial did not precede state/worker acquisition")
+                result["caller_access_refusals"].append({"role":label,"reply":reply,"state_absent":True})
+            run(["sudo","-n","/bin/rmdir",child,hidden]);result["caller_access_control_removed_empty_directories"]=True;save()
         first = Broker()
         first.guard()
         if args.engine == "cryfs":
@@ -407,6 +448,7 @@ print(json.dumps({'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'egid'
         third.record["exit"] = third.process.returncode
         third.stderr.close()
         third.check_underlay()
+        third.check_close_proof()
         check_ciphertext_metadata()
         if any(row.split()[1] == str(third.mount) for row in subprocess.check_output(
                 ["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):

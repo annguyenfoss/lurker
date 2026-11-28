@@ -1,0 +1,10 @@
+{
+  "suite": "dragonfly-core-native-broker-foundations",
+  "privilege_route": "native login user compilation/unit tests and metadata-only native process ABI control; no installed product or mount claim",
+  "build_jobs": 1,
+  "stages": [
+    {"name":"workspace-check","commands":[["cargo","check","--workspace","--locked"]],"timeout":2400},
+    {"name":"workspace-test","commands":[["cargo","test","--workspace","--locked"]],"timeout":2400},
+    {"name":"native-product-broker-build","commands":[["{python}","native/folder/gocryptfs/dragonfly/build-product-target.py"]],"timeout":240}
+  ]
+}
