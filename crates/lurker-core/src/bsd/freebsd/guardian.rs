@@ -89,7 +89,7 @@ impl Process {
     }
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, Eq, PartialEq)]
 struct Provider {
     path: PathBuf,
     dev: u64,
@@ -150,6 +150,9 @@ pub(in crate::bsd) struct Lease {
     component: PathBuf,
     component_sha256: String,
     provider: Provider,
+    source: PathBuf,
+    source_identity: Identity,
+    backing: String,
     target: PathBuf,
     underlay: Identity,
     payload_uid: u32,
@@ -240,6 +243,9 @@ impl Lease {
             component,
             component_sha256,
             provider,
+            source: session.source.clone(),
+            source_identity: session.identity.clone(),
+            backing: session.backing.clone().ok_or_else(retained)?,
             target: target.into(),
             underlay: Identity::from_metadata(&m)?,
             payload_uid: owner.uid,
@@ -259,6 +265,51 @@ impl Lease {
             return Err(retained());
         }
         Ok(())
+    }
+
+    fn check_session(&self, registry: &Registry, session: &Session) -> AppResult<()> {
+        if session.backend != crate::VolumeType::Geli
+            || session.readonly
+            || session.physical.is_some()
+            || !matches!(self.filesystem.as_str(), "xfs" | "btrfs")
+            || !self.payload_uid
+            || self.directory != registry.directory.join(format!("guardian-{}", session.id))
+            || self.source != session.source
+            || self.source_identity.dev != session.identity.dev
+            || self.source_identity.ino != session.identity.ino
+            || session.backing.as_ref().is_some_and(|b| b != &self.backing)
+            || session
+                .mapped
+                .as_ref()
+                .is_some_and(|m| Path::new(m) != self.provider.path)
+            || session.mapped.is_some() && session.backing.is_none()
+            || session
+                .intended_mountpoint
+                .as_ref()
+                .is_some_and(|target| target != &self.target)
+            || self
+                .running_context
+                .as_ref()
+                .is_none_or(|bytes| bytes.len() != FRAME)
+        {
+            return Err(retained());
+        }
+        self.check()
+    }
+
+    fn matches_mount(&self, mounted: &super::super::Mounted) -> bool {
+        let Some(context) = self.running_context.as_deref().filter(|b| b.len() == FRAME) else {
+            return false;
+        };
+        let fsid: Vec<_> = [word(context, 216, 8), word(context, 224, 8)]
+            .iter()
+            .flat_map(|word| (*word as u32).to_ne_bytes())
+            .collect();
+        mounted.target == self.target
+            && mounted.source == self.provider.path
+            && mounted.filesystem == "fusefs"
+            && !mounted.readonly
+            && mounted.fsid == fsid
     }
 
     fn spawn(&mut self) -> AppResult<Child> {
@@ -510,6 +561,85 @@ pub(in crate::bsd) fn mount(
     registry.save(session)
 }
 
+/// Recover only a live, independently bound mount whose journal publication was
+/// interrupted. A cached positive mount row is discovery; the native guardian
+/// still supplies every release/absence/owned-wait proof before outer detach.
+pub(in crate::bsd) fn reconcile(registry: &Registry, session: &mut Session) -> AppResult<()> {
+    let Some(lease) = session.freebsd_guardian.as_ref() else {
+        return Ok(());
+    };
+    lease.check_session(registry, session)?;
+    let reply = lease.rpc("query")?;
+    if !matches!(reply.state, 2..=4 | 6) || session.mapped.is_none() && reply.state != 6 {
+        return Err(retained());
+    }
+    if reply.state == 6
+        && (reply.flags != 127
+            || reply.checks != 1023
+            || reply.wait_kind != 1
+            || reply.wait_value != 0)
+    {
+        return Err(retained());
+    }
+    if let Some(mapped) = &session.mapped {
+        if Path::new(mapped).exists() {
+            if Provider::capture(Path::new(mapped))? != lease.provider {
+                return Err(retained());
+            }
+        } else if !matches!(session.freebsd_detach, Some(super::DetachIntent::Geli))
+            || reply.state != 6
+        {
+            return Err(retained());
+        }
+    }
+    let current = super::super::mounts()?;
+    if let Some(now) = current.iter().find(|m| m.target == lease.target) {
+        if reply.state == 6
+            || !lease.matches_mount(now)
+            || session
+                .mounted
+                .as_ref()
+                .is_some_and(|recorded| recorded != now)
+        {
+            return Err(retained());
+        }
+        if session.mounted.is_none() {
+            if session.intended_mountpoint.as_ref() != Some(&lease.target) {
+                return Err(retained());
+            }
+            session.mounted = Some(now.clone());
+            registry.save(session)?;
+        }
+    } else if session
+        .mounted
+        .as_ref()
+        .is_some_and(|m| !lease.matches_mount(m))
+    {
+        return Err(retained());
+    }
+    Ok(())
+}
+
+pub(in crate::bsd) fn released(session: &Session) -> AppResult<()> {
+    if let Some(lease) = &session.freebsd_guardian {
+        lease.released()?;
+    }
+    Ok(())
+}
+
+pub(in crate::bsd) fn retire(registry: &Registry, session: &mut Session) -> AppResult<()> {
+    let Some(lease) = session.freebsd_guardian.as_ref() else {
+        return Ok(());
+    };
+    if session.mapped.is_some() || session.backing.is_some() || session.mounted.is_some() {
+        return Err(retained());
+    }
+    lease.check_session(registry, session)?;
+    lease.retire()?;
+    session.freebsd_guardian = None;
+    registry.save(session)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -549,6 +679,9 @@ mod tests {
                 rdev: 7,
                 bytes: 512,
             },
+            source: session.source.clone(),
+            source_identity: session.identity.clone(),
+            backing: session.backing.clone().unwrap(),
             target: work.path().join("target"),
             underlay: Identity { dev: 8, ino: 9 },
             payload_uid: 1300,
@@ -559,7 +692,7 @@ mod tests {
         registry.save(&session).unwrap();
         let before = fs::read(registry.path(&session)).unwrap();
         let recovered = super::super::super::cleanup(&registry, &mut session).unwrap_err();
-        assert!(recovered.message.contains("native FreeBSD guardian"));
+        assert!(recovered.message.contains("guardian"));
         assert_eq!(fs::read(registry.path(&session)).unwrap(), before);
         assert_eq!(session.mapped.as_deref(), Some("/dev/md9999.eli"));
         assert!(session.freebsd_guardian.is_some());
@@ -584,6 +717,7 @@ mod tests {
         use std::io::Write;
         use std::os::fd::AsRawFd;
         use std::os::unix::fs::PermissionsExt;
+        use std::os::unix::process::CommandExt;
         super::super::super::require_root().unwrap();
         let owner = crate::new_filesystem::invoking_owner().unwrap();
         assert_eq!(owner.uid, 1300);
@@ -752,6 +886,21 @@ mod tests {
                 let lease = saved.freebsd_guardian.as_ref().unwrap();
                 assert_eq!(lease.rpc("query").unwrap().state, 2);
                 let pid = lease.process.as_ref().unwrap().pid;
+                let worker_pid = word(lease.running_context.as_ref().unwrap(), 136, 8);
+                let credentials = exec(
+                    "/usr/bin/procstat",
+                    &args(&["-s", &worker_pid.to_string()]),
+                    None,
+                )
+                .unwrap();
+                let mut rows = credentials.lines();
+                let keys: Vec<_> = rows.next().unwrap().split_whitespace().collect();
+                let values: Vec<_> = rows.next().unwrap().split_whitespace().collect();
+                let ids: std::collections::BTreeMap<_, _> =
+                    keys.iter().copied().zip(values.iter().copied()).collect();
+                for key in ["EUID", "RUID", "SVUID", "EGID", "RGID", "SVGID"] {
+                    assert_eq!(ids[key], "1300");
+                }
                 let payload = exec(
                     "/usr/local/bin/sudo",
                     &[
@@ -770,27 +919,75 @@ mod tests {
                 let proof: serde_json::Value = serde_json::from_str(&payload).unwrap();
                 assert_eq!(proof["real_uid"], 1300);
                 assert_eq!(proof["effective_uid"], 1300);
-                exec("/sbin/umount", &[target.as_os_str().into()], None).unwrap();
-                saved.freebsd_guardian.as_ref().unwrap().released().unwrap();
-                saved.mounted = None;
-                saved.intended_mountpoint = None;
-                registry.save(&saved).unwrap();
-                super::super::close(&mapped).unwrap();
-                saved.mapped = None;
-                registry.save(&saved).unwrap();
-                super::super::detach_file(&backing).unwrap();
-                saved.backing = None;
-                registry.save(&saved).unwrap();
-                saved.freebsd_guardian.as_ref().unwrap().retire().unwrap();
+                let original_record = fs::read(registry.path(&saved)).unwrap();
+                let mut mismatched = saved.clone();
+                mismatched
+                    .freebsd_guardian
+                    .as_mut()
+                    .unwrap()
+                    .source_identity
+                    .ino ^= 1;
+                assert!(super::super::super::cleanup(&registry, &mut mismatched).is_err());
+                assert_eq!(fs::read(registry.path(&saved)).unwrap(), original_record);
+                assert_eq!(
+                    saved
+                        .freebsd_guardian
+                        .as_ref()
+                        .unwrap()
+                        .rpc("query")
+                        .unwrap()
+                        .state,
+                    2
+                );
+                if operation == "write" {
+                    let mut consumer = Command::new("/bin/cat")
+                        .current_dir(&target)
+                        .uid(owner.uid)
+                        .gid(owner.gid)
+                        .stdin(Stdio::piped())
+                        .stdout(Stdio::null())
+                        .stderr(Stdio::null())
+                        .spawn()
+                        .unwrap();
+                    assert!(super::super::super::cleanup(&registry, &mut saved).is_err());
+                    assert_eq!(fs::read(registry.path(&saved)).unwrap(), original_record);
+                    let busy = saved
+                        .freebsd_guardian
+                        .as_ref()
+                        .unwrap()
+                        .rpc("query")
+                        .unwrap();
+                    assert_eq!((busy.state, busy.flags, busy.wait_kind), (2, 0, 0));
+                    drop(consumer.stdin.take());
+                    assert!(consumer.wait().unwrap().success());
+                } else if operation == "append" {
+                    // Simulate death after saved READY but before the ordinary
+                    // mount publication: recovery may adopt only this exact FSID.
+                    saved.mounted = None;
+                    registry.save(&saved).unwrap();
+                    saved = registry
+                        .records()
+                        .unwrap()
+                        .into_iter()
+                        .find(|s| s.id == id)
+                        .unwrap();
+                } else {
+                    // Simulate a completed native unmount whose journal update
+                    // was interrupted. Live guardian drain still authorizes close.
+                    exec("/sbin/umount", &[target.as_os_str().into()], None).unwrap();
+                }
+                super::super::super::cleanup(&registry, &mut saved).unwrap();
                 let mut status = -1;
                 assert_eq!(
                     unsafe { libc::waitpid(pid as i32, &mut status, 0) },
                     pid as i32
                 );
                 assert_eq!(status, 0);
-                saved.freebsd_guardian = None;
-                registry.save(&saved).unwrap();
-                registry.remove(&saved).unwrap();
+                assert!(
+                    saved.freebsd_guardian.is_none()
+                        && saved.mapped.is_none()
+                        && saved.backing.is_none()
+                );
                 receipt["rows"][index]["phases"]
                     .as_array_mut()
                     .unwrap()
@@ -798,7 +995,12 @@ mod tests {
                     "operation": operation, "initial_filesystem_uid": initial_uid,
                     "uid": root_metadata.uid(), "gid": root_metadata.gid(), "mode": "0700",
                     "guardian_pid": pid, "guardian_owned_wait": status,
-                    "persisted_lease_reloaded": true, "payload": proof, "status": "passed"}));
+                    "persisted_lease_reloaded": true, "public_cleanup_path": true,
+                    "wrong_source_binding_refused_without_mutation": true,
+                    "busy_consumer_refusal_retry": operation == "write",
+                    "recover_missing_mount_publication": operation == "append",
+                    "recover_unmount_before_journal_update": operation == "verify",
+                    "native_worker_credentials": ids, "payload": proof, "status": "passed"}));
                 write_receipt(&receipt);
             }
             receipt["rows"][index]["status"] = "passed".into();

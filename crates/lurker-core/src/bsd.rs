@@ -1484,13 +1484,7 @@ fn verify_session(s: &Session) -> AppResult<()> {
 
 fn cleanup(registry: &Registry, s: &mut Session) -> AppResult<()> {
     #[cfg(target_os = "freebsd")]
-    if s.freebsd_guardian.is_some() {
-        // Schema/bootstrap preparation must not make a future guardian-owned
-        // session fall through the older file/mapping-only detach path.
-        return Err(AppError::new(
-            "This session owns a native FreeBSD guardian; retain it until its live close and recovery integration is qualified.",
-        ));
-    }
+    freebsd::guardian::reconcile(registry, s)?;
     // Reconcile interrupted detaches only after proving that a physical
     // provider still has its recorded geometry and partition identity.
     if let Some(physical) = &s.physical {
@@ -1559,6 +1553,8 @@ fn cleanup(registry: &Registry, s: &mut Session) -> AppResult<()> {
         s.intended_mountpoint = None;
         registry.save(s)?;
     }
+    #[cfg(target_os = "freebsd")]
+    freebsd::guardian::released(s)?;
     if let Some(mapped) = &s.mapped {
         if mounts()?.iter().any(|m| {
             #[cfg(target_os = "dragonfly")]
@@ -1656,6 +1652,8 @@ fn cleanup(registry: &Registry, s: &mut Session) -> AppResult<()> {
             "A VeraCrypt attachment exists without a recorded device identity; preserve this session for explicit recovery.",
         ));
     }
+    #[cfg(target_os = "freebsd")]
+    freebsd::guardian::retire(registry, s)?;
     remove_initialization_directory(registry, s)?;
     registry.remove(s)
 }
