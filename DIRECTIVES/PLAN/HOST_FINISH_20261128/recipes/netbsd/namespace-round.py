@@ -116,15 +116,40 @@ policy=None
 try:
  assert os.getuid()==0 and sys.flags.optimize==0 and sha(B)=='29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'
  r['phase_A_release']=release_gate()
- assert not os.path.lexists('/etc/rc.shutdown.final') and not os.path.lexists('/etc/rc.shutdown.local');idle()
- r['before_mounts']=cmd(['/sbin/mount']);assert len(r['before_mounts'].splitlines())==4
+ assert not os.path.lexists('/etc/rc.shutdown.final') and not os.path.lexists('/etc/rc.shutdown.local')
  for path,want in [(B,'29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'),(HARNESS,'540a21224474a8be240a314bb4dae67eaf1011434a5eec446b586bad586a50a1'),(D/'namespace_ops.py','52e75304efc3a1d47701e502a4d3b8972a1dc2419613bd6088babdc7ab070b36'),(D/'mount-identity','42f0f6955f8a96ab26685525ce3502c84b2e1ecbcd0f7e6f883657b6c1868de9')]:
   trusted(path);assert sha(path)==want
  for name,path in [('h',HARNESS),('ns',D/'namespace_ops.py')]:
   p=os.lstat(path);assert stat.S_ISREG(p.st_mode) and p.st_uid==0 and not p.st_mode&0o022
   spec=importlib.util.spec_from_file_location(name,path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);globals()[name]=module
- assert not T.exists() and not U.exists();T.mkdir(mode=0o711);os.chmod(T,0o711);U.mkdir(mode=0o700);os.chown(U,1300,1300);(U/'tmp').mkdir(mode=0o700);os.chown(U/'tmp',1300,1300)
- node=pathlib.Path('/dev/putter');policy={'usermount':cmd(['/sbin/sysctl','-n','vfs.generic.usermount']).strip(),'node':meta(node),'rdev':node.stat().st_rdev};r['policy_before']=policy;save()
+ resume=sys.argv[1:]==['--resume-ntfs-close']
+ assert not sys.argv[1:] or resume
+ if resume:
+  prior=D/'result-first-attempt.json';trusted(prior)
+  assert sha(prior)=='5d90524c6853edf5faddbfa54fb9abedc4c6f3007a5bebd56f1ca06e706f401d'
+  r=json.loads(prior.read_text());assert r['status']=='failed-preserved-stop-no-autocleanup'
+  assert [x['filesystem'] for x in r['cases']]==FS[:-1]
+  assert all(x['status']=='passed' for x in r['cases'][:-1])
+  row=r['cases'][-1];assert row['CGD_status']==row['CryFS_status']=='passed' and 'protected_outer_final' in row
+  r['first_attempt']={'path':str(prior),'sha256':sha(prior),'status':r['status'],'error':r.pop('error')}
+  r['status']='resuming-normal-ntfs-close';r.pop('policy_restoration_pending',None);policy=r['policy_before']
+  assert cmd(['/sbin/sysctl','-n','vfs.generic.usermount']).strip()=='1'
+  node=pathlib.Path('/dev/putter');assert node.stat().st_ino==policy['node']['inode'] and node.stat().st_rdev==policy['rdev']
+  assert (node.stat().st_uid,node.stat().st_gid,stat.S_IMODE(node.stat().st_mode))==(0,1300,0o660)
+  C=D/'ntfs';V=pathlib.Path(row['source']);outer=T/'ntfs/outer'
+  assert outer_identity(V,outer,'ntfs')==row['reopened_identity']
+  q=cmd(['/usr/bin/fstat','-f',outer]);assert len(q.splitlines())==1,'owned backing still has a listed consumer'
+  result=row['protected_outer_final']['result'];row['before_close_continuation']=namespace(outer,result['absent'],result['protected_sha256'],False)
+  secret=(C/'fixture-password').read_text().removesuffix('\n');outer_cli('unmount',[outer],secret,C);idle()
+  row['normal_close_continuation']='passed after prior failed busy close; first failure retained'
+  row['closed_source_sha256']=sha(V);row['params_sha256']=sha(pathlib.Path(str(V)+'.cgdparams'));row['status']='passed';save()
+  FS=['exfat']
+  assert meta(T)['uid']==0 and meta(T)['mode']==0o711 and meta(U)['uid']==1300 and meta(U)['mode']==0o700
+ else:
+  assert not T.exists() and not U.exists();T.mkdir(mode=0o711);os.chmod(T,0o711);U.mkdir(mode=0o700);os.chown(U,1300,1300);(U/'tmp').mkdir(mode=0o700);os.chown(U/'tmp',1300,1300)
+ idle();r['before_mounts']=cmd(['/sbin/mount']);assert len(r['before_mounts'].splitlines())==4
+ node=pathlib.Path('/dev/putter')
+ if policy is None:policy={'usermount':cmd(['/sbin/sysctl','-n','vfs.generic.usermount']).strip(),'node':meta(node),'rdev':node.stat().st_rdev};r['policy_before']=policy;save()
  os.chown(node,0,1300);os.chmod(node,0o660);cmd(['/sbin/sysctl','-w','vfs.generic.usermount=1'])
  payload=h.load_payload(R/'payload');body=payload['bitcoin.pdf'][:65536]+payload['page.txt']
  for filesystem in FS:
