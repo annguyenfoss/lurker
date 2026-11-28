@@ -17,8 +17,12 @@ procedure it uses. Correcting Lurker's misuse of an existing upstream interface
 is in scope; devising a new recovery/retry technique to overcome upstream's
 limitation is not, even if the change is small or uses ordinary syscalls.
 
-**Status:** planning and scope review complete; follow-up experiments and repairs
-not started. Both close behaviors remain unfixed. Run 03 evidence stays frozen.
+**Status:** bounded investigation and candidate validation executed in run 04.
+NTFS remains an assessed native limitation, unfixed. The CryFS exit-wait
+interpretation was corrected and validated, but the historical intermittent
+refusal was not reproduced and its precise cause remains unconfirmed; it is not
+claimed fully fixed. See `results/netbsd-close-investigation.md` for execution,
+claim limits and cleanup. Run 03 evidence stays frozen.
 
 ## 1. Scope review and resulting limits
 
