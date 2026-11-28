@@ -33,7 +33,11 @@ PLATFORM_PATCHES = {
     "Darwin": {"cryfs": ["native/macos/cryfs-fuse-t.patch",
                          "native/folder/cryfs/macos-exclusive-publication.patch"]},
     "FreeBSD": {"gocryptfs": ["native/folder/gocryptfs/freebsd-futimes.patch"]},
-    "DragonFly": {"gocryptfs": ["native/folder/gocryptfs/dragonfly/gocryptfs.patch"]},
+    "DragonFly": {"gocryptfs": ["native/folder/gocryptfs/dragonfly/gocryptfs.patch"],
+                  "cryfs": ["native/folder/cryfs/dragonfly/platform.patch",
+                            "native/folder/cryfs/dragonfly/allocator.patch",
+                            "native/folder/cryfs/dragonfly/managed.patch",
+                            "native/folder/cryfs/dragonfly/exclusive-create.patch"]},
     "NetBSD": {"cryfs": ["native/folder/cryfs/netbsd-platform.patch"]},
     "OpenBSD": {"cryfs": ["native/folder/cryfs/openbsd-platform.patch"]},
 }
@@ -323,11 +327,11 @@ def conan_boost_include(conan: list[str], options: list[str], src: Path,
     return include, f"/usr/src/boost-{version}/include"
 
 
-def freebsd_runtime_packages(binary: Path, src: Path, licenses: Path) -> tuple[str, list[dict]]:
+def freebsd_runtime_packages(binary: Path, src: Path, licenses: Path, *, system="FreeBSD") -> tuple[str, list[dict]]:
     """Retain the actual official-package closure and its notices, not Conan identities."""
     linked = capture(["ldd", str(binary)], src)
     if "not found" in linked:
-        raise RuntimeError("FreeBSD CryFS has unresolved native runtime libraries")
+        raise RuntimeError(system + " CryFS has unresolved native runtime libraries")
     packages = {}
     for line in linked.splitlines():
         fields = line.split()
@@ -342,12 +346,12 @@ def freebsd_runtime_packages(binary: Path, src: Path, licenses: Path) -> tuple[s
         license_names = capture(["pkg", "query", "%L", owner], src).splitlines()
         notice = FREEBSD_LICENSE_ROOT / owner
         if not notice.is_dir() or not any(p.is_file() for p in notice.rglob("*")):
-            raise RuntimeError("FreeBSD runtime package license missing: " + owner)
+            raise RuntimeError(system + " runtime package license missing: " + owner)
         shutil.copytree(notice, licenses / owner, dirs_exist_ok=True)
         packages[owner] = {"name": name, "version": version, "origin": origin,
                            "licenses": license_names, "libraries": [library]}
     if not packages:
-        raise RuntimeError("FreeBSD CryFS runtime package closure is empty")
+        raise RuntimeError(system + " CryFS runtime package closure is empty")
     return linked, [packages[key] for key in sorted(packages)]
 
 
@@ -371,6 +375,43 @@ def build_freebsd_cryfs(src: Path, jobs: int, log, env) -> tuple[Path, dict]:
                                               "boost-libs", "range-v3", "spdlog", "fusefs-libs", "curl"], src).splitlines()},
     }
 
+
+
+def build_dragonfly_cryfs(src: Path, jobs: int, log, env) -> tuple[Path, dict]:
+    """Use the qualified native userspace bootstrap in the upstream CMake build."""
+    for tool in ("cmake", "ninja", "cc", "c++", "pkg-config", "pkg", "ldd"):
+        if not shutil.which(tool):
+            raise RuntimeError("Missing DragonFly CryFS build prerequisite: " + tool)
+    if shutil.disk_usage(src).free < 2 * 1024 ** 3:
+        raise RuntimeError("DragonFly CryFS build needs at least2GiB free")
+    here = ROOT / "native/folder/cryfs/dragonfly"
+    headers = Path(env.get("LURKER_DRAGONFLY_KERNEL_HEADERS", "/usr/src/sys")).resolve()
+    wire = headers / "vfs/fuse/fuse_abi.h"
+    if not wire.is_file():
+        raise RuntimeError("Set LURKER_DRAGONFLY_KERNEL_HEADERS to the matching stock sys source directory")
+    run(["pkg-config", "--exists", "fuse"], src, log, env)
+    run(["git", "submodule", "update", "--init", "--recursive"], src, log, env)
+    submodules = capture(["git", "submodule", "status", "--recursive"], src)
+    if any(line.startswith(("+", "-", "U")) for line in submodules.splitlines()):
+        raise RuntimeError("DragonFly CryFS source submodule pin differs")
+    flags = " ".join(map(shlex.quote, ["-DBOOST_STACKTRACE_GNU_SOURCE_NOT_REQUIRED", "-I" + str(here)]))
+    configure = ["-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=OFF",
+                 "-DCRYFS_UPDATE_CHECKS=OFF", "-DDISABLE_OPENMP=ON", "-DCMAKE_SKIP_RPATH=TRUE",
+                 "-DCMAKE_CXX_FLAGS=" + flags, "-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=" + str(here / "build.cmake"),
+                 "-DLURKER_DRAGONFLY_HEADERS=" + str(headers)]
+    build = src / "build/DragonFly"
+    run(["cmake", "-S", str(src), "-B", str(build), *configure], src, log, env)
+    run(["cmake", "--build", str(build), "--target", "cryfs", "--parallel", str(jobs)], src, log, env)
+    names = ["build.cmake", "locked-arena.c", "locked-arena.h", "managed.c", "managed.h"]
+    return build / "src/cryfs-cli/cryfs", {
+        "managed_bootstrap_protocol": 1, "native_broker_required": True,
+        "native_port_sources": {str((here / name).relative_to(ROOT)): sha256(here / name) for name in names},
+        "native_build": {"provider": "DragonFly DPorts packages", "configure": configure,
+                         "compiler": capture(["c++", "--version"], src).splitlines()[0],
+                         "wire_header": str(wire), "wire_header_sha256": sha256(wire),
+                         "fuse_abi": capture(["pkg-config", "--modversion", "fuse"], src),
+                         "submodules": submodules.splitlines()},
+    }
 
 
 def netbsd_refuse_environment(build: Path, env: dict, include=Path("/usr/include")) -> tuple[dict, dict]:
@@ -627,6 +668,18 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
             run([str(output / name), "--version"], src, log, env)
             toolchain = capture(["cmake", "--version"], src).splitlines()[0]
             license_paths = [src / "LICENSE.txt"]
+        elif build_system == "DragonFly":
+            binary, native_manifest = build_dragonfly_cryfs(src, jobs, log, env)
+            shutil.copy2(binary, output / name)
+            # The private engine deliberately refuses all direct unprivileged
+            # bootstrap attempts, including --version. Only its native broker
+            # can supply an empty locked arena and permanently drop credentials.
+            refused = subprocess.run([str(output / name), "--version"], cwd=src, env=env,
+                                     stdout=log, stderr=subprocess.STDOUT, timeout=30)
+            if refused.returncode != 81:
+                raise RuntimeError("DragonFly CryFS direct bootstrap was not refused")
+            toolchain = capture(["cmake", "--version"], src).splitlines()[0]
+            license_paths = [src / "LICENSE.txt"]
         elif build_system == "NetBSD":
             binary, native_manifest = build_netbsd_cryfs(src, jobs, log, env)
             shutil.copy2(binary, output / name)
@@ -708,6 +761,23 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
             (license_dir / "go-runtime.json").write_text(json.dumps(runtime_notices, indent=2) + "\n")
         elif build_system == "FreeBSD":
             native_dependencies, dependencies = freebsd_runtime_packages(output / name, src, license_dir / "native")
+        elif build_system == "DragonFly":
+            native_dependencies, dependencies = freebsd_runtime_packages(output / name, src, license_dir / "native", system="DragonFly")
+            for relative, expected in native_manifest["native_port_sources"].items():
+                source_file = ROOT / relative
+                if sha256(source_file) != expected:
+                    raise RuntimeError("DragonFly native source changed during build: " + relative)
+                notice_target = license_dir / "native-port" / relative
+                notice_target.parent.mkdir(parents=True, exist_ok=True)
+                copy_notice(source_file, notice_target)
+            # Include licenses of the exact static vendored source submodules.
+            names = capture(["git", "ls-files", "--recurse-submodules", "-z"], src).split("\0")
+            for relative in filter(None, names):
+                path = Path(relative)
+                if path.name.upper().startswith(("LICENSE", "COPYING", "NOTICE", "PATENTS")):
+                    notice_target = license_dir / "source" / path
+                    notice_target.parent.mkdir(parents=True, exist_ok=True)
+                    copy_notice(src / path, notice_target)
         elif build_system == "NetBSD":
             native_dependencies, dependencies = netbsd_runtime_packages(output / name, src, license_dir / "native")
         elif build_system == "OpenBSD":

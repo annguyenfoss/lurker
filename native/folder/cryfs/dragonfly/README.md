@@ -22,3 +22,19 @@ permanent credential drop, fork refusal, final unmapping and the raw caller
 recipe. Elevation executes only the verified administrator-installed binary.
 Actual CryFS key lifetimes, startup/confinement, caller I/O, adopted FUSE transport
 and mounted persistence remain separate gates.
+
+The host-finish report records the subsequently passing full-engine pilots on
+HAMMER2, encrypted ext4 and UFS1, including namespace, privacy, busy/signal,
+reopen/append and all owned-worker exits0. Product admission and packaging remain
+separate. `exclusive-create.patch` fixes new-block publication while preserving
+synced atomic replacement of existing blocks; the full engine uses it.
+
+The shared folder builder now has a source-build candidate for DragonFly CryFS.
+It applies the pinned common/platform/allocator/managed/publication patches and
+adds the native C bootstrap to the ordinary upstream CMake executable. It builds
+without the historical private archive cache, records source/header/submodule
+identities and gathers package/static-vendor notices. The matching stock kernel
+source `sys` directory is a build input supplied with
+`LURKER_DRAGONFLY_KERNEL_HEADERS`; no kernel is built or changed. FUSE remains an
+external prerequisite. This new shared build still requires native validation,
+private dependency staging and an identified trusted broker before installed use.
