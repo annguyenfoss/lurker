@@ -16,17 +16,19 @@ import time
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('phase', choices=('prepare', 'postboot'))
+parser.add_argument('--file-stack-cohort', action='store_true', help='Reuse the qualified file-container and Cryptomator file-backing fixtures')
 arguments = parser.parse_args()
+cohort = '02' if arguments.file_stack_cohort else '01'
 assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
 assert json.loads((job.parents[1] / 'active-job/owner.json').read_text())['job'] == str(job)
 base = Path('/srv/lurker-fresh-20261127')
-output = base / 'host-finish-20261128-shutdown-cohort-01'
-parent = Path('/mnt/lurker-host-finish-shutdown-20261128-01')
-protected = Path('/var/backups/lurker-host-finish-20261128-shutdown01')
+output = base / ('host-finish-20261128-shutdown-cohort-' + cohort)
+parent = Path('/mnt/lurker-host-finish-shutdown-20261128-' + cohort)
+protected = Path('/var/backups/lurker-host-finish-20261128-shutdown' + cohort)
 service = Path('/usr/local/etc/rc.d/lurker_shutdown')
 targets = Path('/usr/local/etc/lurker/host-finish-20261128-targets')
-service_log = Path('/var/log/lurker-host-finish-20261128-shutdown01.log')
+service_log = Path('/var/log/lurker-host-finish-20261128-shutdown' + cohort + '.log')
 sys.path.insert(0, str(Path.cwd() / 'scripts'))
 import native_mount_snapshot as native
 spec = importlib.util.spec_from_file_location('payload_suite', Path.cwd() / 'scripts/test-filesystem-cli.py')
@@ -201,7 +203,7 @@ for name, value in candidate['products'].items():
     path = Path('/usr/local/bin') / name
     trusted(path)
     assert digest(path) == value
-plan_path = Path('/var/run/lurker-host-finish-device-plan-20261128-01.json') if arguments.phase == 'prepare' else protected / 'device-plan.json'
+plan_path = Path('/var/run/lurker-host-finish-device-plan-20261128-01.json') if arguments.phase == 'prepare' and not arguments.file_stack_cohort else (Path('/var/backups/lurker-host-finish-20261128-shutdown01/device-plan.json') if arguments.phase == 'prepare' else protected / 'device-plan.json')
 trusted(plan_path)
 assert digest(plan_path) == 'b47c8864bae35031544b097bc549f026c56965dc127737284820b6ecc377dbd4'
 plan = json.loads(plan_path.read_text())
@@ -221,53 +223,85 @@ if arguments.phase == 'prepare':
     root(['/bin/mkdir', '-m', '0711', parent], 'mount-parent')
     trusted(parent)
     seven = ('ext4', 'ufs1', 'ufs2', 'hammer2', 'ntfs', 'exfat', 'zfs')
-    for filesystem in seven:
-        prior = json.loads((base / f'host-finish-20261128-cryptomator-backing-{filesystem}-01-device/result.json').read_text())
-        assert prior['status'] == 'passed' and prior['outer'] == plan['cryptomator'][filesystem]
-        row = new_row('geli-' + filesystem, 'geli', filesystem, prior['outer'], Path(prior['output']) / 'outer-password', 'root')
+    if arguments.file_stack_cohort:
+        for number, backend in ((7, 'geli'), (8, 'veracrypt')):
+            prior_output = base / f'host-finish-20261128-guardian-product-{number:02d}'
+            prior = json.loads((prior_output / 'result.json').read_text())
+            assert prior['status'] == 'passed' and prior['product_source'] == report['product_source']
+            for previous in prior['rows']:
+                filesystem = previous['filesystem']
+                assert previous['status'] == 'passed' and previous['source_kind'] == 'file-container'
+                row = new_row(backend + '-' + filesystem, backend, filesystem, previous['cli']['source'],
+                    prior_output / (filesystem + '-password'), 'root', deleted=previous['cli']['deleted_namespace'])
+                mount(row, 'initial')
+                payload(row, 'initial')
+        backings = {}
+        for filesystem in seven:
+            number = '03' if filesystem == 'ext4' else '01'
+            prior_output = base / f'host-finish-20261128-cryptomator-backing-{filesystem}-{number}'
+            prior = json.loads((prior_output / 'result.json').read_text())
+            assert prior['status'] == 'passed' and Path(prior['outer']).is_file()
+            backings[filesystem] = prior
+            row = new_row('geli-' + filesystem, 'geli', filesystem, prior['outer'], prior_output / 'outer-password', 'root')
+            mount(row, 'initial')
+            seed(row)
+        native_rows = list(report['cases'])
+        for filesystem, prior in backings.items():
+            inner = prior['inner_result']
+            relocated = parent / ('geli-' + filesystem) / Path(inner['source']).relative_to(prior['outer_mount'])
+            row = new_row(filesystem + '-cryptomator', 'cryptomator', filesystem, relocated,
+                Path(prior['output']) / 'inner-password', 'adjutant', deleted=inner['deleted_namespace'])
+            mount(row, 'initial')
+            payload(row, 'initial')
+        assert len(native_rows) == 11 and len(report['cases']) == 18
+    else:
+        for filesystem in seven:
+            prior = json.loads((base / f'host-finish-20261128-cryptomator-backing-{filesystem}-01-device/result.json').read_text())
+            assert prior['status'] == 'passed' and prior['outer'] == plan['cryptomator'][filesystem]
+            row = new_row('geli-' + filesystem, 'geli', filesystem, prior['outer'], Path(prior['output']) / 'outer-password', 'root')
+            mount(row, 'initial')
+            seed(row)
+        vc = json.loads((base / 'host-finish-20261128-guardian-product-11/result.json').read_text())
+        assert vc['status'] == 'passed'
+        for prior in vc['rows']:
+            filesystem = prior['filesystem']
+            assert prior['status'] == 'passed' and prior['cli']['source'] == plan['veracrypt_other'][filesystem]
+            row = new_row('veracrypt-' + filesystem, 'veracrypt', filesystem, prior['cli']['source'],
+                base / 'host-finish-20261128-guardian-product-11' / (filesystem + '-password'), 'root', deleted=prior['cli']['deleted_namespace'])
+            mount(row, 'initial')
+            payload(row, 'initial')
+        for backend in ('geli', 'veracrypt'):
+            for filesystem in ('xfs', 'btrfs'):
+                label = backend + '-' + filesystem
+                row = new_row(label, backend, filesystem, plan[backend][filesystem], credential(label), 'root')
+                create(row, force=True)
+                mount(row, 'initial')
+                seed(row)
+        row = new_row('helper-file-ufs2', 'geli', 'ufs2', output / 'helper-ufs2.img', credential('helper-file-ufs2'), 'root')
+        create(row, size='0.125')
         mount(row, 'initial')
         seed(row)
-    vc = json.loads((base / 'host-finish-20261128-guardian-product-11/result.json').read_text())
-    assert vc['status'] == 'passed'
-    for prior in vc['rows']:
-        filesystem = prior['filesystem']
-        assert prior['status'] == 'passed' and prior['cli']['source'] == plan['veracrypt_other'][filesystem]
-        row = new_row('veracrypt-' + filesystem, 'veracrypt', filesystem, prior['cli']['source'],
-            base / 'host-finish-20261128-guardian-product-11' / (filesystem + '-password'), 'root', deleted=prior['cli']['deleted_namespace'])
-        mount(row, 'initial')
-        payload(row, 'initial')
-    for backend in ('geli', 'veracrypt'):
-        for filesystem in ('xfs', 'btrfs'):
-            label = backend + '-' + filesystem
-            row = new_row(label, backend, filesystem, plan[backend][filesystem], credential(label), 'root')
-            create(row, force=True)
+        native_rows = list(report['cases'])
+        for filesystem in seven:
+            backing = parent / ('geli-' + filesystem)
+            for backend in ('pefs', 'gocryptfs', 'cryfs'):
+                if filesystem in ('ntfs', 'exfat') and backend != 'gocryptfs':
+                    continue
+                label = filesystem + '-' + backend
+                target = backing / 'shutdown-pefs-plain' if filesystem == 'hammer2' and backend == 'pefs' else None
+                row = new_row(label, backend, filesystem, backing / ('shutdown-' + backend), credential(label),
+                              'root' if backend == 'pefs' else 'adjutant', target=target)
+                create(row)
+                mount(row, 'initial')
+                seed(row)
+            prior = json.loads((base / f'host-finish-20261128-cryptomator-backing-{filesystem}-01-device/result.json').read_text())
+            inner = prior['inner_result']
+            relocated = backing / Path(inner['source']).relative_to(prior['outer_mount'])
+            row = new_row(filesystem + '-cryptomator', 'cryptomator', filesystem, relocated,
+                          Path(prior['output']) / 'inner-password', 'adjutant', deleted=inner['deleted_namespace'])
             mount(row, 'initial')
-            seed(row)
-    row = new_row('helper-file-ufs2', 'geli', 'ufs2', output / 'helper-ufs2.img', credential('helper-file-ufs2'), 'root')
-    create(row, size='0.125')
-    mount(row, 'initial')
-    seed(row)
-    native_rows = list(report['cases'])
-    for filesystem in seven:
-        backing = parent / ('geli-' + filesystem)
-        for backend in ('pefs', 'gocryptfs', 'cryfs'):
-            if filesystem in ('ntfs', 'exfat') and backend != 'gocryptfs':
-                continue
-            label = filesystem + '-' + backend
-            target = backing / 'shutdown-pefs-plain' if filesystem == 'hammer2' and backend == 'pefs' else None
-            row = new_row(label, backend, filesystem, backing / ('shutdown-' + backend), credential(label),
-                          'root' if backend == 'pefs' else 'adjutant', target=target)
-            create(row)
-            mount(row, 'initial')
-            seed(row)
-        prior = json.loads((base / f'host-finish-20261128-cryptomator-backing-{filesystem}-01-device/result.json').read_text())
-        inner = prior['inner_result']
-        relocated = backing / Path(inner['source']).relative_to(prior['outer_mount'])
-        row = new_row(filesystem + '-cryptomator', 'cryptomator', filesystem, relocated,
-                      Path(prior['output']) / 'inner-password', 'adjutant', deleted=inner['deleted_namespace'])
-        mount(row, 'initial')
-        payload(row, 'initial')
-    assert len(native_rows) == 19 and len(report['cases']) == 43
+            payload(row, 'initial')
+        assert len(native_rows) == 19 and len(report['cases']) == 43
     order = [r for r in report['cases'] if r not in native_rows] + native_rows
     report['shutdown_order'] = [r['label'] for r in order]
     root(['/bin/mkdir', '-m', '0755', protected], 'protected-evidence-parent')
@@ -330,8 +364,8 @@ else:
     log = root(['/bin/cat', service_log], 'actual-shutdown-service-log').stdout.decode()
     assert 'BEGIN action=faststop\n' in log and 'END action=faststop status=0\n' in log
     actual_close = log.split('BEGIN action=faststop\n', 1)[1].split('END action=faststop status=0\n', 1)[0]
-    assert actual_close.count('Closed native BSD container.') == 24
-    assert actual_close.count('Directory vault closed.') == 19
+    assert actual_close.count('Closed native BSD container.') == (11 if arguments.file_stack_cohort else 24)
+    assert actual_close.count('Directory vault closed.') == (7 if arguments.file_stack_cohort else 19)
     report['actual_service_log_sha256'] = hashlib.sha256(log.encode()).hexdigest()
     assert root(['/sbin/sysctl', '-n', 'vfs.usermount'], 'postboot-usermount').stdout.strip() == b'1'
     for row in report['cases']:
