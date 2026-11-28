@@ -40,6 +40,10 @@ def main():
     parser.add_argument("--direct-engine", type=Path)
     parser.add_argument("--direct-engine-sha256")
     parser.add_argument("--direct-only", action="store_true")
+    parser.add_argument("--app", type=Path, help="Exact frozen candidate app instead of the initial baseline")
+    parser.add_argument("--cli-sha256")
+    parser.add_argument("--packaged-engine-sha256")
+    parser.add_argument("--product-commit")
     args = parser.parse_args()
     assert sys.platform == "darwin" and os.getuid() == os.geteuid() == 501
     assert os.environ.get("LURKER_TEST_JOB_DIR"), "requires serialized runner"
@@ -50,17 +54,21 @@ def main():
         if key.startswith(("DYLD_", "LURKER_BACKEND_")):
             del os.environ[key]
     backend = "gocryptfs" if args.filesystem == "ext4" else "cryfs"
-    binary = APP / "Contents/MacOS/lurker"
-    engine = APP / "Contents/Helpers/backends" / backend
+    candidate = args.app or APP
+    assert bool(args.app) == bool(args.cli_sha256) == bool(args.packaged_engine_sha256) == bool(args.product_commit)
+    binary = candidate / "Contents/MacOS/lurker"
+    engine = candidate / "Contents/Helpers/backends" / backend
     # Package layout is resolved explicitly, never by PATH/developer overrides.
     if not engine.exists():
-        engine = APP / "Contents/Helpers" / backend
-    assert digest(binary) == HASHES["cli"]
+        engine = candidate / "Contents/Helpers" / backend
+    assert digest(binary) == (args.cli_sha256 or HASHES["cli"])
+    if args.packaged_engine_sha256:
+        assert digest(engine) == args.packaged_engine_sha256
     assert bool(args.direct_engine) == bool(args.direct_engine_sha256)
     if args.direct_engine:
         engine = args.direct_engine.resolve(strict=True)
         assert digest(engine) == args.direct_engine_sha256
-    elif backend in HASHES:
+    elif backend in HASHES and not args.app:
         assert digest(engine) == HASHES[backend]
     driver = DRIVERS / ("fuse-ext2-macfuse" if backend == "gocryptfs" else "fuse-exfat-macfuse")
     assert digest(driver) == HASHES[args.filesystem]
@@ -73,7 +81,7 @@ def main():
     image = root / "backing.dmg"
     result = {"status": "running", "root": str(root), "started": time.time(),
               "controller_commit": os.environ["LURKER_TEST_SOURCE_COMMIT"],
-              "product_commit": "025f558499695a9962ff9754ee9663c0ba7bc95e",
+              "product_commit": args.product_commit or "025f558499695a9962ff9754ee9663c0ba7bc95e",
               "controller_sha256": digest(__file__), "uid": os.getuid(), "euid": os.geteuid(),
               "backend": backend, "filesystem": args.filesystem,
               "backing_noapplexattr": args.backing_noapplexattr,
