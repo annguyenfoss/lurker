@@ -80,6 +80,20 @@ def main():
             raise RuntimeError("native pilot command failed: " + str(log))
         return log.read_text()
 
+    def cryfs_identity():
+        values = {}
+        def flatten(value, prefix=""):
+            for name, item in value.items():
+                key = prefix + name
+                if isinstance(item, dict):
+                    flatten(item, key + ".")
+                else:
+                    values[key] = item
+        flatten(json.loads((localstate / "basedirs").read_text()))
+        if set(values) != {str(source) + ".filesystemId"}:
+            raise RuntimeError("CryFS source identity history used a session alias or changed label")
+        return values
+
     class Broker:
         def __init__(self):
             self.state = Path("/var/run/ldf-" + secrets.token_hex(8))
@@ -160,6 +174,9 @@ def main():
                 if any(row.split()[1] == str(self.mount) for row in subprocess.check_output(
                         ["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):
                     raise RuntimeError("mount remains after normal close")
+                if args.engine == "cryfs" and any(row.split()[1] in [str(self.state / "b"), str(self.state / "s")]
+                        for row in subprocess.check_output(["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):
+                    raise RuntimeError("CryFS source/state alias remains after normal close")
             save()
 
     try:
@@ -172,6 +189,8 @@ def main():
             run([args.prefix / args.engine, "-q", "-init", "-passfile", credential, source], 120)
         first = Broker()
         first.guard()
+        if args.engine == "cryfs":
+            result["cryfs_source_identity_initial"] = cryfs_identity()
         harness = Path(__file__).resolve().parents[4] / "scripts/test-mounted-payload.py"
         result["write"] = json.loads(run([sys.executable, harness, "write", first.mount, payload]))
         if (first.mount / "foreign-created").exists():
@@ -234,9 +253,13 @@ print(json.dumps({'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'egid'
         signal_file.unlink()
         first.close()
         second = Broker()
+        if args.engine == "cryfs" and cryfs_identity() != result["cryfs_source_identity_initial"]:
+            raise RuntimeError("CryFS source identity history differs after reopen")
         result["append"] = json.loads(run([sys.executable, harness, "append", second.mount, payload]))
         second.close()
         third = Broker()
+        if args.engine == "cryfs" and cryfs_identity() != result["cryfs_source_identity_initial"]:
+            raise RuntimeError("CryFS source identity history differs after second reopen")
         result["verify"] = json.loads(run([sys.executable, harness, "verify", third.mount, payload]))
         # Disconnect the original command transport, then authenticate a new
         # root helper connection to the same protected socket and owned mount.
@@ -252,6 +275,13 @@ print(json.dumps({'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'egid'
         if any(row.split()[1] == str(third.mount) for row in subprocess.check_output(
                 ["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):
             raise RuntimeError("reconnected close left a native mount")
+        if args.engine == "cryfs":
+            if any(row.split()[1] in [str(third.state / "b"), str(third.state / "s")]
+                    for row in subprocess.check_output(["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):
+                raise RuntimeError("reconnected close left a CryFS source/state alias")
+            result["cryfs_source_identity_final"] = cryfs_identity()
+            if result["cryfs_source_identity_final"] != result["cryfs_source_identity_initial"]:
+                raise RuntimeError("CryFS source identity history differs after final close")
         result["status"] = "passed-staged-native-pilot"
     except BaseException as error:
         result.update(status="failed-retained", error=repr(error))
