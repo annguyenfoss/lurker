@@ -51,3 +51,20 @@ upstream source with its documented custom-I/O option. No kernel change was made
 Do not remove a system prerequisite or reboot the VM as an undocumented substitute
 for recovering the failed sessions. Any later host teardown must preserve original
 failures and distinguish normal close from shutdown/crash cleanup.
+
+## Completed disposable-backing cleanup
+
+Withdrawal verification run `20261128T161134Z-3efd387d` normally closed the exact
+worker-free exFAT outer session `17937-1795880273755728648-0` through the unchanged
+qualified8ca disk binary. It checked the original failed inner receipt had zero
+brokers, compared the exact source/session/target and product hash, then required
+unmount exit0, target absence and byte-equivalent remaining old disk sessions.
+There was no force. The failed inner receipt SHA-256 remains
+`0bbe072edee95e96cf5d3b429d0a40d8eabad688915bc41ddbd687ef10c0f64c`.
+
+Native cleanup receipt:
+`/tmp/lurker-matrix-1300/runs/20261128T161134Z-3efd387d-dragonflybsd/exfat-normal-close.json`.
+The original encrypted image/key/failed receipt remain preserved. This is cleanup
+of a disposable backing, not an exFAT directory-engine qualification pass. The
+two older failed ext4/UFS1 outer sessions and their associated failed CryFS
+resources remain separately retained as listed above.

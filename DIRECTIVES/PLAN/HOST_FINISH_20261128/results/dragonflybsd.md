@@ -1260,3 +1260,10 @@ failed mounts/workers are preserved rather than forced away; their exact states,
 source sessions, observations and safe boundaries are in archive `RECOVERY.md`.
 No kernel patch, deep-memory inspection, forced failed-fixture teardown, reboot,
 push, merge, squash or history rewrite was performed by this withdrawal.
+
+Withdrawal run `20261128T161134Z-3efd387d` passed archive isolation (136 complete,
+non-executable samples; exact active core/builder/native baseline), all19 shared
+builder regressions and normal close of the worker-free exFAT outer session.
+Both older failed outer sessions were compared before/after and are unchanged.
+Workspace check/test remain running at this checkpoint. Details and the native
+cleanup receipt are in the invention archive's `WITHDRAWAL.md`/`RECOVERY.md`.
