@@ -5,9 +5,12 @@ bindings using common `native/lkl/guardian-protocol.h` and
 `native/lkl/guardian-runtime.h`. Shared state, owned-child reaping, release and
 reply construction live in the common runtime; this file retains native process,
 regular-file, barrier and socket callbacks. It contains no
-embedded kernel or filesystem code. It is not yet integrated into the external
-FUSE driver or Lurker. No driver installation, product dispatch or mapped-device
-support follows from these controls.
+embedded kernel or filesystem code. The Darwin adapter and core now integrate
+these primitives for native XFS/Btrfs over regular-file VeraCrypt views. The
+primitive controls below retain their original narrower scope. Current exact
+artifact qualification and remaining package gates are recorded in
+`DIRECTIVES/PLAN/HOST_FINISH_20261128/results/macos.md`; mapped providers remain
+refused. See `guardian-service.md` for the public caller and install contract.
 
 The parent records `waitpid` for its exact spawned child. A worker DRAINED
 message or clean-looking file cannot override a nonzero wait result. Source and
@@ -43,11 +46,11 @@ FUSE, filesystem mount or device operation. The visible-clean/exit-1 case writes
 structurally valid final frame, injects its status-fsync EIO, refuses the attempted
 error overwrite and actually exits 1; the parent still refuses success.
 
-Remaining gates include the long-lived supervisor loop and startup context,
+At the original primitive-only milestone, remaining gates included the long-lived supervisor loop and startup context,
 worker/driver integration, exact executable/source identity capture, native mount
 identity callbacks, production caller/core/session capability fencing and the
-three-filesystem I/O/halt controls. The LKL-dependent work remains at its previous
-coordination checkpoint; plain POSIX primitive results do not admit that route. Any plan to invent kernel
+three-filesystem I/O/halt controls. Plain POSIX primitive results alone do not
+admit a storage route. Any plan to invent kernel
 shutdown, thread-join, syscall or credential behavior is cut. These userspace
 checks must use existing native and upstream interfaces; they do not justify
 creating a new kernel interface when a dependency fails.

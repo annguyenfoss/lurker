@@ -193,7 +193,14 @@ the native driver's probe. The defaults below apply to other filesystems.
   - `--volume-type=normal`
   - `--hash=SHA-512`
   - `--filesystem=none` on Linux (followed by mkfs.btrfs)
-  - `--filesystem=exFAT` on macOS (VeraCrypt formats the virtual disk)
+  - `--filesystem=exFAT` by default on macOS (VeraCrypt formats the virtual disk)
+  - Native macOS XFS/Btrfs file containers use `--filesystem=none` followed by
+    separately installed native formatters and the regular-file guardian route.
+    Cipher/hash/PIM/keyfile profiles are unchanged. New roots are caller-owned
+    0700; ordinary open preserves existing metadata. Apple/mapped/physical and
+    read-only providers are not admitted by this route. See
+    `native/macos/guardian-service.md` and the exact host-finish report for scope
+    and package qualification.
   - `--random-source=/dev/urandom`
   - `--pim=0`
   - `-k ""` for password authentication, or `-k <keyfile>` with an empty password for keyfile-only authentication

@@ -129,3 +129,54 @@ failure withheld successful retirement after storage had already been released.
 All actual service children were reaped. These controls do not establish a
 mounted or encrypted product route. The regular-file real-library pilot and
 core/provider/install qualification remain separate gates.
+
+## Public regular-file service and core integration
+
+The standalone driver accepts
+`--guardian-v2 SOURCE POINT xfs|btrfs NEW_PRIVATE_SESSION`; only a freshly
+formatted, caller-owned initialization may add `--initialize-new-root`.
+`--guardian-rpc-v2 PRIVATE_SESSION query|close|retire` is the public login-user
+caller. It pins the running driver's component hash, verifies the held status
+inode, current boot and live peer/birth/nonces, and emits one strict 512-byte v2
+reply. RETIRE additionally requires the checked native exit event described
+above. A status file, stored PID, disappeared process or DRAINED message never
+authorizes outer crypto detach. `--lurker-capabilities` advertises these precise
+userspace protocols without initializing LKL.
+
+The separately installed prerequisite directory is
+`/usr/local/libexec/lurker-filesystems/native-guardian-v2`, containing
+`lklfuse-macfuse`, `mkfs.xfs`, `mkntfs` and `ntfs2btrfs`. It may be an
+administrator-controlled link to a versioned protected prefix. Every resolved
+component and ancestor must be root-owned without group/other write access.
+Drivers and formatters always execute as the login user. Never sudo an input
+artifact; use the trusted native install tool to copy reviewed bytes first.
+macFUSE and filesystem tools remain external prerequisites, outside the app/DMG.
+
+Core records distinct `NativeGuardianXfs`/`NativeGuardianBtrfs` session kinds,
+so a legacy helper rejects them before its old close path. The desktop requires
+integer `macos_native_guardian_protocol=1` before sending Auto/VC requests or
+credentials. New Create uses the native formatter on a private blank image,
+copies only fresh metadata into the authenticated regular-file view, then
+initializes the new root to the caller UID/GID and 0700 through the real worker.
+Ordinary open preserves metadata. XFS uses the documented compatible mkfs7.3
+feature selection; Btrfs uses the pinned native mkntfs/ntfs2btrfs fresh conversion
+and preserves its read-only metadata image. No VM or network transport is selected.
+
+The core journal binds encrypted source, decrypted regular-file geometry/inode,
+status inode, component hash, guardian/worker PID and birth, boot, underlay and
+actual native FSID. Normal close first unmounts through the native OS, then
+requires a fresh authenticated clean reply with actual owned worker exit0 and
+all drain/flush/custody checks. Only then may VeraCrypt close. A further live
+RETIRE exchange proves service exit0 before the journal is removed. A failed or
+uncertain phase preserves the provider/session; a recovery call must obtain live
+authority again. The recorded versioned driver path remains authoritative for
+closing existing sessions after a prerequisite upgrade.
+
+Current route scope is writable regular-file VeraCrypt containers only. Apple,
+mapped/character, physical-device and read-only requests do not silently fall
+back. Minimum encrypted-file sizes are 513MiB XFS and 2049MiB Btrfs including
+headers. Existing legacy sessions retain their old close implementation; new
+sessions never launch the legacy VM/SSHFS route. Native mounted, actual encrypted
+provider and development-product controls are recorded with exact identities in
+the host report. Final package results must be read there separately; these
+integration details do not relabel historical primitive controls as product proof.
