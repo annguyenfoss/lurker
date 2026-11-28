@@ -8,11 +8,11 @@ The canonical working tree and index were inspected; unrelated changes remain un
 
 | Task | Assigned cases / acceptance | Current state |
 | --- | --- | --- |
-| NTFS-DEPLOY | Debian native package; CLI/helper/desktop and all bundled engines; trusted installed paths, manifests and package integrity | Pending candidate build/install |
-| NTFS-PRIVACY | Fresh AES LUKS1, LUKS2, privileged VeraCrypt CLI file containers and retained LUKS2 helper file route; caller 1300 and foreign 65534; three payload opens; separate deliberately permissive old-root preservation | Pending installed candidate |
-| NTFS-NAMESPACE | Native NTFS inner plus gocryptfs, CryFS, Cryptomator plaintext over native NTFS; eleven actions each; protected data, worker zero exit, normal close/reopen | Pending installed candidate |
-| HAMMER2-NAMESPACE | Same four roles, file-backed fixtures, actual caller 1300, existing official 7.3.4/matching upstream module cohort | Pending NTFS completion and coordinated boot |
-| UFS2-UNLINK-DIAGNOSIS | Exact Debian driver/layout/transport evidence to Fedora; disposable equivalent reproduction and actual daemon exit; preserved failed original | Shared Fedora diagnosis gate; no competing correction |
+| NTFS-DEPLOY | Debian native package; CLI/helper/desktop and all bundled engines; trusted installed paths, manifests and package integrity | Done: installed exact candidate, 1,115 manifest files verified |
+| NTFS-PRIVACY | Fresh AES LUKS1, LUKS2, privileged VeraCrypt CLI file containers and retained LUKS2 helper file route; caller 1300 and foreign 65534; three payload opens; separate deliberately permissive old-root preservation | Done: four routes, 48 foreign denials; two old-metadata reopens |
+| NTFS-NAMESPACE | Native NTFS inner plus gocryptfs, CryFS, Cryptomator plaintext over native NTFS; eleven actions each; protected data, worker zero exit, normal close/reopen | Done: four scopes/44 actions, both-layer persistence |
+| HAMMER2-NAMESPACE | Same four roles, file-backed fixtures, actual caller 1300, existing official 7.3.4/matching upstream module cohort | Done: four scopes/44 actions; 6.12 default restored |
+| UFS2-UNLINK-DIAGNOSIS | Exact Debian driver/layout/transport evidence to Fedora; disposable equivalent reproduction and actual daemon exit; preserved failed original | Not done: actual unlink EIO/daemon panic 101 captured; shared upstream comparison/remedy pending |
 | UFS2-REQUALIFICATION | Native plus three directory scopes; affected installed route and payload close/reopen | Held until remedial gate |
 
 No new cipher permutations, device campaign, kernel development or fault campaign
