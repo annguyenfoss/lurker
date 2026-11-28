@@ -141,7 +141,7 @@ def main():
         run([native, "process", str(child)])
         if json.loads((work / result["commands"][-1]["log"]).read_text()) != {"absent": True}:
             raise RuntimeError("reaped native process still reported present")
-        run([native, "mount", "3", "4", str(os.getuid()), "lurker-folder-negative"], expected=77)
+        run([native, "mount", "3", "4", str(os.getuid())], expected=77)
         run([native, "unmount", "0000000000000000", "3", "target"], expected=77)
         result["native_helper_sha256"] = digest(native)
         result["native_helper_controls"] = {"caller": True, "unreaped_child": True,

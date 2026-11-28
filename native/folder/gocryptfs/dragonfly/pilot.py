@@ -112,7 +112,7 @@ def root_pilot():
     current = None
     try:
         for number, phase in enumerate(['write', 'append', 'verify']):
-            label = 'lurker-folder-' + secrets.token_hex(12)
+            native_source = '/dev/fuse'
             fusefd = os.open('/dev/fuse', os.O_RDWR | os.O_CLOEXEC | os.O_NOFOLLOW)
             log = (state / ('engine-%d.log' % number)).open('xb')
             def enter_source():
@@ -122,7 +122,7 @@ def root_pilot():
                                        '/dev/fd/' + str(fusefd)], stdin=subprocess.PIPE,
                                       stdout=log, stderr=subprocess.STDOUT, env=env,
                                       pass_fds=(fusefd, sourcefd), preexec_fn=enter_source, **caller)
-            current = {'phase': phase, 'pid': worker.pid, 'label': label, 'mounted': False}
+            current = {'phase': phase, 'pid': worker.pid, 'native_source': native_source, 'mounted': False}
             report['mounts'].append(current)
             save()
             worker.stdin.write(secret)
@@ -132,11 +132,12 @@ def root_pilot():
                 raise RuntimeError('Engine retained a privileged identity')
             current['process'] = identity
             try:
-                run([native, 'mount', str(fusefd), str(targetfd), str(uid), label],
+                run([native, 'mount', str(fusefd), str(targetfd), str(uid)],
                     inherited=(fusefd, targetfd), timeout=60)
             finally:
                 os.close(fusefd)
-            rows = [r for r in json.loads(run([native, 'mounts'])) if r['source'] == label]
+            rows = [r for r in json.loads(run([native, 'mounts']))
+                    if r['source'] == native_source and r['target'] == str(mountpoint)]
             if len(rows) != 1 or rows[0]['target'] != str(mountpoint) or rows[0]['readonly']:
                 raise RuntimeError('Native RW mount publication differs')
             row = rows[0]
@@ -145,7 +146,7 @@ def root_pilot():
             run([sys.executable, checkout / 'scripts/test-mounted-payload.py', phase, mountpoint, payload], True)
             if number == 0:
                 run([sys.executable, checkout / 'native/folder/gocryptfs/dragonfly/namespace.py', mountpoint,
-                     '--expect-mount-id', row['fsid'], '--expect-source', label, '--expect-fstype', 'fuse',
+                     '--expect-mount-id', row['fsid'], '--expect-source', native_source, '--expect-fstype', 'fuse',
                      '--expect-euid', str(uid), '--receipt', source.parent / 'namespace.json',
                      '--protect-tree', 'Lurker test payload'], True)
                 nobody = pwd.getpwnam('nobody')
@@ -209,6 +210,17 @@ def root_pilot():
                     inherited=(parentfd,), timeout=60)
                 current['recovery_normal_unmount'] = True
                 current['recovery_wait'] = worker.wait(timeout=30)
+            except BaseException as recovery:
+                report['retained_recovery_error'] = repr(recovery)
+        elif current and not current.get('mounted'):
+            try:
+                rows = json.loads(run([native, 'mounts']))
+                if not any(row['target'] == str(mountpoint) for row in rows):
+                    # No mount was published; terminate this still-owned startup
+                    # child cooperatively and preserve its actual failure wait.
+                    if worker.poll() is None:
+                        worker.terminate()
+                    current['failed_startup_wait'] = worker.wait(timeout=10)
             except BaseException as recovery:
                 report['retained_recovery_error'] = repr(recovery)
         raise

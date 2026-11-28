@@ -70,7 +70,7 @@ static int process(int pid)
     return 0;
 }
 
-static int mount_fd(int fusefd, int targetfd, int owner, const char *label)
+static int mount_fd(int fusefd, int targetfd, int owner)
 {
     struct stat held, device, target;
     if (fstat(fusefd, &held) || stat("/dev/fuse", &device) || fstat(targetfd, &target))
@@ -79,17 +79,15 @@ static int mount_fd(int fusefd, int targetfd, int owner, const char *label)
         !S_ISDIR(target.st_mode) || target.st_uid != (uid_t)owner || (target.st_mode & 077)) {
         errno = EPERM; return fail("mount descriptor ownership");
     }
-    if (strncmp(label, "lurker-folder-", 14) || strlen(label) > 96 ||
-        strspn(label, "abcdefghijklmnopqrstuvwxyz0123456789-") != strlen(label)) {
-        errno = EINVAL; return fail("mount label");
-    }
     if (fchdir(targetfd)) return fail("held mount directory");
     struct fuse_mount_info info = {
         .flags = FUSE_MOUNT_DEFAULT_PERMISSIONS | FUSE_MOUNT_ALLOW_OTHER,
         .fd = fusefd,
         .max_read = 0,
         .subtype = NULL,
-        .from = label,
+        /* Native fuse_mount resolves this as a device pathname, just as the
+         * base mount_fusefs tool does. FSID identifies the individual mount. */
+        .from = "/dev/fuse",
     };
     /* The native mount waits for the actual FUSE INIT response. The engine
      * remains an ordinary caller process on the other side of this descriptor. */
@@ -205,7 +203,7 @@ static int unmount_fd(const char *hex, int parentfd, const char *leaf)
     for (int i = 0; i < count; i++) {
         if (!memcmp(&mounts[i].f_fsid, &expected, sizeof(expected)) &&
             !strcmp(mounts[i].f_mntonname, target) && !strcmp(mounts[i].f_fstypename, "fuse") &&
-            !strncmp(mounts[i].f_mntfromname, "lurker-folder-", 14)) found++;
+            !strcmp(mounts[i].f_mntfromname, "/dev/fuse")) found++;
     }
     if (found != 1) { errno = ESTALE; return fail("owned unmount fsid"); }
     /* Resolve relative to the held parent. A mounted leaf cannot be renamed
@@ -230,9 +228,9 @@ int main(int argc, char **argv)
         return fd < 0 ? 64 : held_identity(argv[2], fd);
     }
     if (getuid() != 0) return 77;
-    if (argc == 6 && !strcmp(argv[1], "mount")) {
+    if (argc == 5 && !strcmp(argv[1], "mount")) {
         int fusefd = number(argv[2], 3), targetfd = number(argv[3], 3), owner = number(argv[4], 1);
-        return fusefd < 0 || targetfd < 0 || owner < 0 ? 64 : mount_fd(fusefd, targetfd, owner, argv[5]);
+        return fusefd < 0 || targetfd < 0 || owner < 0 ? 64 : mount_fd(fusefd, targetfd, owner);
     }
     if (argc == 5 && !strcmp(argv[1], "unmount")) {
         int parentfd = number(argv[3], 3);
