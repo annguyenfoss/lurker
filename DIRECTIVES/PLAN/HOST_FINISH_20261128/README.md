@@ -19,6 +19,17 @@ Do not overengineer or invent kernel behavior. Use available documented native
 facilities or established upstream/mainstream patches and minimal integration.
 Do not replace missing host capabilities with a bespoke complex system.
 
+## Independent repair authority
+
+A host assignment includes its own diagnosis, eligible fix and validation. There
+are no cross-host implementation owners, approval boards or mandatory donor-fix
+gates. This overrides old assessment/handoff wording that assigned a shared fix
+to Fedora/openSUSE/FreeBSD or required separate investigation authorization.
+An instance can modify necessary shared files IN ITS OWN WORKTREE while preserving
+existing interfaces and recording integration impact. Ask the user for genuinely
+new scope, not for permission to perform an already assigned repair. Final branch
+merge/conflict resolution and combined-release testing happen later.
+
 ## Host access
 
 For all ten VMs and Buran, use `ssh adjutant@{{ hostname }}` with the actual host
@@ -48,8 +59,11 @@ Read /home/adjutant/workspace/engineering/adjutant/lurker/DIRECTIVES/PLAN/HOST_F
 
 Each prompt includes context, prerequisites/access, isolated worktree startup,
 completed-work facts, exact tasks, validation, reporting and definition of done.
-No parent session is needed. Separate worktrees and small per-host status files
-allow shared-fix exchange without editing the same checkout. No instances or
+Each instance is authorized to diagnose, repair and validate every assigned task
+in its own branch, including directly necessary shared-code changes. No other
+instance's remedy, agreement or ownership transfer is required. Separate worktrees
+protect concurrent edits. Reusing a ready committed peer fix is optional; its
+absence never blocks independent repair. Existing host/resource locks still apply. No instances or
 host operations were started by this documentation.
 
 | Host | Goal prompt | Assigned filesystems |
