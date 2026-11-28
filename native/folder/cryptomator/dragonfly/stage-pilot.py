@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build broker variants, seal the frozen native image, then stage trusted data."""
+import argparse
 import hashlib
 import json
 import os
@@ -23,17 +24,25 @@ def trusted(path):
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--result",type=Path,required=True)
+    parser.add_argument("--source",required=True)
+    args=parser.parse_args()
     if platform.system()!="DragonFly" or os.getuid()!=1300 or os.geteuid()!=1300:
         raise RuntimeError("native login UID1300 required")
     if any(name.startswith("LD_") for name in os.environ):raise RuntimeError("loader overrides refused")
     here=Path(__file__).resolve().parent
-    build=Path.home()/".cache/lurker/host-finish-20261128-dragonflybsd/cryptomator-platform-20261128T104608Z-fa4cdbf8-dragonflybsd"
+    if args.result.name!="result.json":raise RuntimeError("explicit native result.json required")
+    build=args.result.parent
     previous=json.loads((build/"result.json").read_text());image=Path(previous["image"])
-    if previous["status"]!="built-native-dragonfly-cryptomator-platform-no-mount" or previous["source"]!="3ce7eb5693987179907557aeb42da7ea5b905a6d":
+    expected_sync={name:True for name in ["native_directory_force","cryptofs_public_mapping","held_across_rename",
+                                        "invalid_and_released_handle_refused","live_handle_close_refused"]}
+    if (previous["status"]!="built-native-dragonfly-cryptomator-platform-no-mount" or previous["source"]!=args.source or
+            previous.get("directory_sync_control")!=expected_sync):
         raise RuntimeError("frozen platform build differs")
     current={str(p.relative_to(image)):sha(p) for p in image.rglob("*") if p.is_file()}
     if current!=previous["image_files"]:raise RuntimeError("frozen image changed")
-    prefix=Path("/usr/local/libexec/lurker-dfly-pilot/cryptomator01")
+    prefix=Path("/usr/local/libexec/lurker-dfly-pilot/cryptomator02")
     trusted(prefix.parent)
     if prefix.exists():raise RuntimeError("fresh immutable pilot prefix required; reconcile before reuse")
     for program in ["/usr/bin/install","/usr/bin/tar","/bin/mkdir"]:trusted(Path(program))
@@ -91,7 +100,7 @@ def main():
         with tarfile.open(archive,"w",dereference=False) as output:
             for path in sorted(payload.iterdir()):output.add(path,arcname=path.name,filter=metadata)
         record["archive_sha256"]=sha(archive);record["archive_bytes"]=archive.stat().st_size;save()
-        inbox=Path("/usr/local/libexec/lurker-dfly-pilot")/("cryptomator01-"+record["archive_sha256"]+".tar")
+        inbox=Path("/usr/local/libexec/lurker-dfly-pilot")/("cryptomator02-"+record["archive_sha256"]+".tar")
         if inbox.exists():raise RuntimeError("root archive already exists; reconcile before reuse")
         run(["/usr/bin/install","-o","root","-g","wheel","-m","0444",archive,inbox],root=True)
         trusted(inbox)
