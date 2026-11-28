@@ -26,7 +26,7 @@ P = Path('/opt/lurker-native-fresh-20261127-netbsd/installed-8e09ac8')
 B = P / 'bin/lurker'
 ENGINE = P / 'libexec/lurker/backends/cryfs'
 mode = sys.argv[1]
-followup = sys.argv[2:] in [['--followup-idle'], ['--followup-delay']]
+followup = sys.argv[2:3] in [['--followup-idle'], ['--followup-delay']]
 if followup:
     assert mode == 'native'
     label = sys.argv[2].removeprefix('--followup-')
@@ -35,7 +35,7 @@ if followup:
 assert mode in ['cli', 'native']
 resume = sys.argv[2:] == ['--resume-mounted']
 inspect_vnodes = sys.argv[2:] == ['--inspect-vnodes-last']
-reuse_closed = sys.argv[2:] == ['--resume-native-closed'] or inspect_vnodes
+reuse_closed = sys.argv[2:] == ['--resume-native-closed'] or inspect_vnodes or (followup and sys.argv[3:] == ['--resume-native-closed'])
 assert not sys.argv[2:] or (resume and mode == 'cli') or (reuse_closed and mode == 'native') or followup
 receipt_name = 'native-vnodes' if inspect_vnodes else mode
 r = dict(mode=mode, status='running', operations=[], cycles=[])
@@ -234,7 +234,14 @@ try:
         # Same installed native NTFS engine, options and privilege as Lurker.
         p = subprocess.run(['/usr/pkg/bin/ntfs-3g', '-o', 'rw,uid=1300,gid=1300,umask=077', '/dev/cgd0a', str(outer)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, timeout=30)
         assert p.returncode == 0
-    r['outer_identity'] = identity(outer)
+    deadline = time.monotonic() + 10
+    while True:
+        observed = identity(outer)
+        if observed.get('target') == str(outer) and observed.get('source') == '/dev/cgd0a':
+            break
+        assert time.monotonic() < deadline, 'native NTFS mount readiness deadline'
+        time.sleep(.05)
+    r['outer_identity'] = observed
     assert r['outer_identity']['source'] == '/dev/cgd0a' and r['outer_identity']['type'] == 'puffs|perfuse|fuseblk'
     name = '.namespace-delete-' + uuid.uuid4().hex
     for i in range(0 if followup and label == 'idle' else 3):
