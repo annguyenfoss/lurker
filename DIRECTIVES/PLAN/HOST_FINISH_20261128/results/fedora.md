@@ -1,31 +1,50 @@
-# Fedora host finish — functional results and completion reassessment
+# Fedora host finish — assigned scope complete
 
 Branch: `host-finish-20261128-fedora`. Handoff and initial product source:
 `c8148ab2010aad831da7984e3ccf965fa08d32ae` (all ten host plans verified present).
 Canonical unrelated WIP is preserved; all editing and dispatch uses the dedicated
 Fedora worktree. No agents were spawned.
 
-## Post-closeout reassessment
+## Post-closeout reassessment and resolved evidence supplement
 
 A subsequent requirement-by-requirement review confirms the implementation,
 native driver diagnosis/remedy, retained payload/namespace cases and host cleanup.
-It also identifies one small missing validation detail under section 4 of the
+It identified one small missing validation detail under section 4 of the
 Fedora plan: the permissions benchmark requires actual UID/EUID/GID, but the
-foreign-user worker records UID, EUID, supplementary groups and CapEff without
-recording its primary GID or effective GID. All twelve foreign-worker receipts
+initial foreign-user worker recorded UID, EUID, supplementary groups and CapEff
+without recording primary GID or effective GID. All twelve original receipts
 have UID/EUID 65534, groups `[65534]`, zero effective capabilities, traversable
 ancestors and four actual denials. Those facts support the denial result; they
 do not directly measure primary GID/EGID. Filesystem metadata's `root_gid` is
-not the worker's process GID. See `fedora-ntfs-permissions.py:54–58`.
+not the worker's process GID. The original controller is preserved at
+`ee21f22a67f753257f7c9dd6cf29a44ed3a4d176`.
 
-**Remaining:** supplement NTFS-CANDIDATE's permission evidence with real/effective
-UID and GID, supplementary groups and capabilities measured in the same owner
-and foreign processes that perform the access checks, before and after normal
-reopen. Reuse the identified candidate and owned retained fixtures. No product
-repair, new backend/cipher/device campaign or workspace rebuild is indicated.
-This review ran no storage tests and did not manufacture the missing fields
-retroactively. The prior unconditional assertion that every benchmark detail was
-complete was too strong. No functional regression was found.
+**Resolved:** run `20261128T140035Z-3695db8a`, using committed harness
+`3ecd28dd758a9d56702d1f501db9d28739514906`, supplemented all four retained
+NTFS fixtures through their original CLI/helper routes. Each completed two normal
+opens/closes with owner and foreign access checks. The 16 owner processes record
+UID/EUID/GID/EGID 1300; the eight foreign processes record all four IDs as 65534.
+Every worker records supplementary groups and zero effective capabilities in the
+same process performing its access operations. All **32 foreign attempts**
+(list/read/write/create, four cases, before/after reopen) were denied; owner
+operations and all five protected payload hashes passed. Mounted roots remain
+UID/GID 1300 and mode 0700. No mounted-root chmod or new volume creation was used.
+
+The installed product remains `7417abca0266c2e7fd84a4bf48d5fa223b9fb775`;
+there was no product rebuild. Original receipts were preserved unchanged rather
+than retroactively adding missing fields. No functional regression was found.
+The prior unconditional completion statement was too strong at reassessment;
+the identified evidence requirement is now fulfilled. **Nothing remains in the
+assigned scope.**
+
+New private evidence is under the Fedora evidence root's `identity-supplement/`:
+`collected/result.json`, `collected/final-verification.json`, original command
+stdout/stderr and a per-file index. Archive SHA256 is
+`a59a3063c95574e7bd3ac3132737c7cc111aa767d40e6b3d7850084096e83995`.
+Final verification again checks all 1,117 installed manifest entries and exact
+binary hashes, original first-four receipt identity, zero loops/mappers/vault
+mounts/backend processes, and absence of the runner lock. No hooks,
+authorization, package or kernel configuration were changed by the supplement.
 
 The other four named tags remain supported by their decisive receipts. All 492
 previously indexed evidence files match their recorded sizes and hashes. Fresh
@@ -44,17 +63,17 @@ scope limits or later work, not newly discovered missing assigned campaigns.
 
 ## Final task disposition
 
-The substantive functional work passed on Fedora within the retained file-container
-and prepared-host package scope. NTFS-CANDIDATE retains the identity-evidence
-supplement above; the other four tags are complete. No source changes affect Rust
-since the frozen product below. No capability rating was changed.
+All five assigned tags are complete on Fedora within the retained file-container
+and prepared-host package scope, including the identity-evidence supplement above.
+No source changes affect Rust since the frozen product below. No capability
+rating was changed.
 
 | Tag | Decisive Fedora evidence |
 | --- | --- |
 | UFS2-UNLINK-CAUSE | Installed failure and valid unmodified-upstream control capture `unlinkat` EIO, the fragment-boundary panic and actual daemon exit 101; original failed source unchanged |
 | UFS2-ROUTE-RESOLUTION | Public-pin reconstruction, retained prerequisite patches and minimal fragment-unit correction; 28 driver unit tests, two mounted native regression cases, administrator-installed external driver |
 | UFS2-NAMESPACE-REQUALIFICATION | Three native LUKS2/LUKS1/VeraCrypt payload cycles, all three directory-engine payload cycles and four namespace scopes/44 actions; both-layer reopen, protected hashes, ordinary closes |
-| NTFS-CANDIDATE | Functional checks passed: trusted Fedora RPM payload, four fresh-create CLI/helper cases, 48 foreign denials, private-root persistence, old-metadata preservation and packaged window. Explicit primary/effective GID evidence remains to supplement. |
+| NTFS-CANDIDATE | Trusted Fedora RPM payload, four fresh-create CLI/helper cases, 48 original foreign denials, private-root persistence, old-metadata preservation and packaged window. The subsequent four-fixture supplement adds 32 actual denials with explicit owner/foreign UID/EUID/GID/EGID proof. |
 | NTFS-NAMESPACE | LUKS2/NTFS3 inner plus gocryptfs/CryFS/Cryptomator on NTFS3: four scopes/44 actions, worker exits zero, protected bytes, normal close/reopen of both layers |
 
 ### Per-filesystem handback
@@ -66,8 +85,7 @@ coverage remains at its original artifact identity; see
 access checks at write/append/final-verify mounts for all four retained fresh
 workflows, old-root preservation on two candidate opens, four namespace scopes,
 layered persistence, native packaged window and final package/resource audit.
-**Still remaining:** the explicit process-GID permission-evidence supplement
-described in the reassessment; no NTFS implementation failure was found.
+**Still remaining:** none; the process-GID permission-evidence supplement passed.
 
 **UFS2 — Already done:** Earlier payload/device/reboot qualification and the
 failed original namespace/custody receipts retain their original identities;
@@ -131,6 +149,10 @@ Completed runs:
 - `20261128T130546Z-977d2ad7`: final receipt/content/resource audit passes and
   installs external-prerequisite notices. **1,117** package file/link entries
   reverified. Subsequent native observation verifies the runner lock is absent.
+- `20261128T140035Z-3695db8a`: the process-identity supplement passes for all
+  four retained NTFS fixtures before/after normal reopen: 16 owner workers,
+  eight foreign workers and 32 denied operations. Current installed files and
+  terminal resources were reverified after collection.
 
 Final runtime remains kernel `7.3.4-300.fc45.x86_64`, boot
 `f1a15c68-1685-4409-bfad-ffcf46c3c48f`, with SELinux Enforcing. Native NTFS3
@@ -173,8 +195,8 @@ but not boot-qualified; the retained 7.3.4 cohort was deliberately preserved.
 FUSE-UFS remains an experimental external userspace prerequisite with a
 documented local correction, not an upstream release or kernel patch. These
 bounded results do not certify every filesystem feature or another host.
-No user decision or peer approval is needed for the identity-evidence supplement.
-The reassessment above supersedes the initial unconditional completion claim.
+The identity-evidence supplement is closed; no user decision, peer approval or
+unresolved required check remains in this assignment.
 Main merge, cross-host integration, signing/public release and any later kernel
 cohort migration are separate work.
 
