@@ -30,7 +30,7 @@ def trusted(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prefix", type=Path, required=True)
-    parser.add_argument("--engine", choices=["gocryptfs", "cryfs"], default="gocryptfs")
+    parser.add_argument("--engine", choices=["gocryptfs", "cryfs", "cryptomator"], default="gocryptfs")
     args = parser.parse_args()
     if platform.system() != "DragonFly" or os.getuid() != os.geteuid() or os.getuid() != 1300:
         raise RuntimeError("native login UID 1300 required")
@@ -47,7 +47,7 @@ def main():
     source = fixture / "vault"
     source.mkdir(mode=0o700)
     localstate = fixture / "localstate"
-    if args.engine == "cryfs":
+    if args.engine in ["cryfs", "cryptomator"]:
         localstate.mkdir(mode=0o700)
     credential = fixture / "credential"
     password = secrets.token_urlsafe(32).encode()
@@ -69,10 +69,10 @@ def main():
             os.fsync(stream.fileno())
         temp.replace(fixture / "receipt.json")
 
-    def run(argv, timeout=45):
+    def run(argv, timeout=45, credential_input=None):
         log = fixture / ("command-%02d.log" % len(result["commands"]))
         with log.open("wb") as output:
-            process = subprocess.run(list(map(str, argv)), stdout=output, stderr=subprocess.STDOUT, timeout=timeout)
+            process = subprocess.run(list(map(str, argv)), input=credential_input, stdout=output, stderr=subprocess.STDOUT, timeout=timeout)
         result["commands"].append({"argv": list(map(str, argv)), "exit": process.returncode,
                                     "log": str(log), "sha256": sha(log)})
         save()
@@ -103,7 +103,7 @@ def main():
             self.stderr = (fixture / ("broker-%d.stderr" % len(active))).open("wb")
             command = ["sudo", "-n", str(args.prefix / "broker"),
                        str(source), str(self.state), str(args.prefix / args.engine)]
-            if args.engine == "cryfs":
+            if args.engine in ["cryfs", "cryptomator"]:
                 command.append(str(localstate))
             self.process = subprocess.Popen(command,
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr,
@@ -174,9 +174,9 @@ def main():
                 if any(row.split()[1] == str(self.mount) for row in subprocess.check_output(
                         ["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):
                     raise RuntimeError("mount remains after normal close")
-                if args.engine == "cryfs" and any(row.split()[1] in [str(self.state / "b"), str(self.state / "s")]
+                if args.engine in ["cryfs", "cryptomator"] and any(row.split()[1] in [str(self.state / "b"), str(self.state / "s")]
                         for row in subprocess.check_output(["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):
-                    raise RuntimeError("CryFS source/state alias remains after normal close")
+                    raise RuntimeError("Managed source/state alias remains after normal close")
             save()
 
     try:
@@ -187,6 +187,8 @@ def main():
             run(["sudo", "-n", "/sbin/kldload", "fuse"])
         if args.engine == "gocryptfs":
             run([args.prefix / args.engine, "-q", "-init", "-passfile", credential, source], 120)
+        elif args.engine == "cryptomator":
+            run([args.prefix / args.engine, "init", source], 120, password+b"\n")
         first = Broker()
         first.guard()
         if args.engine == "cryfs":
@@ -275,10 +277,11 @@ print(json.dumps({'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'egid'
         if any(row.split()[1] == str(third.mount) for row in subprocess.check_output(
                 ["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):
             raise RuntimeError("reconnected close left a native mount")
-        if args.engine == "cryfs":
+        if args.engine in ["cryfs", "cryptomator"]:
             if any(row.split()[1] in [str(third.state / "b"), str(third.state / "s")]
                     for row in subprocess.check_output(["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):
-                raise RuntimeError("reconnected close left a CryFS source/state alias")
+                raise RuntimeError("reconnected close left a managed source/state alias")
+        if args.engine == "cryfs":
             result["cryfs_source_identity_final"] = cryfs_identity()
             if result["cryfs_source_identity_final"] != result["cryfs_source_identity_initial"]:
                 raise RuntimeError("CryFS source identity history differs after final close")
