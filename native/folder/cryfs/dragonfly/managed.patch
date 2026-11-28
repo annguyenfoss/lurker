@@ -1,0 +1,99 @@
+--- a/src/cryfs-cli/main.cpp
++++ b/src/cryfs-cli/main.cpp
+@@ -1,4 +1,7 @@
+ #include "Cli.h"
++#ifdef __DragonFly__
++#include "managed.h"
++#endif
+ #include <cpp-utils/random/Random.h>
+ #include <cpp-utils/io/IOStreamConsole.h>
+ #include <cpp-utils/network/CurlHttpClient.h>
+@@ -18,7 +21,7 @@
+ using std::make_shared;
+ using std::cerr;
+ 
+-int main(int argc, const char *argv[]) {
++int cryfs_main(int argc, const char *argv[]) {
+ #if defined(_MSC_VER)
+     if (!IsWindows7SP1OrGreater()) {
+        std::cerr << "CryFS is currently only supported on Windows 7 SP1 (or later)." << std::endl;
+@@ -48,3 +51,12 @@
+         return exitCode(cryfs::ErrorCode::UnspecifiedError);
+     }
+ }
++
++#ifdef __DragonFly__
++int main(int argc, const char *argv[]) {
++    if (df_cryfs_bootstrap(argc, argv)) return 81;
++    return df_cryfs_finish(cryfs_main(argc, argv));
++}
++#else
++int main(int argc, const char *argv[]) { return cryfs_main(argc, argv); }
++#endif
+--- a/src/fspp/fuse/Fuse.cpp
++++ b/src/fspp/fuse/Fuse.cpp
+@@ -5,6 +5,9 @@
+ #endif
+ 
+ #include "Fuse.h"
++#ifdef __DragonFly__
++#include "managed.h"
++#endif
+ #include <memory>
+ #include <cassert>
+ 
+@@ -396,7 +399,11 @@
+ 
+   _argv = _build_argv(mountdir, fuseOptions);
+ 
++#ifdef __DragonFly__
++  df_cryfs_fuse_main(_argv.size(), _argv.data(), operations(), sizeof(*operations()), this);
++#else
+   fuse_main(_argv.size(), _argv.data(), operations(), this);
++#endif
+ }
+ 
+ void Fuse::_createContext(const vector<string> &fuseOptions) {
+@@ -511,6 +518,11 @@
+ }
+ 
+ void Fuse::unmount(const bf::path& mountdir, bool force) {
++#ifdef __DragonFly__
++  UNUSED(mountdir);
++  UNUSED(force);
++  df_cryfs_request_close();
++#else
+   //TODO Find better way to unmount (i.e. don't use external fusermount). Unmounting by kill(getpid(), SIGINT) worked, but left the mount directory transport endpoint as not connected.
+ #if defined(__APPLE__)
+   UNUSED(force);
+@@ -527,6 +539,7 @@
+   if (returncode != 0) {
+     throw std::runtime_error("Could not unmount filesystem");
+   }
++#endif
+ }
+ 
+ int Fuse::getattr(const bf::path &path, fspp::fuse::STAT *stbuf) {
+--- a/src/fspp/fuse/Fuse.cpp
++++ b/src/fspp/fuse/Fuse.cpp
+@@ -640,12 +640,20 @@
+ }
+ 
+ int Fuse::mknod(const bf::path &path, ::mode_t mode, dev_t rdev) {
++#ifdef __DragonFly__
++  UNUSED(rdev);
++  if (!S_ISREG(mode)) return -ENOSYS;
++  fuse_file_info fileinfo{};
++  const int result = create(path, mode, &fileinfo);
++  return result == 0 ? release(path, &fileinfo) : result;
++#else
+   UNUSED(rdev);
+   UNUSED(mode);
+   UNUSED(path);
+   const ThreadNameForDebugging _threadName("mknod");
+   LOG(WARN, "Called non-implemented mknod({}, {}, _)", path.string(), mode);
+   return ENOSYS;
++#endif
+ }
+ 
+ int Fuse::mkdir(const bf::path &path, ::mode_t mode) {
