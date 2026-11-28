@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build only the native held-cwd close control; reuse the unchanged engine."""
+import argparse
 import hashlib
 import json
 import os
@@ -14,6 +15,9 @@ def sha(path):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--underlay", action="store_true")
+    args = parser.parse_args()
     if platform.system() != "DragonFly" or os.getuid() != os.geteuid() or os.getuid() != 1300:
         raise RuntimeError("native login UID1300 required")
     old = Path.home() / (".cache/lurker/remote-test/native/4ebc4830b9954a0e3c58/"
@@ -27,14 +31,15 @@ def main():
         raise RuntimeError("native engine controls changed")
     if sha(old / "gocryptfs") != record["binary_sha256"]:
         raise RuntimeError("previous engine artifact changed")
-    work = Path(os.environ["LURKER_NATIVE_CACHE_DIR"]) / ("held-close-" + Path(os.environ["LURKER_TEST_JOB_DIR"]).name)
+    definition = "BROKER_UNDERLAY_CLOSE_CONTROL" if args.underlay else "BROKER_HELD_CLOSE_CONTROL"
+    work = Path(os.environ["LURKER_NATIVE_CACHE_DIR"]) / (("underlay-close-" if args.underlay else "held-close-") + Path(os.environ["LURKER_TEST_JOB_DIR"]).name)
     work.mkdir(mode=0o700)
     if shutil.disk_usage(work).free < 1024 ** 3:
         raise RuntimeError("less than 1GiB free")
     shutil.copyfile(old / "gocryptfs", work / "gocryptfs")
     (work / "gocryptfs").chmod(0o755)
     base = Path.home() / ".cache/lurker/native-fresh-20261127-dragonflybsd"
-    argv = ["cc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-DBROKER_HELD_CLOSE_CONTROL",
+    argv = ["cc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-D" + definition,
             "-I" + str(base / "base-source/sys"), str(here / "broker.c"), "-o", str(work / "broker")]
     with (work / "compile.log").open("wb") as stream:
         p = subprocess.run(argv, stdout=stream, stderr=subprocess.STDOUT, timeout=60)
@@ -45,7 +50,7 @@ def main():
               "native_controls_reused_from": str(old / "result.json"),
               "components": {"gocryptfs": {"source": record["source"], "reused": True},
                              "broker": {"source": os.environ["LURKER_TEST_SOURCE_COMMIT"],
-                                        "compile_definition": "BROKER_HELD_CLOSE_CONTROL"}},
+                                        "compile_definition": definition}},
               "scope": "supported native unmount(cwd) control; no kernel modification or mount in build"}
     if not p.returncode:
         result["broker_sha256"] = sha(work / "broker")

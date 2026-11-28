@@ -50,6 +50,9 @@ static int reaped, worker_status, statefd, reply_fd = -1, unmounted;
 static struct stat source_identity;
 static fsid_t mounted_fsid;
 static char target[80], label[80];
+#ifdef BROKER_UNDERLAY_CLOSE_CONTROL
+static int underlay_target = -1;
+#endif
 #ifdef BROKER_MANAGED
 static char aliases[2][80];
 static fsid_t alias_fsids[2];
@@ -264,7 +267,7 @@ static int authority_message(const char *message)
 }
 #endif
 
-#ifdef BROKER_HELD_CLOSE_CONTROL
+#if defined(BROKER_HELD_CLOSE_CONTROL) || defined(BROKER_UNDERLAY_CLOSE_CONTROL)
 /* Ordinary native API control, not a product fallback for unsafe ancestry.
  * The child alone pins the mounted root as cwd. The parent closes its duplicate
  * before allowing the syscall, so any EBUSY is not caused by a parent-held FD.
@@ -272,9 +275,17 @@ static int authority_message(const char *message)
 static int held_close_control(void)
 {
     struct statfs identity;
+#ifdef BROKER_UNDERLAY_CLOSE_CONTROL
+    /* Retain the directory opened before publication, rather than opening the
+     * mounted root. This ordinary API control still uses protected targets. */
+    int fd = dup(underlay_target);
+    if (fd < 0 || fstatfs(fd, &identity) ||
+        !memcmp(&identity.f_fsid, &mounted_fsid, sizeof(fsid_t))) die("underlay_close_identity");
+#else
     int fd = open(target, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (fd < 0 || fstatfs(fd, &identity) ||
         memcmp(&identity.f_fsid, &mounted_fsid, sizeof(fsid_t))) die("held_close_identity");
+#endif
     int go[2], result[2];
     if (pipe(go) || pipe(result)) die("held_close_pipe");
     pid_t pid = fork();
@@ -315,7 +326,7 @@ static int request_close(void)
         }
 #endif
         event("unmount_enter", 0);
-#ifdef BROKER_HELD_CLOSE_CONTROL
+#if defined(BROKER_HELD_CLOSE_CONTROL) || defined(BROKER_UNDERLAY_CLOSE_CONTROL)
         if (!held_close_control()) {
 #endif
         if (unmount(target, 0)) {
@@ -327,7 +338,7 @@ static int request_close(void)
 #endif
             event("close_refused_retained", error); return 0;
         }
-#ifdef BROKER_HELD_CLOSE_CONTROL
+#if defined(BROKER_HELD_CLOSE_CONTROL) || defined(BROKER_UNDERLAY_CLOSE_CONTROL)
         }
 #endif
         unmounted = 1;
@@ -463,6 +474,9 @@ int main(int argc, char **argv)
 #endif
     int held_target = openat(statefd, "m", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (held_target < 0) die("target_hold");
+#ifdef BROKER_UNDERLAY_CLOSE_CONTROL
+    underlay_target = held_target;
+#endif
     if (snprintf(target, sizeof(target), "%s/m", argv[2]) >= (int)sizeof(target) ||
         snprintf(label, sizeof(label), "%s/fuse", argv[2]) >= (int)sizeof(label)) die("path_length");
     if (symlinkat("/dev/fuse", statefd, "fuse")) die("label_create");
