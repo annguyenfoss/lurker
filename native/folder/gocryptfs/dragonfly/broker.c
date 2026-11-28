@@ -138,10 +138,40 @@ static unsigned caller_number(const char *name)
 }
 
 #ifdef BROKER_PRODUCT_TARGET
+/* The broker's privileged open must not bypass the caller's ancestor access.
+ * A short metadata-only child drops all credentials and reopens the pathname.
+ * No privileged descriptors or credential pipes survive into that probe.
+ */
+static void caller_access(const char *path, int held, uid_t uid, gid_t gid, const char *what)
+{
+    struct stat expected;
+    if (fstat(held, &expected)) die(what);
+    pid_t probe = fork();
+    if (probe < 0) die(what);
+    if (!probe) {
+        close(0); close(1); close(2); closefrom(3);
+        if (setgroups(1, &gid) || setresgid(gid, gid, gid) || setresuid(uid, uid, uid) ||
+            !issetugid() || getuid() != uid || geteuid() != uid ||
+            setuid(0) == 0 || errno != EPERM) _exit(1);
+        // Keep the native credential-change protection: no exec/reset of the
+        // sugid state between dropping root and the actual access observation.
+        int reopened = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        struct stat actual;
+        if (reopened < 0 || fstat(reopened, &actual) || actual.st_dev != expected.st_dev ||
+            actual.st_ino != expected.st_ino) _exit(1);
+        _exit(0);
+    }
+    int status; pid_t observed;
+    do { observed = waitpid(probe, &status, 0); } while (observed < 0 && errno == EINTR);
+    if (observed != probe || !WIFEXITED(status) || WEXITSTATUS(status)) {
+        errno = EACCES; die(what);
+    }
+}
+
 /* Accept an existing private caller directory without changing its metadata.
  * Both its original parent and underlay are held before native publication.
  */
-static int caller_target(const char *path, uid_t uid)
+static int caller_target(const char *path, uid_t uid, gid_t gid)
 {
     char parent[4096];
     if (path[0] != '/' || strlen(path) >= sizeof(parent)) { errno = EINVAL; die("target_path"); }
@@ -175,6 +205,7 @@ static int caller_target(const char *path, uid_t uid)
         }
     }
     if (errno || closedir(directory)) die("target_empty_read");
+    caller_access(path, fd, uid, gid, "caller_target_access");
     return fd;
 }
 #endif
@@ -558,13 +589,17 @@ int main(int argc, char **argv)
     if (source_identity.st_uid != uid || (source_identity.st_mode & 0022)) { errno = EPERM; die("source_owner"); }
     if (flock(source, LOCK_EX | LOCK_NB)) die("source_locked");
 #ifdef BROKER_PRODUCT_TARGET
-    int external_target = caller_target(argv[argc - 1], uid);
+    caller_access(argv[1], source, uid, gid, "caller_source_access");
+    int external_target = caller_target(argv[argc - 1], uid, gid);
 #endif
 #ifdef BROKER_MANAGED
     int local_source = anchored(argv[4], 0);
     struct stat local_identity;
     if (local_source < 0 || fstat(local_source, &local_identity) || local_identity.st_uid != uid ||
         (local_identity.st_mode & 0077)) { errno = EPERM; die("local_state_owner"); }
+#ifdef BROKER_PRODUCT_TARGET
+    caller_access(argv[4], local_source, uid, gid, "caller_state_access");
+#endif
 #ifdef BROKER_CRYFS
     struct stat config_identity;
     int initialize = fstatat(source, "cryfs.config", &config_identity, AT_SYMLINK_NOFOLLOW);
