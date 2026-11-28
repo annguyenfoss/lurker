@@ -265,7 +265,7 @@ canonical repository in section 2.
 
 **Remaining tasks — your scope:**
 
-- **UFS2-DELETE:** Run the two retained UID/EUID 1300 mounted deletion/absence-after-reopen scopes on native CGD/UFS2 and CryFS plaintext over UFS2 after the separately owned ZFS fixture permits the all-maps-idle precondition; protect baseline hashes and restore scoped prerequisites.
+- **UFS2-DELETE:** Run the two retained UID/EUID 1300 mounted deletion/absence-after-reopen scopes on native CGD/UFS2 and CryFS plaintext over UFS2 after this same instance safely resolves the retained ZFS fixture under this host plan and verifies the all-maps-idle precondition; protect baseline hashes and restore scoped prerequisites.
 - **UFS2-LEDGER:** Correct the UFS2 applicability/source/package/engine and receipt pointers to installed 8e09ac8 and record the supplement outcomes while preserving prior evidence identities.
 
 **Required result:** Complete these named tasks using the execution sequence and
