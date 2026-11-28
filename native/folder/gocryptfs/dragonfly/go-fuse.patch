@@ -1,0 +1,333 @@
+--- a/fs/dirstream.go
++++ b/fs/dirstream.go
+@@ -125,10 +125,7 @@
+ // NewLoopbackDirStreamFd reads the directory opened at file descriptor fd as
+ // a DirStream
+ func NewLoopbackDirStreamFd(fd int) (DirStream, syscall.Errno) {
+-	ds := &loopbackDirStream{
+-		fd: fd,
+-	}
+-	return ds, OK
++ return newLoopbackDirStreamFd(fd)
+ }
+ 
+ func (ds *loopbackDirStream) Close() {
+@@ -197,6 +194,7 @@
+ 	}
+ 	var res fuse.DirEntry
+ 	n := res.Parse(ds.todo)
++ if n<=0 || n>len(ds.todo) { ds.todo=nil; ds.todoErrno=syscall.EIO; return fuse.DirEntry{},syscall.EIO }
+ 	ds.todo = ds.todo[n:]
+ 	return res, 0
+ }
+--- /dev/null
++++ b/fs/dirstream_dragonfly.go
+@@ -0,0 +1,19 @@
++package fs
++import("context";"os";"sync";"syscall";"github.com/hanwen/go-fuse/v2/fuse";"golang.org/x/sys/unix")
++// Native dirent lacks per-record cookies. Snapshot names and use stable array
++// indices, as Go-FUSE's existing NewListDirStream does, never guessed lseek offsets.
++type dfDirStream struct {mu sync.Mutex; file *os.File; entries []fuse.DirEntry; index int}
++func newLoopbackDirStreamFd(fd int) (DirStream,syscall.Errno) {
++ file:=os.NewFile(uintptr(fd),"DragonFly directory"); names,err:=file.Readdirnames(-1)
++ if err!=nil {file.Close();return nil,ToErrno(err)}
++ entries:=make([]fuse.DirEntry,0,len(names))
++ for _,name:=range names {var st unix.Stat_t;err=unix.Fstatat(fd,name,&st,unix.AT_SYMLINK_NOFOLLOW);if err==syscall.ENOENT {continue};if err!=nil {file.Close();return nil,ToErrno(err)};entries=append(entries,fuse.DirEntry{Ino:st.Ino,Mode:uint32(st.Mode)&syscall.S_IFMT,Name:name,Off:uint64(len(entries)+1)})}
++ return &dfDirStream{file:file,entries:entries},0
++}
++func(d *dfDirStream) HasNext()bool{d.mu.Lock();defer d.mu.Unlock();return d.file!=nil&&d.index<len(d.entries)}
++func(d *dfDirStream) Next()(fuse.DirEntry,syscall.Errno){d.mu.Lock();defer d.mu.Unlock();if d.file==nil{return fuse.DirEntry{},syscall.EBADF};if d.index>=len(d.entries){return fuse.DirEntry{},syscall.ENOENT};e:=d.entries[d.index];d.index++;return e,0}
++func(d *dfDirStream) Readdirent(context.Context)(*fuse.DirEntry,syscall.Errno){d.mu.Lock();defer d.mu.Unlock();if d.file==nil{return nil,syscall.EBADF};if d.index>=len(d.entries){return nil,0};e:=d.entries[d.index];d.index++;return &e,0}
++func(d *dfDirStream) Seekdir(_ context.Context,off uint64)syscall.Errno{d.mu.Lock();defer d.mu.Unlock();if d.file==nil{return syscall.EBADF};if off>uint64(len(d.entries)){return syscall.EINVAL};d.index=int(off);return 0}
++func(d *dfDirStream) Close(){d.mu.Lock();defer d.mu.Unlock();if d.file!=nil{d.file.Close();d.file=nil}}
++func(d *dfDirStream) Releasedir(context.Context,uint32){d.Close()}
++func(d *dfDirStream) Fsyncdir(context.Context,uint32)syscall.Errno{d.mu.Lock();defer d.mu.Unlock();if d.file==nil{return syscall.EBADF};return ToErrno(d.file.Sync())}
+--- /dev/null
++++ b/fs/dirstream_other.go
+@@ -0,0 +1,4 @@
++//go:build !dragonfly
++package fs
++import "syscall"
++func newLoopbackDirStreamFd(fd int) (DirStream,syscall.Errno) {return &loopbackDirStream{fd:fd},OK}
+--- /dev/null
++++ b/fs/files_dragonfly.go
+@@ -0,0 +1,5 @@
++package fs
++import("syscall";"time";"unsafe";"github.com/hanwen/go-fuse/v2/fuse")
++func setBlocks(out *fuse.Attr) {}
++func(f *LoopbackFile) utimens(a,m *time.Time)syscall.Errno{ts:=[2]syscall.Timespec{fuse.UtimeToTimespec(a),fuse.UtimeToTimespec(m)};return f.withFd(func(fd int)syscall.Errno{return ToErrno(futimens(fd,&ts))})}
++func futimens(fd int,ts *[2]syscall.Timespec)error{_,_,e:=syscall.Syscall(syscall.SYS_FUTIMENS,uintptr(fd),uintptr(unsafe.Pointer(ts)),0);if e!=0{return e};return nil}
+--- a/fs/files_unix.go
++++ b/fs/files_unix.go
+@@ -1,4 +1,4 @@
+-//go:build !darwin
++//go:build !darwin && !dragonfly
+ 
+ package fs
+ 
+--- a/fs/loopback.go
++++ b/fs/loopback.go
+@@ -522,21 +522,21 @@
+ var _ = (NodeGetxattrer)((*LoopbackNode)(nil))
+ 
+ func (n *LoopbackNode) Getxattr(ctx context.Context, attr string, dest []byte) (uint32, syscall.Errno) {
+-	sz, err := unix.Lgetxattr(n.path(), attr, dest)
++	sz, err := lgetxattr(n.path(), attr, dest)
+ 	return uint32(sz), ToErrno(err)
+ }
+ 
+ var _ = (NodeSetxattrer)((*LoopbackNode)(nil))
+ 
+ func (n *LoopbackNode) Setxattr(ctx context.Context, attr string, data []byte, flags uint32) syscall.Errno {
+-	err := unix.Lsetxattr(n.path(), attr, data, int(flags))
++	err := lsetxattr(n.path(), attr, data, int(flags))
+ 	return ToErrno(err)
+ }
+ 
+ var _ = (NodeRemovexattrer)((*LoopbackNode)(nil))
+ 
+ func (n *LoopbackNode) Removexattr(ctx context.Context, attr string) syscall.Errno {
+-	err := unix.Lremovexattr(n.path(), attr)
++	err := lremovexattr(n.path(), attr)
+ 	return ToErrno(err)
+ }
+ 
+--- /dev/null
++++ b/fs/loopback_dragonfly.go
+@@ -0,0 +1,12 @@
++package fs
++import("context";"syscall";"golang.org/x/sys/unix")
++const unix_UTIME_OMIT=unix.UTIME_OMIT
++func doCopyFileRange(int,int64,int,int64,int,int)(uint32,syscall.Errno){return 0,syscall.ENOSYS}
++func intDev(dev uint32)uint64{return uint64(dev)}
++func lstat(path string,st *syscall.Stat_t,btime *syscall.Timespec)error{*btime=syscall.Timespec{};return syscall.Lstat(path,st)}
++func stat(path string,st *syscall.Stat_t,btime *syscall.Timespec)error{*btime=syscall.Timespec{};return syscall.Stat(path,st)}
++func fstatFd(fd int,st *syscall.Stat_t,btime *syscall.Timespec)error{*btime=syscall.Timespec{};return syscall.Fstat(fd,st)}
++func(n *LoopbackNode) Listxattr(context.Context,[]byte)(uint32,syscall.Errno){return 0,syscall.EOPNOTSUPP}
++func lgetxattr(string,string,[]byte)(int,error){return 0,syscall.EOPNOTSUPP}
++func lsetxattr(string,string,[]byte,int)error{return syscall.EOPNOTSUPP}
++func lremovexattr(string,string)error{return syscall.EOPNOTSUPP}
+--- a/fs/loopback_unix.go
++++ b/fs/loopback_unix.go
+@@ -1,4 +1,4 @@
+-//go:build !freebsd
++//go:build !freebsd && !dragonfly
+ 
+ // Copyright 2024 the Go-FUSE Authors. All rights reserved.
+ // Use of this source code is governed by a BSD-style
+--- /dev/null
++++ b/fs/xattr_other.go
+@@ -0,0 +1,6 @@
++//go:build !dragonfly
++package fs
++import "golang.org/x/sys/unix"
++func lgetxattr(path,name string,data []byte)(int,error){return unix.Lgetxattr(path,name,data)}
++func lsetxattr(path,name string,data []byte,flags int)error{return unix.Lsetxattr(path,name,data,flags)}
++func lremovexattr(path,name string)error{return unix.Lremovexattr(path,name)}
+--- /dev/null
++++ b/fuse/attr_dragonfly.go
+@@ -0,0 +1,28 @@
++// Copyright 2024 the Go-FUSE Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style
++// license that can be found in the LICENSE file.
++
++package fuse
++
++import (
++	"syscall"
++)
++
++func (a *Attr) FromStat(s *syscall.Stat_t) {
++	a.Ino = uint64(s.Ino)
++	a.Size = uint64(s.Size)
++	a.Blocks = uint64(s.Blocks)
++	a.Atime = uint64(s.Atim.Sec)
++	a.Atimensec = uint32(s.Atim.Nsec)
++	a.Mtime = uint64(s.Mtim.Sec)
++	a.Mtimensec = uint32(s.Mtim.Nsec)
++	a.Ctime = uint64(s.Ctim.Sec)
++	a.Ctimensec = uint32(s.Ctim.Nsec)
++	a.Mode = uint32(s.Mode)
++	a.Nlink = uint32(s.Nlink)
++	a.Uid = uint32(s.Uid)
++	a.Gid = uint32(s.Gid)
++	a.Rdev = uint32(s.Rdev)
++	a.Blksize = uint32(s.Blksize)
++ a.Flags = 0 // Native wire padding, not host stat flags.
++}
+--- a/fuse/attr_unix.go
++++ b/fuse/attr_unix.go
+@@ -1,4 +1,4 @@
+-//go:build !linux
++//go:build !linux && !dragonfly
+ 
+ // Copyright 2024 the Go-FUSE Authors. All rights reserved.
+ // Use of this source code is governed by a BSD-style
+--- /dev/null
++++ b/fuse/constants_dragonfly.go
+@@ -0,0 +1,4 @@
++package fuse
++// These flags are not available in DragonFly and are never sent to its open(2).
++const syscall_O_LARGEFILE = 0
++const syscall_O_NOATIME = 0
+--- a/fuse/direntry.go
++++ b/fuse/direntry.go
+@@ -5,7 +5,6 @@
+ package fuse
+ 
+ import (
+-	"bytes"
+ 	"fmt"
+ 	"unsafe"
+ )
+@@ -36,28 +35,7 @@
+ 
+ // Parse reads an entry from getdents(2) buffer. It returns the number
+ // of bytes consumed.
+-func (d *DirEntry) Parse(buf []byte) int {
+-	// We can't use syscall.Dirent here, because it declares a
+-	// [256]byte name, which may run beyond the end of ds.todo.
+-	// when that happens in the race detector, it causes a panic
+-	// "converted pointer straddles multiple allocations"
+-	de := (*dirent)(unsafe.Pointer(&buf[0]))
+-	off := unsafe.Offsetof(dirent{}.Name)
+-	nameBytes := buf[off : off+uintptr(de.nameLength())]
+-	n := de.Reclen
+-
+-	l := bytes.IndexByte(nameBytes, 0)
+-	if l >= 0 {
+-		nameBytes = nameBytes[:l]
+-	}
+-	*d = DirEntry{
+-		Ino:  de.Ino,
+-		Mode: (uint32(de.Type) << 12),
+-		Name: string(nameBytes),
+-		Off:  uint64(de.Off),
+-	}
+-	return int(n)
+-}
++func (d *DirEntry) Parse(buf []byte) int { return parseDirEntry(d, buf) }
+ 
+ // DirEntryList holds the return value for READDIR and READDIRPLUS
+ // opcodes.
+--- /dev/null
++++ b/fuse/direntry_dragonfly.go
+@@ -0,0 +1,10 @@
++package fuse
++import "encoding/binary"
++func parseDirEntry(d *DirEntry, buf []byte) int {
++ const nameOffset=16 // Native sys/dirent.h; checked by abi-probe.c.
++ if len(buf)<nameOffset { return 0 }
++ n:=int(binary.LittleEndian.Uint16(buf[8:10])); record:=(nameOffset+n+1+7)&^7
++ if n>255 || record>len(buf) || buf[nameOffset+n]!=0 { return 0 }
++ *d=DirEntry{Ino:binary.LittleEndian.Uint64(buf[:8]),Mode:uint32(buf[10])<<12,Name:string(buf[nameOffset:nameOffset+n])}
++ return record // Native records supply no per-entry stream cookie.
++}
+--- /dev/null
++++ b/fuse/direntry_parse_other.go
+@@ -0,0 +1,27 @@
++//go:build !dragonfly
++
++package fuse
++import("bytes";"unsafe")
++func parseDirEntry(d *DirEntry, buf []byte) int {
++	// We can't use syscall.Dirent here, because it declares a
++	// [256]byte name, which may run beyond the end of ds.todo.
++	// when that happens in the race detector, it causes a panic
++	// "converted pointer straddles multiple allocations"
++	de := (*dirent)(unsafe.Pointer(&buf[0]))
++	off := unsafe.Offsetof(dirent{}.Name)
++	nameBytes := buf[off : off+uintptr(de.nameLength())]
++	n := de.Reclen
++
++	l := bytes.IndexByte(nameBytes, 0)
++	if l >= 0 {
++		nameBytes = nameBytes[:l]
++	}
++	*d = DirEntry{
++		Ino:  de.Ino,
++		Mode: (uint32(de.Type) << 12),
++		Name: string(nameBytes),
++		Off:  uint64(de.Off),
++	}
++	return int(n)
++}
++
+--- /dev/null
++++ b/fuse/mount_dragonfly.go
+@@ -0,0 +1,9 @@
++package fuse
++import "errors"
++// Compile/ABI batch only. The broker, INIT readiness and normal-close contract
++// have not been reviewed. Do not open, adopt, mount or unmount any live FD.
++var errDragonFlyTransportUnqualified = errors.New("DragonFly FUSE transport is not qualified")
++func getMaxWrite() int { return 1 << 20 }
++func mount(_ string, _ *MountOptions, _ chan<- error) (int,error) { return -1,errDragonFlyTransportUnqualified }
++func unmount(_ string, _ *MountOptions) error { return errDragonFlyTransportUnqualified }
++func fusermountBinary() (string,error) { return "",errDragonFlyTransportUnqualified }
+--- /dev/null
++++ b/fuse/print_dragonfly.go
+@@ -0,0 +1,2 @@
++package fuse
++// No platform-only capabilities are advertised.
+--- /dev/null
++++ b/fuse/request_dragonfly.go
+@@ -0,0 +1,8 @@
++package fuse
++// Native e17b917 fuse_abi.h: entry_out128 + open_out16 is the largest reply.
++const outputDataSize = 144
++const (
++ _FUSE_KERNEL_VERSION = 7
++ _MINIMUM_MINOR_VERSION = 12 // Go-FUSE's existing minimum, not a host constant.
++ _OUR_MINOR_VERSION = 28 // Native published fuse_abi.h.
++)
+--- /dev/null
++++ b/fuse/splice_dragonfly.go
+@@ -0,0 +1,9 @@
++package fuse
++
++func (s *Server) setSplice() {
++	s.canSplice = false
++}
++
++func (ms *Server) trySplice(header []byte, req *request, fdData *readResultFd) error {
++	return errRecoverSplice
++}
+--- /dev/null
++++ b/fuse/types_dragonfly.go
+@@ -0,0 +1,21 @@
++package fuse
++import "syscall"
++const (
++ ENOATTR = Status(syscall.ENOATTR)
++ ENODATA = Status(syscall.ENOATTR)
++ CAP_NO_OPENDIR_SUPPORT = 0
++ CAP_RENAME_SWAP = 0
++ CAP_EXPLICIT_INVAL_DATA = 0
++ CAP_SETXATTR_EXT = 0
++)
++func nonnegativeDF(n int64) uint64 { if n < 0 { return 0 }; return uint64(n) }
++func (s *StatfsOut) FromStatfsT(st *syscall.Statfs_t) {
++ s.Blocks=nonnegativeDF(st.Blocks); s.Bfree=nonnegativeDF(st.Bfree); s.Bavail=nonnegativeDF(st.Bavail)
++ s.Files=nonnegativeDF(st.Files); s.Ffree=nonnegativeDF(st.Ffree)
++ if st.Bsize>0 { s.Bsize=uint32(st.Bsize); s.Frsize=uint32(st.Bsize) }
++ s.NameLen=255 // Installed sys/syslimits.h NAME_MAX, measured by native probe.
++}
++func (o *InitOut) setFlags(flags uint64) {
++ o.Flags=uint32(flags); o.Flags2=0; o.MapAlignment=0; o.MaxStackDepth=0; o.RequestTimeout=0
++ clear(o._Unused[:])
++}
+--- /dev/null
++++ b/internal/fallocate/fallocate_dragonfly.go
+@@ -0,0 +1,3 @@
++package fallocate
++import "golang.org/x/sys/unix"
++func fallocate(int,uint32,int64,int64)error{return unix.EOPNOTSUPP}
+--- /dev/null
++++ b/internal/renameat/renameat_dragonfly.go
+@@ -0,0 +1,5 @@
++package renameat
++import "golang.org/x/sys/unix"
++// Go-FUSE's internal protocol flag, never passed as a DragonFly syscall flag.
++const RENAME_EXCHANGE=1<<1
++func renameat(oldfd int,old string,newfd int,new string,flags uint)error{if flags!=0{return unix.EOPNOTSUPP};return unix.Renameat(oldfd,old,newfd,new)}

@@ -6,6 +6,17 @@ LKL, alter a kernel or change crypto profiles. No mount, broker or live FUSE-FD
 adoption is authorized by these checks. Never run `go test ./...` here: upstream
 integration tests can mount filesystems. Select only reviewed pure tests.
 
+`build.py` resumes the retained ABI002 sources without editing them. It verifies
+both original-file manifests, copies the sources into a runner-owned directory,
+applies `go-fuse.patch` and `gocryptfs.patch`, formats the changed Go files and
+builds the engine with the existing native toolchain/cache. These imported
+patches still refuse mount/unmount; they are experimental userspace adapters,
+not delivered product support. Dispatch the committed build recipe with
+`scripts/remote-test.py start --hosts dragonflybsd --spec
+native/folder/gocryptfs/dragonfly/build-recipe.json` after resource/host-lock
+reconciliation. The per-job `adapter-build/result.json` binds patch, pristine
+manifest, log and executable hashes. No mounted tests run in this recipe.
+
 `freeze.py` requires native DragonFly UID 1300, the existing Go 1.26.11 toolchain,
 verified source/module caches and a new private workspace. It retains the prior
 pristine compiler failure and original source manifests, then compiles/runs

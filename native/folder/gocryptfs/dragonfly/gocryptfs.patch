@@ -1,0 +1,138 @@
+--- /dev/null
++++ b/internal/fusefrontend/node_xattr_dragonfly.go
+@@ -0,0 +1,33 @@
++package fusefrontend
++
++import (
++	"golang.org/x/sys/unix"
++
++	"github.com/hanwen/go-fuse/v2/fuse"
++)
++
++const noSuchAttributeError = unix.ENOATTR
++
++func filterXattrSetFlags(flags int) int {
++	return flags
++}
++
++func (n *Node) getXAttr(cAttr string) (out []byte, errno unix.Errno) {
++	// TODO
++	return nil, unix.EOPNOTSUPP
++}
++
++func (n *Node) setXAttr(context *fuse.Context, cAttr string, cData []byte, flags uint32) (errno unix.Errno) {
++	// TODO
++	return unix.EOPNOTSUPP
++}
++
++func (n *Node) removeXAttr(cAttr string) (errno unix.Errno) {
++	// TODO
++	return unix.EOPNOTSUPP
++}
++
++func (n *Node) listXAttr() (out []string, errno unix.Errno) {
++	// TODO
++	return nil, unix.EOPNOTSUPP
++}
+--- /dev/null
++++ b/internal/fusefrontend_reverse/node_xattr_dragonfly.go
+@@ -0,0 +1,17 @@
++package fusefrontend_reverse
++
++import (
++	"golang.org/x/sys/unix"
++)
++
++const noSuchAttributeError = unix.ENOATTR
++
++func (n *Node) getXAttr(cAttr string) (out []byte, errno unix.Errno) {
++	// TODO
++	return nil, unix.EOPNOTSUPP
++}
++
++func (n *Node) listXAttr() (out []string, errno unix.Errno) {
++	// TODO
++	return nil, unix.EOPNOTSUPP
++}
+--- /dev/null
++++ b/internal/syscallcompat/asuser_dragonfly.go
+@@ -0,0 +1,24 @@
++package syscallcompat
++
++import (
++	"golang.org/x/sys/unix"
++
++	"github.com/hanwen/go-fuse/v2/fuse"
++
++	"github.com/rfjakob/gocryptfs/v2/internal/tlog"
++)
++
++// asUser runs `f()` under the effective uid, gid, groups specified
++// in `context`.
++//
++// If `context` is nil, `f()` is executed directly without switching user id.
++//
++// FreeBSD does not support changing uid/gid per thread. If context is not nil,
++// an error is returned.
++func asUser(f func() (int, error), context *fuse.Context) (int, error) {
++	if context == nil {
++		return f()
++	}
++	tlog.Warn.Printf("asUser: error, only nil context is supported\n")
++	return 0, unix.EOPNOTSUPP
++}
+--- /dev/null
++++ b/internal/syscallcompat/quirks_dragonfly.go
+@@ -0,0 +1,22 @@
++package syscallcompat
++
++import (
++	"golang.org/x/sys/unix"
++
++	"github.com/rfjakob/gocryptfs/v2/internal/tlog"
++)
++
++// DetectQuirks decides if there are known quirks on the backing filesystem
++// that need to be workarounded.
++//
++// Tested by tests/root_test.TestBtrfsQuirks
++func DetectQuirks(cipherdir string) (q uint64) {
++	var st unix.Statfs_t
++	err := unix.Statfs(cipherdir, &st)
++	if err != nil {
++		tlog.Warn.Printf("DetectQuirks: Statfs on %q failed: %v", cipherdir, err)
++		return 0
++	}
++
++	return q
++}
+--- /dev/null
++++ b/internal/syscallcompat/sys_dragonfly.go
+@@ -0,0 +1,27 @@
++package syscallcompat
++import("time";"unsafe";"golang.org/x/sys/unix";"github.com/hanwen/go-fuse/v2/fuse")
++const(
++ O_DIRECT=unix.O_DIRECT
++ // Only combined with O_DIRECTORY for owned, readable backing directories.
++ // DragonFly has no O_PATH; this is an ordinary O_RDONLY directory open.
++ O_PATH=unix.O_RDONLY
++ // Existing engine protocol bits, not native syscall flags. Nonzero is refused.
++ RENAME_NOREPLACE=1;RENAME_EXCHANGE=2;RENAME_WHITEOUT=4
++ ENODATA=unix.ENOATTR
++ OpenatFlagNofollowSymlink=unix.O_NOFOLLOW
++ // Native process-associated locks; not a claim of Linux OFD semantics.
++ F_OFD_SETLKW=unix.F_SETLKW;F_OFD_SETLK=unix.F_SETLK
++)
++// There is no native KEEP_SIZE allocation syscall. Do not claim reservation.
++func EnospcPrealloc(int,int64,int64)error{return unix.EOPNOTSUPP}
++func Fallocate(int,uint32,int64,int64)error{return unix.EOPNOTSUPP}
++func Mknodat(fd int,path string,mode uint32,dev int)error{return unix.Mknodat(fd,path,mode,dev)}
++func Dup3(oldfd,newfd,flags int)error{return unix.Dup3(oldfd,newfd,flags)}
++func FchmodatNofollow(fd int,path string,mode uint32)error{return unix.Fchmodat(fd,path,mode,unix.AT_SYMLINK_NOFOLLOW)}
++func LsetxattrUser(string,string,[]byte,int,*fuse.Context)error{return unix.EOPNOTSUPP}
++func timesToTimespec(a,m *time.Time)(ts [2]unix.Timespec,err error){ts[0].Nsec=unix.UTIME_OMIT;ts[1].Nsec=unix.UTIME_OMIT;if a!=nil{ts[0],err=unix.TimeToTimespec(*a);if err!=nil{return}};if m!=nil{ts[1],err=unix.TimeToTimespec(*m)};return}
++func FutimesNano(fd int,a,m *time.Time)error{ts,err:=timesToTimespec(a,m);if err!=nil{return err};_,_,e:=unix.Syscall(unix.SYS_FUTIMENS,uintptr(fd),uintptr(unsafe.Pointer(&ts[0])),0);if e!=0{return e};return nil}
++func UtimesNanoAtNofollow(fd int,path string,a,m *time.Time)error{ts,err:=timesToTimespec(a,m);if err!=nil{return err};return retryEINTR(func()error{return unix.UtimesNanoAt(fd,path,ts[:],unix.AT_SYMLINK_NOFOLLOW)})}
++func Getdents(fd int)([]fuse.DirEntry,error){out,_,err:=emulateGetdents(fd);return out,err}
++func GetdentsSpecial(fd int)([]fuse.DirEntry,[]fuse.DirEntry,error){return emulateGetdents(fd)}
++func Renameat2(oldfd int,old string,newfd int,new string,flags uint)error{if flags!=0{return unix.EOPNOTSUPP};return unix.Renameat(oldfd,old,newfd,new)}

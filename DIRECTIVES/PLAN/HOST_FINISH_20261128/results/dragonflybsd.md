@@ -1,0 +1,78 @@
+# DragonFly BSD host finish execution
+
+Branch: `host-finish-20261128-dragonflybsd`. Handoff:
+`c8148ab2010aad831da7984e3ccf965fa08d32ae` (all eleven host plans present).
+Worktree: `/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-dragonflybsd`.
+This is an active execution checkpoint, not a completion claim.
+
+## Already done
+
+The native LUKS1/VeraCrypt container/device, caller, installed frontend and
+representative reboot results remain closed for ext4, UFS1, HAMMER2, NTFS and
+exFAT under `8ca1a4e26d5f3701c379bb256382a72b388e2078`. The five pair reports
+linked by the host plan retain their original evidence identities. No new native
+disk campaign or cut LKL experiment is included here.
+
+## Work completed in this run
+
+Claimed the host through the shared atomic claim and inspected the canonical
+index before creating the isolated worktree. Canonical unrelated WIP is preserved.
+SSH as UID 1300 and `sudo -n` both work. Current kernel is stock
+`e17b9176-DEVELOPMENT`, DragonFly 6.5, boot `1795847076.868399450`.
+There are no active engine/compiler/controller jobs, encrypted mappings or vnode
+attachments. `/var/run/lurker-bsd` is empty; FUSE is not loaded.
+
+The ordinary work disk was unmounted after reboot. Reconciled the libvirt domain
+attachment, serial `lurker-fresh-dragonfly-lkl-work`, 8 GiB geometry, HAMMER2
+partition and prior preparation record, then mounted existing
+`/dev/vbd1s1@LKLWORK` at its original path. No formatting or partition change.
+The second partition and existing failed fixtures are preserved.
+RAM is 4 GiB, swap about 5 GiB unused; free storage is about 11.5 GiB on `/`,
+1.5 GiB on `/build`, 1.4 GiB on the work disk and 974 MiB on `/tmp`.
+Existing Go 1.26.11, Rust 1.98.1 and Python 3.12.16 are available.
+
+Imported the exact retained 22-file Go-FUSE and five-file gocryptfs draft into
+tracked build-only patches. Added a native recipe that verifies original source
+manifests, copies sources, applies/formats adapters and compiles without mounting.
+Native execution and repairs follow this committed checkpoint.
+
+Private evidence root (canonical repository):
+`/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/`.
+Preflight logs: `preflight/read-only-inventory.log`, `inventory-followup.log`,
+`disk-toolchain.log`, `work-storage-restored.log`. The first inventory used an
+incorrect dmsetup path; the follow-up resolved it through root's normal PATH.
+The unsupported `diskinfo -v` observation is retained; GPT/native header and
+libvirt geometry supplied the disk check instead.
+
+## Task-to-case ledger and still remaining
+
+All directory cases use caller UID 1300 and actual unrelated-user denial. Backing
+filesystems are not inner filesystems. Container backing precedes any applicable
+disposable device backing. Every route requires an engine pilot before the five
+backing cases; ABI or compilation evidence does not qualify mounted I/O.
+
+| Filesystem | Assigned tags | Required evidence still outstanding |
+| --- | --- | --- |
+| ext4 | GOCRYPTFS-PORT; CRYFS-BROKER; CRYPTOMATOR-PROVIDER; EXT4-DIRECTORY-QUALIFICATION | Three safe engine pilots; ext4 directory payload/namespace/privacy, close/reopen/append/reboot, installed CLI/helper/desktop |
+| UFS1 | DFLY-GOCRYPTFS-PORT; DFLY-DIRECTORY-BROKER; DFLY-CRYFS-CALLER; DFLY-CRYPTOMATOR-PROVIDER; DFLY-UFS1-DIRECTORY-QUALIFICATION | Native userspace compilation/ABI, trusted broker and checked lifecycle; caller-safe CryFS; native JVM/provider; UFS1 product backing cases |
+| HAMMER2 | DF-GOCRYPTFS-PORT; DF-CRYFS-CALLER; DF-CRYPTOMATOR-PROVIDER; DF-DIRECTORY-PRODUCT | Engine and broker implementations/pilots; core/build/package admission; HAMMER2 product backing cases |
+| NTFS | NTFS-GOCRYPTFS-PORT; NTFS-CRYFS-BROKER; NTFS-CRYPTOMATOR-PROVIDER; NTFS-DIRECTORY-QUALIFICATION | Native userspace engine/broker/provider; NTFS caller I/O, persistence and installed frontend cases |
+| exFAT | GOC-PORT; DIR-BROKER-CLOSE; DIR-EXFAT-QUALIFY | Compile/ABI, authorized FD transport and checked lifecycle; exFAT payload/namespace/privacy/durability and package/frontend cases |
+
+Shared pilot cases: native ABI/syscall semantics; held source/target/state and
+caller ownership; FUSE FD ownership and INIT/native-FSID readiness; actual
+process birth; normal/busy/signal/failed-close retention; wrong credentials,
+duplicate/alias and overwrite protection. CryFS additionally requires native
+locked-memory lifetime/wipe/exhaustion and permanent caller drop without fork.
+Cryptomator requires native FUSE/JVM ABI, suitable runtime and managed close.
+
+Each admitted engine then needs pinned payload write/sync, namespace operations,
+normal close/reopen/verify, append/new file, another normal close/reopen and all
+five final hashes on each assigned backing filesystem. Freeze exact package,
+closure/notices/trusted paths, installed CLI/helper/desktop and relevant remote
+workspace/native checks before claiming delivery.
+
+No required item is marked done by the imported draft. No capability finding or
+score changes. No deep-memory/kernel-injection operation is currently queued.
+The host claim and preparation runner lock remain owned by this execution;
+the work disk is intentional storage with the next action being native build.
