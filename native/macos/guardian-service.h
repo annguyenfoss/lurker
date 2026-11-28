@@ -20,7 +20,38 @@ struct lgs_executable {
   char path[PATH_MAX];
   uint8_t sha256[32];
 };
-/* Ordinary login-user candidate, never a privileged execution shortcut. */
+/* A root-owned installation is trusted only through protected root-owned
+ * ancestors. Login-user candidates remain unprivileged development inputs.
+ * This policy never permits the service itself to run with elevated IDs. */
+static inline int lgs_component_prefix(const char *path, uid_t owner) {
+  if (owner == getuid())
+    return 0;
+  if (owner != 0 || !path || path[0] != '/' || strlen(path) >= PATH_MAX) {
+    errno = EPERM;
+    return -1;
+  }
+  char parent[PATH_MAX];
+  strcpy(parent, path);
+  for (;;) {
+    char *last = strrchr(parent, '/');
+    if (!last) {
+      errno = EINVAL;
+      return -1;
+    }
+    if (last == parent)
+      parent[1] = 0;
+    else
+      *last = 0;
+    struct stat st;
+    if (lstat(parent, &st) || !S_ISDIR(st.st_mode) || st.st_uid != 0 ||
+        (st.st_mode & 0022)) {
+      errno = EPERM;
+      return -1;
+    }
+    if (!strcmp(parent, "/"))
+      return 0;
+  }
+}
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 static inline int lgs_self(struct lgs_executable *out) {
@@ -34,7 +65,8 @@ static inline int lgs_self(struct lgs_executable *out) {
   if (out->fd < 0)
     return -1;
   struct stat *st = &out->identity;
-  if (fstat(out->fd, st) || !S_ISREG(st->st_mode) || st->st_uid != getuid() ||
+  if (fstat(out->fd, st) || !S_ISREG(st->st_mode) ||
+      lgs_component_prefix(out->path, st->st_uid) ||
       st->st_nlink != 1 || (st->st_mode & 0022) || st->st_size <= 0) {
     int error = errno ? errno : EPERM;
     close(out->fd);
@@ -84,7 +116,9 @@ static inline int lgs_same_executable(const struct lgs_executable *self) {
   if (!S_ISREG(named.st_mode) || held.st_dev != self->identity.st_dev ||
       held.st_ino != self->identity.st_ino || named.st_dev != held.st_dev ||
       named.st_ino != held.st_ino || named.st_size != held.st_size ||
-      held.st_size != self->identity.st_size || held.st_uid != getuid() ||
+      held.st_size != self->identity.st_size ||
+      held.st_uid != self->identity.st_uid ||
+      lgs_component_prefix(self->path, held.st_uid) ||
       (held.st_mode & 0022) ||
       held.st_mtimespec.tv_sec != self->identity.st_mtimespec.tv_sec ||
       held.st_mtimespec.tv_nsec != self->identity.st_mtimespec.tv_nsec) {
