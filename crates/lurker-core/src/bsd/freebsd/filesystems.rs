@@ -13,7 +13,7 @@ pub(super) fn validate(selected: Option<CreateFilesystem>, backend: VolumeType) 
         return if matches!(backend, VolumeType::Geli | VolumeType::Veracrypt) {
             Ok(())
         } else {
-            Err(AppError::new("FreeBSD XFS/Btrfs creation requires a native GELI or private VeraCrypt file-container guardian route."))
+            Err(AppError::new("FreeBSD XFS/Btrfs creation requires a native GELI or private VeraCrypt guardian route."))
         };
     }
     match selected {

@@ -507,14 +507,14 @@ root-v2 prototypes stay available with their previous default roles. Real
 marker4 root-access/ownership/lifecycle evidence is required before product
 admission; adding this entry alone does not qualify it.
 
-### GELI and VeraCrypt file-container product route
+### GELI and VeraCrypt container and data-partition product route
 
-The current core requires marker5 for writable XFS/Btrfs GELI file containers, with native
+The current core requires marker5 for writable XFS/Btrfs GELI file containers and inspected data partitions, with native
 512-byte geometry and the persisted root Registry lease. Native/core bootstrap,
 new-root initialization, public cleanup and recovery controls passed before this
 route was enabled. Installed CLI/helper/desktop/package qualification is recorded
-separately in the host-finish report. Physical-provider admission
-remains guarded; the packaged unsupervised driver's writable path stays refused.
+separately in the host-finish report. The packaged unsupervised driver's writable
+path stays refused.
 
 Build with the reviewed `scripts/build-freebsd-lkl.py --guardian` recipe above
 as the login user. Inspect its `host-tool.json`, source/patch/kernel pins and
@@ -557,12 +557,11 @@ internal VeraCrypt lease additionally binds the existing encrypted source and
 auxiliary-generation/kernel-md recovery proof; an absent mapper is accepted only
 after a live completed drain and that independent recovery verification. The native/core GELI and VeraCrypt container controls passed all twelve cycles
 before VeraCrypt file admission was enabled. Installed product qualification
-remains separate; physical XFS/Btrfs remains guarded.
+remains separate. Native/core physical controls subsequently passed all twelve GELI/VeraCrypt XFS/Btrfs cycles under the owned serial/GPT plan.
 
 Physical-provider core preparation additionally fingerprints the saved GPT/serial/
 geometry proof inside the guardian lease. Source identity and native crypto
 mapping are verified before reserve, and the current physical proof is verified
 again before recovery. Only actual root-controlled512 character providers are
 eligible; native .eli capture accepts a physical canonical GEOM name only for a
-session already carrying that physical proof. Public physical Create and mount
-remain guarded until owned-device runtime qualification.
+session already carrying that physical proof. After native/core device qualification, public Create and mount use this same guarded path. The private VeraCrypt device engine must advertise freebsd_device_flush_protocol=1: its held character source uses native DIOCGFLUSH, while regular files retain fsync. Installed CLI/helper, package and desktop results retain their own candidate identities in the host-finish report.
