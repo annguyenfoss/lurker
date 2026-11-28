@@ -15,7 +15,8 @@ job = Path(os.environ['LURKER_TEST_JOB_DIR'])
 assert json.loads((job.parents[1] / 'active-job/owner.json').read_text())['job'] == str(job)
 base = Path('/srv/lurker-fresh-20261127')
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--attempt', type=int, default=2)
+parser.add_argument('--attempt', type=int, default=3)
+parser.add_argument('--reuse-prepared-02', action='store_true')
 options = parser.parse_args()
 assert 1 <= options.attempt <= 99
 work = base / f'host-finish-20261128-veracrypt-device-build-{options.attempt:02d}'
@@ -25,8 +26,14 @@ assert not work.exists() and not image.exists()
 assert shutil.disk_usage('/').free >= 2048 * 1024 * 1024
 assert shutil.disk_usage(base).free >= 8 * 1024 * 1024 * 1024
 work.mkdir(mode=0o700)
-sources = work / 'sources'
-sources.mkdir(mode=0o700)
+sources = (base / 'host-finish-20261128-veracrypt-device-build-02/sources') if options.reuse_prepared_02 else work / 'sources'
+if options.reuse_prepared_02:
+    previous = json.loads((sources.parent / 'result.json').read_text())
+    assert previous['source_commit'] == 'f90f32c3ce1bbebc40c3fdc1d08f01e8dd9d5310'
+    assert previous['status'] == 'preflight' and 'builder_pid' not in previous
+    assert not (base / 'host-finish-20261128-veracrypt-device-image-02').exists()
+else:
+    sources.mkdir(mode=0o700)
 report = dict(source_commit=os.environ['LURKER_TEST_SOURCE_COMMIT'], status='preflight',
               work=str(work), image=str(image), existing_cache=str(cache),
               privilege_route='unprivileged native build; no backend installation or storage mutation',
@@ -47,14 +54,18 @@ spec.loader.exec_module(builder)
 # absolute wx prefix remains intact; its original source/objects are not edited.
 archive = cache / ('veracrypt-' + builder.PINS['veracrypt']['revision'] + '.tar.gz')
 assert builder.digest(archive) == builder.PINS['veracrypt']['sha256']
-shutil.copyfile(archive, sources / archive.name)
+if not options.reuse_prepared_02:
+    shutil.copyfile(archive, sources / archive.name)
 prepared = builder.prepare('veracrypt', sources, offline=True)
 alias = cache / prepared.name
-assert not os.path.lexists(alias) and not alias.with_name(alias.name + '.inputs.json').exists()
-shutil.copyfile(sources / (prepared.name + '.inputs.json'), cache / (prepared.name + '.inputs.json'))
-alias.symlink_to(prepared, target_is_directory=True)
+if options.reuse_prepared_02:
+    assert alias.is_symlink() and alias.resolve() == prepared
+else:
+    assert not os.path.lexists(alias) and not alias.with_name(alias.name + '.inputs.json').exists()
+    shutil.copyfile(sources / (prepared.name + '.inputs.json'), cache / (prepared.name + '.inputs.json'))
+    alias.symlink_to(prepared, target_is_directory=True)
 assert alias.resolve() == prepared
-assert builder.prepare('veracrypt', cache, offline=True) == alias
+assert builder.prepare('veracrypt', cache, offline=True) == prepared
 wx = builder.prepare('wxwidgets', cache, offline=True)
 reused = builder.compatible_wx_build(cache / 'wx-build.json', alias, wx)
 assert reused is not None, 'Preserve cache and inspect the native wx identity before building'

@@ -7,7 +7,8 @@
       "commands": [
         [
           "{python}",
-          "scripts/host-finish/freebsd/veracrypt-device-build.py"
+          "scripts/host-finish/freebsd/veracrypt-device-build.py",
+          "--reuse-prepared-02"
         ]
       ],
       "timeout": 2400
