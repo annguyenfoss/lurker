@@ -20,13 +20,13 @@ Cryptomator rows share one native ZFS pilot, followed by individual encrypted ba
 | ext4 | EXT4-SHUTDOWN | Original preserved; native/product refusal and fsck-n4 reproduced on unchanged separate copies; writable-reopen and broader shutdown remain |
 | ext4 | EXT4-DELIVERY | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-SERVICE-COMPOSITION | Done: reviewed three-file adoption, native composition11 + six primitive regressions; receipts below |
-| btrfs | BTRFS-CUSTODY-LIFECYCLE | Actual regular-file and GELI512 character-provider/root-to-caller pilots pass; persisted product custody/recovery remains |
-| btrfs | BTRFS-CORE-ADMISSION | Pending implementation/qualification; historical inputs retained |
-| btrfs | BTRFS-PRODUCT-QUALIFICATION | Pending implementation/qualification; historical inputs retained |
+| btrfs | BTRFS-CUSTODY-LIFECYCLE | Persisted native05 GELI/VeraCrypt container custody/recovery and helper fence pass; owned-device controls and final shutdown remain |
+| btrfs | BTRFS-CORE-ADMISSION | Persisted file-container Create/open/close/recovery and pre-secret helper fence pass; physical prep remains guarded |
+| btrfs | BTRFS-PRODUCT-QUALIFICATION | Installed native05 GELI+VeraCrypt container CLI/helper payload/privacy/namespace/failure cases pass; owned devices/shutdown remain |
 | btrfs | BTRFS-RELEASE-FRONTENDS | Pending implementation/qualification; historical inputs retained |
-| xfs | XFS-GUARDIAN | Actual regular-file and encrypted GELI512 guardian/worker pilots pass including full native credential drop, busy provider and terminal exit; product binding remains |
-| xfs | XFS-CORE-CUSTODY | Pending implementation/qualification; historical inputs retained |
-| xfs | XFS-ENCRYPTED-QUALIFICATION | Pending implementation/qualification; historical inputs retained |
+| xfs | XFS-GUARDIAN | Native05 file/GELI/VeraCrypt real-worker, checked custody, terminal and persisted public cleanup/recovery pass; physical controls remain |
+| xfs | XFS-CORE-CUSTODY | Persisted native05 container Create/open/close/recovery and distinct helper fence pass; physical preparation remains guarded |
+| xfs | XFS-ENCRYPTED-QUALIFICATION | Installed native05 GELI+VeraCrypt container CLI/helper payload/privacy/namespace/failure cases pass; owned devices/shutdown remain |
 | xfs | XFS-PACKAGE-FRONTENDS | Pending implementation/qualification; historical inputs retained |
 | ufs1 | FREEBSD-CRYPTOMATOR-REAL | Done: refreshed resources and genuine shared pilot03, normal close/persistence/busy retry; UFS1 backing remains the separate product tag |
 | ufs1 | UFS1-CRYPTOMATOR-PRODUCT | Fresh encrypted UFS1 backing/caller/privacy/namespace/persistence pass; final affected device/package/frontends remain |
@@ -817,3 +817,115 @@ marker `freebsd-lkl-guardian-5`, patch
 The audited kernel object remains byte-identical98681326 and configuration2251866
 (full identities above). At this checkpoint image05 is user build output only;
 installed native04 remains unchanged, and no new transport is product-admitted.
+
+
+### Native05 persisted core and both installed container backends
+
+Commit `5391149ff83a4e3524b0fe01410b03f774e256b2` binds the optional VeraCrypt
+lease to the original encrypted source plus a digest of its existing auxiliary
+mount-generation/native-md recovery proof. Wrong source or cached proof cannot
+fall through generic cleanup. Live completed drain plus independent native
+recovery verification supports an interrupted outer close; file disappearance
+alone still authorizes nothing. Optional backing serialization preserves legacy
+GELI records. Physical providers remain guarded at this checkpoint.
+
+Run `20261128T113912Z-5d28d2a9` passed workspace179/0/19 and both installed native
+core controls: GELI attempt07 and VeraCrypt attempt08, six cycles each, twelve
+total. Core test ELF SHA256
+`f9cc575c57d04184ac300d2a7300251ba758d3cee0d85f0d7f626c663ad66213`.
+The actual native05 ELF was installed only after empty MD/session/process
+preflight; native04 remains hash-verified under protected prefix
+`/usr/local/libexec/lurker-host-finish-20261128-guardian04/bin/lklfuse`.
+Both fresh XFS/Btrfs formats, production new-root initialization, caller payload,
+all five final hashes, saved Registry reload, actual worker real/effective/saved
+UID/GID1300, wrong-source refusal, real busy cwd/retry, interrupted publication,
+normal close and owned guardian wait0 pass for each backend. VeraCrypt also
+rejects altered recovery-proof digest and recovers after normal outer close
+before its journal update. Fixtures `core-guardian-new-fs-{2pcNZa,bwG3hp}` are
+closed and preserved. Private42-file archive
+`validation/guardian05-core-transports-receipts.tar` SHA256
+`2bdbf19b22b53c7dbd83bc6652b00d7aded521be63704eb8316656294bae49f0`
+includes those safe receipts and the preceding native05 control logs.
+
+Commit `d497e15` then enables the proved VeraCrypt file path while retaining both
+physical Create and mount guards. Run `20261128T115003Z-7ddbc656` freezes product
+`b3022bec46ceec2e36b06f95951dcbdeca4a5378` and passes workspace179/0/19 plus all
+four installed GELI/VeraCrypt XFS/Btrfs file-container rows. Protected prefix:
+`/usr/local/libexec/lurker-host-finish-20261128-guardian-product05`.
+CLI SHA256 `23bcfe546c369d0cd5dfd4d7287c4dbf5cb4d4f499ea5c8774f51d93837e3f2d`;
+helper `e993e920cc601a1d61211756b9f16caec707b69231634240752c8968ec60bb88`.
+All four Create/three Auto opens/three normal closes, caller payload/five final
+hashes, namespace/delete persistence/owned worker exit0, unrelated-user privacy,
+helper alias/canonical-duplicate rejection, real wrong-credential errors without
+retained maps, busy refusal/retry and unchanged overwrite refusal pass. Images
+are caller-owned0600 and new roots1300:1300/0700. The helper is exercised directly;
+Slint interactive and final canonical-package qualification remain separate.
+
+Final MD/session/worker inventories are empty. After both backends, root free
+2,511,872,000 bytes; buildpool free29,995,263,488 bytes. Those closed encrypted
+fixtures and credentials remain on the guest. Private206-file archive
+`validation/native05-installed-containers-backend-receipts.tar` SHA256
+`9d0d010f68dd25e8fca8630ab5763e299f131c62063b0823082a7dd4f0c0760f`
+contains safe installed-row receipts/logs plus the later private backend build
+receipts. Keys/passwords, images and raw nonce-bearing state are excluded.
+
+### Physical preparation and explicit native device flush
+
+`1cce7d3` adds a fingerprint of the original physical GPT/serial/geometry proof,
+checks source and mapping before guardian reserve, and revalidates the physical
+proof during recovery. Public device Create/mount stays guarded. Opt-in native
+device controls in `fbea745` require a protected plan naming exactly the new
+24GiB disk with serial `lurker-hf28-freebsd`; no other disk is a fixture.
+
+Review of the pinned VeraCrypt File::Flush and matching FreeBSD fsync/vnode code
+found the character path used only fsync's vnode-buffer synchronization, without
+the explicit GEOM device write-cache request. `e29efb9` extends the existing
+FreeBSD userspace adapter: fstat the held descriptor, DIOCGFLUSH for character
+sources, fsync for regular ciphertext files, and propagate errors through the
+existing FUSE path without fallback. Physical runtime requires integer
+freebsd_device_flush_protocol=1. The matching patched-input inventory includes
+File.cpp only on FreeBSD; OpenBSD behavior is unchanged. No kernel/crypto
+primitive or common native/lkl contract changes.
+
+The first build run `20261128T121025Z-be3d5bb9` passes workspace179/0/19 and
+builder/stager policy but rejects a patch context before compilation. The pinned
+archive's original File.cpp SHA256 is
+`76e0180a652fb1d1b68eef192deb7e2d08e90fa109f25974e5c8d03faf220ab5`.
+`f90f32c` corrects that include context. Run `20261128T121500Z-d4a06a1b` applies
+and verifies all source inputs, then stops on a controller comparison of a cache
+alias with its resolved path; no compiler runs. `8d82dad` resumes that exact
+verified prepared tree with fresh output; neither original failed receipt changes.
+
+Run `20261128T121627Z-835062a8` builds the complete native SDK successfully.
+Image `/srv/lurker-fresh-20261127/host-finish-20261128-veracrypt-device-image-03`:
+ELF `c4d8aba5f7f75c30f354aa0692ef5a6f3e62d61e17403b5bc62693d702d0e711`,
+manifest `97e1206022018dd753935ea3421ce5882a116072ecff6a900030b82be33ad91c`,
+reviewed patch `5358ba352aa59823be58e386d64888e55a7c69db5d60b848ba85a9c6a239c130`.
+New engine source/object files live on the buildpool through a new cache alias;
+the old source tree and static wx output remain intact. Verified wx stamp
+`14e65ccaf50fc76abd7c4cc7fdb37b318eab39fee02ecef342a3357c5f0ed12a`
+is byte-identical before/after, and the linker uses its original absolute prefix.
+Root free2,511,495,168 bytes and buildpool free29,704,830,976 bytes afterward.
+Actual physical runtime remains the next gate, not a result of this build.
+
+### New owned VM disk
+
+After container qualification, the owner creates a new backing file
+`/srv/build/lurker-host-finish-20261128/freebsd/native-data-01.qcow2`, qcow2v3,
+24GiB/no backing file/lazy-refcounts off. Domain `freebsd-core-01`, UUID
+`04179a0f-f945-4351-bb07-c4235a9e60c7`, is rechecked; free target vdf and unique
+serial `lurker-hf28-freebsd` are attached live and persistently. Guest positively
+matches `/dev/vtbd5`,512 bytes,24GiB, idle r0w0e0, absent partition scheme and
+zero first/last blocks. Old root/build and retained data disks remain unchanged.
+No existing disk is expendable. Hypervisor XML/identity receipts are under
+`preflight/new-device-01.json` and its sibling current-disk snapshot.
+
+Run `20261128T122438Z-90f56910` creates18 GPT partitions only on that matched new
+disk: four XFS/Btrfs GELI/VeraCrypt native cases, seven Cryptomator GELI backings,
+and seven directly affected other-filesystem VeraCrypt device regressions.
+Root-protected plan `/var/run/lurker-host-finish-device-plan-20261128-01.json`
+SHA256 `b47c8864bae35031544b097bc549f026c56965dc127737284820b6ecc377dbd4`.
+The whole disk is not formatted/encrypted as a test target. Run
+`20261128T122750Z-b0082184` now validates current workspace, installs the complete
+hash-verified private device SDK and runs core device controls09/10 under that
+serial/GPT plan. Their runtime outcome remains pending this checkpoint.
