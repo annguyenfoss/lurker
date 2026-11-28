@@ -102,7 +102,7 @@ passed, 0 failed, 0 skipped**. The runner's Rust count remains zero because this
 recipe executes Go controls, not Rust tests. Engine SHA-256:
 `9128388b42c5616579553ca1f31f6930f0330a6fba66c9f9aeb139f46d636105`.
 Native cache result:
-`/home/adjutant/.cache/lurker/remote-test/native/16cdb3750552fcc59f96/adapters-20261128T073502Z-012728c3-dragonflybsd/go-fuse/result.json`
+`/home/adjutant/.cache/lurker/remote-test/native/16cdb3750552fcc59f96/adapters-20261128T073502Z-012728c3-dragonflybsd/result.json`
 (the collected private result records the authoritative command paths).
 Collected result and all command logs are under the same run ID in the private
 `build/` evidence directory. Published patches are formatted from those effective
