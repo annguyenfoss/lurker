@@ -1672,3 +1672,57 @@ code supplies observations, not a completed mounted product route. The earlier
 Go 24078/helper 24088 and CryFS failures remain retained; newer passes do not
 repair their original outcomes. Cryptomator and bounded clean CryFS work remain
 independent pending requirements. No native disk matrix is reopened.
+
+
+## 11. Caller startup preparation and source-bound close controls
+
+Source `7f1f201cd70a520451f47fa277c2f34dd84d05d7` adds the ordinary native
+startup preparation to the existing supervisor: held source/target/parent,
+invoking-account engine UID/GID before exec, inherited native FUSE descriptor,
+root-trusted backend paths and actual native mount result recording. The engine
+keeps its held source as CWD. This is preparation with platform admission off;
+it does not establish a mounted CLI/helper product pass.
+
+The native workspace check/test for these inputs passed 140 tests, zero failed,
+five existing ignored, including 43 desktop tests. The initial attempt omitted
+a newly added Session field in a supervisor test literal; the corrected inputs
+passed. Evidence: `core-startup-wip-inputs-004.json` and
+`core-startup-wip-check-004.json` in the canonical native-Go validation directory.
+
+Actual native receipts show FSID reuse across consecutive mounts. Native tool
+version 4 therefore reuses the already-qualified disk adapter's protected
+per-session symlink to `/dev/fuse` as the native published source name. Ordinary
+unmount checks both FSID and source name through the held target parent. This is
+an existing OS/device-label pattern, with no new kernel code, mount service or
+archived authority protocol. Native source/target labels must fit the host's
+80-byte statfs fields; longer paths are refused rather than bypassed.
+
+Run `20261128T193320Z-7b9ea288` at this exact source passed 22 builder controls,
+two identical shared builds and the mounted write/append/verify pilot. All three
+normal unmounts and engine waits returned zero. In both later cycles the FSID
+was reused; a close carrying the previous source name was refused, preserving
+the current worker. Busy/signal retention, namespace controls, foreign denial
+and exact PDF readback also passed. These are staged adapter results, not
+installed-product, backing-matrix or reboot qualification.
+
+Collected 72 files, including raw root receipt/logs, all notices and manifests:
+`validation/native-go-adapter-20261129/20261128T193320Z-7b9ea288/`.
+Collected manifest SHA-256:
+`3777eb1336d723696901e2c3d5b1f6b5c1553ff95be6e073f01b19e8e283013a`.
+Root receipt SHA-256:
+`a65baa148141760ce5375ae41a5f6c0459b7679baf5b5900a5f908f48c5fa837`.
+
+The earlier `bitcoin.pdf` mismatch was in the mounted test copy: it failed byte
+comparison, not merely a comparison of filesystem timestamps or permissions.
+The exact byte differences were not collected from the retained failing mount,
+so content versus embedded PDF metadata/length is undetermined. The reference
+PDFs' hashes were independently rechecked and unchanged. Later successful runs
+compare every PDF byte; only the text payload is appended.
+
+After collection and verified absent runner PIDs, the three terminal source trees
+from runs 190026, 190823 and 193320 were archived, restored and fully compared
+(type/mode/file hash/symlink target) before removing only those source trees.
+Fixtures, caches, root states, logs and all failed resources remain retained.
+Receipt: `terminal-source-archive-004.json`; `/tmp` free space became 392704000
+bytes. Shared core close/list/startup hooks and helper admission remain the next
+product gate; CryFS and Cryptomator remain independent pending work.
