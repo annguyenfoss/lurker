@@ -196,6 +196,9 @@ assert plan['serial'] == 'lurker-hf28-freebsd' and plan['disk'] == '/dev/vtbd5'
 assert root(['/sbin/geom', '-p', 'vtbd5'], 'owned-disk-serial').stdout.decode().count('ident: lurker-hf28-freebsd') == 1
 assert root(['/usr/sbin/diskinfo', plan['disk']], 'owned-disk-geometry').stdout.decode().split()[:3] == [plan['disk'], '512', '25769803776']
 boot = run(['/sbin/sysctl', '-n', 'kern.boottime'], 'boot-identity').stdout.decode().strip()
+preserved_ext4 = Path('/srv/lurker-fresh-20261127/host-finish-20261128-ext4-preserved/failed-geli-ext4-original.img')
+assert root_hash(preserved_ext4) == '5fd8501bddb4c4e52c0f9812326beba77c82e10663ce67012b67f05ab1c2b9a7'
+report[arguments.phase + '_preserved_ext4_sha256'] = root_hash(preserved_ext4)
 
 if arguments.phase == 'prepare':
     resources('initial')
