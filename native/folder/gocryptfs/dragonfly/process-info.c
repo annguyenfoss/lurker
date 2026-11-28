@@ -18,7 +18,25 @@ int main(int argc, char **argv)
     size_t size = sizeof(kp);
     memset(&kp, 0, sizeof(kp));
     if (sysctl(mib, 4, &kp, &size, NULL, 0)) { perror("sysctl"); return 1; }
-    if (!size) { puts("{\"absent\":true}"); return 0; }
+    /* This DragonFly KERN_PROC_PID omits zombies; ALL still exposes their
+     * public wait status and parent. Never mistake that omission for exit. */
+    if (!size) {
+        mib[2] = KERN_PROC_ALL; mib[3] = 0;
+        size_t bytes = 0;
+        if (sysctl(mib, 4, NULL, &bytes, NULL, 0) || bytes > 16 * 1024 * 1024) return 1;
+        bytes += 64 * sizeof(kp);
+        struct kinfo_proc *all = calloc(1, bytes);
+        if (!all) return 1;
+        if (sysctl(mib, 4, all, &bytes, NULL, 0) || bytes % sizeof(kp)) { free(all); return 1; }
+        int found = 0;
+        for (size_t i = 0; i < bytes / sizeof(kp); i++) {
+            if (all[i].kp_pid == pid) { kp = all[i]; found++; }
+        }
+        free(all);
+        if (!found) { puts("{\"absent\":true}"); return 0; }
+        if (found != 1) return 1;
+        size = sizeof(kp);
+    }
     if (size != sizeof(kp) || kp.kp_pid != pid) return 1;
     printf("{\"pid\":%d,\"ppid\":%d,\"uid\":%u,\"ruid\":%u,\"svuid\":%u,"
            "\"rgid\":%u,\"svgid\":%u,\"status\":%d,\"zombie_status\":%d,"
