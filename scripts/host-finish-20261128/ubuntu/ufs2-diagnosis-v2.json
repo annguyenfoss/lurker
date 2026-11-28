@@ -1,0 +1,44 @@
+{
+  "suite": "ubuntu-ufs2-diagnosis-equivalent-allocation-state",
+  "stages": [
+    {
+      "name": "close-passing-initial",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/ufs2-diagnose.py",
+          "close-passing-initial"
+        ]
+      ],
+      "timeout": 650
+    },
+    {
+      "name": "installed",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/ufs2-diagnose.py",
+          "installed"
+        ]
+      ],
+      "timeout": 650
+    },
+    {
+      "name": "upstream",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/ufs2-diagnose.py",
+          "upstream"
+        ]
+      ],
+      "timeout": 650
+    }
+  ]
+}

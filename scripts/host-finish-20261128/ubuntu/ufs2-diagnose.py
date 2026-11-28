@@ -49,6 +49,34 @@ if mode == 'prepare':
     assert len(upgrades.splitlines()) <= 1, upgrades
     assert shutil.which('strace'), 'strace prerequisite missing'
     print(upgrades)
+elif mode == 'close-passing-initial':
+    root = ROOT / 'diagnosis-installed'
+    record = json.loads((root / 'result.json').read_text())
+    assert record['namespace']['status'] == 'passed' and record['namespace']['worker_exited_zero']
+    assert record['boot'] == Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+    spec = importlib.util.spec_from_file_location('payload', SOURCE / 'scripts/test-filesystem-cli.py')
+    h = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(h)
+    for name, relative in [('backing_mount', 'backing'), ('plaintext_mount', 'plain')]:
+        actual = h.linux_mount_record(Path('/proc/self/mountinfo').read_text(), root / relative)
+        assert actual['mount_id'] == record[name]['mount_id'] and actual['source'] == record[name]['source']
+    pid = record['foreground_launcher_pid']
+    old = next(line.split() for line in record['daemon_process_inventory'].splitlines() if line.split() and line.split()[0] == str(pid))
+    observed = run(['sudo', '-n', '/usr/bin/ps', '-p', str(pid), '-o', 'pid,ppid,uid,lstart,args']).stdout.decode().splitlines()[-1].split()
+    assert old[0] == observed[0] and old[2:8] == observed[2:8] and str(root / 'backing') in ' '.join(observed)
+    reply = json.loads(run(['/usr/lib/lurker/bin/lurker-helper', 'run'], data=json.dumps({'action':'unmount','volume_type':'auto','privilege_mode':'privileged','target':str(root/'plain')}).encode()).stdout)
+    assert reply['ok']
+    run(['sudo', '-n', '/usr/bin/umount', root / 'backing'])
+    assert not os.path.ismount(root / 'plain') and not os.path.ismount(root / 'backing')
+    mapped = Path(record['backing_mount']['source'])
+    assert mapped.name.startswith('lurker_diag_installed_')
+    run(['sudo', '-n', '/usr/sbin/cryptsetup', 'close', mapped.name])
+    assert not mapped.exists()
+    receipt = dict(status='normally-closed-initial-passing-diagnostic', original_result=str(root/'result.json'),
+                   namespace_actions=11, driver_exit='not recoverable after original parent exit; no zero-exit claim',
+                   source_sha256=sha(root/'vault.img'), boot=record['boot'])
+    (ROOT/'diagnosis-installed-cleanup.json').write_text(json.dumps(receipt,indent=2)+'\n')
+    print(json.dumps(receipt))
 elif mode == 'upstream-build':
     original = WORK.parent / 'fuse-ufs'
     source = ROOT / 'upstream-source'
@@ -81,7 +109,7 @@ elif mode == 'upstream-build':
     print(json.dumps(receipt))
 else:
     assert mode in ['installed', 'upstream']
-    root = ROOT / ('diagnosis-' + mode)
+    root = ROOT / ('diagnosis-' + mode + '-v2')
     root.mkdir(mode=0o700)
     driver = Path('/usr/local/bin/fuse-ufs') if mode == 'installed' else Path(json.loads((ROOT / 'upstream-build.json').read_text())['binary'])
     for path in [driver, *driver.parents]:
@@ -158,6 +186,7 @@ else:
         with (root / 'daemon.log').open('wb') as log:
             process = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT, env=ENV, start_new_session=True)
             record['foreground_launcher_pid'] = process.pid
+            record['foreground_launcher_stat'] = Path(f'/proc/{process.pid}/stat').read_text()
             record['daemon_argv'] = args
             save()
             deadline = time.monotonic() + 10
@@ -171,6 +200,18 @@ else:
             record['plaintext_mount'] = h.linux_mount_record(Path('/proc/self/mountinfo').read_text(), plain)
             expected = h.load_payload(WORK.parent / 'fixture-storage/payload')
             record['payload_before'] = h.bounded_payload_call(lambda: h.payload_phase(plain, expected, 'write', None, 'cryptomator', cipher), 45)
+            # The first small layout passed; reproduce the allocator state after prior backing writes.
+            # Keep a 32MiB immutable backing file so subsequent full-block frees use fragment IDs above4096.
+            def prefill():
+                path = mount / 'allocator-state-padding.bin'
+                with path.open('xb') as stream:
+                    for _ in range(32):
+                        stream.write(bytes(range(256)) * 4096)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                return {'path': str(path), 'bytes': path.stat().st_size, 'sha256': sha(path)}
+            record['allocation_state_padding'] = h.bounded_payload_call(prefill, 45)
+            save()
             m = record['plaintext_mount']
             args = ['strace', '-f', '-tt', '-o', str(root / 'syscalls.log'), '-e',
                     'trace=unlink,unlinkat,rmdir,fsync,fdatasync,rename,renameat,renameat2', sys.executable,
