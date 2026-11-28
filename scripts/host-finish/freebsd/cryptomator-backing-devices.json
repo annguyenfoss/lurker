@@ -1,0 +1,129 @@
+{
+  "suite": "freebsd-cryptomator-seven-owned-device-backings",
+  "privilege_route": "sudo root-controlled frozen CLI for GELI; login user for Cryptomator",
+  "stages": [
+    {
+      "name": "snapshot-tool",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/snapshot-controls.py"
+        ]
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "cryptomator-device-ext4",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/cryptomator-backings.py",
+          "--filesystem",
+          "ext4",
+          "--attempt",
+          "1",
+          "--device-plan",
+          "/var/run/lurker-host-finish-device-plan-20261128-01.json"
+        ]
+      ],
+      "timeout": 1800
+    },
+    {
+      "name": "cryptomator-device-ufs1",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/cryptomator-backings.py",
+          "--filesystem",
+          "ufs1",
+          "--attempt",
+          "1",
+          "--device-plan",
+          "/var/run/lurker-host-finish-device-plan-20261128-01.json"
+        ]
+      ],
+      "timeout": 1800
+    },
+    {
+      "name": "cryptomator-device-ufs2",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/cryptomator-backings.py",
+          "--filesystem",
+          "ufs2",
+          "--attempt",
+          "1",
+          "--device-plan",
+          "/var/run/lurker-host-finish-device-plan-20261128-01.json"
+        ]
+      ],
+      "timeout": 1800
+    },
+    {
+      "name": "cryptomator-device-hammer2",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/cryptomator-backings.py",
+          "--filesystem",
+          "hammer2",
+          "--attempt",
+          "1",
+          "--device-plan",
+          "/var/run/lurker-host-finish-device-plan-20261128-01.json"
+        ]
+      ],
+      "timeout": 1800
+    },
+    {
+      "name": "cryptomator-device-ntfs",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/cryptomator-backings.py",
+          "--filesystem",
+          "ntfs",
+          "--attempt",
+          "1",
+          "--device-plan",
+          "/var/run/lurker-host-finish-device-plan-20261128-01.json"
+        ]
+      ],
+      "timeout": 1800
+    },
+    {
+      "name": "cryptomator-device-exfat",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/cryptomator-backings.py",
+          "--filesystem",
+          "exfat",
+          "--attempt",
+          "1",
+          "--device-plan",
+          "/var/run/lurker-host-finish-device-plan-20261128-01.json"
+        ]
+      ],
+      "timeout": 1800
+    },
+    {
+      "name": "cryptomator-device-zfs",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/cryptomator-backings.py",
+          "--filesystem",
+          "zfs",
+          "--attempt",
+          "1",
+          "--device-plan",
+          "/var/run/lurker-host-finish-device-plan-20261128-01.json"
+        ]
+      ],
+      "timeout": 1800
+    }
+  ],
+  "artifacts": []
+}

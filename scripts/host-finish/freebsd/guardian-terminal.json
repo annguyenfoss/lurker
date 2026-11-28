@@ -1,0 +1,8 @@
+{
+  "suite": "freebsd-guardian-terminal",
+  "privilege_route": "login-user; dummy workers only",
+  "stages": [
+    {"name": "terminal-controls", "commands": [["{python}", "scripts/host-finish/freebsd/guardian-controls.py", "--only", "terminal"]], "timeout": 180}
+  ],
+  "artifacts": []
+}

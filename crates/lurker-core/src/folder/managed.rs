@@ -66,6 +66,19 @@ fn failure() -> AppError {
     AppError::new("Managed folder control could not be verified; preserve its session.")
 }
 
+/// Startup scheduling only. Java binds the socket before setting mode 0600;
+/// no RPC has been attempted yet. Every published endpoint still goes through
+/// request()'s held-directory, socket, process, peer and nonce validation.
+pub(super) fn endpoint_published(directory: &Path) -> AppResult<bool> {
+    match fs::symlink_metadata(directory.join("control.sock")) {
+        Ok(node) if node.file_type().is_socket() && node.uid() == unsafe { libc::geteuid() } => {
+            Ok(node.mode() & 0o7777 == 0o600)
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        _ => Err(failure()),
+    }
+}
+
 fn lower_hex(value: &str, length: usize) -> bool {
     value.len() == length
         && value
@@ -665,6 +678,21 @@ mod tests {
         drop(listener);
         fs::remove_file(dir.path().join("control.sock")).unwrap();
         assert!(request(dir.path(), &lease, &process, Command::Status).is_err());
+    }
+
+    #[test]
+    fn publication_waits_for_private_socket_but_never_accepts_another_node_type() {
+        let (dir, listener, _, _) = fixture();
+        let path = dir.path().join("control.sock");
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(!endpoint_published(dir.path()).unwrap());
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        assert!(endpoint_published(dir.path()).unwrap());
+        drop(listener);
+        fs::remove_file(&path).unwrap();
+        assert!(!endpoint_published(dir.path()).unwrap());
+        fs::write(&path, b"not a socket").unwrap();
+        assert!(endpoint_published(dir.path()).is_err());
     }
 
     #[test]

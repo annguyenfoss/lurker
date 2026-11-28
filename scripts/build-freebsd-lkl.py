@@ -34,6 +34,15 @@ PORT_PATCHES = {
 # Filled only from the reviewed native patch, never from downloaded metadata.
 HOST_PATCH_SHA256 = "4fd6e10bbd70b132c0c0742acd574eec458d2f16725406c65a4f738e32ec10f6"
 HOST_PATCH = "native/freebsd/lkl/host-io.patch"
+GUARDIAN_PATCH = "native/freebsd/lkl/guardian-io.patch"
+GUARDIAN_PATCH_SHA256 = "19552a495f841b3f0b86ec8ef5e16f0ecf1a1c0419a96f3f59c413a336cfeacb"
+GUARDIAN_FILES = (
+    "native/lkl/guardian-protocol.h", "native/lkl/guardian-runtime.h",
+    "native/freebsd/lkl/guardian-platform.h", "native/freebsd/lkl/guardian-service.h",
+    "native/freebsd/lkl/guardian-native.h", "native/freebsd/lkl/guardian-worker.h",
+    "native/freebsd/lkl/guardian-launch.h",
+)
+GUARDIAN_HOST_INPUTS = {"tools/lkl/lurker/" + name for name in GUARDIAN_FILES}
 
 
 def digest(path):
@@ -121,7 +130,19 @@ def source_inventory(source):
     return inventory
 
 
-def prepare(work):
+def guardian_inputs():
+    if digest(ROOT / GUARDIAN_PATCH) != GUARDIAN_PATCH_SHA256:
+        raise RuntimeError("Guardian userspace patch failed SHA-256 verification")
+    result = {}
+    for name in GUARDIAN_FILES:
+        path = ROOT / name
+        if path.is_symlink() or not path.is_file():
+            raise RuntimeError("Guardian header must be a regular source input: " + name)
+        result[name] = digest(path)
+    return result
+
+
+def prepare(work, guardian=False):
     patch = ROOT / HOST_PATCH
     if digest(patch) != HOST_PATCH_SHA256:
         raise RuntimeError("Local host-tool patch failed SHA-256 verification")
@@ -135,6 +156,9 @@ def prepare(work):
                 "port_revision": PORT_REVISION, "port_patches": PORT_PATCHES,
                 "host_patch_sha256": HOST_PATCH_SHA256,
                 "port_shebang_python": str(Path(sys.executable).resolve())}
+    if guardian:
+        identity.update(guardian_patch_sha256=GUARDIAN_PATCH_SHA256,
+                        guardian_inputs=guardian_inputs())
     key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     source = work / ("source-" + key[:20])
     receipt = source / ".host-tool-inputs.json"
@@ -156,6 +180,13 @@ def prepare(work):
         raise RuntimeError("Unexpected pinned header installer input")
     for entry in [*patches, patch]:
         apply_patch(extracted, entry)
+    if guardian:
+        apply_patch(extracted, ROOT / GUARDIAN_PATCH)
+        for name in GUARDIAN_FILES:
+            target = extracted / "tools/lkl/lurker" / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, target)
+            target.chmod(0o644)
     # Match the official port's SHEBANG_FILES transformation; do not require
     # a global unversioned `python` alias or change the script's body.
     body = header_installer.read_bytes()
@@ -176,10 +207,11 @@ HOST_ONLY_INPUTS = {
 
 
 def kernel_source_changes(previous, current):
-    if previous.keys() != current.keys():
+    added = current.keys() - previous.keys()
+    if previous.keys() - current.keys() or added - GUARDIAN_HOST_INPUTS:
         raise RuntimeError("Kernel reuse source inventory changed its file set")
-    changed = sorted(name for name in previous if previous[name] != current[name])
-    if set(changed) - HOST_ONLY_INPUTS:
+    changed = sorted(name for name in current if previous.get(name) != current[name])
+    if set(changed) - HOST_ONLY_INPUTS - GUARDIAN_HOST_INPUTS:
         raise RuntimeError("Kernel reuse cannot include changed kernel/build inputs")
     return changed
 
@@ -278,10 +310,14 @@ def host_fuse_metadata(binary):
     return {"api": "fuse2", "library": "libfuse.so.2", "path": str(alias), "sha256": digest(provider)}
 
 
-def restage(output, previous, cc):
+def restage(output, previous, cc, guardian=False):
     """Keep proven engine bytes only after rechecking every factory source input."""
     manifest_path = previous / "host-tool.json"
     manifest = json.loads(manifest_path.read_text())
+    if bool(manifest.get("guardian_patch_sha256")) != guardian or (guardian and (
+            manifest.get("guardian_patch_sha256") != GUARDIAN_PATCH_SHA256 or
+            manifest.get("guardian_inputs") != guardian_inputs())):
+        raise RuntimeError("Restaging requires exact verified guardian source inputs")
     if (manifest.get("source_revision") != REVISION or manifest.get("source_sha256") != SOURCE_SHA256
             or manifest.get("port_revision") != PORT_REVISION or manifest.get("port_patches") != PORT_PATCHES
             or manifest.get("host_patch_sha256") != HOST_PATCH_SHA256
@@ -324,6 +360,8 @@ def main():
     parser.add_argument("--capture-kernel-from", type=Path)
     parser.add_argument("--kernel-cache", type=Path)
     parser.add_argument("--restage-from", type=Path)
+    parser.add_argument("--guardian", action="store_true",
+                        help="Build native guardian prototypes; no core/product admission")
     args = parser.parse_args()
     if platform.system() != "FreeBSD" or platform.machine() not in ("amd64", "x86_64"):
         parser.error("Build this external host tool natively on FreeBSD amd64")
@@ -341,9 +379,9 @@ def main():
     if args.restage_from is not None:
         if args.output is None:
             parser.error("--output names a fresh restaging directory")
-        restage(args.output.resolve(), args.restage_from.resolve(), cc)
+        restage(args.output.resolve(), args.restage_from.resolve(), cc, args.guardian)
         return
-    source, identity = prepare(work)
+    source, identity = prepare(work, args.guardian)
     if args.prepare_only:
         print(source)
         return
@@ -355,13 +393,21 @@ def main():
     if args.kernel_cache is not None:
         identity["kernel_reuse"] = reuse_kernel(source, args.kernel_cache.resolve(), cc)
     environment = {"PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "C", "LC_ALL": "C"}
-    command = ["/usr/local/bin/gmake", "-j1", "V=1", f"CC={cc}", f"HOSTCC={cc}", "LDFLAGS=-pie -Wl,-z,noexecstack", str(source / "tools/lkl/lklfuse")]
+    link_flags = "-pie -Wl,-z,noexecstack" + (" -lmd" if args.guardian else "")
+    command = ["/usr/local/bin/gmake", "-j1", "V=1", f"CC={cc}", f"HOSTCC={cc}",
+               "LDFLAGS=" + link_flags, str(source / "tools/lkl/lklfuse")]
     with (work / (source.name + ".build.log")).open("ab") as log:
         subprocess.run(command, cwd=source / "tools/lkl", env=environment, stdout=log, stderr=subprocess.STDOUT, check=True)
     binary = source / "tools/lkl/lklfuse"
     version = subprocess.check_output([str(binary), "--freebsd-host-io-version"], text=True).strip()
     if version != "freebsd-lkl-host-io-1":
         raise RuntimeError("Built host tool lacks the qualified I/O protocol")
+    if args.guardian:
+        guardian_version = subprocess.check_output([str(binary), "--freebsd-guardian-version"], text=True).strip()
+        if guardian_version != "freebsd-lkl-guardian-5":
+            raise RuntimeError("Built host tool lacks its native guardian protocol")
+        identity.update(guardian_protocol=guardian_version, common_guardian_version=2,
+                        guardian_scope="regular/GELI512 prototypes and root native mount bootstrap; saved binding RPC; product guards remain")
     identity["host_fuse"] = host_fuse_metadata(binary)
     output.mkdir(parents=True)
     shutil.copyfile(binary, output / "lklfuse")

@@ -9,7 +9,7 @@ use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd, IntoRawFd};
 use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, OpenOptionsExt};
+use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
@@ -416,17 +416,25 @@ impl Pilot {
             session.process.live()?;
             self.session_stable(&session)?;
             let (out, _) = self.outputs(&session.process, Some(&session.lease))?;
-            let status = request(
-                &session.directory,
-                &session.lease,
-                &session.process.process,
-                Rpc::Status,
-            );
             // Before the endpoint exists, readiness is pending. Once socket exists,
             // an unverifiable RPC is an unknown outcome, not a new mount/retry.
-            let exists = fs::symlink_metadata(session.directory.join("control.sock")).is_ok();
-            if exists {
-                let state = status?;
+            // Observe publication before attempting the RPC. Testing existence
+            // after a failed request races Java's bind and permission setup.
+            let published = match fs::symlink_metadata(session.directory.join("control.sock")) {
+                Ok(m) => {
+                    require(m.file_type().is_socket() && m.uid() == UID)?;
+                    m.mode() & 0o7777 == 0o600
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+                Err(_) => return Err(failed()),
+            };
+            if published {
+                let state = request(
+                    &session.directory,
+                    &session.lease,
+                    &session.process.process,
+                    Rpc::Status,
+                )?;
                 if previous_state != Some(state) {
                     self.stage(
                         "startup-state",
@@ -732,6 +740,7 @@ fn prepare() -> AppResult<Pilot> {
     let source = Node::directory(&vault)?;
     let short = tempfile::Builder::new()
         .prefix("lcm-pilot-")
+        .permissions(fs::Permissions::from_mode(0o700))
         .tempdir_in("/tmp")
         .map_err(|_| failed())?
         .keep();
@@ -928,4 +937,89 @@ fn native_cryptomator_real_payload() {
         "LFMC_REAL_PAYLOAD {}",
         serde_json::to_string(&receipt).expect("payload receipt encoding")
     );
+}
+
+#[test]
+#[ignore = "operational normal-close recovery of the retained first-pilot mount only; no new mounts or signals"]
+fn native_cryptomator_real_recover() {
+    fn recover() -> AppResult<()> {
+        require(unsafe { libc::getuid() } == UID && unsafe { libc::geteuid() } == UID)?;
+        let root = PathBuf::from(std::env::var_os("LURKER_TEST_REAL_EVIDENCE").ok_or_else(failed)?);
+        require(
+            root == Path::new(
+                "/srv/lurker-fresh-20261127/host-finish-20261128-real-pilot-02/evidence",
+            ),
+        )?;
+        safe_ancestors(&root)?;
+        #[derive(Deserialize)]
+        struct Prepared {
+            root_identity: Node,
+            source_identity: Node,
+            short_identity: Node,
+            underlay: Node,
+            vault: PathBuf,
+            short: PathBuf,
+            point: PathBuf,
+            boot: Option<[u8; 16]>,
+        }
+        #[derive(Deserialize)]
+        struct Saved {
+            lease: Lease,
+            session: PathBuf,
+            session_identity: Node,
+            evidence_identity: Node,
+        }
+        let p: Prepared =
+            serde_json::from_slice(&bounded(&root.join("prepared.json"), OUTPUT_LIMIT)?)
+                .map_err(|_| failed())?;
+        p.root_identity.verify_directory(&root)?;
+        p.source_identity.verify_directory(&p.vault)?;
+        p.short_identity.verify_directory(&p.short)?;
+        require(
+            p.boot == freebsd_boot_id().map_err(|_| failed())? && p.point == p.short.join("m"),
+        )?;
+        let evidence = root.join("mount-2");
+        let saved: Saved = serde_json::from_slice(&bounded(
+            &evidence.join("private-session.json"),
+            OUTPUT_LIMIT,
+        )?)
+        .map_err(|_| failed())?;
+        saved.evidence_identity.verify_directory(&evidence)?;
+        require(saved.session == p.short.join("s2"))?;
+        saved.session_identity.verify_directory(&saved.session)?;
+        let process: Process = serde_json::from_slice(&bounded(
+            &evidence.join("backend-process.json"),
+            OUTPUT_LIMIT,
+        )?)
+        .map_err(|_| failed())?;
+        require(alive(&process).map_err(|_| failed())?)?;
+        let mount = positive_mount(&p.point)?;
+        require(request(&saved.session, &saved.lease, &process, Rpc::Status)? == State::Mounted)?;
+        require(mount == positive_mount(&p.point)?)?;
+        let mut state = request(&saved.session, &saved.lease, &process, Rpc::Close)?;
+        let deadline = Instant::now() + CLOSE_WAIT;
+        while state == State::Closing {
+            require(Instant::now() < deadline)?;
+            thread::sleep(Duration::from_millis(20));
+            state = request(&saved.session, &saved.lease, &process, Rpc::Status)?;
+        }
+        require(state == State::Closed)?;
+        let deadline = Instant::now() + CLOSE_WAIT;
+        while alive(&process).map_err(|_| failed())? {
+            require(Instant::now() < deadline)?;
+            thread::sleep(Duration::from_millis(20));
+        }
+        require(mount_nowait(&p.point)?.is_none())?;
+        p.underlay.verify_directory(&p.point)?;
+        record(
+            &root.join("operational-recovery.json"),
+            &json!({
+                "process":process,"mount":mount,"live_authenticated_closed":true,
+                "underlay_restored":true,"no_signal_or_force":true,
+                "original_controller_wait_unavailable":true,"full_pilot_pass":false
+            }),
+        )
+    }
+    recover()
+        .expect("Retain original pilot resources; recovery never signals, forces or removes paths");
 }

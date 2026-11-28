@@ -1,0 +1,8 @@
+{
+  "suite": "freebsd-core-guardian-exact-retained-pilot-recovery",
+  "privilege_route": "verified root-controlled test ELF; existing root Registry saved binding, live native root RPC and ordinary detach",
+  "stages": [
+    {"name": "core-saved-binding-normal-recovery", "commands": [["{python}", "scripts/host-finish/freebsd/core-guardian-pilot.py", "--recover-retained"]], "timeout": 2400}
+  ],
+  "artifacts": []
+}

@@ -924,6 +924,61 @@ Version needs section '.gnu.version_r' contains 2 entries:
         with self.assertRaisesRegex(ValueError, "unreviewed entries"):
             stager.verify_cryptomator_dependencies(self.root, lock)
 
+    def test_freebsd_cryptomator_binds_native_sources_and_only_reviewed_module_derivations(self):
+        prefix = "native/folder/cryptomator/"
+        source_bytes = {prefix + "freebsd/sources.json": json.dumps({"archives": {}}).encode(),
+                        prefix + "src/main/java/Main.java": b"native helper",
+                        "scripts/build-freebsd-cryptomator.py": b"native builder",
+                        "scripts/build-cryptomator.py": b"shared builder"}
+        source = mock.Mock()
+        source.files.return_value = [name for name in source_bytes if name.startswith(prefix)]
+        source.read.side_effect = source_bytes.__getitem__
+        originals = {name: name.encode() for name in
+                     ["jfuse-api-0.7.3.jar", "fuse-nio-adapter-5.1.0.jar", "cryptofs.jar"]}
+        lock = {"sha256": {name: hashlib.sha256(data).hexdigest() for name, data in originals.items()}}
+        inputs = {name: hashlib.sha256(data).hexdigest() for name, data in source_bytes.items()}
+        for name, data in source_bytes.items():
+            path = self.root / "source/build-inputs" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        modules = self.root / "mods"
+        modules.mkdir()
+        (modules / "lurker-cryptomator-1.0.0.jar").write_bytes(b"helper")
+        derivations = {}
+        for name, data in originals.items():
+            changed = name != "cryptofs.jar"
+            (modules / name).write_bytes(b"native " + data if changed else data)
+            if changed:
+                base = self.root / "source/base-jars" / name
+                base.parent.mkdir(parents=True, exist_ok=True)
+                base.write_bytes(data)
+                derivations[name] = {"original_sha256": lock["sha256"][name],
+                                     "derived_sha256": stager.digest(modules / name)}
+        native = modules / "jfuse-freebsd-amd64-0.7.3.jar"
+        native.write_bytes(b"genuine native platform")
+        manifest = {"backend": "cryptomator", "protocol": 1, "managed_close_protocol": 1,
+                    "native_fs_fuse_bundled": False, "crypto_algorithms_changed": False,
+                    "source_files": inputs, "complete_build_source_kit": inputs,
+                    "port_inputs": {"archives": {}}, "original_runtime_dependencies": lock["sha256"],
+                    "derivations": derivations, "freebsd_platform_sha256": stager.digest(native)}
+        with mock.patch.object(stager, "verify_freebsd_cryptomator_host_fuse", return_value={}):
+            stager.verify_freebsd_cryptomator(self.root, manifest, source, lock)
+            for capability in [None, True, "1", 1.0, 2]:
+                altered = dict(manifest, managed_close_protocol=capability)
+                with self.assertRaisesRegex(ValueError, "managed-close"):
+                    stager.verify_freebsd_cryptomator(self.root, altered, source, lock)
+            for name in ["cryptofs.jar", "jfuse-api-0.7.3.jar", native.name]:
+                path = modules / name
+                original = path.read_bytes()
+                path.write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError, "runtime dependencies differ"):
+                    stager.verify_freebsd_cryptomator(self.root, manifest, source, lock)
+                path.write_bytes(original)
+            path = self.root / "source/build-inputs" / (prefix + "src/main/java/Main.java")
+            path.write_bytes(b"different source")
+            with self.assertRaisesRegex(ValueError, "checksum differs"):
+                stager.verify_freebsd_cryptomator(self.root, manifest, source, lock)
+
     def _stage_fixture(self):
         binaries = self.root / "binaries"
         binaries.mkdir()

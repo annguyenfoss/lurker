@@ -20,6 +20,8 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/proc.h>
+#include <sys/event.h>
+#include <sys/wait.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -211,14 +213,28 @@ static inline int lfbg_root_executable(const char *path) {
  * The caller must retain that child and session/source custody. Never
  * retry an uncertain close or treat a cleanup error as "nothing spawned".
  */
-static inline int lfbg_spawn_worker(const struct lfbg_spawn_inputs *in,
-                                    pid_t *child) {
+/* Narrow native capability for a root-owned mount helper. A FUSE descriptor is
+ * neither a regular source nor an arbitrary extra inherited file. The root
+ * bootstrap opens it itself; the worker must seal it before dropping IDs. */
+static inline int lfbg_native_fuse_fd(int fd) {
+    struct stat metadata;char name[SPECNAMELEN+1];
+    int flags=fcntl(fd,F_GETFL);
+    if(flags<0 || fstat(fd,&metadata)<0)return -1;
+    if(!S_ISCHR(metadata.st_mode) || (flags&(O_ACCMODE|O_APPEND))!=O_RDWR ||
+        !devname_r(metadata.st_rdev,S_IFCHR,name,sizeof(name)) || strncmp(name,"fuse",4)) {
+        errno=ENOTTY;return -1;
+    }
+    for(const char *p=name+4;*p;++p)if(*p<'0' || *p>'9'){errno=ENOTTY;return -1;}
+    return 0;
+}
+static inline int lfbg_spawn_worker_native(const struct lfbg_spawn_inputs *in,
+                                           int native_fuse,pid_t *child) {
     struct kinfo_proc process;
     size_t process_length = sizeof(process);
     int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()};
     struct stat source, status, log, executable_before, executable_after;
     int have_executable;
-    int copies[4] = {-1, -1, -1, -1}, null_fd = -1;
+    int copies[5] = {-1, -1, -1, -1, -1}, null_fd = -1;
     int actions_live = 0, attr_live = 0, error = 0, rc;
     posix_spawn_file_actions_t actions;
     posix_spawnattr_t attr;
@@ -226,11 +242,17 @@ static inline int lfbg_spawn_worker(const struct lfbg_spawn_inputs *in,
     sigset_t mask, defaults;
     if (!child) { errno = EINVAL; return -1; }
     *child = -1;
+    if(native_fuse < -1){errno=EINVAL;return LFBG_SPAWN_FAILED;}
+    if(native_fuse>=0 && (getuid()!=0 || geteuid()!=0)) {errno=EPERM;return LFBG_SPAWN_FAILED;}
     if (!in || !in->executable || in->executable[0] != '/' || !in->argv ||
         !in->argv[0] || strcmp(in->argv[0], in->executable) ||
         !in->environment || in->status_fd < 0 ||
         in->status_fd == in->channel_fd || in->status_fd == in->source_fd ||
         in->status_fd == in->log_fd) { errno = EINVAL; return -1; }
+    if(native_fuse>=0 && (native_fuse==in->channel_fd || native_fuse==in->source_fd ||
+        native_fuse==in->status_fd || native_fuse==in->log_fd || lfbg_native_fuse_fd(native_fuse)<0)) {
+        errno=EINVAL;return LFBG_SPAWN_FAILED;
+    }
     memset(&process, 0, sizeof(process));
     if (sysctl(mib, 4, &process, &process_length, NULL, 0) < 0) return -1;
     if (process_length != sizeof(process) || process.ki_numthreads != 1) {
@@ -263,6 +285,10 @@ static inline int lfbg_spawn_worker(const struct lfbg_spawn_inputs *in,
     if (null_fd < 0) { error = errno; goto done; }
     copies[3] = fcntl(null_fd, F_DUPFD_CLOEXEC, 16);
     if (copies[3] < 0) { error = errno; goto done; }
+    if(native_fuse>=0) {
+        copies[4]=fcntl(native_fuse,F_DUPFD_CLOEXEC,16);
+        if(copies[4]<0){error=errno;goto done;}
+    }
     if ((rc = posix_spawn_file_actions_init(&actions))) { error = rc; goto done; }
     actions_live = 1;
     if ((rc = posix_spawnattr_init(&attr))) { error = rc; goto done; }
@@ -282,7 +308,8 @@ static inline int lfbg_spawn_worker(const struct lfbg_spawn_inputs *in,
     LFBG_SPAWN_STEP(posix_spawn_file_actions_adddup2(&actions, copies[2], 2));
     LFBG_SPAWN_STEP(posix_spawn_file_actions_adddup2(&actions, copies[0], 3));
     LFBG_SPAWN_STEP(posix_spawn_file_actions_adddup2(&actions, copies[1], 4));
-    LFBG_SPAWN_STEP(posix_spawn_file_actions_addclosefrom_np(&actions, 5));
+    if(native_fuse>=0)LFBG_SPAWN_STEP(posix_spawn_file_actions_adddup2(&actions,copies[4],5));
+    LFBG_SPAWN_STEP(posix_spawn_file_actions_addclosefrom_np(&actions,native_fuse>=0?6:5));
     LFBG_SPAWN_STEP(posix_spawn(&spawned, in->executable, &actions, &attr,
                                in->argv, in->environment));
     *child = spawned;
@@ -302,7 +329,7 @@ static inline int lfbg_spawn_worker(const struct lfbg_spawn_inputs *in,
 done:
     if (attr_live && (rc = posix_spawnattr_destroy(&attr)) && !error) error = rc;
     if (actions_live && (rc = posix_spawn_file_actions_destroy(&actions)) && !error) error = rc;
-    for (unsigned i = 0; i < 4; ++i)
+    for (unsigned i = 0; i < 5; ++i)
         if (copies[i] >= 0 && LFBG_CLOSE_INTERNAL(copies[i]) < 0 && !error) error = errno;
     if (null_fd >= 0 && LFBG_CLOSE_INTERNAL(null_fd) < 0 && !error) error = errno;
     if (error) {
@@ -311,16 +338,25 @@ done:
     }
     return LFBG_SPAWN_STARTED;
 }
+/* The existing channel3/source4 contract stays the default. Extra native FUSE5
+ * is an explicit root-only bootstrap capability, never inferred from a child. */
+static inline int lfbg_spawn_worker(const struct lfbg_spawn_inputs *in,pid_t *child) {
+    return lfbg_spawn_worker_native(in,-1,child);
+}
 /* First worker action, before any library/helper startup. A later exec must
  * never carry either the private channel or held provider into another image.
  */
-static inline int lfbg_worker_fds_prepare(void) {
-    if (lfbg_connected_stream(3) < 0) return -1;
-    for (int fd = 3; fd <= 4; ++fd) {
+static inline int lfbg_worker_fds_prepare_native(int native_fuse) {
+    if((native_fuse!=0 && native_fuse!=1) || lfbg_connected_stream(3)<0) {errno=EINVAL;return -1;}
+    if(native_fuse && lfbg_native_fuse_fd(5)<0)return -1;
+    for (int fd = 3; fd <= (native_fuse?5:4); ++fd) {
         int flags = fcntl(fd, F_GETFD);
         if (flags < 0 || fcntl(fd, F_SETFD, flags | FD_CLOEXEC) < 0) return -1;
     }
     return 0;
+}
+static inline int lfbg_worker_fds_prepare(void) {
+    return lfbg_worker_fds_prepare_native(0);
 }
 
 enum lfbg_peer_kind { LFBG_PUBLIC_LIVE = 1, LFBG_OWNED_PROGRESS = 2 };
@@ -484,6 +520,38 @@ static inline int lfbg_credentials(struct lfbg_stream *s, struct msghdr *msg) {
     if (seen) {s->expected=candidate;s->authenticated=1;s->discovering=0;}
     return 0;
 }
+enum { LFBG_PIECE_PENDING = -2 };
+/* Nonblocking authenticated bytes for the service's incremental frame buffer.
+ * A partial worker frame must not block the public service loop. Authentication
+ * and denied-descriptor disposal stay identical to the bounded frame helper. */
+static inline ssize_t lfbg_receive_piece(struct lfbg_stream *s,void *bytes,size_t size) {
+    if (!s || !bytes || !size || size>LFG_FRAME_SIZE) {errno=EINVAL;return -1;}
+    if (s->closed) {errno=EPROTO;return -1;}
+    if (s->error) {errno=s->error;return -1;}
+    if (s->discovering) {
+        if (s->kind!=LFBG_PUBLIC_LIVE || s->expected.pid)
+            return lfbg_stream_fail(s,EPERM);
+    } else if (lfbg_peer_current(&s->expected,s->kind)<0)
+        return lfbg_stream_fail(s,errno);
+    union {struct cmsghdr align;unsigned char bytes[CMSG_SPACE(SOCKCRED2SIZE(1024))];} control;
+    struct iovec io={bytes,size};
+    struct msghdr message={.msg_iov=&io,.msg_iovlen=1,
+        .msg_control=control.bytes,.msg_controllen=sizeof(control.bytes)};
+    ssize_t n=recvmsg(s->fd,&message,MSG_DONTWAIT|MSG_CMSG_CLOEXEC);
+    if (n<0 && (errno==EINTR || errno==EAGAIN || errno==EWOULDBLOCK))
+        return LFBG_PIECE_PENDING;
+    if (n<0) return lfbg_stream_fail(s,errno);
+    if (!n) {
+        if ((message.msg_controllen || (message.msg_flags&(MSG_TRUNC|MSG_CTRUNC))) &&
+            lfbg_credentials(s,&message)<0) return -1;
+        if (s->discovering) return lfbg_stream_fail(s,EPERM);
+        if (lfbg_peer_current(&s->expected,s->kind)<0)
+            return lfbg_stream_fail(s,errno);
+        s->closed=1;return 0;
+    }
+    if (lfbg_credentials(s,&message)<0) return -1;
+    return n;
+}
 /* Return 1 only for a fully decoded frame, 0 for boundary EOF, -1 otherwise.
  * EOF is not child-exit or completion authority. Output stays unchanged on
  * EOF/error; partial/error streams are poisoned and cannot be reused.
@@ -491,27 +559,17 @@ static inline int lfbg_credentials(struct lfbg_stream *s, struct msghdr *msg) {
 static inline int lfbg_receive_until(struct lfbg_stream *s,
                                      struct lfg_message *out, int64_t deadline) {
     uint8_t bytes[LFG_FRAME_SIZE]; size_t offset=0;
-    if (!out || s->closed) { errno=EPROTO; return -1; }
+    if (!s || !out) {errno=EINVAL;return -1;}
+    if (s->closed) {errno=EPROTO;return -1;}
     while (offset < sizeof(bytes)) {
         if (lfbg_stream_poll(s,POLLIN,deadline) < 0) return -1;
-        union { struct cmsghdr align;
-            unsigned char bytes[CMSG_SPACE(SOCKCRED2SIZE(1024))]; } control;
-        struct iovec io={bytes+offset,sizeof(bytes)-offset};
-        struct msghdr msg={.msg_iov=&io,.msg_iovlen=1,
-            .msg_control=control.bytes,.msg_controllen=sizeof(control.bytes)};
-        ssize_t n=recvmsg(s->fd,&msg,MSG_DONTWAIT|MSG_CMSG_CLOEXEC);
-        if (n<0 && (errno==EINTR || errno==EAGAIN || errno==EWOULDBLOCK)) continue;
-        if (n<0) return lfbg_stream_fail(s,errno);
+        ssize_t n=lfbg_receive_piece(s,bytes+offset,sizeof(bytes)-offset);
+        if (n==LFBG_PIECE_PENDING) continue;
+        if (n<0) return -1;
         if (!n) {
-            if ((msg.msg_controllen || (msg.msg_flags & (MSG_TRUNC | MSG_CTRUNC))) &&
-                lfbg_credentials(s,&msg) < 0) return -1;
-            if (lfbg_peer_current(&s->expected,s->kind) < 0)
-                return lfbg_stream_fail(s,errno);
-            s->closed=1;
             if (offset) return lfbg_stream_fail(s,EPROTO);
             return 0;
         }
-        if (lfbg_credentials(s,&msg) < 0) return -1;
         offset+=(size_t)n;
     }
     struct lfg_message decoded;
@@ -585,6 +643,74 @@ static inline int lfbg_rpc_match(const struct lfg_message *identity,
         errno=ESTALE;return -1;
     }
     return 0;
+}
+
+/* FreeBSD terminal policy, unchanged common v2 frames. Register the exact live
+ * guardian BEFORE RETIRE. The server waits for an identical authenticated
+ * RETIRE acknowledgement after its terminal reply, keeping live-peer checks
+ * valid until the client has received the whole frame. Only the final ACK's
+ * last send omits the post-send liveness check: the registered NOTE_EXIT with
+ * actual wait-format status, never disappearance/EOF, supplies exit authority.
+ * RETIRE is allowed only after the caller's separately confirmed outer detach.
+ */
+static inline int lfbg_terminal_exchange(struct lfbg_stream *stream,
+    const struct lfg_message *identity,const struct lfg_message *request,
+    struct lfg_message *reply,int64_t deadline) {
+    if (!stream || !identity || !request || !reply ||
+        stream->kind!=LFBG_PUBLIC_LIVE || request->kind!=LFG_RETIRE ||
+        lfg_validate(request)!=LFG_OK || !lfg_same_binding(identity,request) ||
+        stream->expected.pid!=request->guardian_pid ||
+        stream->expected.birth_sec!=request->guardian_birth_sec ||
+        stream->expected.birth_usec!=request->guardian_birth_usec ||
+        lfbg_peer_current(&stream->expected,LFBG_PUBLIC_LIVE)<0) {
+        errno=ESTALE;return -1;
+    }
+    int queue=kqueue(),rc=-1,error=0;
+    if (queue<0) return -1;
+    struct kevent change,event;
+    struct lfg_message received;
+    EV_SET(&change,(uintptr_t)stream->expected.pid,EVFILT_PROC,
+        EV_ADD|EV_ONESHOT,NOTE_EXIT,0,NULL);
+    if (fcntl(queue,F_SETFD,FD_CLOEXEC)<0 ||
+        kevent(queue,&change,1,NULL,0,NULL)<0 ||
+        lfbg_peer_current(&stream->expected,LFBG_PUBLIC_LIVE)<0 ||
+        lfbg_send_until(stream,request,deadline)<0 ||
+        lfbg_receive_until(stream,&received,deadline)!=1) goto done;
+    if (lfbg_rpc_match(identity,request,&received)<0 || received.state!=LFG_RETIRED ||
+        received.sequence<identity->sequence) {
+        errno=EPROTO;goto done;
+    }
+    uint8_t bytes[LFG_FRAME_SIZE];size_t offset=0;
+    if (lfg_encode(bytes,sizeof(bytes),request)!=LFG_OK) {errno=EPROTO;goto done;}
+    while(offset<sizeof(bytes)) {
+        if (lfbg_stream_poll(stream,POLLOUT,deadline)<0) goto done;
+        ssize_t n=send(stream->fd,bytes+offset,sizeof(bytes)-offset,MSG_DONTWAIT|MSG_NOSIGNAL);
+        if (n<0 && (errno==EINTR || errno==EAGAIN || errno==EWOULDBLOCK)) continue;
+        if (n<=0) {if(!n)errno=EIO;goto done;}
+        offset+=(size_t)n;
+    }
+    for (;;) {
+        int64_t now;
+        if (lfbg_now_ms(&now)<0) goto done;
+        if (now>=deadline) {errno=ETIMEDOUT;goto done;}
+        int64_t left=deadline-now;
+        struct timespec timeout={(time_t)(left/1000),(long)(left%1000)*1000000};
+        int n=kevent(queue,NULL,0,&event,1,&timeout);
+        if(n<0 && errno==EINTR)continue;
+        int status=n==1?(int)event.data:0;
+        if(n!=1 || event.ident!=(uintptr_t)stream->expected.pid ||
+            event.filter!=EVFILT_PROC || (event.flags&EV_ERROR) ||
+            !(event.fflags&NOTE_EXIT) || !WIFEXITED(status) || WEXITSTATUS(status)) {
+            if(n>=0)errno=n==0?ETIMEDOUT:EIO;
+            goto done;
+        }
+        rc=0;break;
+    }
+done:
+    error=rc?errno:0;
+    if(close(queue)<0 && !rc){rc=-1;error=errno;}
+    if(!rc)*reply=received;
+    errno=error;return rc;
 }
 
 struct lfbg_status_identity { uint64_t device, inode; uint32_t uid; };

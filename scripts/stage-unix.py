@@ -24,7 +24,7 @@ ALLOW = {
     "luks": {"Linux"}, "luks1": {"Linux", "DragonFly"},
     "veracrypt": {"Linux", "FreeBSD", "DragonFly", "OpenBSD"},
     "gocryptfs": {"Linux", "FreeBSD"}, "cryfs": {"Linux", "FreeBSD", "NetBSD", "OpenBSD"},
-    "cryptomator": {"Linux"}, "geli": {"FreeBSD"}, "pefs": {"FreeBSD"},
+    "cryptomator": {"Linux", "FreeBSD"}, "geli": {"FreeBSD"}, "pefs": {"FreeBSD"},
     "cgd": {"NetBSD"}, "softraid": {"OpenBSD"}, "raid1c": {"OpenBSD"},
 }
 ARTIFACTS = {"veracrypt-create": "veracrypt", "veracrypt-userspace": "veracrypt",
@@ -46,7 +46,7 @@ TOOLS = {
               "gocryptfs": [["fusermount3", "fusermount"]], "cryfs": ["fusermount"], "cryptomator": ["fusermount3"]},
     "FreeBSD": {"geli": ["geli", "mdconfig", "newfs", "mount", "umount"],
                 "pefs": ["pefs", "mount", "umount"], "gocryptfs": ["mount_fusefs"],
-                "cryfs": ["mount_fusefs", "umount"]},
+                "cryfs": ["mount_fusefs", "umount"], "cryptomator": ["mount_fusefs"]},
     "NetBSD": {"cgd": ["cgdconfig", "vnconfig", "newfs", "mount", "umount"],
                "cryfs": ["umount"]},
     "OpenBSD": {"softraid": ["bioctl", "vnconfig", "disklabel", "newfs", "mount", "umount"],
@@ -399,6 +399,60 @@ def verify_cryptomator_dependencies(root, lock):
         fail("Cryptomator runtime dependencies differ from source lock")
 
 
+def verify_freebsd_cryptomator(root, manifest, source, lock):
+    """Admit only the native source-derived provider; retain original jar pins."""
+    if (manifest.get("backend") != "cryptomator" or manifest.get("protocol") != 1
+            or type(manifest.get("managed_close_protocol")) is not int
+            or manifest.get("managed_close_protocol") != 1
+            or manifest.get("native_fs_fuse_bundled") is not False
+            or manifest.get("crypto_algorithms_changed") is not False):
+        fail("FreeBSD Cryptomator requires the native managed-close contract")
+    prefix = "native/folder/cryptomator/"
+    names = source.files(prefix) + ["scripts/build-freebsd-cryptomator.py", "scripts/build-cryptomator.py"]
+    inputs = {name: hashlib.sha256(source.read(name)).hexdigest() for name in names}
+    if manifest.get("source_files") != inputs or manifest.get("complete_build_source_kit") != inputs:
+        fail("FreeBSD Cryptomator build inputs differ from selected source")
+    verify_files(root / "source/build-inputs", inputs)
+    configuration = json.loads(source.read(prefix + "freebsd/sources.json"))
+    if manifest.get("port_inputs") != configuration or manifest.get("original_runtime_dependencies") != lock["sha256"]:
+        fail("FreeBSD Cryptomator upstream input pins differ")
+    for record in configuration["archives"].values():
+        name = record["url"].rsplit("/", 1)[-1]
+        verify_files(root / "source/upstream", {name: record["sha256"]})
+    originals = lock["sha256"]
+    replacements = {"jfuse-api-0.7.3.jar", "fuse-nio-adapter-5.1.0.jar"}
+    derivations = manifest.get("derivations", {})
+    if set(derivations) != replacements:
+        fail("FreeBSD Cryptomator derived module inventory differs")
+    expected = dict(originals)
+    for name, record in derivations.items():
+        if record.get("original_sha256") != originals.get(name) or not re.fullmatch(r"[0-9a-f]{64}", record.get("derived_sha256", "")):
+            fail("FreeBSD Cryptomator module derivation is invalid")
+        verify_files(root / "source/base-jars", {name: originals[name]})
+        expected[name] = record["derived_sha256"]
+    platform_hash = manifest.get("freebsd_platform_sha256", "")
+    if not re.fullmatch(r"[0-9a-f]{64}", platform_hash):
+        fail("FreeBSD Cryptomator native module identity is missing")
+    expected["jfuse-freebsd-amd64-0.7.3.jar"] = platform_hash
+    verify_cryptomator_dependencies(root, {"sha256": expected})
+    return verify_freebsd_cryptomator_host_fuse()
+
+
+def verify_freebsd_cryptomator_host_fuse():
+    # FFM loads this host library by absolute path; it is never bundled.
+    aliases = [Path("/usr/local/lib/libfuse3.so.4"), Path("/usr/local/lib/libfuse3.so.3")]
+    alias = next((p for p in aliases if p.exists()), None)
+    if alias is None:
+        fail("FreeBSD Cryptomator host FUSE3 prerequisite is missing")
+    provider = administrator_file(alias)
+    readelf = shutil.which("readelf") or shutil.which("llvm-readelf")
+    info = elf_info(provider, readelf) if readelf else None
+    if (provider.parent != Path("/usr/local/lib") or not info
+            or info.get("soname") != [alias.name]):
+        fail("FreeBSD Cryptomator host FUSE3 ABI differs")
+    return {"path": str(provider), "sha256": digest(provider), "api": "fuse3"}
+
+
 def verify_cryptomator_patches(root, manifest, source, lock):
     prefix = "native/folder/cryptomator/linux-patches/"
     paths = sorted(name for name in source.files(prefix) if name.startswith(prefix))
@@ -693,8 +747,11 @@ def validate_backend(kind, directory, source):
         lock = json.loads(source.read("native/folder/cryptomator/dependencies.lock.json"))
         if manifest.get("sources") != lock:
             fail("Cryptomator dependency provenance differs from source lock")
-        verify_cryptomator_dependencies(root, lock)
-        verify_cryptomator_patches(root, manifest, source, lock)
+        if platform.system() == "FreeBSD":
+            verify_freebsd_cryptomator(root, manifest, source, lock)
+        else:
+            verify_cryptomator_dependencies(root, lock)
+            verify_cryptomator_patches(root, manifest, source, lock)
         if not list((root / "mods").glob("*.jar")) or not (root / "runtime/lib").is_dir():
             fail("Cryptomator private Java runtime/modules are incomplete")
     elif kind == "veracrypt-dragonfly":
@@ -1308,6 +1365,8 @@ def stage(args):
         if "cryfs" in artifacts and system == "OpenBSD":
             host_fuse["cryfs"] = verify_bsd_host_fuse(artifacts["cryfs"],
                 json_file(artifacts["cryfs"] / "cryfs.json"), "cryfs")
+        if "cryptomator" in artifacts and system == "FreeBSD":
+            host_fuse["cryptomator"] = verify_freebsd_cryptomator_host_fuse()
         host_libraries = {}
         for kind in ("veracrypt-create", "veracrypt-userspace"):
             if kind in artifacts:
@@ -1333,8 +1392,10 @@ def stage(args):
                            if "cryfs" in selected else [])
                         + (["gocryptfs requires FUSE; Linux accepts fusermount3 or fusermount, FreeBSD uses mount_fusefs"] if "gocryptfs" in selected else [])
                         + (["FreeBSD login-user FUSE directory mounts require vfs.usermount=1"]
-                           if system == "FreeBSD" and selected & {"gocryptfs", "cryfs"} else [])
-                        + (["Cryptomator's qualified Linux adapter requires libfuse3 and fusermount3"] if "cryptomator" in selected else [])
+                           if system == "FreeBSD" and selected & {"gocryptfs", "cryfs", "cryptomator"} else [])
+                        + ((["Cryptomator requires the separately installed native FUSE3 library, fusefs module and /dev/fuse access; Java is private"]
+                            if system == "FreeBSD" else ["Cryptomator's qualified Linux adapter requires libfuse3 and fusermount3"])
+                           if "cryptomator" in selected else [])
                         + (["VeraCrypt userspace requires host FUSE/fusermount3 and a separately installed protocol-5 lurker-fs filesystem driver"] if "veracrypt-userspace" in artifacts else [])
                         + (["VeraCrypt's creator requires the declared native host FUSE userspace ABI; FUSE libraries remain external prerequisites"]
                            if any(host_libraries.values()) else [])

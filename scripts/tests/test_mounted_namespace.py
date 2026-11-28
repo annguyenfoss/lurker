@@ -7,7 +7,10 @@ import signal
 import tempfile
 from types import SimpleNamespace
 import unittest
+import sys
 from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 spec = importlib.util.spec_from_file_location(

@@ -113,6 +113,11 @@ fn bind_callbacks(window: &MainWindow, state: &AppState) {
                         .ok_or_else(|| "Choose HAMMER2 or FAT32.".to_string())?,
                 );
             }
+            command = logic::with_freebsd_create_filesystem(
+                command,
+                &w.get_create_filesystem(),
+                std::env::consts::OS,
+            )?;
             logic::with_create_members(command, &w.get_create_peer_source(), std::env::consts::OS)
         }) {
             Ok(command) => {
@@ -660,7 +665,11 @@ mod tests {
         let format =
             std::env::var("LURKER_DESKTOP_NATIVE_FORMAT").unwrap_or_else(|_| "gocryptfs".into());
         let backend = lurker_core::VolumeType::parse(&format).expect("backend name");
-        let filesystem = std::env::var("LURKER_DESKTOP_NATIVE_FILESYSTEM").ok();
+        // FreeBSD exercises its real Create selector below; Linux prepares
+        // explicit-filesystem fixtures through the helper before GUI Auto-open.
+        let filesystem = std::env::var("LURKER_DESKTOP_NATIVE_FILESYSTEM")
+            .ok()
+            .filter(|_| !cfg!(target_os = "freebsd"));
         if let Some(filesystem) = &filesystem {
             assert!(cfg!(target_os = "linux") && !backend.is_directory());
             lurker_core::CreateFilesystem::parse(filesystem).expect("filesystem name");
@@ -715,6 +724,8 @@ mod tests {
             use std::os::unix::fs::FileTypeExt;
             assert!(
                 (cfg!(target_os = "macos") && backend == lurker_core::VolumeType::Veracrypt)
+                    || (cfg!(target_os = "freebsd")
+                        && matches!(backend, lurker_core::VolumeType::Geli | lurker_core::VolumeType::Veracrypt))
                     || (cfg!(target_os = "dragonfly")
                         && matches!(
                             backend,
@@ -733,7 +744,7 @@ mod tests {
             assert!(
                 partition.starts_with("/dev")
                     && (file_type.is_block_device()
-                        || (cfg!(any(target_os = "openbsd", target_os = "dragonfly"))
+                        || (cfg!(any(target_os = "openbsd", target_os = "dragonfly", target_os = "freebsd"))
                             && file_type.is_char_device()))
             );
             partition
@@ -758,11 +769,29 @@ mod tests {
         } else {
             fixture.join("encrypted-peer")
         };
-        let mountpoint = fixture.join("mount");
-        std::fs::DirBuilder::new()
-            .mode(0o700)
-            .create(&mountpoint)
-            .unwrap();
+        let mountpoint = if let Some(target) = std::env::var_os("LURKER_DESKTOP_NATIVE_MOUNTPOINT") {
+            use std::os::unix::fs::MetadataExt;
+            assert!(cfg!(target_os = "freebsd") && !backend.is_directory());
+            let target = std::path::PathBuf::from(target);
+            assert_eq!(target.canonicalize().unwrap(), target);
+            let metadata = target.symlink_metadata().unwrap();
+            assert!(metadata.file_type().is_dir());
+            assert_eq!(metadata.uid(), uid);
+            assert_eq!(metadata.mode() & 0o7777, 0o700);
+            assert!(target.read_dir().unwrap().next().is_none());
+            for parent in target.ancestors().skip(1) {
+                let metadata = parent.symlink_metadata().unwrap();
+                assert!(metadata.file_type().is_dir());
+                assert_eq!(metadata.uid(), 0);
+                assert_eq!(metadata.mode() & 0o022, 0);
+                assert_ne!(metadata.mode() & 0o001, 0);
+            }
+            target
+        } else {
+            let target = fixture.join("mount");
+            std::fs::DirBuilder::new().mode(0o700).create(&target).unwrap();
+            target
+        };
         let owns_volume = |volume: &lurker_core::ActiveVolume| {
             volume
                 .source_path
@@ -843,8 +872,18 @@ mod tests {
             if mirrored {
                 ui.set_create_peer_source(peer.to_string_lossy().as_ref().into());
             }
+            let freebsd_filesystem = std::env::var("LURKER_DESKTOP_NATIVE_FILESYSTEM").ok();
+            if let Some(filesystem) = &freebsd_filesystem {
+                assert!(cfg!(target_os = "freebsd") && !backend.is_directory());
+                assert!(lurker_core::CreateFilesystem::parse(filesystem).is_some());
+                ui.set_create_filesystem(filesystem.as_str().into());
+            }
             ui.set_create_size(
-                if cfg!(target_os = "dragonfly") && backend == lurker_core::VolumeType::Veracrypt {
+                if cfg!(target_os = "freebsd") && freebsd_filesystem.as_deref() == Some("btrfs") {
+                    "2048"
+                } else if cfg!(target_os = "freebsd") && freebsd_filesystem.as_deref() == Some("xfs") {
+                    "512"
+                } else if cfg!(target_os = "dragonfly") && backend == lurker_core::VolumeType::Veracrypt {
                     "260"
                 } else if filesystem.as_deref() == Some("ufs2") {
                     "512"
@@ -1062,8 +1101,12 @@ mod tests {
             eprintln!("retained native GUI fixture: {}", fixture.display());
             std::panic::resume_unwind(failure);
         }
-        std::fs::remove_dir_all(&fixture).unwrap();
-        evidence("fixture_removed");
+        if std::env::var("LURKER_DESKTOP_NATIVE_KEEP_FIXTURE").as_deref() == Ok("1") {
+            eprintln!("retained successfully verified native GUI fixture: {}", fixture.display());
+        } else {
+            std::fs::remove_dir_all(&fixture).unwrap();
+            evidence("fixture_removed");
+        }
     }
 
     #[test]
@@ -1106,6 +1149,41 @@ mod tests {
             });
             render(&window);
             snapshot(&window, &format!("macos-vc-partition-open-bottom-{scale}"));
+        }
+        ui.hide().unwrap();
+    }
+
+    #[test]
+    fn freebsd_filesystem_forms_render_at_native_scales() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let window = setup_test_window();
+        let ui = super::MainWindow::new().unwrap();
+        super::configure_platform(&ui, "freebsd");
+        assert_eq!(ui.get_create_filesystem(), "ufs2");
+        ui.show().unwrap();
+        for format in ["geli", "vera"] {
+            ui.set_create_format(format.into());
+            render(&window);
+            for kind in ["file", "partition"] {
+                ui.set_create_target_kind(kind.into());
+                ui.set_create_partition("/dev/vtbd5p1".into());
+                ui.set_create_filesystem("btrfs".into());
+                for scale in [1.0, 1.2] {
+                    ui.set_ui_scale(scale);
+                    ui.set_current_view("create".into());
+                    for (position, delta) in [("top", 10000.0), ("bottom", -10000.0)] {
+                        ui.window().dispatch_event(slint::platform::WindowEvent::PointerScrolled {
+                            position: slint::LogicalPosition::new(1000.0, 500.0),
+                            delta_x: 0.0,
+                            delta_y: delta,
+                        });
+                        render(&window);
+                        assert_eq!(ui.get_create_filesystem(), "btrfs");
+                        assert_eq!(ui.get_create_target_kind(), kind);
+                        snapshot(&window, &format!("freebsd-{format}-{kind}-{position}-{scale}"));
+                    }
+                }
+            }
         }
         ui.hide().unwrap();
     }
@@ -1583,6 +1661,9 @@ fn configure_platform(window: &MainWindow, os: &str) {
     window.set_platform_os(os.into());
     window.set_is_macos(os == "macos");
     window.set_backend_label(os.to_uppercase().into());
+    if os == "freebsd" {
+        window.set_create_filesystem("ufs2".into());
+    }
     set_create_formats(window, os, false);
     let format = logic::create_formats(os, false)
         .first()

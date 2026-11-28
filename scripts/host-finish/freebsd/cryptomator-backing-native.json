@@ -1,0 +1,14 @@
+{
+  "suite": "freebsd-cryptomator-native-encrypted-backings",
+  "privilege_route": "sudo root-controlled frozen CLI for GELI; login user for Cryptomator",
+  "stages": [
+    {"name": "snapshot-tool", "commands": [["{python}", "scripts/host-finish/freebsd/snapshot-controls.py"]], "timeout": 90},
+    {"name": "ufs1-backing", "commands": [["{python}", "scripts/host-finish/freebsd/cryptomator-backings.py", "--filesystem", "ufs1"]], "timeout": 1500},
+    {"name": "ufs2-backing", "commands": [["{python}", "scripts/host-finish/freebsd/cryptomator-backings.py", "--filesystem", "ufs2"]], "timeout": 1500},
+    {"name": "hammer2-backing", "commands": [["{python}", "scripts/host-finish/freebsd/cryptomator-backings.py", "--filesystem", "hammer2"]], "timeout": 1500},
+    {"name": "ntfs-backing", "commands": [["{python}", "scripts/host-finish/freebsd/cryptomator-backings.py", "--filesystem", "ntfs"]], "timeout": 1500},
+    {"name": "exfat-backing", "commands": [["{python}", "scripts/host-finish/freebsd/cryptomator-backings.py", "--filesystem", "exfat"]], "timeout": 1500},
+    {"name": "zfs-backing", "commands": [["{python}", "scripts/host-finish/freebsd/cryptomator-backings.py", "--filesystem", "zfs"]], "timeout": 1500}
+  ],
+  "artifacts": []
+}

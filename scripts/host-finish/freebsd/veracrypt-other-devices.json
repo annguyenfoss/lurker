@@ -1,0 +1,49 @@
+{
+  "suite": "freebsd-private-device-flush-other-seven-filesystems",
+  "privilege_route": "same protected candidate07; only serial-bound owned GPT plan",
+  "stages": [
+    {
+      "name": "snapshot-tool",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/snapshot-controls.py"
+        ]
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "veracrypt-device-flush-regressions",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/guardian-product.py",
+          "--attempt",
+          "11",
+          "--backend",
+          "veracrypt",
+          "--candidate-id",
+          "7",
+          "--device-plan",
+          "/var/run/lurker-host-finish-device-plan-20261128-01.json",
+          "--filesystem",
+          "ext4",
+          "--filesystem",
+          "ufs1",
+          "--filesystem",
+          "ufs2",
+          "--filesystem",
+          "hammer2",
+          "--filesystem",
+          "ntfs",
+          "--filesystem",
+          "exfat",
+          "--filesystem",
+          "zfs"
+        ]
+      ],
+      "timeout": 10800
+    }
+  ],
+  "artifacts": []
+}

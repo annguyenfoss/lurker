@@ -1,0 +1,17 @@
+{
+  "suite": "freebsd-package-shutdown-guide-refresh",
+  "privilege_route": "reuse qualified binaries/runtimes; only guide and provenance change; verified native package install cycle",
+  "stages": [
+    {
+      "name": "refresh-native-package-guide",
+      "commands": [["{python}", "scripts/host-finish/freebsd/package-refresh.py"]],
+      "timeout": 600
+    },
+    {
+      "name": "install-remove-reinstall",
+      "commands": [["{python}", "scripts/host-finish/freebsd/package-install.py", "--documentation-refresh"]],
+      "timeout": 600
+    }
+  ],
+  "artifacts": []
+}

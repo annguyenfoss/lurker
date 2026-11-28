@@ -1,0 +1,6 @@
+{
+  "suite": "freebsd-guardian-phase-a",
+  "privilege_route": "login-user",
+  "stages": [{"name": "guardian-controls", "commands": [["{python}", "scripts/host-finish/freebsd/guardian-controls.py"]], "timeout": 900}],
+  "artifacts": []
+}

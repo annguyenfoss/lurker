@@ -423,6 +423,10 @@ pub(super) fn validate_physical(program: &Path) -> AppResult<()> {
 }
 
 fn physical_contract(manifest: &Value) -> AppResult<()> {
+    #[cfg(target_os = "freebsd")]
+    if manifest["runtime"]["freebsd_device_flush_protocol"].as_u64() != Some(1) {
+        return Err(AppError::new("The private FreeBSD VeraCrypt package lacks native device-cache flush support; install the matching current Lurker package."));
+    }
     if manifest["runtime"]["physical_source_protocol"].as_u64() != Some(1) {
         return Err(AppError::new("The private BSD VeraCrypt package lacks qualified physical-device discovery; install the matching current Lurker package."));
     }
@@ -435,9 +439,16 @@ mod tests {
 
     #[test]
     fn device_contract_is_explicit_and_versioned() {
-        let mut value = manifest("OpenBSD");
+        let mut value = manifest(if cfg!(target_os = "freebsd") { "FreeBSD" } else { "OpenBSD" });
         assert!(physical_contract(&value).is_err());
         value["runtime"]["physical_source_protocol"] = 1.into();
+        #[cfg(target_os = "freebsd")]
+        {
+            assert!(physical_contract(&value).is_err());
+            value["runtime"]["freebsd_device_flush_protocol"] = 2.into();
+            assert!(physical_contract(&value).is_err());
+            value["runtime"]["freebsd_device_flush_protocol"] = 1.into();
+        }
         assert!(physical_contract(&value).is_ok());
         value["runtime"]["physical_source_protocol"] = 2.into();
         assert!(physical_contract(&value).is_err());

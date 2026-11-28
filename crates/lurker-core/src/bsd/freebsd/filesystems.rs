@@ -8,11 +8,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub(super) fn validate(selected: Option<CreateFilesystem>, _backend: VolumeType) -> AppResult<()> {
-    if selected == Some(CreateFilesystem::Xfs) {
-        return Err(AppError::new(
-            "The packaged FreeBSD LKL driver supports read-only XFS imports only; its append writes fail, so XFS creation is unavailable.",
-        ));
+pub(super) fn validate(selected: Option<CreateFilesystem>, backend: VolumeType) -> AppResult<()> {
+    if matches!(selected, Some(CreateFilesystem::Xfs | CreateFilesystem::Btrfs)) {
+        return if matches!(backend, VolumeType::Geli | VolumeType::Veracrypt) {
+            Ok(())
+        } else {
+            Err(AppError::new("FreeBSD XFS/Btrfs creation requires a native GELI or private VeraCrypt guardian route."))
+        };
     }
     match selected {
         None
@@ -191,6 +193,14 @@ fn probe(mapped: &str) -> AppResult<String> {
         "ufs" | "zfs" | "hammer2" => Ok(value.trim().into()),
         _ => Err(AppError::new("Unsupported FreeBSD inner filesystem.")),
     }
+}
+
+pub(super) fn guardian_type(mapped: &str) -> AppResult<Option<&'static str>> {
+    Ok(match probe(mapped)?.as_str() {
+        "xfs" => Some("xfs"),
+        "btrfs" => Some("btrfs"),
+        _ => None,
+    })
 }
 
 fn pool_name(mapped: &str) -> AppResult<String> {
@@ -434,9 +444,11 @@ mod tests {
         ] {
             assert!(lkl_sector_count("/dev/md0.eli", info).is_err(), "{info}");
         }
-        // Formatter preparation alone must not admit unsupervised writes.
-        assert!(validate(Some(CreateFilesystem::Btrfs), VolumeType::Geli).is_err());
-        assert!(validate(Some(CreateFilesystem::Xfs), VolumeType::Geli).is_err());
+        for filesystem in [CreateFilesystem::Btrfs, CreateFilesystem::Xfs] {
+            assert!(validate(Some(filesystem), VolumeType::Geli).is_ok());
+            assert!(validate(Some(filesystem), VolumeType::Veracrypt).is_ok());
+            assert!(validate(Some(filesystem), VolumeType::Cgd).is_err());
+        }
     }
 
     #[test]

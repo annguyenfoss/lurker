@@ -17,6 +17,8 @@ pub(crate) const FREEBSD_GELI_PASSPHRASE_ITERATIONS: &str = "600000";
 /// GELI specifies the AES component key size, not the combined XTS key size.
 /// The native LKL filesystem driver requires 512-byte decrypted providers;
 /// other selections retain the default 4096-byte encrypted sectors.
+/// XFS/Btrfs use the separately checked live FreeBSD guardian; creation assigns
+/// only the newly formatted root, while ordinary open preserves its metadata.
 #[cfg(any(target_os = "freebsd", test))]
 pub(crate) fn freebsd_geli_format_args(
     filesystem: Option<crate::CreateFilesystem>,

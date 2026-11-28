@@ -30,3 +30,38 @@
  		fuse_service_oper.fsync = fuse_service_fsync;
  #endif
  		fuse_service_oper.getattr = fuse_service_getattr;
+--- a/src/Platform/Unix/File.cpp
++++ b/src/Platform/Unix/File.cpp
+@@ -39,3 +39,4 @@
+-#ifdef TC_FREEBSD
++#ifdef TC_FREEBSD
+-#include <sys/sysctl.h>
++#include <sys/sysctl.h>
++#include <sys/ioctl.h>
+-#endif
++#endif
+@@ -112,6 +113,18 @@
+-	void File::Flush () const
++	void File::Flush () const
+-	{
++	{
+-		if_debug (ValidateState());
++		if_debug (ValidateState());
++#ifdef TC_FREEBSD
++		struct stat metadata;
++		throw_sys_sub_if (fstat (FileHandle, &metadata) != 0, wstring (Path));
++		if (S_ISCHR (metadata.st_mode))
++		{
++			// fsync drains vnode buffers; GEOM's documented ioctl also
++			// requests the device's write-cache flush. Never fall back
++			// to a successful no-op if the provider rejects that flush.
++			throw_sys_sub_if (ioctl (FileHandle, DIOCGFLUSH) != 0, wstring (Path));
++			return;
++		}
++#endif
+-		throw_sys_sub_if (fsync (FileHandle) != 0, wstring (Path));
++		throw_sys_sub_if (fsync (FileHandle) != 0, wstring (Path));
+-	}
++	}
+-
++

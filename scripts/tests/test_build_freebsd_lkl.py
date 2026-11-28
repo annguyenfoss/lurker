@@ -70,6 +70,28 @@ class ExternalHostToolInputs(unittest.TestCase):
     def test_reviewed_host_patch_has_the_pinned_digest(self):
         self.assertEqual(BUILD.digest(BUILD.ROOT / BUILD.HOST_PATCH), BUILD.HOST_PATCH_SHA256)
 
+    def test_guardian_patch_and_all_headers_bind_the_pilot_source(self):
+        inputs = BUILD.guardian_inputs()
+        self.assertEqual(set(inputs), set(BUILD.GUARDIAN_FILES))
+        for name, expected in inputs.items():
+            self.assertEqual(BUILD.digest(BUILD.ROOT / name), expected)
+        self.assertEqual(BUILD.digest(BUILD.ROOT / BUILD.GUARDIAN_PATCH), BUILD.GUARDIAN_PATCH_SHA256)
+
+    def test_kernel_reuse_allows_only_named_userspace_guardian_headers(self):
+        previous = {"arch/lkl/Kconfig": {"sha256": "kernel"},
+                    "tools/lkl/lklfuse.c": {"sha256": "old-client"}}
+        header = sorted(BUILD.GUARDIAN_HOST_INPUTS)[0]
+        current = {**previous, header: {"sha256": "native-codec"}}
+        self.assertEqual(BUILD.kernel_source_changes(previous, current), [header])
+        with self.assertRaisesRegex(RuntimeError, "file set"):
+            BUILD.kernel_source_changes(previous, {**current,
+                "tools/lkl/lurker/native/freebsd/lkl/unknown.h": {}})
+        with self.assertRaisesRegex(RuntimeError, "kernel/build inputs"):
+            BUILD.kernel_source_changes(previous, {**current,
+                "arch/lkl/Kconfig": {"sha256": "changed-kernel"}})
+        with self.assertRaisesRegex(RuntimeError, "file set"):
+            BUILD.kernel_source_changes(current, previous)
+
     def test_cached_corruption_is_preserved_and_rejected_without_download(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "input"

@@ -145,6 +145,36 @@ pub fn request_requires_cryptomator_fence(command: &CommandAction) -> AppResult<
     Ok(folder::requires_fence_protocol(command.volume_type(), cfg!(target_os = "macos")))
 }
 
+/// An older helper must not use generic unmount/signals for a FreeBSD managed
+/// Cryptomator session. Fence Auto requests before format/session detection too.
+pub fn request_requires_cryptomator_managed_close(command: &CommandAction) -> bool {
+    folder::requires_managed_protocol(command.volume_type(), cfg!(target_os = "freebsd"))
+}
+
+/// Native FreeBSD mounts may select the external XFS/Btrfs guardian only after
+/// decryption. Fence explicit native and Auto open/close before sending secrets.
+pub fn request_requires_freebsd_native_guardian(command: &CommandAction) -> bool {
+    if !cfg!(target_os = "freebsd") {
+        return false;
+    }
+    match command {
+        CommandAction::Create(c) => {
+            matches!(
+                c.volume_type,
+                VolumeType::Geli | VolumeType::Veracrypt | VolumeType::Auto
+            ) && matches!(
+                c.filesystem,
+                Some(CreateFilesystem::Xfs | CreateFilesystem::Btrfs)
+            )
+        }
+        CommandAction::Mount(_) | CommandAction::Unmount(_) => matches!(
+            command.volume_type(),
+            VolumeType::Geli | VolumeType::Veracrypt | VolumeType::Auto
+        ),
+        CommandAction::Keyslots(_) => false,
+    }
+}
+
 fn native_directory_request(command: &CommandAction) -> bool {
     #[cfg(any(
         target_os = "freebsd",

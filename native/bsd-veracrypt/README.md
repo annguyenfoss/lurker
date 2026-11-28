@@ -139,6 +139,26 @@ fsync requests on the private image. Both paths use VeraCrypt's existing
 ciphertext flush and error translation. The engine build and staging
 manifests require the exact FreeBSD patch digest.
 
+For an actual FreeBSD character-device source the same adapter now checks the
+held descriptor with fstat and issues native DIOCGFLUSH. The base fsync path
+syncs vnode buffers; that does not issue this GEOM device write-cache request.
+Regular ciphertext files retain fsync. A rejected device flush propagates through
+the existing FUSE error translation, with no success fallback. Physical source
+admission additionally requires integer freebsd_device_flush_protocol=1 in the
+administrator-controlled producer manifest. Existing engines without that claim
+remain usable for file containers; they cannot qualify new physical workflows.
+The reviewed FreeBSD patch digest gets its own source-cache variant, preserving
+the old qualified engine tree and verified static wx build. This is userspace
+integration with an existing OS ioctl; no kernel or encryption primitive changes.
+
+Primary source for the pinned engine's original File::Flush:
+https://raw.githubusercontent.com/veracrypt/VeraCrypt/7afc449f2bc69366e8b67b82ad66201325d318c3/src/Platform/Unix/File.cpp
+
+Matching FreeBSD kernel fsync and vnode-buffer behavior:
+https://raw.githubusercontent.com/freebsd/freebsd-src/bb03631fe3b7/sys/kern/vfs_syscalls.c
+https://raw.githubusercontent.com/freebsd/freebsd-src/bb03631fe3b7/sys/fs/devfs/devfs_vnops.c
+https://raw.githubusercontent.com/freebsd/freebsd-src/bb03631fe3b7/sys/kern/vfs_vnops.c
+
 Upstream references:
 
 - https://github.com/veracrypt/VeraCrypt/blob/7afc449f2bc69366e8b67b82ad66201325d318c3/src/Readme.txt

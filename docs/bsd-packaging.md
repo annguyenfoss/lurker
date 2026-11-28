@@ -34,6 +34,14 @@ sudo policy and any native FUSE device access. FreeBSD PEFS requires the
 the staged PEFS utility and matching module come from that package and adds
 it as a dependency.
 
+FreeBSD Cryptomator packages declare the host FUSE3 library separately from the
+private Java runtime, including the library loaded dynamically through Java FFM.
+The package does not configure user mounts, load fusefs or grant device access.
+Also check package origins during host maintenance: this project's local
+`security/lurker` package differs from the repository's unrelated
+`mail/lurker` package. Do not let an ordinary upgrade replace the test candidate
+with that package; a scoped native package lock can protect the intended artifact.
+
 NetBSD CryFS and the CGD NTFS, exFAT and ext4 adapters require the separately
 installed native FUSE permission corrections in `native/netbsd/README.md`.
 That guide covers the pinned host-library build, administrator installation,

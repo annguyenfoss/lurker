@@ -57,6 +57,10 @@ pub(crate) fn requires_fence_protocol(kind: VolumeType, macos: bool) -> bool {
     macos && matches!(kind, VolumeType::Auto | VolumeType::Cryptomator)
 }
 
+pub(crate) fn requires_managed_protocol(kind: VolumeType, freebsd: bool) -> bool {
+    freebsd && matches!(kind, VolumeType::Auto | VolumeType::Cryptomator)
+}
+
 pub(crate) fn handles(command: &CommandAction) -> AppResult<bool> {
     let kind = command.volume_type();
     if is_folder(kind) {
@@ -120,7 +124,7 @@ fn supported(kind: VolumeType) -> bool {
             target_os = "netbsd",
             target_os = "openbsd"
         )),
-        VolumeType::Cryptomator => cfg!(any(target_os = "linux", target_os = "macos")),
+        VolumeType::Cryptomator => cfg!(any(target_os = "linux", target_os = "macos", target_os = "freebsd")),
         _ => false,
     }
 }
@@ -1269,7 +1273,7 @@ fn mount_inner(
         }
         #[cfg(target_os = "freebsd")]
         if let (Some(lease), Some(process)) = (&session.managed, &session.process) {
-            if fs::symlink_metadata(dir.join("control.sock")).is_ok()
+            if managed::endpoint_published(&dir)?
                 && managed::request(&dir, lease, process, managed::Command::Status)? == managed::State::Retained {
                 return Err(AppError::new("Cryptomator startup retained its resources; explicitly close this source before retrying."));
             }
@@ -1520,7 +1524,7 @@ fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bo
 
 /// Provider-owned FSID unmount precedes CryptoFS disposal. This branch never
 /// invokes the generic native unmount helper or signals the JVM. Its admission
-/// remains gated by supported(): FreeBSD Cryptomator is not enabled yet.
+/// requires the FreeBSD private backend's managed-close protocol 1.
 #[cfg(target_os = "freebsd")]
 fn unmount_managed(dir: &Path, session: &Session, output: Output) -> AppResult<()> {
     if Identity::read(&session.source)? != session.source_identity {
@@ -1648,6 +1652,16 @@ mod tests {
         }
         assert!(!requires_fence_protocol(VolumeType::Gocryptfs, true));
         assert!(!requires_fence_protocol(VolumeType::Apple, true));
+    }
+    #[test]
+    fn helper_managed_contract_covers_freebsd_auto_before_format_detection() {
+        for kind in [VolumeType::Auto, VolumeType::Cryptomator] {
+            assert!(requires_managed_protocol(kind, true));
+            assert!(!requires_managed_protocol(kind, false));
+        }
+        for kind in [VolumeType::Gocryptfs, VolumeType::Cryfs, VolumeType::Geli] {
+            assert!(!requires_managed_protocol(kind, true));
+        }
     }
     #[test]
     fn only_definite_process_absence_authorizes_exit_recovery() {

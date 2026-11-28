@@ -24,7 +24,7 @@ COMMON_PATCH_SHA256 = "3d945f1ed832ffa61d7fb1ab817b36d5b15de858cd864a65ea181567c
 OPENBSD_VND_PATCH_SHA256 = "4173de985131b068615bf4a7f16d75fd300a02245007b35af353faa6e999abd0"
 OPENBSD_FFS_SHUTDOWN_PATCH_SHA256 = "a5cb728ce738ca621d13e4a16109b7a97fd2555fdf31e26fc030ee32e0f56255"
 OPENBSD_DEVICE_DISCOVERY_PATCH_SHA256 = "d7f3ce8e8b1ee274c455f2b029d044cacaad20b69c56e12458de8ca2152b6d1e"
-FREEBSD_MD_PATCH_SHA256 = "9e2793dfa9671819b81719d14e18c12c99c9d621924bab08d5f9028677eba708"
+FREEBSD_MD_PATCH_SHA256 = "5358ba352aa59823be58e386d64888e55a7c69db5d60b848ba85a9c6a239c130"
 PATCH_TARGET = "src/Main/UserInterface.cpp"
 PATCH_TARGETS = (PATCH_TARGET, "src/Core/Unix/CoreUnix.cpp", "src/Driver/Fuse/FuseService.cpp", "src/Core/Unix/OpenBSD/CoreOpenBSD.cpp", "src/Main/TextUserInterface.cpp")
 WX_NOTICES = {"docs/licence.txt": "wxWidgets.txt", "docs/lgpl.txt": "wxWidgets-LGPL.txt"}
@@ -54,9 +54,10 @@ def digest(path):
 
 def patched_inputs(archive):
     originals = {}
+    targets = PATCH_TARGETS + (("src/Platform/Unix/File.cpp",) if platform.system() == "FreeBSD" else ())
     with tarfile.open(archive) as tar:
         top = tar.getmembers()[0].name.split("/")[0]
-        for target in PATCH_TARGETS:
+        for target in targets:
             originals[target] = tar.extractfile(top + "/" + target).read()
     for entry in patch_inventory():
         patch = ROOT / entry["path"]
@@ -69,7 +70,7 @@ def patched_inputs(archive):
             if not lines[index].startswith(b"--- a/"):
                 raise RuntimeError("Expected reviewed private backend patch file header")
             target = lines[index][6:].strip().decode("ascii")
-            if target not in PATCH_TARGETS or target in seen or index + 2 >= len(lines) or lines[index + 1].rstrip() != b"+++ b/" + target.encode():
+            if target not in targets or target in seen or index + 2 >= len(lines) or lines[index + 1].rstrip() != b"+++ b/" + target.encode():
                 raise RuntimeError("Unexpected private backend patch target")
             seen.add(target)
             index += 2
@@ -135,6 +136,11 @@ def prepare(name, cache, offline=False):
     # Preserve old qualified sources and their wx output across engine updates.
     # wx and libiconv keep their existing pinned cache layout.
     cache_name = f"{name}-{pin['revision'][:16]}" if name == "veracrypt" else name
+    if name == "veracrypt" and platform.system() == "FreeBSD":
+        # Keep the prior qualified source/object tree and wx prefix intact.
+        # A reviewed FreeBSD patch change gets a fresh adjacent engine tree.
+        variant = hashlib.sha256(json.dumps(patch_inventory(), sort_keys=True).encode()).hexdigest()[:12]
+        cache_name += "-" + variant
     source = cache / cache_name
     stamp = cache / f"{cache_name}.inputs.json"
     if not source.exists():
@@ -356,6 +362,8 @@ def stage(binary, output, source, wx, target, build_options, iconv_source=None):
         "fuse_version": subprocess.check_output(["pkg-config", "--modversion", "fuse"], text=True).strip(),
         "runtime": {"external_fuse_kernel": True, "separate_veracrypt": False, "privilege": "root", "source_kind": "regular_file", "physical_source_protocol": 1},
     }
+    if target == "FreeBSD":
+        manifest["runtime"]["freebsd_device_flush_protocol"] = 1
     members = [destination, *[output / "lib" / item["name"] for item in private],
                licenses / "VeraCrypt.txt", *[licenses / name for name in WX_NOTICES.values()]]
     if iconv_source is not None:

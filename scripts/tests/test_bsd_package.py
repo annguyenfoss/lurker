@@ -16,6 +16,30 @@ BSD = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BSD)
 
 
+class NativeDependencyTests(unittest.TestCase):
+    def test_freebsd_declares_dynamically_loaded_fuse3_and_rejects_changed_provider(self):
+        path = "/usr/local/lib/libfuse3.so.3.18.3"
+        host = {"api": "fuse3", "path": path, "sha256": "a" * 64}
+        manifest = {"host_tools": {}, "selected_backends": ["cryptomator"],
+                    "host_fuse": {"cryptomator": host}}
+        with patch.object(BSD, "staged_libraries", return_value={}), \
+                patch.object(BSD.STAGE, "administrator_file", return_value=Path(path)), \
+                patch.object(BSD.STAGE, "digest", return_value="a" * 64):
+            libraries, external = BSD.dependency_paths("FreeBSD", manifest, False)
+            self.assertEqual(libraries, {path: "libfuse3.so.3.18.3"})
+            self.assertEqual(external, [path])
+            host["sha256"] = "b" * 64
+            with self.assertRaisesRegex(ValueError, "native FUSE3"):
+                BSD.dependency_paths("FreeBSD", manifest, False)
+            host["sha256"] = "a" * 64
+            host["api"] = "fuse2"
+            with self.assertRaisesRegex(ValueError, "native FUSE3"):
+                BSD.dependency_paths("FreeBSD", manifest, False)
+            manifest["host_fuse"] = {}
+            with self.assertRaisesRegex(ValueError, "native FUSE3"):
+                BSD.dependency_paths("FreeBSD", manifest, False)
+
+
 class PackagePayloadTests(unittest.TestCase):
     payload = {"bin/lurker": b"native binary", "share/lurker/manifest.json": b"staged manifest"}
     manifest = {"files": {

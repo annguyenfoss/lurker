@@ -1,0 +1,8 @@
+{
+  "suite": "freebsd-preserved-run-storage-headroom",
+  "privilege_route": "login-user; content-verified terminal artifacts only",
+  "stages": [
+    {"name": "verify-preserved-terminal-runs-and-resource-floor", "commands": [["{python}", "scripts/host-finish/freebsd/storage-headroom.py", "--verify-only"]], "timeout": 360}
+  ],
+  "artifacts": []
+}

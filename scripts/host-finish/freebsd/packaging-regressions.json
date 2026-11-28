@@ -1,0 +1,11 @@
+{
+  "suite": "freebsd-cryptomator-package-integration",
+  "privilege_route": "build-policy-tests-only",
+  "stages": [
+    {"name": "unix-builder-tests", "commands": [["{python}", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_unix_build.py"]], "timeout": 120},
+    {"name": "bsd-package-tests", "commands": [["{python}", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_bsd_package.py"]], "timeout": 120},
+    {"name": "stager-tests", "commands": [["{python}", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_stage_unix.py"]], "timeout": 120},
+    {"name": "shared-cryptomator-builder-tests", "commands": [["{python}", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_cryptomator_build.py"]], "timeout": 120}
+  ],
+  "artifacts": []
+}

@@ -283,6 +283,14 @@ FreeBSD can use privately packaged stable CryFS 1.0.3 with the host's FUSE
 facilities. It runs as the login user. Filesystem-specific qualification and
 prerequisites are recorded in `DIRECTIVES/PLAN/NATIVE_FRESH_20261127/`.
 
+FreeBSD/amd64 Cryptomator uses a private Java runtime and the separately
+installed native FUSE3 library and fusefs module. Run it as the login user.
+Normal close preserves a busy vault; close its consumers and retry. Install
+the helper and desktop from the same candidate: explicit Cryptomator and Auto
+requests require the helper's managed-close capability. The current backing
+and package qualification checkpoint is
+`DIRECTIVES/PLAN/HOST_FINISH_20261128/results/freebsd.md`.
+
 OpenBSD can use privately packaged stable CryFS with base FUSE. Run CLI
 create/mount/unmount through administrator authorization while preserving the
 invoking account; the desktop uses its trusted helper. Use a private directory

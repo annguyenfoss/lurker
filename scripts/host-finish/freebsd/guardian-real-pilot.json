@@ -1,0 +1,9 @@
+{
+  "suite": "freebsd-real-guardian-regular-pilot",
+  "privilege_route": "login-user actual guardian/worker; sudo native install copies existing seed data only",
+  "stages": [
+    {"name": "snapshot-tool", "commands": [["{python}", "scripts/host-finish/freebsd/snapshot-controls.py"]], "timeout": 90},
+    {"name": "real-xfs-btrfs-regular-pilot", "commands": [["{python}", "scripts/host-finish/freebsd/guardian-real-pilot.py"]], "timeout": 1200}
+  ],
+  "artifacts": []
+}

@@ -1,0 +1,106 @@
+{
+  "suite": "freebsd-installed-guardian05-geli-veracrypt-containers",
+  "privilege_route": "login caller; install verified CLI/helper under root prefix; actual GELI/private VeraCrypt and external native guardian05",
+  "stages": [
+    {
+      "name": "workspace-check",
+      "commands": [
+        [
+          "env",
+          "CARGO_HOME=/srv/lurker-fresh-20261127/cargo-home",
+          "CARGO_TARGET_DIR=/srv/lurker-fresh-20261127/cache/cargo/2cdf04fe079cd0fda5b5/target",
+          "CARGO_PROFILE_DEV_DEBUG=0",
+          "CARGO_INCREMENTAL=0",
+          "CARGO_BUILD_JOBS=2",
+          "cargo",
+          "check",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ]
+      ],
+      "timeout": 1800
+    },
+    {
+      "name": "workspace-test",
+      "commands": [
+        [
+          "env",
+          "CARGO_HOME=/srv/lurker-fresh-20261127/cargo-home",
+          "CARGO_TARGET_DIR=/srv/lurker-fresh-20261127/cache/cargo/2cdf04fe079cd0fda5b5/target",
+          "CARGO_PROFILE_DEV_DEBUG=0",
+          "CARGO_INCREMENTAL=0",
+          "CARGO_BUILD_JOBS=2",
+          "cargo",
+          "test",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ]
+      ],
+      "timeout": 1800
+    },
+    {
+      "name": "cli-helper-build",
+      "commands": [
+        [
+          "env",
+          "CARGO_HOME=/srv/lurker-fresh-20261127/cargo-home",
+          "CARGO_TARGET_DIR=/srv/lurker-fresh-20261127/cache/cargo/2cdf04fe079cd0fda5b5/target",
+          "CARGO_PROFILE_DEV_DEBUG=0",
+          "CARGO_INCREMENTAL=0",
+          "CARGO_BUILD_JOBS=2",
+          "cargo",
+          "build",
+          "-p",
+          "lurker-cli",
+          "-p",
+          "lurker-helper",
+          "--locked",
+          "--offline"
+        ]
+      ],
+      "timeout": 1200
+    },
+    {
+      "name": "snapshot-tool",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/snapshot-controls.py"
+        ]
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "installed-geli-guardian05",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/guardian-product.py",
+          "--attempt",
+          "5",
+          "--backend",
+          "geli",
+          "--install-candidate"
+        ]
+      ],
+      "timeout": 3600
+    },
+    {
+      "name": "installed-veracrypt-guardian05",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/guardian-product.py",
+          "--attempt",
+          "6",
+          "--backend",
+          "veracrypt"
+        ]
+      ],
+      "timeout": 3600
+    }
+  ],
+  "artifacts": []
+}
