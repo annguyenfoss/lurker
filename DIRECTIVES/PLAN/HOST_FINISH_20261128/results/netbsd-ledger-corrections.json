@@ -6,9 +6,9 @@
     "path": "target/goal-validation/native-fresh-20261127/hosts/netbsd/cases/applicability-final.json",
     "sha256": "39a9bbfa313edc67dfc08fcdadbcd4054c55bdf320e52e3a35b80878880bb3e8"
   },
-  "corrected_ledger": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-01/cases/applicability-final.json",
-  "corrected_ledger_sha256": "02b7f6cf2bc330b6489427e5ff5879a2cc90faf8551c69bb10705a815af7f6f4",
-  "scope": "Twelve assigned CGD/CryFS cells; historical pass/failure dispositions unchanged; namespace outcomes pending. before/after field updates are reviewable and do not require changing the canonical historical checkout.",
+  "corrected_ledger": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/applicability-final.json",
+  "corrected_ledger_sha256": "3adc9fc190d4df9a326d40e24fafcc444b3674571216719c131b632de246aa28",
+  "scope": "Twelve assigned CGD/CryFS cell corrections; eleven assigned namespace cases passed and integrated. Historical dispositions/failures and settled CryFS/exFAT exclusion unchanged.",
   "changes": [
     {
       "filesystem": "ext4",
@@ -94,8 +94,79 @@
           "sha256": "40d7f3051085da7e78adc9aa75ab58fe2bf4837b2dfd90d5d55f378d56ae008a"
         },
         "namespace_supplement": {
-          "status": "not-run",
-          "prerequisite": "ZFS phase-A continuation must pass first; unexpected intervening reboot removed retained live session. Fresh-fixture decision pending."
+          "status": "passed",
+          "run_id": "20261128-netbsd-finish-02",
+          "receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
+            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "case": {
+              "filesystem": "ext4",
+              "backend": "cgd",
+              "remove": "CGD_remove",
+              "reopen": "CGD_reopen_absence"
+            }
+          },
+          "caller": {
+            "uid": 1300,
+            "euid": 1300,
+            "gid": 1300,
+            "egid": 1300,
+            "groups": [
+              1300
+            ]
+          },
+          "operations": {
+            "file-rename": 1,
+            "cross-parent-file-rename": 1,
+            "directory-rename": 1,
+            "cross-parent-directory-rename": 1,
+            "unlink": 2,
+            "rmdir": 4
+          },
+          "normal_reopen_absence": ".namespace-delete-60e82dd00652484d8bac40437047e53c",
+          "protected_sha256": {
+            ".namespace-protected-0e500f4a8626477190e6a61dbff385f7": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+          },
+          "controller_exit_receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
+            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+          },
+          "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
+          "native_identity": {
+            "type": "puffs|/dev/cgd0a",
+            "source": "/dev/puffs",
+            "target": "/tmp/lurker-namespace-8e-20261127/ext4/outer",
+            "fsid": 51981,
+            "fsidx0": 51981,
+            "fsidx1": 27339,
+            "owner": 0
+          },
+          "fixture_originals_preserved": true
+        },
+        "superseded_identity_and_pointers": {
+          "filesystem": "ext4",
+          "backend": "cgd",
+          "role": "inner",
+          "status": "passed",
+          "reason": "Exact installed8e container and fresh-GUID GPT full PDF write/close/reopen/append/close/reopen hashes passed as UID1300; unrelated UID32767 read/list/mkdir/write denied. Source, binaries, native backing identity and harness receipts retained.",
+          "source_commit": "dac50106f0b39b10fe781fe84d2b50e443ed64d6",
+          "cli_sha256": "9020aa50e27c0a820312b702cd9729231a074c0ba377e7ae91492167d2792bfc",
+          "roles": {
+            "container": {
+              "status": "passed",
+              "receipt": "target/goal-validation/native-fresh-20261127/hosts/netbsd/cases/installed-final-dac5010/lurker-fs-cli-rfuzb2vj/result.json"
+            },
+            "device": {
+              "status": "passed",
+              "receipt": "target/goal-validation/native-fresh-20261127/hosts/netbsd/device/installed-final-dac5010/lurker-fs-cli-jwwy93mx/result.json"
+            }
+          },
+          "product_route": "actual-native-package-installed",
+          "native_package_sha256": "7bcafe3ac4905f316b7ff12c5e47dde42f1c07f5642289c07ea4ad10945ae672",
+          "container_payload": "passed",
+          "gpt_device_payload": "passed",
+          "actual_writer_uid": 1300,
+          "unrelated_uid": 32767
         }
       }
     },
@@ -190,8 +261,71 @@
           }
         },
         "namespace_supplement": {
-          "status": "not-run",
-          "prerequisite": "ZFS phase-A continuation must pass first; unexpected intervening reboot removed retained live session. Fresh-fixture decision pending."
+          "status": "passed",
+          "run_id": "20261128-netbsd-finish-02",
+          "receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
+            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "case": {
+              "filesystem": "ext4",
+              "backend": "cryfs",
+              "remove": "CryFS_remove",
+              "reopen": "CryFS_reopen_absence"
+            }
+          },
+          "caller": {
+            "uid": 1300,
+            "euid": 1300,
+            "gid": 1300,
+            "egid": 1300,
+            "groups": [
+              1300
+            ]
+          },
+          "operations": {
+            "file-rename": 1,
+            "cross-parent-file-rename": 1,
+            "directory-rename": 1,
+            "cross-parent-directory-rename": 1,
+            "unlink": 2,
+            "rmdir": 4
+          },
+          "normal_reopen_absence": ".namespace-delete-55e1bf793ec849949e15ab7aea82f882",
+          "protected_sha256": {
+            ".namespace-protected-1a1cc041be724a37a4bc2236e464d004": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+          },
+          "controller_exit_receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
+            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+          },
+          "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
+          "native_identity": {
+            "type": "puffs|cryfs@/tmp/lurker-namespa",
+            "source": "/dev/puffs",
+            "target": "/tmp/lurker-namespace-8e-20261127/ext4/inner",
+            "fsid": 51985,
+            "fsidx0": 51985,
+            "fsidx1": 27339,
+            "owner": 1300
+          },
+          "fixture_originals_preserved": true
+        },
+        "superseded_identity_and_pointers": {
+          "filesystem": "ext4",
+          "backend": "cryfs",
+          "role": "backing",
+          "status": "passed",
+          "reason": "Exact installed8e container and fresh-GUID GPT full PDF write/close/reopen/append/close/reopen hashes passed as UID1300; unrelated UID32767 read/list/mkdir/write denied. Source, binaries, native backing identity and harness receipts retained.",
+          "native_control": "validation/cryfs-process-proof.tar",
+          "native_engine_sha256": "ebe561341c63098ad8ccdb7fc2974c742309938109b6efb511c22d1b099f5077",
+          "container_payload": "passed",
+          "gpt_device_payload": "passed",
+          "actual_writer_uid": 1300,
+          "unrelated_uid": 32767,
+          "limitations": [
+            "Stock ReFUSE shared-memory mapping unavailable; original SQLite WAL SQLITE_IOERR_SHMMAP retained, not passed.",
+            "Administrator usermount/device-access prerequisites are explicit; tested manual grant, restored afterward."
+          ]
         }
       }
     },
@@ -279,8 +413,79 @@
           "sha256": "40d7f3051085da7e78adc9aa75ab58fe2bf4837b2dfd90d5d55f378d56ae008a"
         },
         "namespace_supplement": {
-          "status": "not-run",
-          "prerequisite": "ZFS phase-A continuation must pass first; unexpected intervening reboot removed retained live session. Fresh-fixture decision pending."
+          "status": "passed",
+          "run_id": "20261128-netbsd-finish-02",
+          "receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
+            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "case": {
+              "filesystem": "ufs1",
+              "backend": "cgd",
+              "remove": "CGD_remove",
+              "reopen": "CGD_reopen_absence"
+            }
+          },
+          "caller": {
+            "uid": 1300,
+            "euid": 1300,
+            "gid": 1300,
+            "egid": 1300,
+            "groups": [
+              1300
+            ]
+          },
+          "operations": {
+            "file-rename": 1,
+            "cross-parent-file-rename": 1,
+            "directory-rename": 1,
+            "cross-parent-directory-rename": 1,
+            "unlink": 2,
+            "rmdir": 4
+          },
+          "normal_reopen_absence": ".namespace-delete-edfd7e5597c546f98f19bc0e7e5ef01f",
+          "protected_sha256": {
+            ".namespace-protected-7fd2e9e1c6c645519ed022efe6b0dad0": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+          },
+          "controller_exit_receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
+            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+          },
+          "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
+          "native_identity": {
+            "type": "ffs",
+            "source": "/dev/cgd0d",
+            "target": "/tmp/lurker-namespace-8e-20261127/ufs1/outer",
+            "fsid": 5123,
+            "fsidx0": 5123,
+            "fsidx1": 1931,
+            "owner": 0
+          },
+          "fixture_originals_preserved": true
+        },
+        "superseded_identity_and_pointers": {
+          "filesystem": "ufs1",
+          "backend": "cgd",
+          "role": "inner",
+          "status": "passed",
+          "reason": "Exact installed8e container and fresh-GUID GPT full PDF write/close/reopen/append/close/reopen hashes passed as UID1300; unrelated UID32767 read/list/mkdir/write denied. Source, binaries, native backing identity and harness receipts retained.",
+          "source_commit": "dac50106f0b39b10fe781fe84d2b50e443ed64d6",
+          "cli_sha256": "9020aa50e27c0a820312b702cd9729231a074c0ba377e7ae91492167d2792bfc",
+          "roles": {
+            "container": {
+              "status": "passed",
+              "receipt": "target/goal-validation/native-fresh-20261127/hosts/netbsd/cases/installed-final-dac5010/lurker-fs-cli-7_p5oo53/result.json"
+            },
+            "device": {
+              "status": "passed",
+              "receipt": "target/goal-validation/native-fresh-20261127/hosts/netbsd/device/installed-final-dac5010/lurker-fs-cli-erm67sm8/result.json"
+            }
+          },
+          "product_route": "actual-native-package-installed",
+          "native_package_sha256": "7bcafe3ac4905f316b7ff12c5e47dde42f1c07f5642289c07ea4ad10945ae672",
+          "container_payload": "passed",
+          "gpt_device_payload": "passed",
+          "actual_writer_uid": 1300,
+          "unrelated_uid": 32767
         }
       }
     },
@@ -375,8 +580,71 @@
           }
         },
         "namespace_supplement": {
-          "status": "not-run",
-          "prerequisite": "ZFS phase-A continuation must pass first; unexpected intervening reboot removed retained live session. Fresh-fixture decision pending."
+          "status": "passed",
+          "run_id": "20261128-netbsd-finish-02",
+          "receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
+            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "case": {
+              "filesystem": "ufs1",
+              "backend": "cryfs",
+              "remove": "CryFS_remove",
+              "reopen": "CryFS_reopen_absence"
+            }
+          },
+          "caller": {
+            "uid": 1300,
+            "euid": 1300,
+            "gid": 1300,
+            "egid": 1300,
+            "groups": [
+              1300
+            ]
+          },
+          "operations": {
+            "file-rename": 1,
+            "cross-parent-file-rename": 1,
+            "directory-rename": 1,
+            "cross-parent-directory-rename": 1,
+            "unlink": 2,
+            "rmdir": 4
+          },
+          "normal_reopen_absence": ".namespace-delete-cd97df76e8624d89bb3be2dd94f956fa",
+          "protected_sha256": {
+            ".namespace-protected-2791e91a79e94d29a1db8712ae482c19": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+          },
+          "controller_exit_receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
+            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+          },
+          "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
+          "native_identity": {
+            "type": "puffs|cryfs@/tmp/lurker-namespa",
+            "source": "/dev/puffs",
+            "target": "/tmp/lurker-namespace-8e-20261127/ufs1/inner",
+            "fsid": 51973,
+            "fsidx0": 51973,
+            "fsidx1": 27339,
+            "owner": 1300
+          },
+          "fixture_originals_preserved": true
+        },
+        "superseded_identity_and_pointers": {
+          "filesystem": "ufs1",
+          "backend": "cryfs",
+          "role": "backing",
+          "status": "passed",
+          "reason": "Exact installed8e container and fresh-GUID GPT full PDF write/close/reopen/append/close/reopen hashes passed as UID1300; unrelated UID32767 read/list/mkdir/write denied. Source, binaries, native backing identity and harness receipts retained.",
+          "native_control": "validation/cryfs-process-proof.tar",
+          "native_engine_sha256": "ebe561341c63098ad8ccdb7fc2974c742309938109b6efb511c22d1b099f5077",
+          "container_payload": "passed",
+          "gpt_device_payload": "passed",
+          "actual_writer_uid": 1300,
+          "unrelated_uid": 32767,
+          "limitations": [
+            "Stock ReFUSE shared-memory mapping unavailable; original SQLite WAL SQLITE_IOERR_SHMMAP retained, not passed.",
+            "Administrator usermount/device-access prerequisites are explicit; tested manual grant, restored afterward."
+          ]
         }
       }
     },
@@ -464,8 +732,79 @@
           "sha256": "40d7f3051085da7e78adc9aa75ab58fe2bf4837b2dfd90d5d55f378d56ae008a"
         },
         "namespace_supplement": {
-          "status": "not-run",
-          "prerequisite": "ZFS phase-A continuation must pass first; unexpected intervening reboot removed retained live session. Fresh-fixture decision pending."
+          "status": "passed",
+          "run_id": "20261128-netbsd-finish-02",
+          "receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
+            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "case": {
+              "filesystem": "ufs2",
+              "backend": "cgd",
+              "remove": "CGD_remove",
+              "reopen": "CGD_reopen_absence"
+            }
+          },
+          "caller": {
+            "uid": 1300,
+            "euid": 1300,
+            "gid": 1300,
+            "egid": 1300,
+            "groups": [
+              1300
+            ]
+          },
+          "operations": {
+            "file-rename": 1,
+            "cross-parent-file-rename": 1,
+            "directory-rename": 1,
+            "cross-parent-directory-rename": 1,
+            "unlink": 2,
+            "rmdir": 4
+          },
+          "normal_reopen_absence": ".namespace-delete-ba8b424ed7b14a3685cddebb670e3188",
+          "protected_sha256": {
+            ".namespace-protected-045e83bec4274378bc486d59ca6c7509": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+          },
+          "controller_exit_receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
+            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+          },
+          "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
+          "native_identity": {
+            "type": "ffs",
+            "source": "/dev/cgd0d",
+            "target": "/tmp/lurker-namespace-8e-20261127/ufs2/outer",
+            "fsid": 5123,
+            "fsidx0": 5123,
+            "fsidx1": 1931,
+            "owner": 0
+          },
+          "fixture_originals_preserved": true
+        },
+        "superseded_identity_and_pointers": {
+          "filesystem": "ufs2",
+          "backend": "cgd",
+          "role": "inner",
+          "status": "passed",
+          "reason": "Exact installed8e container and fresh-GUID GPT full PDF write/close/reopen/append/close/reopen hashes passed as UID1300; unrelated UID32767 read/list/mkdir/write denied. Source, binaries, native backing identity and harness receipts retained.",
+          "source_commit": "dac50106f0b39b10fe781fe84d2b50e443ed64d6",
+          "cli_sha256": "9020aa50e27c0a820312b702cd9729231a074c0ba377e7ae91492167d2792bfc",
+          "roles": {
+            "container": {
+              "status": "passed",
+              "receipt": "target/goal-validation/native-fresh-20261127/hosts/netbsd/cases/installed-final-dac5010/lurker-fs-cli-nw0irn2f/result.json"
+            },
+            "device": {
+              "status": "passed",
+              "receipt": "target/goal-validation/native-fresh-20261127/hosts/netbsd/device/installed-final-dac5010/lurker-fs-cli-kb99um1k/result.json"
+            }
+          },
+          "product_route": "actual-native-package-installed",
+          "native_package_sha256": "7bcafe3ac4905f316b7ff12c5e47dde42f1c07f5642289c07ea4ad10945ae672",
+          "container_payload": "passed",
+          "gpt_device_payload": "passed",
+          "actual_writer_uid": 1300,
+          "unrelated_uid": 32767
         }
       }
     },
@@ -560,8 +899,71 @@
           }
         },
         "namespace_supplement": {
-          "status": "not-run",
-          "prerequisite": "ZFS phase-A continuation must pass first; unexpected intervening reboot removed retained live session. Fresh-fixture decision pending."
+          "status": "passed",
+          "run_id": "20261128-netbsd-finish-02",
+          "receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
+            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "case": {
+              "filesystem": "ufs2",
+              "backend": "cryfs",
+              "remove": "CryFS_remove",
+              "reopen": "CryFS_reopen_absence"
+            }
+          },
+          "caller": {
+            "uid": 1300,
+            "euid": 1300,
+            "gid": 1300,
+            "egid": 1300,
+            "groups": [
+              1300
+            ]
+          },
+          "operations": {
+            "file-rename": 1,
+            "cross-parent-file-rename": 1,
+            "directory-rename": 1,
+            "cross-parent-directory-rename": 1,
+            "unlink": 2,
+            "rmdir": 4
+          },
+          "normal_reopen_absence": ".namespace-delete-d0320785c23e493abf00da53eb041d2a",
+          "protected_sha256": {
+            ".namespace-protected-bd1fa429c9d949d4aebe55834fe4c065": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+          },
+          "controller_exit_receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
+            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+          },
+          "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
+          "native_identity": {
+            "type": "puffs|cryfs@/tmp/lurker-namespa",
+            "source": "/dev/puffs",
+            "target": "/tmp/lurker-namespace-8e-20261127/ufs2/inner",
+            "fsid": 51977,
+            "fsidx0": 51977,
+            "fsidx1": 27339,
+            "owner": 1300
+          },
+          "fixture_originals_preserved": true
+        },
+        "superseded_identity_and_pointers": {
+          "filesystem": "ufs2",
+          "backend": "cryfs",
+          "role": "backing",
+          "status": "passed",
+          "reason": "Exact installed8e container and fresh-GUID GPT full PDF write/close/reopen/append/close/reopen hashes passed as UID1300; unrelated UID32767 read/list/mkdir/write denied. Source, binaries, native backing identity and harness receipts retained.",
+          "native_control": "validation/cryfs-process-proof.tar",
+          "native_engine_sha256": "ebe561341c63098ad8ccdb7fc2974c742309938109b6efb511c22d1b099f5077",
+          "container_payload": "passed",
+          "gpt_device_payload": "passed",
+          "actual_writer_uid": 1300,
+          "unrelated_uid": 32767,
+          "limitations": [
+            "Stock ReFUSE shared-memory mapping unavailable; original SQLite WAL SQLITE_IOERR_SHMMAP retained, not passed.",
+            "Administrator usermount/device-access prerequisites are explicit; tested manual grant, restored afterward."
+          ]
         }
       }
     },
@@ -649,8 +1051,79 @@
           "sha256": "40d7f3051085da7e78adc9aa75ab58fe2bf4837b2dfd90d5d55f378d56ae008a"
         },
         "namespace_supplement": {
-          "status": "not-run",
-          "prerequisite": "ZFS phase-A continuation must pass first; unexpected intervening reboot removed retained live session. Fresh-fixture decision pending."
+          "status": "passed",
+          "run_id": "20261128-netbsd-finish-02",
+          "receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
+            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "case": {
+              "filesystem": "hammer2",
+              "backend": "cgd",
+              "remove": "CGD_remove",
+              "reopen": "CGD_reopen_absence"
+            }
+          },
+          "caller": {
+            "uid": 1300,
+            "euid": 1300,
+            "gid": 1300,
+            "egid": 1300,
+            "groups": [
+              1300
+            ]
+          },
+          "operations": {
+            "file-rename": 1,
+            "cross-parent-file-rename": 1,
+            "directory-rename": 1,
+            "cross-parent-directory-rename": 1,
+            "unlink": 2,
+            "rmdir": 4
+          },
+          "normal_reopen_absence": ".namespace-delete-fdc2939ae5e54abdae255d9450539588",
+          "protected_sha256": {
+            ".namespace-protected-b06aed22dffd42699eefcf30b2daa2b4": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+          },
+          "controller_exit_receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
+            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+          },
+          "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
+          "native_identity": {
+            "type": "hammer2",
+            "source": "/dev/cgd0a@DATA",
+            "target": "/tmp/lurker-namespace-8e-20261127/hammer2/outer",
+            "fsid": 65280,
+            "fsidx0": 65280,
+            "fsidx1": 488938,
+            "owner": 0
+          },
+          "fixture_originals_preserved": true
+        },
+        "superseded_identity_and_pointers": {
+          "filesystem": "hammer2",
+          "backend": "cgd",
+          "role": "inner",
+          "status": "passed",
+          "reason": "Exact installed8e container and fresh-GUID GPT full PDF write/close/reopen/append/close/reopen hashes passed as UID1300; unrelated UID32767 read/list/mkdir/write denied. Source, binaries, native backing identity and harness receipts retained.",
+          "source_commit": "dac50106f0b39b10fe781fe84d2b50e443ed64d6",
+          "cli_sha256": "9020aa50e27c0a820312b702cd9729231a074c0ba377e7ae91492167d2792bfc",
+          "roles": {
+            "container": {
+              "status": "passed",
+              "receipt": "target/goal-validation/native-fresh-20261127/hosts/netbsd/cases/installed-final-dac5010/lurker-fs-cli-h6ot6cwo/result.json"
+            },
+            "device": {
+              "status": "passed",
+              "receipt": "target/goal-validation/native-fresh-20261127/hosts/netbsd/device/installed-final-dac5010/lurker-fs-cli-pdkutuwa/result.json"
+            }
+          },
+          "product_route": "actual-native-package-installed",
+          "native_package_sha256": "7bcafe3ac4905f316b7ff12c5e47dde42f1c07f5642289c07ea4ad10945ae672",
+          "container_payload": "passed",
+          "gpt_device_payload": "passed",
+          "actual_writer_uid": 1300,
+          "unrelated_uid": 32767
         }
       }
     },
@@ -745,8 +1218,71 @@
           }
         },
         "namespace_supplement": {
-          "status": "not-run",
-          "prerequisite": "ZFS phase-A continuation must pass first; unexpected intervening reboot removed retained live session. Fresh-fixture decision pending."
+          "status": "passed",
+          "run_id": "20261128-netbsd-finish-02",
+          "receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
+            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "case": {
+              "filesystem": "hammer2",
+              "backend": "cryfs",
+              "remove": "CryFS_remove",
+              "reopen": "CryFS_reopen_absence"
+            }
+          },
+          "caller": {
+            "uid": 1300,
+            "euid": 1300,
+            "gid": 1300,
+            "egid": 1300,
+            "groups": [
+              1300
+            ]
+          },
+          "operations": {
+            "file-rename": 1,
+            "cross-parent-file-rename": 1,
+            "directory-rename": 1,
+            "cross-parent-directory-rename": 1,
+            "unlink": 2,
+            "rmdir": 4
+          },
+          "normal_reopen_absence": ".namespace-delete-58f1f191d2194ac487970717abdc8f0b",
+          "protected_sha256": {
+            ".namespace-protected-efd94fcd878f4c42b12f34f96ea9a5af": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+          },
+          "controller_exit_receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
+            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+          },
+          "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
+          "native_identity": {
+            "type": "puffs|cryfs@/tmp/lurker-namespa",
+            "source": "/dev/puffs",
+            "target": "/tmp/lurker-namespace-8e-20261127/hammer2/inner",
+            "fsid": 51989,
+            "fsidx0": 51989,
+            "fsidx1": 27339,
+            "owner": 1300
+          },
+          "fixture_originals_preserved": true
+        },
+        "superseded_identity_and_pointers": {
+          "filesystem": "hammer2",
+          "backend": "cryfs",
+          "role": "backing",
+          "status": "passed",
+          "reason": "Exact installed8e container and fresh-GUID GPT full PDF write/close/reopen/append/close/reopen hashes passed as UID1300; unrelated UID32767 read/list/mkdir/write denied. Source, binaries, native backing identity and harness receipts retained.",
+          "native_control": "validation/cryfs-process-proof.tar",
+          "native_engine_sha256": "ebe561341c63098ad8ccdb7fc2974c742309938109b6efb511c22d1b099f5077",
+          "container_payload": "passed",
+          "gpt_device_payload": "passed",
+          "actual_writer_uid": 1300,
+          "unrelated_uid": 32767,
+          "limitations": [
+            "Stock ReFUSE shared-memory mapping unavailable; original SQLite WAL SQLITE_IOERR_SHMMAP retained, not passed.",
+            "Administrator usermount/device-access prerequisites are explicit; tested manual grant, restored afterward."
+          ]
         }
       }
     },
@@ -837,8 +1373,91 @@
           "sha256": "40d7f3051085da7e78adc9aa75ab58fe2bf4837b2dfd90d5d55f378d56ae008a"
         },
         "namespace_supplement": {
-          "status": "not-run",
-          "prerequisite": "ZFS phase-A continuation must pass first; unexpected intervening reboot removed retained live session. Fresh-fixture decision pending."
+          "status": "passed",
+          "run_id": "20261128-netbsd-finish-02",
+          "receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
+            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "case": {
+              "filesystem": "ntfs",
+              "backend": "cgd",
+              "remove": "CGD_remove",
+              "reopen": "CGD_reopen_absence"
+            }
+          },
+          "caller": {
+            "uid": 1300,
+            "euid": 1300,
+            "gid": 1300,
+            "egid": 1300,
+            "groups": [
+              1300
+            ]
+          },
+          "operations": {
+            "file-rename": 1,
+            "cross-parent-file-rename": 1,
+            "directory-rename": 1,
+            "cross-parent-directory-rename": 1,
+            "unlink": 2,
+            "rmdir": 4
+          },
+          "normal_reopen_absence": ".namespace-delete-edc6dcbc16924b3b9df4c589c60acc96",
+          "protected_sha256": {
+            "Lurker payload/bitcoin.pdf": "b1674191a88ec5cdd733e4240a81803105dc412d6c6708d53ab94fc248f4f553",
+            "Lurker payload/ethereum.pdf": "d67c009c5d5a0542c8288aee3c4d470b3e2dbe6e664f72f00011543608477fa9",
+            "Lurker payload/transformer.pdf": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697",
+            "Lurker payload/page.txt": "2598be762cc3763d5f1b2d2ae944f3a5a30712b4878beacb365c5b903074490a",
+            "Lurker payload/second.txt": "86439bc0761646c5ed65902279dd551d892c1f038a76974783fd66b814e0f677"
+          },
+          "controller_exit_receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
+            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+          },
+          "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
+          "native_identity": {
+            "type": "puffs|perfuse|fuseblk",
+            "source": "/dev/cgd0a",
+            "target": "/tmp/lurker-namespace-8e-20261127/ntfs/outer",
+            "fsid": 51991,
+            "fsidx0": 51991,
+            "fsidx1": 27339,
+            "owner": 0
+          },
+          "fixture_originals_preserved": true,
+          "normal_close_continuation": {
+            "first_attempt": {
+              "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result-first-attempt.json",
+              "sha256": "5d90524c6853edf5faddbfa54fb9abedc4c6f3007a5bebd56f1ca06e706f401d"
+            },
+            "outcome": "Initial final backing close returned Device busy; exact preserved mount/session revalidated, fstat found no listed consumers, normal installed CLI retry exited zero. No force or provider process signal.",
+            "continuation_source_commit": "7cc58b2"
+          }
+        },
+        "superseded_identity_and_pointers": {
+          "filesystem": "ntfs",
+          "backend": "cgd",
+          "role": "inner",
+          "status": "passed",
+          "reason": "Exact installed8e container and fresh-GUID GPT full PDF write/close/reopen/append/close/reopen hashes passed as UID1300; unrelated UID32767 read/list/mkdir/write denied. Source, binaries, native backing identity and harness receipts retained.",
+          "source_commit": "dac50106f0b39b10fe781fe84d2b50e443ed64d6",
+          "cli_sha256": "9020aa50e27c0a820312b702cd9729231a074c0ba377e7ae91492167d2792bfc",
+          "roles": {
+            "container": {
+              "status": "passed",
+              "receipt": "target/goal-validation/native-fresh-20261127/hosts/netbsd/cases/installed-final-dac5010/lurker-fs-cli-608jmh7a/result.json"
+            },
+            "device": {
+              "status": "passed",
+              "receipt": "target/goal-validation/native-fresh-20261127/hosts/netbsd/device/installed-final-dac5010/lurker-fs-cli-kpla8py6/result.json"
+            }
+          },
+          "product_route": "actual-native-package-installed",
+          "native_package_sha256": "7bcafe3ac4905f316b7ff12c5e47dde42f1c07f5642289c07ea4ad10945ae672",
+          "container_payload": "passed",
+          "gpt_device_payload": "passed",
+          "actual_writer_uid": 1300,
+          "unrelated_uid": 32767
         }
       }
     },
@@ -934,8 +1553,79 @@
           }
         },
         "namespace_supplement": {
-          "status": "not-run",
-          "prerequisite": "ZFS phase-A continuation must pass first; unexpected intervening reboot removed retained live session. Fresh-fixture decision pending."
+          "status": "passed",
+          "run_id": "20261128-netbsd-finish-02",
+          "receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
+            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "case": {
+              "filesystem": "ntfs",
+              "backend": "cryfs",
+              "remove": "CryFS_remove",
+              "reopen": "CryFS_reopen_absence"
+            }
+          },
+          "caller": {
+            "uid": 1300,
+            "euid": 1300,
+            "gid": 1300,
+            "egid": 1300,
+            "groups": [
+              1300
+            ]
+          },
+          "operations": {
+            "file-rename": 1,
+            "cross-parent-file-rename": 1,
+            "directory-rename": 1,
+            "cross-parent-directory-rename": 1,
+            "unlink": 2,
+            "rmdir": 4
+          },
+          "normal_reopen_absence": ".namespace-delete-50343db2c986438e8c16a8eee444f627",
+          "protected_sha256": {
+            ".namespace-protected-f7359bd6119042b6a82ebb8f2af9b2a9": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+          },
+          "controller_exit_receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
+            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+          },
+          "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
+          "native_identity": {
+            "type": "puffs|cryfs@/tmp/lurker-namespa",
+            "source": "/dev/puffs",
+            "target": "/tmp/lurker-namespace-8e-20261127/ntfs/inner",
+            "fsid": 51995,
+            "fsidx0": 51995,
+            "fsidx1": 27339,
+            "owner": 1300
+          },
+          "fixture_originals_preserved": true,
+          "normal_close_continuation": {
+            "first_attempt": {
+              "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result-first-attempt.json",
+              "sha256": "5d90524c6853edf5faddbfa54fb9abedc4c6f3007a5bebd56f1ca06e706f401d"
+            },
+            "outcome": "Initial final backing close returned Device busy; exact preserved mount/session revalidated, fstat found no listed consumers, normal installed CLI retry exited zero. No force or provider process signal.",
+            "continuation_source_commit": "7cc58b2"
+          }
+        },
+        "superseded_identity_and_pointers": {
+          "filesystem": "ntfs",
+          "backend": "cryfs",
+          "role": "backing",
+          "status": "passed",
+          "reason": "Exact installed8e container and fresh-GUID GPT full PDF write/close/reopen/append/close/reopen hashes passed as UID1300; unrelated UID32767 read/list/mkdir/write denied. Source, binaries, native backing identity and harness receipts retained.",
+          "native_control": "validation/cryfs-process-proof.tar",
+          "native_engine_sha256": "ebe561341c63098ad8ccdb7fc2974c742309938109b6efb511c22d1b099f5077",
+          "container_payload": "passed",
+          "gpt_device_payload": "passed",
+          "actual_writer_uid": 1300,
+          "unrelated_uid": 32767,
+          "limitations": [
+            "Stock ReFUSE shared-memory mapping unavailable; original SQLite WAL SQLITE_IOERR_SHMMAP retained, not passed.",
+            "Administrator usermount/device-access prerequisites are explicit; tested manual grant, restored afterward."
+          ]
         }
       }
     },
@@ -1027,8 +1717,83 @@
           "sha256": "40d7f3051085da7e78adc9aa75ab58fe2bf4837b2dfd90d5d55f378d56ae008a"
         },
         "namespace_supplement": {
-          "status": "not-run",
-          "prerequisite": "ZFS phase-A continuation must pass first; unexpected intervening reboot removed retained live session. Fresh-fixture decision pending."
+          "status": "passed",
+          "run_id": "20261128-netbsd-finish-02",
+          "receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
+            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "case": {
+              "filesystem": "exfat",
+              "backend": "cgd",
+              "remove": "CGD_remove",
+              "reopen": "CGD_reopen_absence"
+            }
+          },
+          "caller": {
+            "uid": 1300,
+            "euid": 1300,
+            "gid": 1300,
+            "egid": 1300,
+            "groups": [
+              1300
+            ]
+          },
+          "operations": {
+            "file-rename": 1,
+            "cross-parent-file-rename": 1,
+            "directory-rename": 1,
+            "cross-parent-directory-rename": 1,
+            "unlink": 2,
+            "rmdir": 4
+          },
+          "normal_reopen_absence": ".namespace-delete-45e63d1f6e524a46a8fda4ee067e70e4",
+          "protected_sha256": {
+            "Lurker payload/bitcoin.pdf": "b1674191a88ec5cdd733e4240a81803105dc412d6c6708d53ab94fc248f4f553",
+            "Lurker payload/ethereum.pdf": "d67c009c5d5a0542c8288aee3c4d470b3e2dbe6e664f72f00011543608477fa9",
+            "Lurker payload/transformer.pdf": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697",
+            "Lurker payload/page.txt": "2598be762cc3763d5f1b2d2ae944f3a5a30712b4878beacb365c5b903074490a",
+            "Lurker payload/second.txt": "86439bc0761646c5ed65902279dd551d892c1f038a76974783fd66b814e0f677"
+          },
+          "controller_exit_receipt": {
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
+            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+          },
+          "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
+          "native_identity": {
+            "type": "puffs|/dev/cgd0a",
+            "source": "/dev/puffs",
+            "target": "/tmp/lurker-namespace-8e-20261127/exfat/outer",
+            "fsid": 51997,
+            "fsidx0": 51997,
+            "fsidx1": 27339,
+            "owner": 0
+          },
+          "fixture_originals_preserved": true
+        },
+        "superseded_identity_and_pointers": {
+          "filesystem": "exfat",
+          "backend": "cgd",
+          "role": "inner",
+          "status": "passed",
+          "reason": "Exact installed8e container and fresh-GUID GPT full PDF write/close/reopen/append/close/reopen hashes passed as UID1300; unrelated UID32767 read/list/mkdir/write denied. Source, binaries, native backing identity and harness receipts retained.",
+          "source_commit": "dac50106f0b39b10fe781fe84d2b50e443ed64d6",
+          "cli_sha256": "9020aa50e27c0a820312b702cd9729231a074c0ba377e7ae91492167d2792bfc",
+          "roles": {
+            "container": {
+              "status": "passed",
+              "receipt": "target/goal-validation/native-fresh-20261127/hosts/netbsd/cases/installed-exfat-retest/lurker-fs-cli-4chy_0ah/result.json"
+            },
+            "device": {
+              "status": "passed",
+              "receipt": "target/goal-validation/native-fresh-20261127/hosts/netbsd/device/installed-exfat-retest/lurker-fs-cli-6fjil45r/result.json"
+            }
+          },
+          "product_route": "actual-native-package-installed",
+          "native_package_sha256": "7bcafe3ac4905f316b7ff12c5e47dde42f1c07f5642289c07ea4ad10945ae672",
+          "container_payload": "passed",
+          "gpt_device_payload": "passed",
+          "actual_writer_uid": 1300,
+          "unrelated_uid": 32767
         }
       }
     },
@@ -1133,8 +1898,38 @@
         "namespace_supplement": {
           "status": "excluded",
           "reason": "Settled native hardlink/atomic-publication limit; no new workaround assigned."
+        },
+        "superseded_identity_and_pointers": {
+          "filesystem": "exfat",
+          "backend": "cryfs",
+          "role": "backing",
+          "status": "blocked",
+          "reason": "Both installed product attempts failed encrypted-block publication; native hardlink returns ENOSYS78. Common durability/no-clobber profile remains unchanged. Failed containers and the encrypted GPT partition with mandatory CGD parameters are retained.",
+          "native_control": "validation/cryfs-process-proof.tar",
+          "native_engine_sha256": "ebe561341c63098ad8ccdb7fc2974c742309938109b6efb511c22d1b099f5077",
+          "container_payload": "failed",
+          "gpt_device_payload": "failed",
+          "actual_writer_uid": 1300,
+          "unrelated_uid": 32767,
+          "limitations": [
+            "Stock ReFUSE shared-memory mapping unavailable; original SQLite WAL SQLITE_IOERR_SHMMAP retained, not passed.",
+            "Administrator usermount/device-access prerequisites are explicit; tested manual grant, restored afterward."
+          ]
         }
       }
     }
-  ]
+  ],
+  "previous_corrected_ledger": {
+    "path": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-01/cases/applicability-final.json",
+    "sha256": "02b7f6cf2bc330b6489427e5ff5879a2cc90faf8551c69bb10705a815af7f6f4"
+  },
+  "namespace_aggregate": {
+    "receipt": {
+      "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
+      "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467"
+    },
+    "status": "passed-six-CGD-five-CryFS-namespace-supplements",
+    "case_count": 11,
+    "policy_restored": true
+  }
 }
