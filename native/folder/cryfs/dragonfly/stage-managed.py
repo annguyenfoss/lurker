@@ -40,7 +40,7 @@ def main():
         if sha(args.result.parent / name) != digest:
             raise RuntimeError("build artifact differs: " + name)
     prefix = Path(result["trusted_prefix"])
-    if prefix != Path("/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged03"):
+    if prefix != Path("/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged04"):
         raise RuntimeError("unexpected embedded bootstrap prefix")
     trusted(prefix.parent)
     if prefix.exists():
