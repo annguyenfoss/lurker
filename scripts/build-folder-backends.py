@@ -33,13 +33,16 @@ PLATFORM_PATCHES = {
     "Darwin": {"cryfs": ["native/macos/cryfs-fuse-t.patch",
                          "native/folder/cryfs/macos-exclusive-publication.patch"]},
     "FreeBSD": {"gocryptfs": ["native/folder/gocryptfs/freebsd-futimes.patch"]},
-    "DragonFly": {"cryfs": ["native/folder/cryfs/dragonfly-platform.patch",
+    "DragonFly": {"gocryptfs": ["native/folder/gocryptfs/dragonfly/gocryptfs.patch"],
+                  "cryfs": ["native/folder/cryfs/dragonfly-platform.patch",
                              "native/folder/cryfs/dragonfly-exclusive-create.patch"]},
     "NetBSD": {"cryfs": ["native/folder/cryfs/netbsd-platform.patch"]},
     "OpenBSD": {"cryfs": ["native/folder/cryfs/openbsd-platform.patch"]},
 }
 DARWIN_GO_FUSE = ("https://github.com/hanwen/go-fuse.git", "2d50fff207d78c197869fa492eff3a79bc1d8408")
 DARWIN_GO_FUSE_PATCH = "native/macos/gocryptfs-fuse-t.patch"
+DRAGONFLY_GO_FUSE_VERSION = "v2.12.1-0.20261018182834-2d50fff207d7"
+DRAGONFLY_GO_FUSE_PATCH = "native/folder/gocryptfs/dragonfly/go-fuse.patch"
 FREEBSD_LICENSE_ROOT = Path("/usr/local/share/licenses")
 NETBSD_NOTICE_INPUTS = {
     "boost-license": ("https://raw.githubusercontent.com/NetBSD/pkgsrc/trunk/licenses/boost-license",
@@ -238,6 +241,48 @@ def darwin_go_fuse(src: Path, workspace: Path, log, env) -> tuple[list[str], dic
     flags = ["-modfile=" + str(workspace / "darwin.mod")]
     run(["go", "mod", "edit", *flags, "-replace", f"github.com/hanwen/go-fuse/v2={fuse}"], src, log, env)
     return flags, {DARWIN_GO_FUSE_PATCH: sha256(patch)}
+
+
+def dragonfly_go_fuse(src: Path, workspace: Path, log, env) -> tuple[list[str], dict[str, str], dict]:
+    """Patch a private copy of the engine's checksum-verified Go-FUSE module."""
+    module = "github.com/hanwen/go-fuse/v2"
+    info = json.loads(capture(["go", "mod", "download", "-json",
+                               module + "@" + DRAGONFLY_GO_FUSE_VERSION], src, env))
+    expected = f"{module} {DRAGONFLY_GO_FUSE_VERSION} {info.get('Sum', '')}"
+    if (info.get("Path") != module or info.get("Version") != DRAGONFLY_GO_FUSE_VERSION
+            or not info.get("Sum") or expected not in (src / "go.sum").read_text().splitlines()):
+        raise RuntimeError("DragonFly Go-FUSE identity differs from the pinned engine checksum")
+    # Verify before replacing the module; a local replace is outside Go's module
+    # checksum verification. Never patch or chmod the shared module cache.
+    run(["go", "mod", "verify"], src, log, env)
+    fuse = workspace / "go-fuse"
+    shutil.copytree(Path(info["Dir"]), fuse)
+    for path in [fuse, *fuse.rglob("*")]:
+        path.chmod(path.stat().st_mode | 0o200)
+    snapshot = workspace / "go-fuse.patch"
+    snapshot.write_bytes((ROOT / DRAGONFLY_GO_FUSE_PATCH).read_bytes())
+    run(["patch", "--batch", "--fuzz=0", "-p1", "-i", str(snapshot)], fuse, log)
+    for suffix in ("mod", "sum"):
+        shutil.copyfile(src / f"go.{suffix}", workspace / f"dragonfly.{suffix}")
+    flags = ["-modfile=" + str(workspace / "dragonfly.mod")]
+    run(["go", "mod", "edit", *flags, "-replace", f"{module}={fuse}"], src, log, env)
+    return flags, {DRAGONFLY_GO_FUSE_PATCH: sha256(snapshot)}, {
+        "path": module, "version": info["Version"], "sum": info["Sum"],
+        "go_mod_sum": info.get("GoModSum"),
+    }
+
+
+def build_dragonfly_folder_tool(output: Path, src: Path, log, env) -> dict:
+    source = ROOT / "native/folder/gocryptfs/dragonfly/native.c"
+    binary = output / "lurker-dragonfly-native"
+    run(["cc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror",
+         str(source), "-o", str(binary)], src, log, env)
+    run([str(binary), "--version"], src, log, env)
+    return {"name": binary.name, "sha256": sha256(binary),
+            "source": str(source.relative_to(ROOT)), "source_sha256": sha256(source),
+            "compiler": capture(["cc", "--version"], src).splitlines()[0],
+            "headers": {name: sha256(Path(name)) for name in
+                        ["/usr/include/vfs/fuse/fuse_mount.h", "/usr/include/sys/user.h"]}}
 
 
 def stage_macos_cryfs(binary: Path, output: Path) -> dict:
@@ -564,7 +609,10 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
             if not shutil.which("go"):
                 raise RuntimeError("Go 1.26+ is required as a build tool")
             target_os, target_arch = capture(["go", "env", "GOOS", "GOARCH"], pristine).splitlines()
-            source_system = {"linux": "Linux", "darwin": "Darwin", "freebsd": "FreeBSD"}.get(target_os, target_os)
+            source_system = {"linux": "Linux", "darwin": "Darwin", "freebsd": "FreeBSD",
+                             "dragonfly": "DragonFly"}.get(target_os, target_os)
+            if source_system == "DragonFly" and (build_system != "DragonFly" or target_arch != "amd64"):
+                raise RuntimeError("DragonFly directory engines and native mount tool require a native amd64 build")
         src, patches = patched_source(name, pristine, cache, log, system=source_system)
         env = os.environ.copy()
         native_manifest = {}
@@ -582,6 +630,13 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
                 ldflags += " -X github.com/hanwen/go-fuse/v2/fuse.fuseTTransport=fskit"
                 native_manifest = {"mount": FOLDER_FUSE_MOUNT, "go_fuse_revision": DARWIN_GO_FUSE[1],
                                    "external_libraries": []}
+            elif source_system == "DragonFly":
+                workspace = Path(cleanup.enter_context(tempfile.TemporaryDirectory(prefix="dragonfly-go-fuse-", dir=cache)))
+                module_flags, fuse_patches, module = dragonfly_go_fuse(src, workspace, log, env)
+                patches.update(fuse_patches)
+                tags = ["-tags", "without_openssl"]
+                native_manifest = {"go_fuse_module": module, "external_libraries": [],
+                                   "native_mount_adapter": build_dragonfly_folder_tool(output, src, log, env)}
             # Direct build avoids upstream build.bash installing into GOPATH/bin.
             run(["go", "mod", "verify", *module_flags], src, log, env)
             run(["go", "build", "-p", str(jobs), "-mod=readonly", *module_flags, *tags, "-trimpath", "-ldflags=" + ldflags,

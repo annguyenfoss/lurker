@@ -108,6 +108,36 @@ class PlatformPatchTests(unittest.TestCase):
                          ["native/folder/cryfs/fsyncdir.patch"])
 
 
+class DragonFlyModuleTests(unittest.TestCase):
+    def test_unpinned_module_checksum_is_rejected_before_copying(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "go.sum").write_text(
+                f"github.com/hanwen/go-fuse/v2 {BUILD.DRAGONFLY_GO_FUSE_VERSION} h1:expected\n")
+            info = {"Path": "github.com/hanwen/go-fuse/v2",
+                    "Version": BUILD.DRAGONFLY_GO_FUSE_VERSION, "Sum": "h1:changed"}
+            with patch.object(BUILD, "capture", return_value=json.dumps(info)), \
+                    patch.object(BUILD, "run") as run:
+                with self.assertRaisesRegex(RuntimeError, "pinned engine checksum"):
+                    BUILD.dragonfly_go_fuse(root, root, None, {})
+                run.assert_not_called()
+            self.assertFalse((root / "go-fuse").exists())
+
+    def test_modified_module_cache_is_rejected_before_patch_or_replace(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "go.sum").write_text(
+                f"github.com/hanwen/go-fuse/v2 {BUILD.DRAGONFLY_GO_FUSE_VERSION} h1:expected\n")
+            info = {"Path": "github.com/hanwen/go-fuse/v2",
+                    "Version": BUILD.DRAGONFLY_GO_FUSE_VERSION, "Sum": "h1:expected"}
+            with patch.object(BUILD, "capture", return_value=json.dumps(info)), \
+                    patch.object(BUILD, "run", side_effect=subprocess.CalledProcessError(1, ["go", "mod", "verify"])):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    BUILD.dragonfly_go_fuse(root, root, None, {})
+            self.assertFalse((root / "go-fuse").exists())
+            self.assertFalse((root / "dragonfly.mod").exists())
+
+
 class FreeBSDRuntimeTests(unittest.TestCase):
     def test_missing_native_library_or_package_notice_blocks_publication(self):
         with tempfile.TemporaryDirectory() as directory:
