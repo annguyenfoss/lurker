@@ -109,3 +109,21 @@ that directory as its only argument. `--finite-tmpfs` additionally requires that
 same directory to be an already mounted tmpfs of at most 16 MiB; it refuses to
 fill any other filesystem. The diagnostic does not mount filesystems, elevate,
 install dependencies or run automatically during a local build.
+
+
+## Retained DragonFly fixes
+
+The DragonFly patch selection applies the common durability patch, the existing
+native memory-size query guard and `dragonfly-exclusive-create.patch`. The last
+patch uses O_CREAT|O_EXCL for a new unreachable block, checks and syncs its bytes
+and directory entry, and retains synced same-directory rename for replacement.
+No custom locked-memory allocator, prelocked pool, credential bootstrap or managed
+broker is selected. Cryptographic algorithms and the upstream key allocator are
+unchanged. These retained ordinary fixes do not admit CryFS on DragonFly.
+
+The shared core retains a bounded 180-second DragonFly CryFS startup allowance,
+separate from its existing close waits. Native experimental authentication took
+about 50–57 seconds in some valid cases. That measurement justifies the timeout
+policy; it does not qualify the withdrawn allocator or the remaining caller route.
+A complete eligible engine build/mounted qualification without the custom allocator
+remains required; the ordinary caller's upstream mlock constraint remains open.

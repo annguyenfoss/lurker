@@ -82,6 +82,13 @@ class NoticeTests(unittest.TestCase):
 
 
 class PlatformPatchTests(unittest.TestCase):
+    def test_dragonfly_retains_only_platform_and_block_publication_fixes(self):
+        self.assertEqual(BUILD.selected_patches("cryfs", "DragonFly"), [
+            "native/folder/cryfs/fsyncdir.patch",
+            "native/folder/cryfs/dragonfly-platform.patch",
+            "native/folder/cryfs/dragonfly-exclusive-create.patch",
+        ])
+
     def test_mac_fuse_t_patch_preserves_common_durability_and_compiler_fixes(self):
         common = ["native/folder/cryfs/fsyncdir.patch"]
         linux = BUILD.selected_patches("cryfs", "Linux")

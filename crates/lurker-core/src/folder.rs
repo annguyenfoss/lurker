@@ -42,6 +42,17 @@ pub(crate) fn run_supervisor_if_requested() -> Option<i32> {
 }
 
 const WAIT: Duration = Duration::from_secs(60);
+
+fn startup_timeout(backend: VolumeType) -> Duration {
+    // Native CryFS authentication was measured above the former 45-second
+    // broker budget. Keep this startup allowance separate from close waits.
+    if cfg!(target_os = "dragonfly") && backend == VolumeType::Cryfs {
+        Duration::from_secs(180)
+    } else {
+        WAIT
+    }
+}
+
 const SCHEMA: u32 = 1;
 #[cfg(target_os = "freebsd")]
 const MANAGED_SCHEMA: u32 = 2;
@@ -1319,7 +1330,7 @@ fn mount_inner(
                 session.backend, archive.display()
             )));
         }
-        if started.elapsed() > WAIT {
+        if started.elapsed() > startup_timeout(session.backend) {
             // A live backend may still acquire a mount. Preserve its identity
             // rather than terminating a potentially active filesystem blindly.
             return Err(AppError::new(format!(
@@ -1611,6 +1622,18 @@ pub(crate) fn list_active_volumes() -> AppResult<Vec<ActiveVolume>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cryfs_startup_allowance_preserves_other_backends_and_close_budget() {
+        let expected = if cfg!(target_os = "dragonfly") { 180 } else { 60 };
+        assert_eq!(
+            startup_timeout(VolumeType::Cryfs),
+            Duration::from_secs(expected)
+        );
+        assert_eq!(startup_timeout(VolumeType::Gocryptfs), WAIT);
+        assert_eq!(startup_timeout(VolumeType::Cryptomator), WAIT);
+        assert_eq!(WAIT, Duration::from_secs(60));
+    }
 
     #[cfg(target_os = "macos")]
     #[test]
