@@ -136,6 +136,10 @@ try:
     assert window["status"] == "passed" and window["desktop_sha256"] == package["products"]["lurker-desktop"]
     assert window["children_reaped"] and window["private_auth_removed"] and window["private_x_socket_removed"]
     frontend = read("desktop-storage-3/result.json")
+    retention = read("frontend-retention-1.json")
+    assert retention["status"] == "passed" and len(retention["fixtures"]) == 2 and len(retention["jobs"]) == 3
+    assert all(x["original_removed_after_byte_verification"] for x in retention["fixtures"])
+    assert sha(retention["test_binary"]) == frontend["test_binary_sha256"]
     gate = load("frontend_gate", Path(__file__).with_name("debian-frontend-gate.py"))
     inputs_path = Path(__file__).with_name("debian-frontend-inputs.json")
     gate.validate(frontend, report["product_commit"], package["products"], sha, sha(inputs_path))
