@@ -9,6 +9,8 @@
 #include <stdio.h>
 #include <pthread.h>
 #include <stdatomic.h>
+#include <pwd.h>
+#include <grp.h>
 
 struct lfbw_executable {char path[PATH_MAX];int fd;uint8_t sha256[32];};
 static inline int lfbw_self(struct lfbw_executable *out) {
@@ -37,6 +39,52 @@ static inline int lfbw_self(struct lfbw_executable *out) {
 static inline uint32_t lfbw_filesystem(const char *type) {
     return !type?0:!strcmp(type,"xfs")?2:!strcmp(type,"btrfs")?3:0;
 }
+static inline int lfbw_uid(const char *text,uid_t *out) {
+    if(!text || !*text || strlen(text)>10){errno=EINVAL;return -1;}
+    for(const char *p=text;*p;++p)if(*p<'0' || *p>'9'){errno=EINVAL;return -1;}
+    errno=0;char *end;unsigned long long value=strtoull(text,&end,10);
+    if(errno || *end || !value || value>UINT32_MAX || (uid_t)value==(uid_t)-1) {errno=EINVAL;return -1;}
+    *out=(uid_t)value;return 0;
+}
+/* First privileged-worker operation: seal inherited3/4, verify the root-owned
+ * image, resolve groups through the native account service, remove account
+ * lookup descriptors, and drop all real/effective/saved IDs before BIND/LKL.
+ * No caller-supplied GID, group vector, executable or environment is accepted.
+ */
+static inline int lfbw_drop(const char *uid_text) {
+    uid_t uid;
+    if(getuid()!=0 || geteuid()!=0 || getgid()!=getegid() || lfbw_uid(uid_text,&uid)<0 ||
+        lfbg_worker_fds_prepare()<0)return -1;
+    errno=0;if(fcntl(5,F_GETFD)>=0 || errno!=EBADF){errno=EPERM;return -1;}
+    struct lfbw_executable self;
+    if(lfbw_self(&self)<0 || close(self.fd)<0)return -1;
+    struct passwd pw,*found=NULL;size_t size=16384;char *buffer=NULL;
+    for(;;) {
+        buffer=malloc(size);if(!buffer)return -1;
+        int rc=getpwuid_r(uid,&pw,buffer,size,&found);
+        if(rc==ERANGE && size<1024*1024){free(buffer);size*=2;continue;}
+        if(rc || !found || pw.pw_uid!=uid || pw.pw_gid==(gid_t)-1 ||
+            !pw.pw_name || !*pw.pw_name || strlen(pw.pw_name)>=256) {
+            free(buffer);errno=rc?rc:ENOENT;return -1;
+        }
+        break;
+    }
+    char name[256];memcpy(name,pw.pw_name,strlen(pw.pw_name)+1);gid_t gid=pw.pw_gid;free(buffer);
+    if(initgroups(name,gid)<0)return -1;
+    endpwent();endgrent();
+    closefrom(5); /* no root account/service descriptor may reach the engine */
+    if(setresgid(gid,gid,gid)<0 || setresuid(uid,uid,uid)<0)return -1;
+    uid_t real,effective,saved;gid_t real_group,effective_group,saved_group;
+    if(getresuid(&real,&effective,&saved)<0 || getresgid(&real_group,&effective_group,&saved_group)<0 ||
+        real!=uid || effective!=uid || saved!=uid || real_group!=gid || effective_group!=gid || saved_group!=gid) {
+        errno=EPERM;return -1;
+    }
+    gid_t groups[1024];int count=getgroups(1024,groups),primary=0;
+    if(count<=0 || count>1024){errno=EPERM;return -1;}
+    for(int i=0;i<count;++i)if(groups[i]==gid)primary=1;
+    if(!primary){errno=EPERM;return -1;}
+    return 0;
+}
 struct lfbw_worker {
     int active,ready,error_sent,source_taken;
     atomic_int sticky_error;
@@ -61,11 +109,17 @@ static inline int lfbw_bind(const char *source,const char *target,const char *ty
     struct lfbg_source held;struct stat named,metadata;
     int error=0,rc=-1;struct lfg_message m;int64_t deadline;
     if(lfbg_source_capture(4,&held)<0 || fstat(4,&metadata)<0 || lstat(source,&named)<0 ||
-        lfbg_private_regular(4,NULL)<0 || held.kind!=LFG_SOURCE_REGULAR ||
         metadata.st_dev!=named.st_dev || metadata.st_ino!=named.st_ino ||
         lfbn_init(&lfbw.native,target,source)<0 ||
         lfbg_stream_init(&lfbw.progress,3,&guardian,LFBG_PUBLIC_LIVE)<0 ||
         lfbg_deadline(5000,&deadline)<0 || lfbg_receive_until(&lfbw.progress,&m,deadline)!=1)goto done;
+    if(held.kind==LFG_SOURCE_REGULAR) {
+        if(guardian.real_uid!=getuid() || guardian.effective_uid!=getuid() ||
+            lfbg_private_regular(4,NULL)<0 || flock(4,LOCK_EX|LOCK_NB)<0)goto done;
+    } else if(held.kind!=LFG_SOURCE_CHAR_PROVIDER || guardian.real_uid || guardian.effective_uid ||
+        metadata.st_uid || (metadata.st_mode&0022) || held.logical_sector!=512 || held.physical_sector) {
+        errno=EPERM;goto done;
+    }
     uint8_t boot[16];lfbg_process_boot_bytes(&own,boot);
     if(m.kind!=LFG_BIND || m.state!=LFG_STARTING || m.sequence!=1 ||
         m.required_checks!=LFG_C_ALL || m.completed_checks || m.flags || m.error ||
@@ -75,11 +129,12 @@ static inline int lfbw_bind(const char *source,const char *target,const char *ty
         m.worker_pid!=own.pid || m.worker_birth_sec!=own.birth_sec || m.worker_birth_usec!=own.birth_usec ||
         memcmp(m.boot_id,boot,sizeof(boot)) || memcmp(m.component_sha256,executable.sha256,32) ||
         m.source_dev!=held.device || m.source_ino!=held.inode || m.source_size!=held.bytes ||
-        m.source_kind!=held.kind || m.source_rdev || m.source_logical_sector || m.source_physical_sector ||
+        m.source_kind!=held.kind || m.source_rdev!=held.rdev ||
+        m.source_logical_sector!=held.logical_sector || m.source_physical_sector!=held.physical_sector ||
         m.native_id[0] || m.native_id[1] ||
         m.native_id[2]!=(uint64_t)lfbw.native.underlay.st_dev ||
         m.native_id[3]!=(uint64_t)lfbw.native.underlay.st_ino ||
-        (fcntl(4,F_GETFL)&(O_ACCMODE|O_APPEND))!=O_RDWR || flock(4,LOCK_EX|LOCK_NB)<0) {
+        (fcntl(4,F_GETFL)&(O_ACCMODE|O_APPEND))!=O_RDWR) {
         errno=ESTALE;goto done;
     }
     lfbw.identity=m;lfbw.active=1;rc=0;

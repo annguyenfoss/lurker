@@ -29,6 +29,13 @@ int main(int argc,char **argv) {
     char hex[65];CHECK(SHA256_File(self.path,hex)!=NULL);
     for(unsigned i=0;i<32;++i){unsigned byte;CHECK(sscanf(hex+2*i,"%2x",&byte)==1 && self.sha256[i]==byte);}
     CHECK(!close(self.fd));
+    uid_t parsed=0;
+    CHECK(!lfbw_uid("1300",&parsed) && parsed==1300);
+    const char *invalid[]={"", "0", "-1", "+1300", "13x", "4294967295", "4294967296"};
+    for(size_t i=0;i<sizeof(invalid)/sizeof(invalid[0]);++i) {
+        parsed=77;CHECK(lfbw_uid(invalid[i],&parsed)<0 && parsed==77);
+    }
+    CHECK(lfbw_drop("1300")<0); /* ordinary callers cannot enter the root drop path */
     struct statfs *rows=NULL;int count=lfbn_table(&rows);
     CHECK(count>0 && count<8192 && rows!=NULL);
     char active_source[MNAMELEN];memcpy(active_source,rows[0].f_mntfromname,sizeof(active_source));free(rows);

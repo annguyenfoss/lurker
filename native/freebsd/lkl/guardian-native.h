@@ -13,6 +13,7 @@
 struct lfbn_watch {
     char target[PATH_MAX],source[MNAMELEN];
     int underlay_fd,captured;
+    uid_t owner;
     struct stat underlay;
     struct statfs mount;
 };
@@ -22,6 +23,9 @@ struct lfbn_watch {
 
 static inline int lfbn_table(struct statfs **out) {
     enum { LIMIT=8192 };
+    int jailed=0;size_t jail_length=sizeof(jailed);
+    if(sysctlbyname("security.jail.jailed",&jailed,&jail_length,NULL,0)<0)return -1;
+    if(jail_length!=sizeof(jailed) || jailed){errno=EPERM;return -1;}
     int before=LFBN_GETFSSTAT(NULL,0,MNT_NOWAIT);
     if(before<0)return -1;
     if(!before || before>=LIMIT){errno=EAGAIN;return -1;}
@@ -44,19 +48,23 @@ static inline int lfbn_table(struct statfs **out) {
     }
     *out=rows;return count;
 }
-static inline int lfbn_init(struct lfbn_watch *w,const char *target,const char *source) {
+static inline int lfbn_init_owner(struct lfbn_watch *w,const char *target,const char *source,uid_t owner) {
     if(!w || !target || !source || !*source || strlen(source)>=sizeof(w->source)) {
         errno=EINVAL;return -1;
     }
-    memset(w,0,sizeof(*w));w->underlay_fd=-1;
+    if(getuid()!=owner && getuid()!=0){errno=EPERM;return -1;}
+    memset(w,0,sizeof(*w));w->underlay_fd=-1;w->owner=owner;
     if(!realpath(target,w->target) || strcmp(target,w->target)) {errno=EPERM;return -1;}
     memcpy(w->source,source,strlen(source)+1);
     w->underlay_fd=open(target,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     if(w->underlay_fd<0)return -1;
     if(fstat(w->underlay_fd,&w->underlay)<0)return -1;
-    if(!S_ISDIR(w->underlay.st_mode) || w->underlay.st_uid!=getuid() ||
+    if(!S_ISDIR(w->underlay.st_mode) || w->underlay.st_uid!=owner ||
         (w->underlay.st_mode&07777)!=0700) {errno=EPERM;return -1;}
     return 0;
+}
+static inline int lfbn_init(struct lfbn_watch *w,const char *target,const char *source) {
+    return lfbn_init_owner(w,target,source,getuid());
 }
 static inline int lfbn_before(const struct lfbn_watch *w) {
     struct statfs *rows=NULL;int count=lfbn_table(&rows);
@@ -75,7 +83,7 @@ static inline int lfbn_capture(struct lfbn_watch *w) {
         ++matches;
         if(strcmp(rows[i].f_fstypename,"fusefs") ||
             strcmp(rows[i].f_mntfromname,w->source) ||
-            rows[i].f_owner!=getuid() || (rows[i].f_flags&MNT_RDONLY) ||
+            rows[i].f_owner!=w->owner || (rows[i].f_flags&MNT_RDONLY) ||
             (!rows[i].f_fsid.val[0] && !rows[i].f_fsid.val[1]) ||
             (w->captured && memcmp(&w->mount.f_fsid,&rows[i].f_fsid,sizeof(fsid_t)))) {
             free(rows);errno=ESTALE;return -1;

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT
- * FreeBSD user-only guardian service composition. Shared lfgr owns every state
+ * FreeBSD native guardian service composition. Shared lfgr owns every state
  * transition and actual child wait. Native callbacks supply ready/absence proof.
- * No LKL, FUSE, unmount, signal, encryption or privileged operation lives here.
+ * No LKL, FUSE, unmount, signal or encryption operation lives here.
  * Native bootstrap/real worker integration remains a separate boundary.
  */
 #ifndef LURKER_FREEBSD_LKL_GUARDIAN_SERVICE_H
@@ -20,6 +20,8 @@ struct lfbs_binding {
     struct lfbg_source source;
     struct lfbg_status_identity status;
     struct lfbs_native native;
+    uid_t guardian_uid,payload_uid;
+    int root_provider;
 };
 struct lfbs_service {
     struct lfgr_guardian guardian;
@@ -36,19 +38,36 @@ struct lfbs_service {
     unsigned startup_ms,frame_ms,completion_ms,rpc_ms;
     unsigned public_replies,public_refusals,public_send_errors,public_close_errors;
     int terminal_retire,terminal_executable_fd,terminal_done,terminal_error;
+    uid_t public_uid;
 };
+
+static inline int lfbs_source_metadata(const struct lfbs_binding *binding,int fd,struct stat *metadata) {
+    if(getuid()!=binding->guardian_uid || geteuid()!=binding->guardian_uid) {errno=EPERM;return -1;}
+    int flags=fcntl(fd,F_GETFL);
+    if(flags<0 || fstat(fd,metadata)<0)return -1;
+    if((flags&(O_ACCMODE|O_APPEND))!=O_RDWR){errno=EPERM;return -1;}
+    if(binding->root_provider) {
+        if(binding->guardian_uid || !binding->payload_uid || !S_ISCHR(metadata->st_mode) ||
+            metadata->st_uid || (metadata->st_mode&0022) || !metadata->st_rdev) {errno=EPERM;return -1;}
+    } else {
+        if(lfbg_private_regular(fd,metadata)<0)return -1;
+        if((metadata->st_mode&07777)!=0600 || metadata->st_uid!=binding->payload_uid) {errno=EPERM;return -1;}
+    }
+    return 0;
+}
 
 static inline int lfbs_source(void *opaque,int fd,const struct lfg_message *m) {
     struct lfbs_binding *binding=opaque;
     struct lfbg_source now;
     struct stat metadata;
-    if (lfbg_private_regular(fd,&metadata)<0 ||
+    if (lfbs_source_metadata(binding,fd,&metadata)<0 ||
         lfbg_source_capture(fd,&now)<0) return -1;
-    if ((metadata.st_mode&07777)!=0600 || !lfbg_source_same(&binding->source,&now) ||
+    if (!lfbg_source_same(&binding->source,&now) ||
         m->source_dev!=now.device || m->source_ino!=now.inode ||
         m->source_size!=now.bytes || m->source_rdev!=now.rdev ||
         m->source_kind!=now.kind || m->source_logical_sector!=now.logical_sector ||
-        m->source_physical_sector!=now.physical_sector || m->uid!=geteuid()) {
+        m->source_physical_sector!=now.physical_sector || m->uid!=binding->payload_uid ||
+        (binding->root_provider && (now.logical_sector!=512 || now.physical_sector))) {
         errno=ESTALE;return -1;
     }
     return 0;
@@ -57,7 +76,8 @@ static inline int lfbs_status(void *opaque,int fd,const struct lfg_message *m) {
     struct lfbs_binding *binding=opaque;
     if (lfbg_status_check(fd,&binding->status)<0) return -1;
     if (m->status_dev!=binding->status.device ||
-        m->status_ino!=binding->status.inode || m->uid!=binding->status.uid) {
+        m->status_ino!=binding->status.inode || m->uid!=binding->payload_uid ||
+        binding->status.uid!=binding->guardian_uid) {
         errno=ESTALE;return -1;
     }
     return 0;
@@ -187,7 +207,7 @@ static inline void lfbs_rpc(struct lfbs_service *service) {
     int64_t deadline;
     struct lfgr_guardian *g=&service->guardian;
     if (lfbg_deadline(service->rpc_ms,&deadline)<0 ||
-        lfbg_public_receive_first(&peer,fd,(uid_t)g->identity.uid,&request,deadline)!=1 ||
+        lfbg_public_receive_first(&peer,fd,service->public_uid,&request,deadline)!=1 ||
         lfbg_endpoint_check(&service->endpoint)<0 ||
         lfgr_reply(g,&request,&reply)<0) {
         ++service->public_refusals;goto done;
@@ -267,33 +287,38 @@ enum lfbs_begin_result { LFBS_NOT_TRANSFERRED=-1,LFBS_STARTED=0,LFBS_RETAINED=1 
  * status and parent progress FD to this service, setting caller slots to -1.
  * 1 withholds BIND and retains the owned child/source/status even when endpoint
  * publication or initial persistence failed. No automatic cleanup is provided.
- * The first batch accepts login-user REGULAR sources only; root/CHAR-provider
- * credential transitions and standalone bootstrapping remain separate review.
+ * The default entry accepts login-user REGULAR sources. The explicit provider
+ * entry requires a root guardian and a nonroot worker already transitioned to
+ * bind.uid. Root status/public RPC identity is separate from payload identity.
  */
-static inline int lfbs_begin(struct lfbs_service *service,
+static inline int lfbs_begin_owned(struct lfbs_service *service,
     const struct lfg_message *bind,pid_t child,int *source_fd,int *status_fd,
-    int *progress_fd,const char *private_directory,const struct lfbs_native *native) {
+    int *progress_fd,const char *private_directory,const struct lfbs_native *native,int root_provider) {
     if (!service || !bind || !source_fd || !status_fd || !progress_fd ||
         !private_directory || !native || !native->ready || !native->absent ||
-        !getuid() || getuid()!=geteuid() || getgid()!=getegid() ||
+        getuid()!=geteuid() || getgid()!=getegid() || !bind->uid ||
+        (root_provider ? getuid()!=0 : getuid()==0) ||
         *source_fd<3 || *status_fd<3 || *progress_fd<3 ||
         *source_fd==*status_fd || *source_fd==*progress_fd || *status_fd==*progress_fd ||
         !native->underlay_dev || !native->underlay_ino ||
         (bind->filesystem!=2 && bind->filesystem!=3) ||
-        bind->source_kind!=LFG_SOURCE_REGULAR || bind->native_id[0] || bind->native_id[1] ||
+        bind->source_kind!=(uint32_t)(root_provider?LFG_SOURCE_CHAR_PROVIDER:LFG_SOURCE_REGULAR) ||
+        bind->native_id[0] || bind->native_id[1] ||
         bind->native_id[2]!=native->underlay_dev || bind->native_id[3]!=native->underlay_ino) {
         errno=EINVAL;return LFBS_NOT_TRANSFERRED;
     }
     memset(service,0,sizeof(*service));
     service->owned_child=child;service->progress_fd=-1;
+    service->public_uid=getuid();
+    service->binding.guardian_uid=getuid();service->binding.payload_uid=(uid_t)bind->uid;
+    service->binding.root_provider=root_provider;
     service->terminal_executable_fd=-1;
     service->guardian.custody_fd=service->guardian.status_fd=-1;
     service->endpoint.directory_fd=service->endpoint.listener_fd=-1;
     struct stat source,status;
-    if (lfbg_private_regular(*source_fd,&source)<0 ||
+    if (lfbs_source_metadata(&service->binding,*source_fd,&source)<0 ||
         lfbg_private_regular(*status_fd,&status)<0) return LFBS_NOT_TRANSFERRED;
-    if (status.st_size || (source.st_mode&07777)!=0600 ||
-        (fcntl(*source_fd,F_GETFL)&O_ACCMODE)!=O_RDWR || source.st_size<=0 ||
+    if (status.st_size || (!root_provider && source.st_size<=0) ||
         (source.st_ino==status.st_ino && source.st_dev==status.st_dev)) {
         errno=EINVAL;return LFBS_NOT_TRANSFERRED;
     }
@@ -308,8 +333,8 @@ static inline int lfbs_begin(struct lfbs_service *service,
         bind->worker_pid!=service->worker.pid ||
         bind->worker_birth_sec!=service->worker.birth_sec ||
         bind->worker_birth_usec!=service->worker.birth_usec ||
-        bind->uid!=getuid() || service->worker.real_uid!=getuid() ||
-        service->worker.effective_uid!=getuid() || memcmp(bind->boot_id,boot,sizeof(boot))) {
+        (!root_provider && bind->uid!=getuid()) || service->worker.real_uid!=bind->uid ||
+        service->worker.effective_uid!=bind->uid || memcmp(bind->boot_id,boot,sizeof(boot))) {
         errno=ESTALE;return LFBS_NOT_TRANSFERRED;
     }
     service->binding.native=*native;
@@ -322,7 +347,7 @@ static inline int lfbs_begin(struct lfbs_service *service,
         int flags=fcntl(fd,F_GETFD);
         if (flags<0 || fcntl(fd,F_SETFD,flags|FD_CLOEXEC)<0) return LFBS_NOT_TRANSFERRED;
     }
-    if (flock(*source_fd,LOCK_EX|LOCK_NB)<0 || flock(*status_fd,LOCK_EX|LOCK_NB)<0 ||
+    if ((!root_provider && flock(*source_fd,LOCK_EX|LOCK_NB)<0) || flock(*status_fd,LOCK_EX|LOCK_NB)<0 ||
         lfgr_init(&service->guardian,bind,child,*source_fd,*status_fd,&lfbs_ops,&service->binding)<0)
         return LFBS_NOT_TRANSFERRED;
     service->progress_fd=*progress_fd;
@@ -347,6 +372,16 @@ static inline int lfbs_begin(struct lfbs_service *service,
         lfgr_fail(&service->guardian,service->launch_error,LFGR_S_WORKER);
     }
     return service->launch_error?LFBS_RETAINED:LFBS_STARTED;
+}
+static inline int lfbs_begin(struct lfbs_service *service,
+    const struct lfg_message *bind,pid_t child,int *source_fd,int *status_fd,
+    int *progress_fd,const char *private_directory,const struct lfbs_native *native) {
+    return lfbs_begin_owned(service,bind,child,source_fd,status_fd,progress_fd,private_directory,native,0);
+}
+static inline int lfbs_begin_provider(struct lfbs_service *service,
+    const struct lfg_message *bind,pid_t child,int *source_fd,int *status_fd,
+    int *progress_fd,const char *private_directory,const struct lfbs_native *native) {
+    return lfbs_begin_owned(service,bind,child,source_fd,status_fd,progress_fd,private_directory,native,1);
 }
 /* Default RETIRED stays live/replayable. A verified native bootstrap can opt
  * into terminal_retire while transferring its held executable descriptor.

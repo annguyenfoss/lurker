@@ -383,10 +383,11 @@ Kernel-cache reuse admits only those named host headers and existing host/client
 paths; changed or removed kernel/build inputs remain rejected. The pinned Ports
 kernel object, generated kernel headers and configuration are reused unchanged.
 
-The optional image adds `--freebsd-guardian-version` (`freebsd-lkl-guardian-1`),
+The regular-only first pilot used `freebsd-lkl-guardian-1`. The provider prototype
+now reports `freebsd-lkl-guardian-2` through `--freebsd-guardian-version`, with
 `--guardian-v2 PRIVATE_DIRECTORY SOURCE TARGET TYPE` and the private
 `--worker-v2 SOURCE TARGET TYPE` inheritance entry. Only login-user regular-file
-sources are accepted. Root and character-provider admission remain disabled.
+sources are accepted by that original entry.
 The worker verifies its own executable hash, actual parent/worker birth/boot,
 private channel and held source4 against BIND before starting FUSE/LKL. It
 consumes that exact descriptor without reopening a source pathname. Status
@@ -411,3 +412,34 @@ This is a component pilot, not product admission. The core must independently
 persist source/status/process/boot/component custody before launch, and native
 GEOM geometry/flush plus root-to-caller transition need their own real evidence
 before encrypted Btrfs/XFS or frontend guards can be removed.
+
+### Root guardian and delegated native provider prototype
+
+The separate `--guardian-root-v2 DIRECTORY PROVIDER TARGET TYPE CALLER_UID` entry
+requires actual root, a root-controlled executable and private-directory ancestry,
+and a root-owned non-group/other-writable native `/dev/mdN.eli` character provider
+with exact 512-byte logical geometry. This limited prototype targets fresh owned
+GELI file providers; core/device admission remains guarded. Physical-sector size
+stays unknown instead of substituting stripe size. Jailed mount views are refused.
+
+Root retains source/status/public-RPC custody. The same real worker PID first
+seals inherited3/4, verifies its administrator-controlled image, resolves the
+caller and groups through the native account service, discards account lookup
+descriptors, and sets all real/effective/saved UID/GID values to the caller.
+Those IDs and a bounded group vector are checked before BIND or LKL/FUSE startup.
+The guardian waits for that measured native UID transition before binding the
+owned child. The worker verifies the inherited character descriptor's identity,
+capacity and 512-byte geometry without reopening it or changing provider modes.
+
+The payload UID in common v2 is distinct from the root guardian/public peer UID.
+Status, endpoint and `--rpc-root-v2 DIRECTORY query|close|retire` are root-only;
+kernel per-write credentials authorize the actual root RPC peer independently
+of decoded payload UID. Character custody uses the held native GEOM descriptor,
+checked DIOCGFLUSH and checked close, rather than pretending regular-file flock
+evidence proves a character-provider lease. Live completion, actual owned wait,
+global native absence and terminal ACK/native-exit requirements are unchanged.
+
+This code requires actual saved-ID/group, native geometry/flush, busy-provider,
+encrypted persistence and installed-prefix evidence before product integration.
+The regular-file pilot and this root/provider prototype do not replace the final
+CLI/helper/desktop package and filesystem/device qualification gates.

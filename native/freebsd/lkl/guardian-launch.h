@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: MIT
- * Standalone native guardian composition for regular-file pilot sources.
+ * Standalone native guardian composition for regular and trusted GELI pilots.
  * No LKL operation occurs here. The real worker inherits only channel3/source4.
- * Root/provider admission is deliberately a separate, unenabled policy gate.
+ * Root keeps provider/status custody; the real worker drops to its caller.
+ * Product Session/Registry integration remains a separate admission gate.
  */
 #ifndef LURKER_FREEBSD_LKL_GUARDIAN_LAUNCH_H
 #define LURKER_FREEBSD_LKL_GUARDIAN_LAUNCH_H
@@ -12,9 +13,28 @@ static inline int lfbd_hold(const char *stage) {
     fprintf(stderr,"guardian launch retained at %s errno=%d; no automatic source release\n",stage,errno);
     for(;;)sleep(1);
 }
-static inline int lfbd_main(const char *directory,const char *source_path,
-                           const char *target,const char *type) {
-    if(!getuid() || getuid()!=geteuid() || getgid()!=getegid() || !lfbw_filesystem(type)) {
+static inline int lfbd_root_directory(const char *path) {
+    char current[PATH_MAX];if(strlen(path)>=sizeof(current)){errno=ENAMETOOLONG;return -1;}
+    memcpy(current,path,strlen(path)+1);
+    for(;;) {
+        struct stat metadata;
+        if(lstat(current,&metadata)<0)return -1;
+        if(!S_ISDIR(metadata.st_mode) || metadata.st_uid || (metadata.st_mode&0022)) {errno=EPERM;return -1;}
+        if(!strcmp(current,"/"))return 0;
+        char *slash=strrchr(current,'/');if(!slash){errno=EINVAL;return -1;}
+        if(slash==current)current[1]=0;else *slash=0;
+    }
+}
+static inline int lfbd_md_geli(const char *path) {
+    if(strncmp(path,"/dev/md",7)){errno=EPERM;return -1;}
+    const char *p=path+7,*start=p;while(*p>='0' && *p<='9')++p;
+    if(p==start || strcmp(p,".eli")){errno=EPERM;return -1;}
+    return 0;
+}
+static inline int lfbd_main_owned(const char *directory,const char *source_path,
+                           const char *target,const char *type,uid_t caller,int provider) {
+    if(getuid()!=geteuid() || getgid()!=getegid() || !caller || !lfbw_filesystem(type) ||
+        (provider ? getuid()!=0 : getuid()==0 || caller!=getuid())) {
         errno=EPERM;return 1;
     }
     struct sigaction action={0};action.sa_handler=lfbd_signal;sigemptyset(&action.sa_mask);
@@ -25,6 +45,7 @@ static inline int lfbd_main(const char *directory,const char *source_path,
     char canonical[PATH_MAX],private_path[PATH_MAX];
     if(!realpath(source_path,canonical) || strcmp(canonical,source_path) ||
         !realpath(directory,private_path) || strcmp(directory,private_path))return 1;
+    if(provider && (lfbd_md_geli(source_path)<0 || lfbd_root_directory(directory)<0))return 1;
     int dir=open(directory,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     struct stat private_stat;
     if(dir<0 || fstat(dir,&private_stat)<0 || private_stat.st_uid!=getuid() ||
@@ -32,26 +53,40 @@ static inline int lfbd_main(const char *directory,const char *source_path,
     int source=open(source_path,O_RDWR|O_NOFOLLOW|O_CLOEXEC);
     int status=openat(dir,"status",O_RDWR|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600);
     int log=openat(dir,"worker.log",O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600);
-    if(source<3 || status<3 || log<3 || lfbg_private_regular(source,NULL)<0 ||
+    struct lfbs_binding policy={.guardian_uid=getuid(),.payload_uid=caller,.root_provider=provider};
+    struct stat source_stat;struct lfbg_source captured;
+    if(source<3 || status<3 || log<3 || lfbs_source_metadata(&policy,source,&source_stat)<0 ||
+        lfbg_source_capture(source,&captured)<0 ||
+        (provider && (captured.kind!=LFG_SOURCE_CHAR_PROVIDER || captured.logical_sector!=512 || captured.physical_sector)) ||
         lfbg_private_regular(status,NULL)<0 || lfbg_private_regular(log,NULL)<0 ||
         fsync(dir)<0 || close(dir)<0)return 1;
     struct lfbn_watch watch;
-    if(lfbn_init(&watch,target,source_path)<0 || lfbn_before(&watch)!=0)return 1;
+    if(lfbn_init_owner(&watch,target,source_path,caller)<0 || lfbn_before(&watch)!=0)return 1;
     int pair[2];
     if(socketpair(AF_LOCAL,SOCK_STREAM|SOCK_CLOEXEC,0,pair)<0 ||
         lfbg_enable_credentials(pair[0])<0 || lfbg_enable_credentials(pair[1])<0)return 1;
-    char *argv[]={executable.path,"--worker-v2",canonical,(char *)target,(char *)type,NULL};
+    char caller_text[32];snprintf(caller_text,sizeof(caller_text),"%u",(unsigned)caller);
+    char *argv[]={executable.path,provider?"--worker-root-v2":"--worker-v2",canonical,
+                  (char *)target,(char *)type,provider?caller_text:NULL,NULL};
     char *environment[]={"PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin","LANG=C","LC_ALL=C",NULL};
     struct lfbg_spawn_inputs input={executable.path,argv,environment,pair[1],source,status,log};
     pid_t child;int spawned=lfbg_spawn_worker(&input,&child);
     if(spawned==LFBG_SPAWN_FAILED)return 1;
     if(spawned!=LFBG_SPAWN_STARTED || close(pair[1])<0 || close(log)<0)return lfbd_hold("spawn");
     struct lfbg_process owner,worker;struct lfbg_source held;struct lfbg_status_identity lease;
-    if(lfbg_process_capture(getpid(),&owner)<0 || lfbg_process_capture(child,&worker)<0 ||
+    int64_t start,now;
+    if(lfbg_now_ms(&start)<0)return lfbd_hold("clock");
+    for(;;) {
+        if(lfbg_process_capture(child,&worker)<0)return lfbd_hold("worker-identity");
+        if(worker.real_uid==caller && worker.effective_uid==caller)break;
+        if(lfbg_now_ms(&now)<0 || now-start>=5000)return lfbd_hold("credential-transition");
+        usleep(1000);
+    }
+    if(lfbg_process_capture(getpid(),&owner)<0 ||
         lfbg_source_capture(source,&held)<0 || lfbg_status_capture(status,&lease)<0)return lfbd_hold("identity");
     struct lfg_message bind={0};
     bind.kind=LFG_BIND;bind.state=LFG_STARTING;bind.source_kind=held.kind;
-    bind.filesystem=lfbw_filesystem(type);bind.required_checks=LFG_C_ALL;bind.sequence=1;bind.uid=getuid();
+    bind.filesystem=lfbw_filesystem(type);bind.required_checks=LFG_C_ALL;bind.sequence=1;bind.uid=caller;
     bind.guardian_pid=owner.pid;bind.guardian_birth_sec=owner.birth_sec;bind.guardian_birth_usec=owner.birth_usec;
     bind.worker_pid=worker.pid;bind.worker_birth_sec=worker.birth_sec;bind.worker_birth_usec=worker.birth_usec;
     lfbg_process_boot_bytes(&owner,bind.boot_id);
@@ -59,11 +94,13 @@ static inline int lfbd_main(const char *directory,const char *source_path,
     arc4random_buf(bind.request_nonce,sizeof(bind.request_nonce));
     memcpy(bind.component_sha256,executable.sha256,32);
     bind.source_dev=held.device;bind.source_ino=held.inode;bind.source_size=held.bytes;
+    bind.source_rdev=held.rdev;bind.source_logical_sector=held.logical_sector;
+    bind.source_physical_sector=held.physical_sector;
     bind.status_dev=lease.device;bind.status_ino=lease.inode;
     bind.native_id[2]=watch.underlay.st_dev;bind.native_id[3]=watch.underlay.st_ino;
     struct lfbs_native native={&watch,watch.underlay.st_dev,watch.underlay.st_ino,lfbn_ready,lfbn_absent};
     struct lfbs_service service;
-    int begin=lfbs_begin(&service,&bind,child,&source,&status,&pair[0],directory,&native);
+    int begin=lfbs_begin_owned(&service,&bind,child,&source,&status,&pair[0],directory,&native,provider);
     if(begin==LFBS_NOT_TRANSFERRED)return lfbd_hold("service-transfer");
     service.terminal_executable_fd=executable.fd;executable.fd=-1;service.terminal_retire=1;
     fprintf(stderr,"guardian native bootstrap pid=%ld worker=%ld retained=%d\n",(long)getpid(),(long)child,begin==LFBS_RETAINED);
@@ -72,6 +109,14 @@ static inline int lfbd_main(const char *directory,const char *source_path,
     if(lfbn_close(&watch)<0 && !error)error=errno?errno:EIO;
     return error?1:0;
 }
+static inline int lfbd_main(const char *directory,const char *source_path,const char *target,const char *type) {
+    return lfbd_main_owned(directory,source_path,target,type,getuid(),0);
+}
+static inline int lfbd_main_provider(const char *directory,const char *source_path,
+                                     const char *target,const char *type,const char *uid_text) {
+    uid_t caller;if(lfbw_uid(uid_text,&caller)<0)return 1;
+    return lfbd_main_owned(directory,source_path,target,type,caller,1);
+}
 
 /* The regular pilot reads a private status record only as discovery context.
  * Every result still requires live native peer/binding/nonce validation. RETIRE
@@ -79,12 +124,14 @@ static inline int lfbd_main(const char *directory,const char *source_path,
  * core will persist independent source/status/boot/component identities before
  * launch; this pilot entry does not supply root/provider product admission.
  */
-static inline int lfbd_rpc(const char *directory,const char *operation) {
+static inline int lfbd_rpc_owned(const char *directory,const char *operation,int provider) {
     uint32_t kind=!strcmp(operation,"query")?LFG_QUERY:!strcmp(operation,"close")?LFG_CLOSE:
         !strcmp(operation,"retire")?LFG_RETIRE:0;
-    if(!kind || !getuid() || getuid()!=geteuid() || getgid()!=getegid())return 1;
+    if(!kind || getuid()!=geteuid() || getgid()!=getegid() ||
+        (provider?getuid()!=0:getuid()==0))return 1;
     char canonical[PATH_MAX];struct stat ds,st,named;
     if(!realpath(directory,canonical) || strcmp(directory,canonical))return 1;
+    if(provider && lfbd_root_directory(directory)<0)return 1;
     int dir=open(directory,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     if(dir<0 || fstat(dir,&ds)<0 || ds.st_uid!=getuid() || (ds.st_mode&07777)!=0700)return 1;
     int status=openat(dir,"status",O_RDONLY|O_NOFOLLOW|O_CLOEXEC);
@@ -92,7 +139,9 @@ static inline int lfbd_rpc(const char *directory,const char *operation) {
         st.st_nlink!=1 || (st.st_mode&07777)!=0600 || st.st_size!=LFG_FRAME_SIZE)return 1;
     uint8_t bytes[LFG_FRAME_SIZE];struct lfg_message identity,request,reply;
     if(pread(status,bytes,sizeof(bytes),0)!=sizeof(bytes) ||
-        lfg_decode(&identity,bytes,sizeof(bytes))!=LFG_OK || identity.uid!=getuid() ||
+        lfg_decode(&identity,bytes,sizeof(bytes))!=LFG_OK ||
+        (provider?identity.uid==0 || identity.source_kind!=LFG_SOURCE_CHAR_PROVIDER:
+                  identity.uid!=getuid() || identity.source_kind!=LFG_SOURCE_REGULAR) ||
         identity.status_dev!=(uint64_t)st.st_dev || identity.status_ino!=(uint64_t)st.st_ino ||
         fstatat(dir,"status",&named,AT_SYMLINK_NOFOLLOW)<0 ||
         named.st_dev!=st.st_dev || named.st_ino!=st.st_ino)return 1;
@@ -128,11 +177,14 @@ static inline int lfbd_rpc(const char *directory,const char *operation) {
     if(rc){fprintf(stderr,"guardian RPC refused errno=%d\n",error);return 1;}
     printf("{\"rpc\":\"%s\",\"verified\":true,\"state\":%u,\"flags\":%u,\"checks\":%llu,"
         "\"error\":%u,\"wait_kind\":%u,\"wait_value\":%u,\"guardian_pid\":%llu,\"worker_pid\":%llu,"
-        "\"native_fsid\":[%llu,%llu],\"uid\":%llu,\"sequence\":%llu}\n",operation,reply.state,reply.flags,
+        "\"native_fsid\":[%llu,%llu],\"uid\":%llu,\"sequence\":%llu,\"rpc_uid\":%u,\"guardian_uid\":%u}\n",operation,reply.state,reply.flags,
         (unsigned long long)reply.completed_checks,reply.error,reply.wait_kind,reply.wait_value,
         (unsigned long long)reply.guardian_pid,(unsigned long long)reply.worker_pid,
         (unsigned long long)reply.native_id[0],(unsigned long long)reply.native_id[1],
-        (unsigned long long)reply.uid,(unsigned long long)reply.sequence);
+        (unsigned long long)reply.uid,(unsigned long long)reply.sequence,(unsigned)getuid(),guardian.real_uid);
     return 0;
+}
+static inline int lfbd_rpc(const char *directory,const char *operation) {
+    return lfbd_rpc_owned(directory,operation,0);
 }
 #endif
