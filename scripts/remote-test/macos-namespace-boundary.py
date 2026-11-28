@@ -197,7 +197,8 @@ def main():
             driver_process = subprocess.Popen(list(map(str, argv)), stdout=output, stderr=output, start_new_session=True)
         result["driver_pid"] = driver_process.pid
         result["backing_native"] = mounted(backing, driver_process)
-        routes = ["direct-engine"] if args.direct_only else ["product", "direct-packaged-engine"]
+        direct_route = "direct-engine" if args.direct_engine else "direct-packaged-engine"
+        routes = ["direct-engine"] if args.direct_only else ["product", direct_route]
         for route in routes:
             vault = backing / route
             point = root / route
