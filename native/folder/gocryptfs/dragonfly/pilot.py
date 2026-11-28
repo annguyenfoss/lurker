@@ -30,21 +30,25 @@ def trusted(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prefix", type=Path, required=True)
+    parser.add_argument("--engine", choices=["gocryptfs", "cryfs"], default="gocryptfs")
     args = parser.parse_args()
     if platform.system() != "DragonFly" or os.getuid() != os.geteuid() or os.getuid() != 1300:
         raise RuntimeError("native login UID 1300 required")
     trusted(args.prefix)
     manifest = json.loads((args.prefix / "manifest.json").read_text())
-    for name in ["broker", "gocryptfs", "manifest.json"]:
+    for name in ["broker", args.engine, "manifest.json"]:
         trusted(args.prefix / name)
         if name != "manifest.json" and sha(args.prefix / name) != manifest["sha256"][name]:
             raise RuntimeError("staged candidate differs: " + name)
     base = Path.home() / ".cache/lurker/host-finish-20261128-dragonflybsd"
     base.mkdir(mode=0o700, exist_ok=True)
-    fixture = base / ("gocryptfs-pilot-" + secrets.token_hex(8))
+    fixture = base / (args.engine + "-pilot-" + secrets.token_hex(8))
     fixture.mkdir(mode=0o700)
     source = fixture / "vault"
     source.mkdir(mode=0o700)
+    localstate = fixture / "localstate"
+    if args.engine == "cryfs":
+        localstate.mkdir(mode=0o700)
     credential = fixture / "credential"
     password = secrets.token_urlsafe(32).encode()
     credential.write_bytes(password + b"\n")
@@ -83,8 +87,11 @@ def main():
             self.label = self.state / "fuse"
             self.pending = b""
             self.stderr = (fixture / ("broker-%d.stderr" % len(active))).open("wb")
-            self.process = subprocess.Popen(["sudo", "-n", str(args.prefix / "broker"),
-                str(source), str(self.state), str(args.prefix / "gocryptfs")],
+            command = ["sudo", "-n", str(args.prefix / "broker"),
+                       str(source), str(self.state), str(args.prefix / args.engine)]
+            if args.engine == "cryfs":
+                command.append(str(localstate))
+            self.process = subprocess.Popen(command,
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr,
                 start_new_session=True, bufsize=0)
             self.record = {"launcher_pid": self.process.pid, "state": str(self.state), "events": []}
@@ -161,7 +168,8 @@ def main():
         result["payload_sha256"] = {name: sha(payload / name) for name in names}
         if not Path("/dev/fuse").exists():
             run(["sudo", "-n", "/sbin/kldload", "fuse"])
-        run([args.prefix / "gocryptfs", "-q", "-init", "-passfile", credential, source], 120)
+        if args.engine == "gocryptfs":
+            run([args.prefix / args.engine, "-q", "-init", "-passfile", credential, source], 120)
         first = Broker()
         first.guard()
         harness = Path(__file__).resolve().parents[4] / "scripts/test-mounted-payload.py"
