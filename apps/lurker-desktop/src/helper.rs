@@ -102,7 +102,8 @@ pub fn run_helper(helper_path: &Path, command: CommandAction) -> Result<Operatio
     let cryptomator_fence =
         lurker_core::request_requires_cryptomator_fence(&command).map_err(|error| error.message)?;
     let cryptomator_managed = lurker_core::request_requires_cryptomator_managed_close(&command);
-    run_helper_checked(helper_path, command, cryptomator_fence, cryptomator_managed)
+    let freebsd_native = lurker_core::request_requires_freebsd_native_guardian(&command);
+    run_helper_checked(helper_path, command, cryptomator_fence, cryptomator_managed, freebsd_native)
 }
 
 fn run_helper_checked(
@@ -110,6 +111,7 @@ fn run_helper_checked(
     command: CommandAction,
     cryptomator_fence: bool,
     cryptomator_managed: bool,
+    freebsd_native: bool,
 ) -> Result<OperationResponse, String> {
     let directory_backend =
         lurker_core::request_requires_user_session(&command).map_err(|e| e.message)?;
@@ -130,7 +132,7 @@ fn run_helper_checked(
         CommandAction::Unmount(_) => false,
     };
     let keyslots = matches!(&command, CommandAction::Keyslots(_));
-    let filesystem = matches!(&command, CommandAction::Create(c) if c.filesystem.is_some());
+    let filesystem = cfg!(target_os = "dragonfly") && matches!(&command, CommandAction::Create(c) if c.filesystem.is_some());
     // OpenBSD Auto unmounts can refer to mirrored sessions by mountpoint alone.
     // Require the member-aware helper there before sending any native request.
     let raid1c = (cfg!(target_os = "openbsd") && !directory_backend)
@@ -154,6 +156,7 @@ fn run_helper_checked(
         || raid1c
         || cryptomator_fence
         || cryptomator_managed
+        || freebsd_native
     {
         let mut query = Command::new(helper_path);
         query.arg("capabilities");
@@ -245,6 +248,12 @@ fn run_helper_checked(
         {
             return Err("Installed lurker-helper does not support desktop authorization without a terminal. Update it together with the desktop app.".into());
         }
+        if freebsd_native
+            && (capabilities["protocol_version"] != 3
+                || capabilities["freebsd_native_guardian_protocol"].as_u64() != Some(1))
+        {
+            return Err("Installed lurker-helper does not support native guardian sessions on FreeBSD. Update it together with the desktop app.".into());
+        }
     }
     let payload = serde_json::to_vec(&command)
         .map_err(|err| format!("Failed to encode helper request: {err}"))?;
@@ -314,6 +323,114 @@ mod tests {
     static HELPER_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     #[test]
+    fn freebsd_native_guardian_fence_precedes_native_and_auto_request_secrets() {
+        let _guard = HELPER_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let directory = std::env::temp_dir().join(format!(
+            "lurker-freebsd-native-fence-{}",
+            std::process::id()
+        ));
+        fs::create_dir(&directory).unwrap();
+        let helper = directory.join("helper");
+        let mut commands = Vec::new();
+        for backend in [VolumeType::Geli, VolumeType::Veracrypt, VolumeType::Auto] {
+            commands.push(CommandAction::Mount(lurker_core::MountCommand {
+                privilege_mode: PrivilegeMode::Privileged,
+                source: directory.join("encrypted.img"),
+                peer_sources: Vec::new(),
+                allow_degraded: false,
+                mountpoint: directory.join("mount"),
+                tag: None,
+                volume_type: backend,
+                passphrase: Some("native fixture secret".into()),
+                keyfile: None,
+                readonly: false,
+            }));
+            commands.push(CommandAction::Unmount(UnmountCommand {
+                privilege_mode: PrivilegeMode::Privileged,
+                target: directory.join("mount"),
+                tag: None,
+                volume_type: backend,
+            }));
+        }
+        for filesystem in [
+            lurker_core::CreateFilesystem::Xfs,
+            lurker_core::CreateFilesystem::Btrfs,
+        ] {
+            commands.push(CommandAction::Create(lurker_core::CreateCommand {
+                privilege_mode: PrivilegeMode::Privileged,
+                target: directory.join("new.img"),
+                peer_sources: Vec::new(),
+                size_gb: Some("2".into()),
+                force: false,
+                source_kind: lurker_core::SourceKind::File,
+                volume_type: VolumeType::Geli,
+                cipher: lurker_core::CreateCipher::Aes,
+                filesystem: Some(filesystem),
+                passphrase: Some("native fixture secret".into()),
+                keyfile: None,
+            }));
+        }
+        for capability in [
+            serde_json::Value::Null,
+            serde_json::json!(true),
+            serde_json::json!("1"),
+            serde_json::json!(1.0),
+            serde_json::json!(0),
+            serde_json::json!(2),
+            serde_json::json!(1),
+        ] {
+            let capabilities = serde_json::json!({
+                "protocol_version":3, "trusted_privileged_tools":true,
+                "noninteractive_sudo":true, "linux_loop_lease_protocol":1,
+                "dragonfly_veracrypt_filesystem":true,
+                "cryptomator_managed_close_protocol":1,
+                "cryptomator_fence_protocol":1,
+                "freebsd_native_guardian_protocol":capability
+            });
+            fs::write(
+                &helper,
+                format!(
+                    r#"#!/bin/sh
+if [ "$1" = capabilities ]; then
+  printf '%s\n' '{}'
+else
+  cat > "$0.input"
+  printf '%s\n' '{{"ok":true,"logs":[],"error":null}}'
+fi
+"#,
+                    capabilities
+                ),
+            )
+            .unwrap();
+            fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
+            for command in &commands {
+                assert_eq!(
+                    lurker_core::request_requires_freebsd_native_guardian(command),
+                    cfg!(target_os = "freebsd")
+                );
+                let result = if cfg!(target_os = "freebsd") {
+                    run_helper(&helper, command.clone())
+                } else {
+                    run_helper_checked(&helper, command.clone(), false, false, true)
+                };
+                let input = directory.join("helper.input");
+                if capability == serde_json::json!(1) {
+                    assert!(result.unwrap().ok);
+                    let received = fs::read_to_string(&input).unwrap();
+                    if !matches!(command, CommandAction::Unmount(_)) {
+                        assert!(received.contains("native fixture secret"));
+                    }
+                    fs::remove_file(input).unwrap();
+                } else {
+                    assert!(result.unwrap_err().contains("native guardian sessions"));
+                    assert!(!input.exists());
+                }
+            }
+        }
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
     fn cryptomator_fence_capability_is_required_before_secret_stdin() {
         let _guard = HELPER_TEST_LOCK
             .lock()
@@ -366,7 +483,7 @@ mod tests {
             fs::write(&helper, format!("#!/bin/sh\nif [ \"$1\" = capabilities ]; then printf '%s\\n' '{}'; else : > \"${{0}}.ran\"; fi\n", capabilities)).unwrap();
             fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
             for command in &commands {
-                let error = run_helper_checked(&helper, command.clone(), true, false).unwrap_err();
+                let error = run_helper_checked(&helper, command.clone(), true, false, false).unwrap_err();
                 assert!(error.contains("fail-closed Cryptomator"), "{error}");
                 assert!(!directory.join("helper.ran").exists());
             }
@@ -380,7 +497,7 @@ else
 fi
 "#).unwrap();
         for command in commands {
-            assert!(run_helper_checked(&helper, command, true, false).unwrap().ok);
+            assert!(run_helper_checked(&helper, command, true, false, false).unwrap().ok);
         }
         fs::remove_dir_all(directory).unwrap();
     }
@@ -433,7 +550,7 @@ else
 fi
 "#, capabilities)).unwrap();
             fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
-            let result = run_helper_checked(&helper, command.clone(), false, true);
+            let result = run_helper_checked(&helper, command.clone(), false, true, false);
             let input = directory.join("helper.input");
             if capability == serde_json::json!(1) {
                 assert!(result.unwrap().ok);
