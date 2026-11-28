@@ -187,3 +187,14 @@ namespace checks if a continuation is released. No additional
 filesystem/backend/fault campaign is introduced. The exact fixture and
 configured-reboot tasks, eleven namespace outcomes and eventual ledger
 consolidation remain incomplete.
+
+The host-local `recipes/netbsd/namespace-round.py` now freezes that helper with
+the existing installed CLI, historical private PTY harness and native mount
+probe hashes. It checks root-controlled executable ancestors and requires the
+original fixture's successful phase-A receipt, fourteen distinct mismatch
+controls and real core-flock proof before idle-gated storage work. Thus the
+intervening reboot's idle devices alone cannot release the supplement.
+This is commit `2d0d6fe`; `validation/namespace-controller-syntax.json` records
+its full SHA and successful NetBSD syntax-only compilation. The controller has
+not been deployed or run. Any user-approved replacement-fixture adaptation
+would need a new explicit identity freeze rather than weakening this gate.
