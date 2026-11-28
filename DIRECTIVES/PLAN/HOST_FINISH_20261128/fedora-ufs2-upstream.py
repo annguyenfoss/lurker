@@ -27,7 +27,7 @@ for name in manifest:
     # Archive mtimes predate warm Cargo fingerprints. Force Cargo to inspect
     # the actual unmodified inputs rather than reusing the installed driver.
     os.utime(source / name, None)
-(base / 'ufs2-upstream-source.json').write_text(json.dumps(dict(
+(base / 'ufs2-upstream-source-v2.json').write_text(json.dumps(dict(
     pin=pin, archive_sha256=hashlib.sha256(archive).hexdigest(), files=manifest), indent=2) + '\n')
 target = Path.home() / '.cache/lurker/filesystem-round/fuse-ufs-target'
 assert target.is_dir()
@@ -39,5 +39,5 @@ binary = source / 'fuse-ufs-bin'
 result = dict(status='built-unmodified-upstream', pin=pin, source=str(source), binary=str(binary),
               binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), workers=1,
               command='make FUSE_UFS_FLAGS=-p fuse-ufs --ignore-rust-version --no-default-features -F Linux --locked --offline')
-(base / 'ufs2-upstream-build.json').write_text(json.dumps(result, indent=2) + '\n')
+(base / 'ufs2-upstream-build-v2.json').write_text(json.dumps(result, indent=2) + '\n')
 print(json.dumps(result))
