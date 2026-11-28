@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import re
 import shutil
 import stat
 import subprocess
@@ -20,7 +21,19 @@ OLD = Path('/var/lib/lurker-native-fresh-20261127-data/ntfs-root-candidate-1-202
 OUT = Path('/var/lib/lurker-native-fresh-20261127-data/host-finish-20261128-opensuse')
 PREFIX = Path('/usr/lib/lurker')
 FS = sys.argv[1]
-assert FS in ['ext4', 'btrfs', 'xfs', 'apfs', 'ufs1', 'hammer2', 'exfat', 'zfs']
+assert FS in ['ext4', 'btrfs', 'xfs', 'apfs', 'ufs1', 'ufs2', 'hammer2', 'exfat', 'zfs']
+UFS2_DRIVER_SHA256 = None
+if FS == 'ufs2':
+    if len(sys.argv) != 3 or not re.fullmatch(r'[0-9a-f]{64}', sys.argv[2]):
+        raise SystemExit('UFS2 requires the reviewed remedied driver SHA-256 argument')
+    UFS2_DRIVER_SHA256 = sys.argv[2]
+    if UFS2_DRIVER_SHA256 == '6ca60980b0963fe6f73b17098ba197f9fd77548e855d53fe571017812c9a0e63':
+        raise SystemExit('The retained failing UFS2 driver cannot qualify product supplements')
+    driver = Path('/usr/local/bin/fuse-ufs')
+    for item in [driver, *driver.parents]:
+        info = item.stat()
+        assert info.st_uid == 0 and not info.st_mode & 0o022, item
+    assert hashlib.sha256(driver.read_bytes()).hexdigest() == UFS2_DRIVER_SHA256
 ROOT = OUT / ('supplement-' + FS)
 PUBLIC = Path('/tmp/lurker-opensuse-supplement-20261128-' + FS)
 ROOT.mkdir(mode=0o700)
@@ -51,6 +64,7 @@ J = {'status': 'running', 'filesystem': FS, 'uid': os.geteuid(), 'started': time
      'boot': Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
      'harness_commit': os.environ['LURKER_TEST_SOURCE_COMMIT'], 'controller_sha256': sha(__file__),
      'product': json.loads((OUT / 'delivery.json').read_text()), 'namespace_sha256': NS_HASH,
+     'ufs2_driver_sha256': UFS2_DRIVER_SHA256,
      'cases': [], 'commands': [], 'minimum_free_bytes': {}}
 
 
@@ -128,11 +142,28 @@ def identity(row):
     assert 'rw' in rec['options'] and 'rw' in rec['superblock_options']
     assert 'ro' not in rec['options'] + rec['superblock_options']
     if row['backend'] == 'luks1':
-        assert rec['filesystem'] == {'ufs1': 'ufs'}.get(FS, FS), rec
-        if FS == 'ufs1':
-            proof = run(['sudo', '-n', '/usr/sbin/blkid', '-p', '-o', 'export', rec['source']], 'ufs1-layout').decode()
-            assert 'TYPE=ufs' in proof.splitlines() and 'VERSION=1' in proof.splitlines()
+        assert rec['filesystem'] == {'ufs1': 'ufs', 'ufs2': 'fuse.ufs'}.get(FS, FS), rec
+        if FS in ['ufs1', 'ufs2']:
+            proof = run(['sudo', '-n', '/usr/sbin/blkid', '-p', '-o', 'export', rec['source']], FS + '-layout').decode()
+            assert 'TYPE=ufs' in proof.splitlines() and 'VERSION=' + FS[-1] in proof.splitlines()
             row['independent_layout'] = proof
+        if FS == 'ufs2':
+            code = """import os,json,hashlib
+from pathlib import Path
+rows=[]
+for proc in Path('/proc').iterdir():
+ if not proc.name.isdecimal():continue
+ try:
+  exe=os.readlink(proc/'exe');args=(proc/'cmdline').read_bytes().replace(bytes([0]),b' ').decode(errors='replace')
+  if exe=='/usr/local/bin/fuse-ufs' and MOUNT in args and SOURCE in args:
+   rows.append({'pid':int(proc.name),'uid':proc.stat().st_uid,'exe':exe,'sha256':hashlib.sha256(Path(exe).read_bytes()).hexdigest(),'command':args,'birth':(proc/'stat').read_text()})
+ except OSError:continue
+print(json.dumps(rows))
+""".replace('MOUNT', repr(str(m))).replace('SOURCE', repr(rec['source']))
+            drivers = json.loads(run(['sudo', '-n', '/usr/bin/python3', '-c', code], 'ufs2-provider'))
+            assert len(drivers) == 1 and drivers[0]['sha256'] == UFS2_DRIVER_SHA256
+            assert drivers[0]['uid'] == 0
+            row.setdefault('driver_observations', []).append(drivers[0])
     else:
         assert rec['filesystem'].startswith('fuse'), rec
         backing = h.linux_mount_record(Path('/proc/self/mountinfo').read_text(), Path(row['source']))
