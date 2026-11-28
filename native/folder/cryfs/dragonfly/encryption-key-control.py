@@ -75,7 +75,7 @@ def main():
                  "-DBOOST_STACKTRACE_GNU_SOURCE_NOT_REQUIRED", "-DBOOST_THREAD_VERSION=4", "-DFMT_SHARED",
                  "-DSPDLOG_COMPILED_LIB", "-DSPDLOG_FMT_EXTERNAL", "-DSPDLOG_SHARED_LIB",
                  "-I" + str(here), "-I" + str(src / "src"),
-                 "-I" + str(src / "src/cpp-utils/system"),
+                 "-iquote", str(src / "src/cpp-utils/system"),
                  "-isystem", "/usr/local/include", "-isystem", str(src / "vendor/cryptopp")]
         run(["/usr/bin/CC", *flags, "-c", memory, "-o", work / "memory.o"])
         binary = work / "encryption-key-control"
