@@ -40,6 +40,9 @@ def main():
     parser.add_argument("--direct-engine", type=Path)
     parser.add_argument("--direct-engine-sha256")
     parser.add_argument("--direct-only", action="store_true")
+    parser.add_argument("--followup-engine", type=Path,
+                        help="Pristine gocryptfs native control reopens the exact CLI-created ciphertext")
+    parser.add_argument("--followup-engine-sha256")
     parser.add_argument("--app", type=Path, help="Exact frozen candidate app instead of the initial baseline")
     parser.add_argument("--cli-sha256")
     parser.add_argument("--packaged-engine-sha256")
@@ -56,6 +59,10 @@ def main():
         if key.startswith(("DYLD_", "LURKER_BACKEND_")):
             del os.environ[key]
     backend = "gocryptfs" if args.filesystem == "ext4" else "cryfs"
+    assert bool(args.followup_engine) == bool(args.followup_engine_sha256)
+    if args.followup_engine:
+        assert backend == "gocryptfs" and not args.direct_only
+        assert digest(args.followup_engine) == args.followup_engine_sha256
     candidate = args.app or APP
     assert bool(args.app) == bool(args.cli_sha256) == bool(args.packaged_engine_sha256) == bool(args.product_commit)
     assert not args.desktop_test or (args.app and args.payload_dir)
@@ -260,6 +267,51 @@ def main():
                     case[phase + "_worker_exit"] = process.wait(timeout=25)
                     assert process.returncode == 0
                 assert not os.path.ismount(point)
+            if route == "product" and args.followup_engine:
+                # Preserve the exact FSKit-created ciphertext, including sidecars.
+                # The unchanged upstream dependency chooses macFUSE, independently
+                # of the packaged Go-FUSE adapter. Never call this an FSKit mount.
+                followup = {"binary": str(args.followup_engine), "sha256": args.followup_engine_sha256,
+                            "scope": "same ciphertext/backing; pristine upstream macFUSE plaintext, not FSKit"}
+                case["pristine_followup"] = followup
+                expected_presence = {}
+                for phase in ["probe", "reopen"]:
+                    with (root / f"pristine-followup-{phase}.log").open("wb") as output:
+                        process = subprocess.Popen([str(args.followup_engine), "-fg", "-fusedebug",
+                            "-passfile", "/dev/stdin", str(vault), str(point)], stdin=subprocess.PIPE,
+                            stdout=output, stderr=output, start_new_session=True)
+                    process.stdin.write(password.encode() + b"\n")
+                    process.stdin.close()
+                    followup[phase + "_pid"] = process.pid
+                    followup[phase + "_native"] = mounted(point, process)
+                    assert " (macfuse," in followup[phase + "_native"]["row"]
+                    assert digest(point / "protected") == case["workload"]["protected_sha256"]
+                    if phase == "probe":
+                        rows = []
+                        followup["rmdir"] = rows
+                        for name in ["remove-me", "parent-renamed", "pristine-new-empty"]:
+                            target = point / "Lurker namespace proof" / name
+                            existed = target.exists()
+                            if not existed:
+                                target.mkdir(mode=0o700)
+                            try:
+                                target.rmdir()
+                                code = 0
+                            except OSError as error:
+                                code = error.errno
+                            rows.append({"name": name, "existed_before_operation": existed,
+                                         "errno": code, "exists_after": target.exists()})
+                            expected_presence[name] = target.exists()
+                        followup["protected_sha256"] = digest(point / "protected")
+                    else:
+                        followup["reopen_presence"] = {name: (point / "Lurker namespace proof" / name).exists()
+                                                       for name in expected_presence}
+                        assert followup["reopen_presence"] == expected_presence
+                        followup["reopen_protected_sha256"] = digest(point / "protected")
+                    save()
+                    run(["/sbin/umount", point])
+                    followup[phase + "_worker_exit"] = process.wait(timeout=25)
+                    assert process.returncode == 0 and not os.path.ismount(point)
             case["ciphertext_names"] = sorted(str(p.relative_to(vault)) for p in vault.rglob("*"))
             save()
         if args.desktop_test:
