@@ -377,8 +377,8 @@
           "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/netbsd/zfs.md"
         }
       ],
-      "plan_commit": "96f80a6f2b36aa4e81ab83c3d31ee6345bccd027",
-      "plan_sha256": "0befd9ce7d26064336e37da3a5de5d75b386ee6a1667bac3484a39b0d7b34f76"
+      "plan_commit": "4c86d6ea51bd418e3d91e4431a83642d0ad23a5e",
+      "plan_sha256": "78e0b5ce667adf2b621c73c2fa43d9d02efad43931cb1779e01547e7020cfcbf"
     },
     {
       "host": "openbsd",
