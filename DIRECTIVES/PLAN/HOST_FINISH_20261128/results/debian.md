@@ -261,9 +261,9 @@ it does not indicate a running host job.
 
 The host assignment is **not complete**: both UFS2 task tags require the agreed
 shared remedy (or a user-accepted limitation disposition) and affected local
-qualification. The next dependency is Fedora's full named remedy commit/agreement.
-No user decision is currently requested, no support
-score changed, and no main merge, external push or public release occurred.
+qualification. The next dependency is the shared remedy under the plan's
+ownership rule, or explicit user authorization to transfer that ownership.
+No support score changed, and no main merge, external push or public release occurred.
 
 ## Unmodified upstream comparison
 
@@ -339,3 +339,10 @@ driver/compiler/backend worker, mapper, loop or test mount. Root has about
 2.6 GiB free and the evidence disk about 12.2 GiB. The ordinary runner lock was
 released; only the Debian continuation claim remains. Both UFS2 tags stay open
 for the agreed correction and product requalification.
+
+Ownership clarification was requested after the upstream comparison: continue
+waiting for Fedora's committed remedy, or explicitly transfer the shared
+userspace correction to this instance. The host plan states "Fedora is the shared
+investigation/remedy owner" and prohibits competing patches. No correction will
+be developed under a transferred role unless that authorization arrives. This
+request changes no filesystem, backend, kernel boundary or validation requirement.
