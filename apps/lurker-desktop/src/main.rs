@@ -1028,6 +1028,32 @@ mod tests {
     }
 
     #[test]
+    fn macos_native_filesystem_form_renders_at_native_scales() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let window = setup_test_window();
+        let ui = super::MainWindow::new().unwrap();
+        super::configure_platform(&ui, "macos");
+        assert_eq!(ui.get_create_filesystem(), "exfat");
+        ui.show().unwrap();
+        ui.set_create_format("vera".into());
+        ui.set_create_target_kind("file".into());
+        ui.set_create_filesystem("btrfs".into());
+        ui.set_current_view("create".into());
+        for scale in [1.0, 1.2] {
+            ui.set_ui_scale(scale);
+            for (position, delta) in [("top", 10000.0), ("bottom", -10000.0)] {
+                ui.window().dispatch_event(slint::platform::WindowEvent::PointerScrolled {
+                    position: slint::LogicalPosition::new(1000.0, 500.0), delta_x: 0.0, delta_y: delta,
+                });
+                render(&window);
+                assert_eq!(ui.get_create_filesystem(), "btrfs");
+                snapshot(&window, &format!("macos-native-filesystem-{position}-{scale}"));
+            }
+        }
+        ui.hide().unwrap();
+    }
+
+    #[test]
     fn macos_veracrypt_partition_forms_render_at_native_scales() {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
         let window = setup_test_window();
