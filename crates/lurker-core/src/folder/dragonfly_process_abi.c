@@ -4,8 +4,8 @@
 #include <stddef.h>
 #include <stdio.h>
 int main(void) {
-    printf("%zu %zu %zu %zu %zu\n", sizeof(struct kinfo_proc),
+    printf("%zu %zu %zu %zu %zu %zu %u\n", sizeof(struct kinfo_proc),
            offsetof(struct kinfo_proc, kp_pid), offsetof(struct kinfo_proc, kp_stat),
-           offsetof(struct kinfo_proc, kp_start), sizeof(struct timeval));
+           offsetof(struct kinfo_proc, kp_start), sizeof(struct timeval), sizeof(enum procstat), (unsigned)SZOMB);
     return 0;
 }

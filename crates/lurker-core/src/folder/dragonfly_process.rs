@@ -11,9 +11,9 @@ fn failure() -> AppError {
 unsafe fn project(pointer: *const libc::kinfo_proc, pid: u32) -> AppResult<Option<Process>> {
     // Project only kernel-initialized primitive fields, never struct padding.
     let observed = unsafe { addr_of!((*pointer).kp_pid).read() };
-    let status = unsafe { addr_of!((*pointer).kp_stat).read() };
+    let status = unsafe { addr_of!((*pointer).kp_stat).cast::<u32>().read() };
     if observed != pid as i32 { return Err(failure()); }
-    if status as i32 == libc::SZOMB { return Ok(None); }
+    if status == libc::procstat::SZOMB as u32 { return Ok(None); }
     let seconds = unsafe { addr_of!((*pointer).kp_start.tv_sec).read() };
     let micros = unsafe { addr_of!((*pointer).kp_start.tv_usec).read() };
     if seconds <= 0 || !(0..1_000_000).contains(&micros) { return Err(failure()); }
@@ -83,7 +83,7 @@ mod tests {
         let native: Vec<usize> = String::from_utf8(output.stdout).unwrap().split_whitespace().map(|s| s.parse().unwrap()).collect();
         assert_eq!(native, [size_of::<libc::kinfo_proc>(), std::mem::offset_of!(libc::kinfo_proc, kp_pid),
             std::mem::offset_of!(libc::kinfo_proc, kp_stat), std::mem::offset_of!(libc::kinfo_proc, kp_start),
-            size_of::<libc::timeval>()]);
+            size_of::<libc::timeval>(), size_of::<libc::procstat>(), libc::procstat::SZOMB as usize]);
     }
 
     #[test]
