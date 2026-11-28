@@ -40,6 +40,18 @@ old receipts never count as freshly executed tests.
    artifact identities, test outcomes, and remaining issues or scope
    exceptions. Preserve unrelated work in the index and working tree.
 
+## First-release technique boundary
+
+Use practical, proven upstream/OS capabilities and established integration
+practices. Do not introduce an unproven Lurker invention to make an unsupported
+capability appear supported. This applies to userspace security/allocator,
+provider and lifecycle designs as well as kernel work. Preserve potentially
+valuable experiments as inactive source samples and design/evidence notes under
+`DIRECTIVES/INVENTIONS/`; remove their dependencies and activation from current
+product, build, packaging and normal test workflows. Archive status is not
+permission to resume or release an experiment. Future reconsideration requires
+an explicit user decision and separate review.
+
 ## Kernel integration boundary
 
 Lurker integrates established kernel capabilities; it does not act as an

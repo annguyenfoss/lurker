@@ -1,0 +1,1157 @@
+{
+  "collected": "2026-11-28T15:42:41.470668+00:00",
+  "files": [
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T141834Z-2560cd3c-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/04e6a62d92d2-result.json",
+      "sha256": "5d2850ab3f823aa6f0481f97d161bd15ea6bb2d096633fed6238f89009a09b18",
+      "bytes": 2697
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T142017Z-dbf4b801-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/2de6aba82ca3-result.json",
+      "sha256": "3790ad2f5cc6609557266bdd409fe2af22736d9ff813c4fa76db70fc50da3f35",
+      "bytes": 3535
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T142107Z-47705f60-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/e9ced7e1f5b5-result.json",
+      "sha256": "206f8b1905ed0b7f886a9d5edf363cb71cc6ce90ce7b96119b313326971c7fcb",
+      "bytes": 3137
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T142519Z-11369040-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/70059a1f7dbf-result.json",
+      "sha256": "00f88c2e9cb3ea89712ffed665a8379e7d621a11a8f7ba4d78f267f4e8d8bec6",
+      "bytes": 3611
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T142723Z-5ce09e96-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/9c2811dd3a83-result.json",
+      "sha256": "542e93a2962677af0889bf6ab5646853016c855f0a089aa6cb555a8fe6f4f2eb",
+      "bytes": 3136
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/gocryptfs-pilot-35c43f8e3fc1b2bb/receipt.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/615db040f8bf-receipt.json",
+      "sha256": "63346b46a3a15c40839271027e46d21d7106a77ba7c79efaddae9b55f9a058bf",
+      "bytes": 30671
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/gocryptfs-pilot-9fb48bad902972d9/recovery-20261128T142017Z-dbf4b801-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/1b4ba656fb95-result.json",
+      "sha256": "eb82f28133d92ec9f8496ea05fb77de5dbd93ee88b0506648e0dd58b9ab41539",
+      "bytes": 3218
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/cryfs-pilot-c483a904b49a3c6b/receipt.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/0901f3157395-receipt.json",
+      "sha256": "204c39d877865dc4dc50b2aa54aa0058fc7949f2f1014ed56891ea6735a55c42",
+      "bytes": 7750
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/cryfs-pilot-42b3fa34a1ded43b/receipt.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/21720c2ccdc0-receipt.json",
+      "sha256": "afbe46046344a31b2cfd26d1d516fac72172c4747706fefea62245cf35953c16",
+      "bytes": 35019
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/remote-test/native/f9d0641a6fd4fc61ca43/managed-20261128T142107Z-47705f60-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/20d4a7a45efe-result.json",
+      "sha256": "6f452fbf331012b07faf636e201553eee35d3b58d53488ee96ca4d69dd7d6162",
+      "bytes": 82000
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/remote-test/native/ccec95eafcd1a1c802f5/managed-20261128T142723Z-5ce09e96-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/5b49529348a0-result.json",
+      "sha256": "30216e90f55f45a61e38dc22accc3895d4a5bc9e4b606694210f110eefd87789",
+      "bytes": 68288
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T142823Z-92a3dc15-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/0340f2713278-result.json",
+      "sha256": "3c2d5ace096558a0c234dabbf0694e8acf0b7ec1a0f8a23b2d89f7adaf122553",
+      "bytes": 4109
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T143618Z-a521d396-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/4e4d91f43f6d-result.json",
+      "sha256": "c769daa274296256e52ccfd7343029ab70576e47e862fdf9c2bd58a8eb99fc57",
+      "bytes": 4931
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T143754Z-f28e4907-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/4e60e7123871-result.json",
+      "sha256": "48cd51f20b38f2e7d1794c54b403059063c2859f9811a30bd797f204c2f0c7bb",
+      "bytes": 3163
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T143925Z-5ec1a4c2-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/8726862ea3cb-result.json",
+      "sha256": "d48db8edd4454c4f26da6efd5e1da8a9f6d2994dde60efdb7a6cbcef165192f3",
+      "bytes": 2739
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T144151Z-77f84b10-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/182f31ec4162-result.json",
+      "sha256": "6985fe730c19c6d982455b40d246d92cdad7834dd8005bba137bef94ab370098",
+      "bytes": 3680
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T144316Z-2dc29333-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/723e8f104373-result.json",
+      "sha256": "1dd9872ca3d0aa457478fca8debb015aeaf17dd7f352f4d280f73368b02c9911",
+      "bytes": 2714
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T144518Z-00fbf01d-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/30f91ebf425a-result.json",
+      "sha256": "b0bd714248dbf9ffc5eed7799e5023a91011c074dca4cc109f8243fc9281b7d0",
+      "bytes": 1131
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T144631Z-f97ee804-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/3fe58e512c4e-result.json",
+      "sha256": "a8d093e1b587a52186ad127ec39d9f7ac79b6add2bb7c936b1ddb52b0fc9128a",
+      "bytes": 2736
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T144704Z-92efbbac-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/fc67bf08a626-result.json",
+      "sha256": "280ceff2dc4c653426f0bff1b3f8b457587b5111b0138233a0a834e67430b921",
+      "bytes": 3498
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T144756Z-4bec290b-dragonflybsd/result.json",
+      "bytes": 2738,
+      "sha256": "1164969e360e55fc0404a70ee2b9813bf49bddae0b1e89b52360ecdb35518e4a",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/21f9e930d633-result.json"
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T144949Z-8d082735-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/64eca6853625-result.json",
+      "sha256": "64f2a039341ac8e01d1c4f74b3b6f0f71f607b431d6630b2b3a8669d2a8e0326",
+      "bytes": 3242
+    },
+    {
+      "native": "/tmp/lhfb-o8wfh45l/cryfs-pilot-2380d7764e90e796/receipt.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/fba4d49c4810-receipt.json",
+      "sha256": "a449f1e49481c0f41c528d9f4166b610de1e50390309b78a6f4433eb1025916f",
+      "bytes": 34400
+    },
+    {
+      "native": "/tmp/lhfb-3xwpqo2p/cryfs-pilot-d548de620c858d66/receipt.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/94a63412dbdb-receipt.json",
+      "sha256": "bc437ab764eeee60864658ab9e023923cad8741fb9f3cad329f9a557a0211946",
+      "bytes": 34441
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/cryptomator-pilot-c9047958ccec3eb6/receipt.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/7d9425a44d66-receipt.json",
+      "sha256": "19a5d46cc02a3544c222be4d222a98cfd62ed7c455352b7740d86763cb6cc408",
+      "bytes": 67610
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/cryptomator-pilot-c9047958ccec3eb6/diagnosis-20261128T144631Z-f97ee804-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/70af1e6d9c6b-result.json",
+      "sha256": "28599f6d4e8dac7a2df3dd587540634a140411e953223da3eca85c7c334cfa76",
+      "bytes": 4917
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/gocryptfs-pilot-11cad8c6ac4211f7/receipt.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/b5f2d07f42ba-receipt.json",
+      "sha256": "97fec38f038488eb4f77ce321b1dc19c82cb2cf1f0042550065cf5479807cc46",
+      "bytes": 10064
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/gocryptfs-pilot-11cad8c6ac4211f7/recovery-20261128T144949Z-8d082735-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/83a4ea7d2d25-result.json",
+      "sha256": "1d7b25d0d13c4450997c8c2651ce413379dcc29245e2faa560d6082d7945ff8b",
+      "bytes": 3659
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/gocryptfs-pilot-e46f802225aabf23/receipt.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/b4465a541f95-receipt.json",
+      "sha256": "9b83a81bd59cdec14ff91cdda55770be4e4aff16047512a9599338021e31f2b3",
+      "bytes": 35309
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/cryptomator-platform-20261128T143925Z-5ec1a4c2-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/a0a6bdde0d45-result.json",
+      "sha256": "4b1a43ee5a5d450de9e378645b95a5153a6c2a43565c32e76fd1aa8940488309",
+      "bytes": 73422
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/cryptomator-platform-20261128T144756Z-4bec290b-dragonflybsd/result.json",
+      "bytes": 73854,
+      "sha256": "ba847fa8063e003088f209cc241e96de17d34158527e6e74daa83edde6b67a0a",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/02012c45ea32-result.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/remote-test/native/b5de0a2bb8681c35dddd/shared-folder-output/gocryptfs.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/fc9f9ddc2e5b-gocryptfs.json",
+      "sha256": "a4da96d51154d66d19b31e1e9b3ae1a686bfaca5500597773783b6fc3b7e92dd",
+      "bytes": 14024
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/remote-test/native/6b8e95da46ee071ace61/caller-target-20261128T144316Z-2dc29333-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/d7c1cc203764-result.json",
+      "sha256": "4d36c5b76cc482c12672d83c2591aaa5f98e8900f652c15f8fbd5c397a383201",
+      "bytes": 4241
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/result.json",
+      "bytes": 126778,
+      "sha256": "43505dfe5ae94c6774e8ddce9d0e5c7cd897357be2602349e2ddfe99950ef74a",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/e5a18b33594a-result.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/cryptomator-pilot-0d75be9e7c890526/receipt.json",
+      "bytes": 76402,
+      "sha256": "635bcec1f0299241d35151b4d1008ecdf3b62b93372746b1264c451ee673a8d5",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/612216a1ca31-receipt.json"
+    },
+    {
+      "native": "/tmp/lhfb-dv93b92g/gocryptfs-pilot-9e433d0a92533bc5/receipt.json",
+      "bytes": 2969,
+      "sha256": "0bbe072edee95e96cf5d3b429d0a40d8eabad688915bc41ddbd687ef10c0f64c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/0d84d13570ba-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/hammer2/cryfs-pilot-receipt.json",
+      "bytes": 34648,
+      "sha256": "b580c4ff147fdcfe632bea81d5a530e8c2b257229532cf64600f3cff976c1f3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/408192145168-cryfs-pilot-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/hammer2/cryptomator-pilot-receipt.json",
+      "bytes": 75892,
+      "sha256": "f517ec90389cd86f7c009564d74db74315146246a5ace5d2337fc122199973fe",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/fe0f9244d30f-cryptomator-pilot-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/hammer2/gocryptfs-backing-reopen-receipt.json",
+      "bytes": 5813,
+      "sha256": "f3f8f99cee4eaff1d558e83ad365b4ec8f9f1a3844e0ea408186b20b2183f989",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/9126a53743b3-gocryptfs-backing-reopen-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/hammer2/gocryptfs-pilot-receipt.json",
+      "bytes": 34205,
+      "sha256": "439e460604037d53fbb3bab91360b32d65c62ecee8f31e76e060e4a4c95395e0",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/f35d05714f04-gocryptfs-pilot-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/hammer2/cryfs-backing-reopen-receipt.json",
+      "bytes": 10398,
+      "sha256": "8651eb084e6dbf0893e67b554d6227a5b1f7e316080f7bc59040603e66b0c504",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/e250a8f4de0d-cryfs-backing-reopen-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/hammer2/cryptomator-backing-reopen-receipt.json",
+      "bytes": 52906,
+      "sha256": "2f32274775ee1991235dd6868e9ae01603beabfd0fd711fdb08b1f4b917eac5c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/ee3194731bf1-cryptomator-backing-reopen-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ntfs/cryfs-pilot-receipt.json",
+      "bytes": 34583,
+      "sha256": "ac0445f415169f51b034ceee94c1f3411b32809f68686b46f21cbe246429b49e",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/0acaef9993c0-cryfs-pilot-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ntfs/cryptomator-pilot-receipt.json",
+      "bytes": 75884,
+      "sha256": "68021aa598b17d959d9e45dae5ab0036ed86b5773b0d36295e482d1fb279a966",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/666b41dca032-cryptomator-pilot-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ntfs/gocryptfs-backing-reopen-receipt.json",
+      "bytes": 5808,
+      "sha256": "d4cec25b3ccb2f728543c3d71288321baa212442e437e3754c2032f884eeea05",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/a17c1f86d74b-gocryptfs-backing-reopen-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ntfs/gocryptfs-pilot-receipt.json",
+      "bytes": 34192,
+      "sha256": "53319d0aed9a0874e11eccc9688d6dc246358bf8472d3ccca942a5c04bc29519",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/423fb711fbb5-gocryptfs-pilot-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ntfs/cryfs-backing-reopen-receipt.json",
+      "bytes": 10392,
+      "sha256": "6f8eae94c7fc398debc0fc059facb1167ec7d6ce511c2f511f507418906dc9e3",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/6bad82ea7031-cryfs-backing-reopen-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ntfs/cryptomator-backing-reopen-receipt.json",
+      "bytes": 52898,
+      "sha256": "9251ae211ab647fc3a30dcbef86f8dd3553c572c9738ad35c1ef7dc8759353d8",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/c11c72b99d1d-cryptomator-backing-reopen-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ufs1/cryfs-pilot-receipt.json",
+      "bytes": 34573,
+      "sha256": "4a7e379dc299c4e510b6a4ae9465a61d59023ceb97480f8e5fcdd5881e5fe2aa",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/334082723e49-cryfs-pilot-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ufs1/cryptomator-pilot-receipt.json",
+      "bytes": 75929,
+      "sha256": "928e16d23cbb73fab3de204c2f5bb66121a6d6ed80144dac2aa0b2432e1b07bc",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/cd8940abafb1-cryptomator-pilot-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ufs1/gocryptfs-backing-reopen-receipt.json",
+      "bytes": 5815,
+      "sha256": "9d878c4c33446c97a4e88f50446cbb7ff3eb04b8d238b2f0bc494a1377b66489",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/c1ac295d4798-gocryptfs-backing-reopen-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ufs1/gocryptfs-pilot-receipt.json",
+      "bytes": 34208,
+      "sha256": "d09db32f303bf5e5fb6e96bd5f8ba2eeff4c96defbc95774fed90eb7e4f4c337",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/ada39c2ad1a3-gocryptfs-pilot-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ufs1/cryfs-backing-reopen-receipt.json",
+      "bytes": 10407,
+      "sha256": "6dd12bb87f16b8008aa06e2b270a7ac73bd8f447046f9473f3735aabaf9b8a15",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/0a5b19287992-cryfs-backing-reopen-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ufs1/cryptomator-backing-reopen-receipt.json",
+      "bytes": 52912,
+      "sha256": "9c82c7abc4b78aab950ab38780c45041a9c5d49f211e888fe74b5cf9535c3c7b",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/c831b91618af-cryptomator-backing-reopen-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ext4/cryfs-pilot-receipt.json",
+      "bytes": 34632,
+      "sha256": "7433723776ad6a622205556d53b5d85af012312babb3e15eb90b708569aec0e8",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/e94b58561df8-cryfs-pilot-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ext4/cryptomator-pilot-receipt.json",
+      "bytes": 75882,
+      "sha256": "b2714f69e85a46abf4db0d1fb2012d291e7f6844fa758014ac7f4f2843e004e6",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/275d28a0d2c9-cryptomator-pilot-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ext4/gocryptfs-backing-reopen-receipt.json",
+      "bytes": 5809,
+      "sha256": "78e26cf412b41a31c5aa04ff8aa820fcd16d2773cdd7fa45b4fc89d23f67018a",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/617ca0f10d9a-gocryptfs-backing-reopen-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ext4/gocryptfs-pilot-receipt.json",
+      "bytes": 34078,
+      "sha256": "3a3a1b78c72e553f9732dee3b8e91684dee222b50041fcd11564d1d7cdc004ae",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/a96b99bb5bbc-gocryptfs-pilot-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ext4/cryfs-backing-reopen-receipt.json",
+      "bytes": 10394,
+      "sha256": "b383bedfe75619fca90dad694fc9083a3dc5c329eff3fb1f6694eb2e9133228d",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/6673752c9430-cryfs-backing-reopen-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/ext4/cryptomator-backing-reopen-receipt.json",
+      "bytes": 52896,
+      "sha256": "f1894b5efa9db0a22e6714c62afc671edab63c31e7a1efdb83eacafab6ac4153",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/f750e9f484e7-cryptomator-backing-reopen-receipt.json"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-060.log",
+      "bytes": 198,
+      "sha256": "ebef1b481309c6411c08b04a1cfbb28b4b3e99b724b7b83d512e3deb199ca5c6",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/886d11eaf0f4-command-060.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-046.log",
+      "bytes": 198,
+      "sha256": "ebef1b481309c6411c08b04a1cfbb28b4b3e99b724b7b83d512e3deb199ca5c6",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/9675eefdc42f-command-046.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-055.log",
+      "bytes": 1663,
+      "sha256": "281e26f257face7508f36200e1573b7862b15cf9dcc1fbe1e0ce677b0dd9ac43",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/6d5e4a7d1891-command-055.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-019.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/f2b3b4c323a2-command-019.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-081.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/5bf5e7d16cda-command-081.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-092.log",
+      "bytes": 171,
+      "sha256": "c9875d526186502f50df7b744d9ec5877f654184d1c495f78b95b54944e33e70",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/4618e0a6e58e-command-092.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-114.log",
+      "bytes": 183,
+      "sha256": "041a7daf584cbefa1673897e7a14a8bb77d179f1cfe991dd25ae4806ab6a1a2c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/8d3774b8d038-command-114.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-107.log",
+      "bytes": 40,
+      "sha256": "b6ef116a1d82261c4cbec01a9101f9344cb2fbc3f70dd007f67f19842561b046",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/d36e64fc7f82-command-107.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-121.log",
+      "bytes": 172,
+      "sha256": "04ecffd3b63e5602040cf3e2f37154ae03a6435ab0c1e70524199a98fa0a1b54",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/9d15f158d3c5-command-121.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-078.log",
+      "bytes": 40,
+      "sha256": "a546b2e36229498c68c94871681ef459ecdbe71bc5e1316065ebb236ccbce974",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/bcf8f92b4c1a-command-078.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-034.log",
+      "bytes": 171,
+      "sha256": "8a2504f2212e37bab700f4a31535d80bd0a4c9c0a517f9e6bd43f80e62bb5831",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/a1f06df08e78-command-034.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-027.log",
+      "bytes": 183,
+      "sha256": "3a52c3825212f6967ae8fdb352489b9900dadfa6d70afef13d28e610d7141ef4",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/308dd1093ca9-command-027.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-001.log",
+      "bytes": 1560,
+      "sha256": "353425f1aca05499156103e9681f378fbdaca7ac6ab71af8d45aa8b28eb09e56",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/4dcad77e1a0d-command-001.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-012.log",
+      "bytes": 1677,
+      "sha256": "a6bcebfca9c07caf74d5aa561a2ce08d6105172f225975210b6bb8525ca4aa30",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/577ef59ea99f-command-012.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-099.log",
+      "bytes": 1677,
+      "sha256": "1f2728e0fbf808dba5631bae402d0cf23f8f922212c5ea42fb9c305d1c74f48e",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/fc03d2c958ea-command-099.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-009.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/d9e63d968b43-command-009.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-045.log",
+      "bytes": 33,
+      "sha256": "f36e4fa321d38b5707ae740638dc899ede2cece4c359488fc8f18059d1a8b079",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/5e8397d9f97d-command-045.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-056.log",
+      "bytes": 183,
+      "sha256": "47f8036d0648aa7df17962dca43574b7aaf027e414307a5d62746f031febce19",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/7558b6bcc414-command-056.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-070.log",
+      "bytes": 1672,
+      "sha256": "8a92dd07c2f15af3fca5de0a872cab0fe9fab9a2ca9ea83afa2f54cdde7e9c73",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/22472310b473-command-070.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-129.log",
+      "bytes": 109,
+      "sha256": "7feab3ca2600bfec3c54e316154e8d39d15dfdb7071000feafe4fa13fcee87a6",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/1c03f875d7e3-command-129.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-063.log",
+      "bytes": 174,
+      "sha256": "94b0219a9242b513dc7dbfe0e8cf2aafa8dd142b61387f9bcfc626497ee6045c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/558061c1bb4a-command-063.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-082.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/1753eba8b23d-command-082.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-091.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/8ebb6cb27a7f-command-091.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-035.log",
+      "bytes": 40,
+      "sha256": "396a320bed915e815067a8441c56ecc2ceb4bab64b3f92a6d6ce9ca01674ecd2",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/7c7138d7aee2-command-035.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-026.log",
+      "bytes": 1677,
+      "sha256": "b5535ae9dc513b2a492ee3ac78f34cb985660a7ef314248fdb3b9434630c2ff1",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/020529f7513a-command-026.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-000.log",
+      "bytes": 64,
+      "sha256": "246398fcb77dffec9fe02479606ed06e50d1314fd73d61dbaed35804f5fce831",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/0f984f8b89f4-command-000.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-013.log",
+      "bytes": 120,
+      "sha256": "36315d87a54777d122fd828bcf132483e79a9428aae8560b4c69da34f862247d",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/7fcb4522326f-command-013.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-115.log",
+      "bytes": 179,
+      "sha256": "198462be8d7720af9d76e2a928ceb2fc35b128eab84b42cd1c95b5546e1fda10",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/6f654f1c210c-command-115.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-106.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/c2126e09f5b4-command-106.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-120.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/28bd1ea02b19-command-120.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-079.log",
+      "bytes": 274,
+      "sha256": "aba39418edf00f32be09a04c400a8c7a4957c996612a4cbb86192b205caa9248",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/3f431851824e-command-079.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-098.log",
+      "bytes": 93,
+      "sha256": "db8606df9f0bf4e196103910cdf672b030625e8ab911eae5cdcf18a480e2beda",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/876e65363969-command-098.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-044.log",
+      "bytes": 122,
+      "sha256": "8cf38c2df8395b32141680901fec579cde440cc1fd09a9d465e824aefc2a0f06",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/c4bd339724cf-command-044.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-057.log",
+      "bytes": 179,
+      "sha256": "bce87805cf82b0f8a91c2c1158e3ead74c4b9b063d89e32bed01ade749667855",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/1aa71c6125e8-command-057.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-071.log",
+      "bytes": 120,
+      "sha256": "c6793593eea5f84f2126baa1fe5e774e9e7684ba7662ea073b7a0639812778dd",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/079e61dd617c-command-071.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-062.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/ea65fb389e18-command-062.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-128.log",
+      "bytes": 1677,
+      "sha256": "9438c8f3ec0a7438e996061d0c78d03e62bd2652d5c3343fc5e03cff56a90f1a",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/8c845f7b1753-command-128.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-008.log",
+      "bytes": 919,
+      "sha256": "7420484adbc19148a27c48265e1f4651cf241847fb06866472df053b8168ada6",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/b260733f3517-command-008.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-083.log",
+      "bytes": 93,
+      "sha256": "12447e532d88228bb6ff14a5868485d0546b09113c9b3f202167ddd0d50767ad",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/10c9b9fbf705-command-083.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-090.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/e9af5a5df890-command-090.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-069.log",
+      "bytes": 93,
+      "sha256": "0e1e8bedfab8d702ede2617ac9a6ff00d17bdf310d1074b0b89ea21a61688ee5",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/556c376d75e7-command-069.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-123.log",
+      "bytes": 320,
+      "sha256": "8cf6d43784dbc2ee3ee992a3c6253b3cf1236e82a20c79743338f1c9e3b291f2",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/d7babc476273-command-123.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-116.log",
+      "bytes": 185,
+      "sha256": "f6fe360a1ca04d3a5fa5da54ecde39abf490b3c755419e6ed4366ff5445d7ece",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/066d31abdb73-command-116.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-105.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/5fe842a6d3ee-command-105.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-003.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/7258ea4b81ad-command-003.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-010.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/cd7ed018c7e5-command-010.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-036.log",
+      "bytes": 274,
+      "sha256": "b8ad00a0c81d7111f85e753f9d20cab6243ac599658e20a0bf5211a3b7a2e6b7",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/bac9ba2a0fd0-command-036.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-025.log",
+      "bytes": 93,
+      "sha256": "7e25056cb1d29753b601d679594b0dcec25a4843cd1fb6db82d84585151e8d54",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/62e90b408e13-command-025.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-088.log",
+      "bytes": 33,
+      "sha256": "f36e4fa321d38b5707ae740638dc899ede2cece4c359488fc8f18059d1a8b079",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/2e63c260c5f2-command-088.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-018.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/edd471eb20a7-command-018.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-072.log",
+      "bytes": 116,
+      "sha256": "c6f03a35354370a499f51579b99c5c07139b20c283d7aa513dca77cfa25a080e",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/a208864ebe47-command-072.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-061.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/88f0eb86629a-command-061.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-047.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/7a7fb0d07a81-command-047.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-054.log",
+      "bytes": 93,
+      "sha256": "358eb1a4ca9631e9403cacf458b0206b8a7baa6545413e818736f3e57e39b499",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/71eb39c78aeb-command-054.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-080.log",
+      "bytes": 914,
+      "sha256": "accfcce49fcaea5c1c907b7ae6fe863d8833b4ec956530fa4fe404ffa5ea0fd8",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/73a447d30997-command-080.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-093.log",
+      "bytes": 40,
+      "sha256": "b6ef116a1d82261c4cbec01a9101f9344cb2fbc3f70dd007f67f19842561b046",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/ccc3658afa74-command-093.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-100.log",
+      "bytes": 120,
+      "sha256": "0d4a5b4076ed65b746ce35bf8c52b6c360eafd0ddcf4e6c36b98bec5d6eb8ef1",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/6adbb43db211-command-100.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-113.log",
+      "bytes": 1677,
+      "sha256": "585a81941fa3c3c4d21aca0f3d5f5ad8e6630dcd93ef1728daf11a4e6baa5fdb",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/370e7c60fe92-command-113.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-059.log",
+      "bytes": 33,
+      "sha256": "f36e4fa321d38b5707ae740638dc899ede2cece4c359488fc8f18059d1a8b079",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/0e55e6e11c9e-command-059.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-126.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/a1bfe20f129c-command-126.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-020.log",
+      "bytes": 40,
+      "sha256": "8a88e8e867fef6e79479a60d55a8f844efe906049638f0e5899ae2e109140141",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/8556d08fd263-command-020.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-033.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/27a71a5f8a6b-command-033.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-015.log",
+      "bytes": 122,
+      "sha256": "3ae41088e15b49eefe9083bc2c2d4a289424724cbdf1e6876360af7b8fbf8cc3",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/d60fc94ace9a-command-015.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-006.log",
+      "bytes": 40,
+      "sha256": "8a88e8e867fef6e79479a60d55a8f844efe906049638f0e5899ae2e109140141",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/ec3a13875021-command-006.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-096.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/e953802c94cf-command-096.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-085.log",
+      "bytes": 183,
+      "sha256": "524bf033c7f69d12a6eacfa21dc690007ff7e2a3060c9fae2791524983a1098f",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/824ae2de19c4-command-085.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-028.log",
+      "bytes": 179,
+      "sha256": "2bce59b22ab327ba8d4ff4c589122c504009da91b12462bc3b58fdfb075287e8",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/941e2277e77d-command-028.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-051.log",
+      "bytes": 907,
+      "sha256": "69c06111cf688bc671d50707ae817800b8cf8461590d94606feb228cc69fdb1e",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/e67ab9a37beb-command-051.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-042.log",
+      "bytes": 120,
+      "sha256": "d79339177838a90d6228e73023afdd0d1a22d4a9bfd24848501b766c737629b2",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/ee4e4670a0f8-command-042.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-108.log",
+      "bytes": 320,
+      "sha256": "57fd3d326b1d32650287369289e058968dad7090f47f1a69459091949dab25e7",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/500afb29f694-command-108.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-064.log",
+      "bytes": 40,
+      "sha256": "a546b2e36229498c68c94871681ef459ecdbe71bc5e1316065ebb236ccbce974",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/93a6746c2bf6-command-064.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-077.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/25d0844522bf-command-077.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-016.log",
+      "bytes": 33,
+      "sha256": "f36e4fa321d38b5707ae740638dc899ede2cece4c359488fc8f18059d1a8b079",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/672dc9b331c0-command-016.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-005.log",
+      "bytes": 171,
+      "sha256": "d4d0a7b626f96fc72fe888bbbb67fd3f53639c50df2d285a36b5cf495f528c33",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/fe580936c3a3-command-005.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-023.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/ac2010044137-command-023.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-030.log",
+      "bytes": 33,
+      "sha256": "f36e4fa321d38b5707ae740638dc899ede2cece4c359488fc8f18059d1a8b079",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/7b38879cb180-command-030.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-125.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/0603debc68db-command-125.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-049.log",
+      "bytes": 40,
+      "sha256": "396a320bed915e815067a8441c56ecc2ceb4bab64b3f92a6d6ce9ca01674ecd2",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/86bf3df587fa-command-049.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-103.log",
+      "bytes": 33,
+      "sha256": "f36e4fa321d38b5707ae740638dc899ede2cece4c359488fc8f18059d1a8b079",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/6c895b31ae71-command-103.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-110.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/14a19b647296-command-110.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-095.log",
+      "bytes": 919,
+      "sha256": "b379cf72e64dcfec725762e8cfc6a0cd13e87a39e2cffcbcf1663e221b5be9c8",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/9b1d523697ce-command-095.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-086.log",
+      "bytes": 179,
+      "sha256": "8bd7a2045fa40dbae09918517143e7cfe9fb21805a77f7ff884c200e7d9cd691",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/3ff1aee4dbb3-command-086.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-067.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/21e36830402a-command-067.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-074.log",
+      "bytes": 33,
+      "sha256": "f36e4fa321d38b5707ae740638dc899ede2cece4c359488fc8f18059d1a8b079",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/b07fdebf0e3f-command-074.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-118.log",
+      "bytes": 198,
+      "sha256": "ebef1b481309c6411c08b04a1cfbb28b4b3e99b724b7b83d512e3deb199ca5c6",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/3e3b901a769a-command-118.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-052.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/bb6d57bd78bd-command-052.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-041.log",
+      "bytes": 1663,
+      "sha256": "9fb1f97a2e7b4f5dd1d4b1466137550b69551813c04a8c201dcbd8440cb8013b",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/963c9e75407a-command-041.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-038.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/a52217a660b8-command-038.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-124.log",
+      "bytes": 919,
+      "sha256": "cc69136524a4f1373687fb129b0abd256e95d5c421dd247647a4d7e61488e53d",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/80d60a12e051-command-124.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-102.log",
+      "bytes": 122,
+      "sha256": "67fd01dbed3dd47c56ac8e9e4ea782929f50e987b294127789489e277055f1bf",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/637d89b02c76-command-102.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-048.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/d9a6d4d92658-command-048.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-111.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/157c1b738d73-command-111.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-017.log",
+      "bytes": 198,
+      "sha256": "ebef1b481309c6411c08b04a1cfbb28b4b3e99b724b7b83d512e3deb199ca5c6",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/367822cab401-command-017.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-004.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/1245876e9f7a-command-004.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-022.log",
+      "bytes": 919,
+      "sha256": "424fb1d18eacfe30afeb9a7eb306e957bafa940861d2d109d17e2e0d3bae1dc1",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/737ecd378b70-command-022.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-031.log",
+      "bytes": 198,
+      "sha256": "ebef1b481309c6411c08b04a1cfbb28b4b3e99b724b7b83d512e3deb199ca5c6",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/14fcf178d7c7-command-031.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-094.log",
+      "bytes": 320,
+      "sha256": "f7f7d808963fd394e5128c0bbff4033c13f7d51b09a964514cc2e6cca301f80a",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/c56b0fb4b488-command-094.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-087.log",
+      "bytes": 185,
+      "sha256": "65fdecf980a2c7c897577378946b2d0e5f80b523a4bbab7ca1c7d9fdd0a1296b",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/8a4b6aaec7f9-command-087.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-039.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/ce33de9dbb79-command-039.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-066.log",
+      "bytes": 914,
+      "sha256": "4b90f8e922022daec9492e4b4858009b1aacae75a651d3152f31419de2cd8440",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/b4a8306a7c15-command-066.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-075.log",
+      "bytes": 198,
+      "sha256": "ebef1b481309c6411c08b04a1cfbb28b4b3e99b724b7b83d512e3deb199ca5c6",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/fe1deb8bd69e-command-075.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-053.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/e91bb074e8f9-command-053.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-119.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/f1e78c02cb1d-command-119.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-040.log",
+      "bytes": 93,
+      "sha256": "21bbf27573b0b28358bffcedc8a5f52c4fb546716aa7cfcee13181dd375a6525",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/2addc058ce0c-command-040.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-021.log",
+      "bytes": 320,
+      "sha256": "da6f1056a0ced25f1ddf3ebe338c849c6d9c0f58d037e88e9cf00f86c3077b92",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/05d0e32db882-command-021.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-032.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/b58705a0d073-command-032.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-014.log",
+      "bytes": 116,
+      "sha256": "4069bce6c4e7864675018e64f9b65d85a3c2655441715c00253b91ddcbf82933",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/638b4fe787b3-command-014.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-007.log",
+      "bytes": 320,
+      "sha256": "75b4a8651781f9c8d57ea02bdf892d318cf3c35885c802e7c110cc37887180ba",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/a008755407f5-command-007.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-101.log",
+      "bytes": 116,
+      "sha256": "e102f7ffde092064da102e3c45d7ee82a6fe80ba01afc4ca66126d66252357ab",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/3b09413e0190-command-101.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-058.log",
+      "bytes": 185,
+      "sha256": "248da4723fa83c1b81e459685b77dbb5ee5c3cb2ff5be33b027190b36a8257d2",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/154f9b1b1579-command-058.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-112.log",
+      "bytes": 93,
+      "sha256": "1665fe6bc9d164f0d80fd3b976d64fcd8fd5948a6cd850834d6654162fa6993a",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/b71ec1c1c6ce-command-112.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-127.log",
+      "bytes": 93,
+      "sha256": "b5982e038ac3c1b48afa554ce6f5d2f3ef5a0d4976090ec84dd92d975f2de52c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/b3983bd1696d-command-127.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-097.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/80be343b0e83-command-097.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-084.log",
+      "bytes": 1672,
+      "sha256": "6c4ea97063f09c40179cf4004c8d78fd081a3228562d279a997fd56d81e2a064",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/694679843482-command-084.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-050.log",
+      "bytes": 274,
+      "sha256": "bfc0a522a79e2a001b7e82caedcd06bce0d559d395949880fea96a4bd183e77f",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/26e249acd557-command-050.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-109.log",
+      "bytes": 919,
+      "sha256": "3f2c43b5a6fe427fe2013f95bb175acb8fb1afb76a48c58249f1c8e79cefdfed",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/6c179d0d22b0-command-109.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-043.log",
+      "bytes": 116,
+      "sha256": "c1cb0c28e6dd42b2f1c636ab389e49e1a16de38a7c89bd6a3f84abe8d1ecacca",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/7bf10a8a111e-command-043.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-065.log",
+      "bytes": 274,
+      "sha256": "88f9ceeff073487a2d8f70352e1651c0d5d390a8d2ad3310aec2f7c7ce95d14a",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/382a9e89deea-command-065.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-076.log",
+      "bytes": 915,
+      "sha256": "4ad7330058172b900d247f0ff07a91e2bd014ad5267d9ce0a171b19d19fe1a3c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/67fc73d621b9-command-076.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-029.log",
+      "bytes": 185,
+      "sha256": "b7827d4cc7bb2fe42b789a24a81f647312003fae37ef7318f18246a4f092ac0c",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/5a0c064b5ccb-command-029.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-002.log",
+      "bytes": 198,
+      "sha256": "ebef1b481309c6411c08b04a1cfbb28b4b3e99b724b7b83d512e3deb199ca5c6",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/47c584cbf103-command-002.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-011.log",
+      "bytes": 93,
+      "sha256": "262fbfb20464e41f10dc19eae097abefb88e53030fd7f1a2269a5546a31d9173",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/405b7163a559-command-011.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-037.log",
+      "bytes": 907,
+      "sha256": "97782e256640016fa96e837f5e818504ab39a61dd587176082a7182b53748aab",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/6f91c82d79b9-command-037.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-024.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/ab894f2dd845-command-024.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-122.log",
+      "bytes": 40,
+      "sha256": "66481b5f33a66a32f0edfdf32a91f1db194f538414e6f12b8f049c482de84410",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/0bb6c73be5df-command-122.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-068.log",
+      "bytes": 903,
+      "sha256": "d19f2176354f0cea0d655421841028b65b37899e37a9069cdc9c090371aa8635",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/1d4574e0a9e9-command-068.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-117.log",
+      "bytes": 33,
+      "sha256": "f36e4fa321d38b5707ae740638dc899ede2cece4c359488fc8f18059d1a8b079",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/d3c4af6d8a27-command-117.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-104.log",
+      "bytes": 198,
+      "sha256": "ebef1b481309c6411c08b04a1cfbb28b4b3e99b724b7b83d512e3deb199ca5c6",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/5f5c1de5756e-command-104.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-089.log",
+      "bytes": 198,
+      "sha256": "ebef1b481309c6411c08b04a1cfbb28b4b3e99b724b7b83d512e3deb199ca5c6",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/1dd4fe79a254-command-089.log"
+    },
+    {
+      "native": "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T145357Z-662c23fb-dragonflybsd/command-073.log",
+      "bytes": 122,
+      "sha256": "58dc041546166721fc47510d6b514a1a6db76361d183337c7b371ec483f64ed6",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/69b3e4268f1b-command-073.log"
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T145043Z-f0ff2884-dragonflybsd/result.json",
+      "bytes": 3243,
+      "sha256": "900933a152c3f3c2a28ed1412a5ce0f527718dc723fe018021d05ec4cc07956f",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/a9e13d5448b0-result.json"
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T145357Z-662c23fb-dragonflybsd/result.json",
+      "bytes": 3269,
+      "sha256": "0a95606e65f7370038aad25443eb22cfdcf219abfa6279d0d01de5c4d15ce850",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/resumed-native-repairs/25dc7cd0825f-result.json"
+    }
+  ]
+}
