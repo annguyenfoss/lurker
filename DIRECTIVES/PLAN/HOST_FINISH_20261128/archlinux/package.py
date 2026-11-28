@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -23,7 +24,7 @@ backends = {
     'cryptomator': Path.home() / '.cache/lurker/final-16aa1f4/image',
 }
 # stage-unix verifies pinned sources/patches, dependency closure, and all bytes
-# against existing backend manifests; no manifest re-recording or overlay.
+# against existing backend manifests. Crypto envelope reuse is attested below.
 common = ['--source-root', str(source), '--source-commit', commit,
           '--source-manifest', str(job / 'source-manifest.json'), '--desktop']
 receipt = {'product_commit': commit, 'build_result': str(job / 'result.json'),
@@ -43,6 +44,25 @@ def sha(path):
 stager = [sys.executable, str(source / 'scripts/stage-unix.py')]
 run('record', stager + ['record', *common, '--kind', 'binaries', '--directory', str(binaries),
                       '--cargo-log', str(job / 'rust-build.log'), '--output', str(output / 'binaries.json')])
+# Preserve the original cache/envelope; copy only after complete input/payload verification.
+equivalence = json.loads((Path(__file__).parent / 'backend-equivalence.json').read_text())
+assert equivalence['candidate_commit'] == commit
+for name, expected in equivalence['identical_sha256'].items():
+    assert sha(source / name) == expected, name
+original = backends['veracrypt-userspace']
+envelope = json.loads((original / 'artifact-manifest.json').read_text())
+assert envelope['source_commit'] == equivalence['original_commit']
+for name, record in envelope['files'].items():
+    assert sha(original / name) == record['sha256'], name
+receipt['backend_reuse'] = {'equivalence': equivalence, 'original_envelope': envelope,
+                           'original_envelope_sha256': sha(original / 'artifact-manifest.json')}
+reused = output / 'reused-crypto'
+shutil.copytree(original, reused)
+(reused / 'artifact-manifest.json').unlink()
+run('record-reused-crypto', stager + ['record', *common, '--kind', 'veracrypt-userspace',
+    '--directory', str(reused), '--upstream-revision', equivalence['original_commit'],
+    '--output', str(reused / 'artifact-manifest.json')])
+backends['veracrypt-userspace'] = reused
 args = stager + ['stage', *common, '--binaries', str(binaries), '--binary-manifest', str(output / 'binaries.json')]
 for name in ['luks', 'luks1', 'veracrypt', 'gocryptfs', 'cryfs', 'cryptomator']:
     args += ['--select', name]
