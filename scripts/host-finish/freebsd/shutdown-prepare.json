@@ -13,7 +13,7 @@
       "timeout": 90
     },
     {
-      "name": "canonical-winit-X11-window",
+      "name": "canonical-winit-x11-window",
       "commands": [
         [
           "{python}",
