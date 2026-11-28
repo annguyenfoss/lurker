@@ -928,13 +928,56 @@ the capacity safety guard refused. The new test mounted native UFS1 with
 2,048-byte allocation units (394,274,816 bytes); the inner Go FUSE `statvfs`
 reported 4,096-byte fragment units with the same block count (788,549,632 bytes).
 The stock `fuse_vfsops.c::fuse_statvfs` fixes `f_frsize` to `PAGE_SIZE`, while
-Go's native conversion preserves backing block units. Ordinary userspace count
-normalization is under regression validation; the guard was not relaxed.
+Go's native conversion preserved backing block units. The subsequent count
+normalization passed the controls in section 19; the guard was not relaxed.
 
 Both new inner and outer mounts were normally closed with exit 0 in a separate
 recovery receipt. The original run remains failed and its fixture is preserved.
 No ENOSPC/SQLITE_FULL/recovery pass is claimed. Raw collection is under
 `validation/current-go-backings-20261129/20261128T213318Z-ec9a6bc8/`, manifest
 `c3c65890d8164a4b5df52cb73d0e41cef8221b66b46e36350f79103f05f710f2`.
-Full release recipes are prepared using existing builders, but the new Go engine
-and capacity/full-storage tests must precede final artifact qualification.
+The new engine and mounted capacity controls passed separately (section 19).
+Bounded full-storage and final installed-artifact qualification remain pending.
+
+
+## 19. Go capacity normalization passed native and mounted controls
+
+Commit `f500044` converts backing block counts into DragonFly FUSE page units
+using ordinary checked integer arithmetic; partial pages round down and an
+unrepresentable count saturates. Both reported block-size fields use the native
+page size. This matches the existing kernel interface without changing the kernel
+or weakening the bounded-storage safety guard. Nine native controls passed with
+zero failures/skips; their source hashes match the committed inputs.
+
+Source `919238f5374b8f926a5bf0190cf1aae72c3ae18c` adds an actual mounted-capacity
+comparison to the existing native pilot. Run `20261128T215035Z-bc9476ad` passed
+22 builder controls, the shared native build and three mounted lifecycle checks.
+Each mount reported exactly 33,211,547,648 bytes, matching the backing despite
+its different fragment size. Pinned payload persistence, namespace operations,
+busy/signal handling and source identity controls also passed. All three mounts
+closed normally with successful natural worker exits. This validates the count
+conversion; the bounded UFS1 ENOSPC/SQLite recovery gate remains unexecuted.
+
+The new shared Go engine SHA-256 is
+`9863975e9e692c995a8eaedae7160762f66c53d110ffa680325391b373ff0c89`;
+the native C4 adapter retains SHA-256
+`c636da9668a08ef85fdfb2f62acc319707757bf51e2b9a58e9e5a25b64059c77`.
+Canonical evidence: `validation/go-statfs-units-20261129/`; native-control
+manifest `3c5d14543c8d4a8e69b8026a468c58e7b26b02baab59840716ea2276bfeecc63`,
+shared build/pilot manifest
+`4985e250631f861c63d48408fe0876f9840cee0bdcfe1ff1002c450bcc11ccff`.
+
+Full release run `20261128T215728Z-97e522ec` is building the frozen source
+`919238f5374b8f926a5bf0190cf1aae72c3ae18c` through the existing shared Unix
+builder, including CLI, helper, Slint desktop, native disk backends and this
+exact Go engine. Native package creation follows in the same job. It remains
+in progress; no release, package installation or installed-desktop pass is
+claimed. Compiler temporaries use owned persistent storage and the one-worker,
+continuous 1GiB free-space guard remains enabled.
+
+Test-only commit `80ec106` reads either the existing development manifest or the
+standard shipped package manifest, verifies all recorded payload hashes and
+administrator-controlled paths, and permits the same backing/helper/recovery
+controllers to target the real installed prefix. Its native unittest passed,
+including rejection of a modified helper. This does not change the frozen
+product binaries or manufacture a development manifest for an installed package.
