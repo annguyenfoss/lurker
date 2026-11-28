@@ -114,7 +114,7 @@ def operation(row, action):
             command += ["--key-file", row["keyfile"]]
         if action == "create":
             command += ["--cipher", "aes", "--filesystem", args.filesystem, target,
-                        "0.5" if args.filesystem == "hammer2" else "0.125"]
+                        "0.5" if args.filesystem in ("hammer2", "ufs2") else "0.125"]
         elif action == "mount":
             command += [target, mount]
         else:
@@ -128,7 +128,8 @@ def operation(row, action):
                         passphrase=Path(row["credential"]).read_text() if row.get("credential") else None)
         if action == "create":
             body.update(target=target, source_kind="directory" if row.get("directory") else "file",
-                        force=False, size_gb=None if row.get("directory") else "0.125")
+                        force=False, size_gb=None if row.get("directory") else (
+                            "0.5" if args.filesystem in ("hammer2", "ufs2") else "0.125"))
             if not row.get("directory"):
                 body.update(cipher="aes", filesystem=args.filesystem)
         elif action == "mount":
