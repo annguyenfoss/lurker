@@ -104,7 +104,7 @@ def main():
             if event.get("Test") and event.get("Action") in counts:
                 counts[event["Action"]] += 1
         result["native_test_counts"] = counts
-        if counts != {"pass": 8, "fail": 0, "skip": 0}:
+        if counts != {"pass": 9, "fail": 0, "skip": 0}:
             raise RuntimeError("required native adapter tests did not all execute")
         native_source = Path(__file__).with_name("native.c").resolve()
         native = work / "lurker-dragonfly-native"

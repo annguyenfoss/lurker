@@ -8,7 +8,7 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/json"
-    "fmt"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -165,35 +165,35 @@ func TestUnsupportedOperationsRemainErrors(t *testing.T) {
 }
 
 func TestNativeInitProtocol(t *testing.T) {
- for _, unique := range []uint64{0, 1234} {
-	// Native fuse_init_in has only four uint32 fields after its 40-byte header.
-	// Exercise the real request parser and INIT reply with no FUSE descriptor.
-	in := make([]byte, 56)
-	binary.LittleEndian.PutUint32(in[0:], uint32(len(in)))
-	binary.LittleEndian.PutUint32(in[4:], 26) // FUSE_INIT in frozen native header.
-	binary.LittleEndian.PutUint64(in[8:], unique)
-	binary.LittleEndian.PutUint32(in[40:], 7)
-	binary.LittleEndian.PutUint32(in[44:], 28)
-	binary.LittleEndian.PutUint32(in[48:], 128*1024)
-	flags := uint32(fuse.CAP_ASYNC_READ | fuse.CAP_BIG_WRITES)
-	binary.LittleEndian.PutUint32(in[52:], flags)
-	out := make([]byte, 80) // Native 16-byte reply header + 64-byte INIT.
-	server := fuse.NewProtocolServer(fuse.NewDefaultRawFileSystem(), &fuse.MountOptions{})
-	n, status := server.HandleRequest([][]byte{in}, [][]byte{out})
-	if status != fuse.OK || n != 80 || binary.LittleEndian.Uint32(out) != 80 ||
-		binary.LittleEndian.Uint32(out[4:]) != 0 || binary.LittleEndian.Uint64(out[8:]) != unique {
-		t.Fatalf("INIT header: n=%d status=%v bytes=%x", n, status, out)
-	}
-	if binary.LittleEndian.Uint32(out[16:]) != 7 || binary.LittleEndian.Uint32(out[20:]) != 28 ||
-		binary.LittleEndian.Uint32(out[28:]) & ^flags != 0 {
-		t.Fatalf("INIT version/flags: %x", out[16:])
-	}
-	for _, b := range out[48:] { // Native unused[8], not newer Linux fields.
-		if b != 0 {
-			t.Fatalf("nonzero native INIT reserved bytes: %x", out[48:])
+	for _, unique := range []uint64{0, 1234} {
+		// Native fuse_init_in has only four uint32 fields after its 40-byte header.
+		// Exercise the real request parser and INIT reply with no FUSE descriptor.
+		in := make([]byte, 56)
+		binary.LittleEndian.PutUint32(in[0:], uint32(len(in)))
+		binary.LittleEndian.PutUint32(in[4:], 26) // FUSE_INIT in frozen native header.
+		binary.LittleEndian.PutUint64(in[8:], unique)
+		binary.LittleEndian.PutUint32(in[40:], 7)
+		binary.LittleEndian.PutUint32(in[44:], 28)
+		binary.LittleEndian.PutUint32(in[48:], 128*1024)
+		flags := uint32(fuse.CAP_ASYNC_READ | fuse.CAP_BIG_WRITES)
+		binary.LittleEndian.PutUint32(in[52:], flags)
+		out := make([]byte, 80) // Native 16-byte reply header + 64-byte INIT.
+		server := fuse.NewProtocolServer(fuse.NewDefaultRawFileSystem(), &fuse.MountOptions{})
+		n, status := server.HandleRequest([][]byte{in}, [][]byte{out})
+		if status != fuse.OK || n != 80 || binary.LittleEndian.Uint32(out) != 80 ||
+			binary.LittleEndian.Uint32(out[4:]) != 0 || binary.LittleEndian.Uint64(out[8:]) != unique {
+			t.Fatalf("INIT header: n=%d status=%v bytes=%x", n, status, out)
+		}
+		if binary.LittleEndian.Uint32(out[16:]) != 7 || binary.LittleEndian.Uint32(out[20:]) != 28 ||
+			binary.LittleEndian.Uint32(out[28:]) & ^flags != 0 {
+			t.Fatalf("INIT version/flags: %x", out[16:])
+		}
+		for _, b := range out[48:] { // Native unused[8], not newer Linux fields.
+			if b != 0 {
+				t.Fatalf("nonzero native INIT reserved bytes: %x", out[48:])
+			}
 		}
 	}
-}
 }
 
 type nativeWriteCapture struct {
@@ -262,7 +262,7 @@ func TestNativePaddedWriteProtocol(t *testing.T) {
 type nativeWriteFailure struct {
 	fuse.RawFileSystem
 	vectored bool
-	status fuse.Status
+	status   fuse.Status
 }
 
 func (f *nativeWriteFailure) Writev(context.Context, *fuse.WriteIn, [][]byte) (uint32, fuse.Status) {
@@ -303,14 +303,44 @@ func TestNativeWriteErrorProtocol(t *testing.T) {
 	}
 }
 
-
 func TestNativeTransportRefusesOrdinaryMountsAndUnrelatedDescriptors(t *testing.T) {
-    file, err := os.Open(os.DevNull)
-    if err != nil { t.Fatal(err) }
-    defer file.Close()
-    for _, target := range []string{t.TempDir(), "/dev/fd/0", "/dev/fd/999999", "/dev/fd/" + fmt.Sprint(file.Fd())} {
-        if server, err := fuse.NewServer(fuse.NewDefaultRawFileSystem(), target, &fuse.MountOptions{}); err == nil {
-            t.Fatalf("unqualified descriptor/path accepted: %s server=%v", target, server)
-        }
-    }
+	file, err := os.Open(os.DevNull)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	for _, target := range []string{t.TempDir(), "/dev/fd/0", "/dev/fd/999999", "/dev/fd/" + fmt.Sprint(file.Fd())} {
+		if server, err := fuse.NewServer(fuse.NewDefaultRawFileSystem(), target, &fuse.MountOptions{}); err == nil {
+			t.Fatalf("unqualified descriptor/path accepted: %s server=%v", target, server)
+		}
+	}
+}
+
+// DragonFly's FUSE statvfs reports PAGE_SIZE fragments regardless of the
+// backing filesystem's block size. Preserve byte counts across that conversion.
+func TestNativeStatfsPageUnits(t *testing.T) {
+	page := uint64(os.Getpagesize())
+	for _, size := range []int64{512, 2048, 4096, 16384, 65536} {
+		st := syscall.Statfs_t{Bsize: size, Blocks: 10003, Bfree: 9001, Bavail: 8001, Files: 73, Ffree: 29}
+		var out fuse.StatfsOut
+		out.FromStatfsT(&st)
+		if uint64(out.Bsize) != page || uint64(out.Frsize) != page || out.Files != 73 || out.Ffree != 29 {
+			t.Fatalf("wrong fragment/file units for block size %d: %+v", size, out)
+		}
+		for _, pair := range [][2]uint64{{out.Blocks, uint64(st.Blocks)}, {out.Bfree, uint64(st.Bfree)}, {out.Bavail, uint64(st.Bavail)}} {
+			actual, wanted := pair[0]*page, pair[1]*uint64(size)
+			if actual > wanted || wanted-actual >= page {
+				t.Fatalf("block size %d: encoded bytes %d differ from source %d", size, actual, wanted)
+			}
+		}
+	}
+	var out fuse.StatfsOut
+	out.FromStatfsT(&syscall.Statfs_t{Bsize: 4096, Blocks: -1, Bfree: -1, Bavail: -1})
+	if out.Blocks != 0 || out.Bfree != 0 || out.Bavail != 0 {
+		t.Fatalf("negative counts became available storage: %+v", out)
+	}
+	out.FromStatfsT(&syscall.Statfs_t{Bsize: 65536, Blocks: 1<<63 - 1})
+	if out.Blocks != ^uint64(0) {
+		t.Fatalf("unrepresentable fragment count wrapped: %d", out.Blocks)
+	}
 }
