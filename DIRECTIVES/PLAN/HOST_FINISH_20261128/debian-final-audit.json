@@ -2,6 +2,7 @@
   "suite": "debian-host-finish-decisive-receipt-artifact-resource-audit",
   "privilege_route": "read-only-installed-audit",
   "stages": [
+    {"name": "frontend-gate-regression", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-frontend-gate-check.py"]], "timeout": 120},
     {"name": "final-audit", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-final-audit.py"]], "timeout": 300}
   ],
   "artifacts": []

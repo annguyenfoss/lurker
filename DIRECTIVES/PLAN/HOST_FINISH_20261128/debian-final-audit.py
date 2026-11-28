@@ -13,7 +13,7 @@ assert os.getuid() == os.geteuid() == 1300 and os.uname().nodename == "debian-co
 os.umask(0o077)
 repo = Path(__file__).resolve().parents[3]
 base = Path("/var/tmp/lurker-native-fresh-20261127-debian-storage/host-finish-20261128")
-out = base / "final-audit-1.json"
+out = base / "final-audit-2.json"
 assert not out.exists()
 sha = lambda p: hashlib.file_digest(open(p, "rb"), "sha256").hexdigest()
 report = {"status": "running", "harness_commit": os.environ["LURKER_TEST_SOURCE_COMMIT"],
@@ -135,6 +135,15 @@ try:
     window = read("desktop-window/result.json")
     assert window["status"] == "passed" and window["desktop_sha256"] == package["products"]["lurker-desktop"]
     assert window["children_reaped"] and window["private_auth_removed"] and window["private_x_socket_removed"]
+    frontend = read("desktop-storage-1/result.json")
+    gate = load("frontend_gate", Path(__file__).with_name("debian-frontend-gate.py"))
+    inputs_path = Path(__file__).with_name("debian-frontend-inputs.json")
+    gate.validate(frontend, report["product_commit"], package["products"], sha, sha(inputs_path))
+    report["desktop_storage"] = {"filesystems": [x["filesystem"] for x in frontend["cases"]],
+                                 "harness_commit": frontend["harness_commit"],
+                                 "test_binary_sha256": frontend["test_binary_sha256"],
+                                 "normal_closes": frontend["normal_closes"],
+                                 "production_inputs_verified": frontend["production_inputs_verified"]}
     candidate = read("ufs2-fragment-candidate-1/result.json")
     regression = read("ufs2-fragment-regression-1/result.json")
     install = read("ufs2-install.json")
