@@ -10,6 +10,11 @@ OpenBSD workstream merely because this placeholder exists.
 
 Repository: `/home/adjutant/workspace/engineering/adjutant/lurker`.
 Inventory key: `openbsd`; host: `adjutant@openbsd-core-01`.
+Connect, if separately assigned work requires it, with
+`ssh adjutant@openbsd-core-01`. This is a test/build host for development.
+The user authorizes passwordless sudo freely to root when needed for assigned
+work (`sudo -n` or `sudo -n -i`); no sudo password handoff is required.
+This supersedes older password-required VM notes.
 These references do not assign reconnaissance, maintenance or validation work.
 No host access, worktree creation or package/build/test operation is necessary.
 
