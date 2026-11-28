@@ -22,8 +22,8 @@ def request(action):
  response=json.loads(out.read_bytes());rec.update(remaining=False,exit_code=p.returncode,response=response,strict_full_stdout_json=True);save();assert p.returncode==0 and response['ok']
 def inspect():
  assert os.path.ismount(m);s=m.stat();record=h.linux_mount_record(Path('/proc/self/mountinfo').read_text(),m);assert record['filesystem']=='ntfs3';p=subprocess.run(['/usr/bin/getfacl','-cp',str(m)],capture_output=True,text=True,timeout=10);assert p.returncode==0
- hashes={name:sha(m/name) for name in plan['known_probe_hashes']};assert hashes==plan['known_probe_hashes'];assert (s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode))==(1300,1300,0o777)
- return {'actual_uid':os.geteuid(),'uid':s.st_uid,'gid':s.st_gid,'mode':oct(stat.S_IMODE(s.st_mode)),'mount':record,'root_acl':p.stdout,'known_probe_hashes':hashes,'root_device':s.st_dev,'root_inode':s.st_ino,'fsid':os.statvfs(m).f_fsid}
+ metadata={name:{'uid':(m/name).stat().st_uid,'gid':(m/name).stat().st_gid,'mode':oct(stat.S_IMODE((m/name).stat().st_mode))} for name in plan['known_probe_hashes']};hashes={name:sha(m/name) for name in plan['known_probe_hashes']};assert hashes==plan['known_probe_hashes'];assert (s.st_uid,s.st_gid,stat.S_IMODE(s.st_mode))==(1300,1300,0o777)
+ return {'actual_uid':os.geteuid(),'uid':s.st_uid,'gid':s.st_gid,'mode':oct(stat.S_IMODE(s.st_mode)),'mount':record,'root_acl':p.stdout,'known_probe_hashes':hashes,'file_metadata':metadata,'root_device':s.st_dev,'root_inode':s.st_ino,'fsid':os.statvfs(m).f_fsid}
 try:
  with original.open('rb') as source:
   fcntl.flock(source,fcntl.LOCK_EX|fcntl.LOCK_NB);fd=os.open(clone,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
@@ -32,7 +32,12 @@ try:
  j['initial_clone_sha256']=sha(clone);save()
  for _ in range(2):
   request('mount');j['opens'].append(h.bounded_payload_call(inspect,30));save();request('unmount');assert not os.path.ismount(m)
- assert j['opens'][0]['mode']==j['opens'][1]['mode']=='0o777' and j['opens'][0]['root_acl']==j['opens'][1]['root_acl'];assert sha(original)==plan['original_sha256'] and sha(key)==plan['keyfile_sha256'];j.update(status='observed-old-insecure-metadata-preserved-not-privacy-pass',original_unchanged=True,key_unchanged=True,mount_remaining=False,final_clone_sha256=sha(clone),finished=time.time());save();print(json.dumps({'status':j['status'],'receipt':str(base/'result.json')}))
+ assert j['opens'][0]['file_metadata']==j['opens'][1]['file_metadata'];assert j['opens'][0]['mode']==j['opens'][1]['mode']=='0o777' and j['opens'][0]['root_acl']==j['opens'][1]['root_acl'];assert sha(original)==plan['original_sha256'] and sha(key)==plan['keyfile_sha256'];
+ if plan.get('baseline_receipt'):
+  reference=json.loads(Path(plan['baseline_receipt']).read_text())['opens'][0]
+  for observed in j['opens']:
+   for name in ['uid','gid','mode','root_acl','known_probe_hashes','file_metadata']:assert observed[name]==reference[name],name
+ j.update(status='observed-old-insecure-metadata-preserved-not-privacy-pass',original_unchanged=True,key_unchanged=True,mount_remaining=False,final_clone_sha256=sha(clone),finished=time.time());save();print(json.dumps({'status':j['status'],'receipt':str(base/'result.json')}))
 except BaseException as e:
  j.update(status='failed-preserved',error=repr(e),traceback=traceback.format_exc(),mount_remaining=os.path.ismount(m))
  if hasattr(e,'worker'):j['unknown_worker']=e.worker
