@@ -28,7 +28,8 @@ ENGINE = P / 'libexec/lurker/backends/cryfs'
 mode = sys.argv[1]
 assert mode in ['cli', 'native']
 resume = sys.argv[2:] == ['--resume-mounted']
-reuse_closed = sys.argv[2:] == ['--resume-native-closed']
+inspect_vnodes = sys.argv[2:] == ['--inspect-vnodes-last']
+reuse_closed = sys.argv[2:] == ['--resume-native-closed'] or inspect_vnodes
 assert not sys.argv[2:] or (resume and mode == 'cli') or (reuse_closed and mode == 'native')
 r = dict(mode=mode, status='running', operations=[], cycles=[])
 
@@ -128,6 +129,25 @@ def native_inner_mount():
     return p, output
 
 
+def vnode_snapshot(tag):
+    # Explicit final-stage diagnostic: pstat reads kernel vnode structures.
+    # No kernel writes, module/debugger injection or novel kernel code.
+    path = case / ('vnodes-' + tag + '.txt')
+    assert not path.exists()
+    with path.open('wb') as f:
+        p = subprocess.run(['/usr/sbin/pstat', '-vn'], stdout=f, stderr=subprocess.PIPE, timeout=30)
+    selected = []
+    selecting = False
+    for line in path.read_text(errors='replace').splitlines():
+        if line.startswith('*** MOUNT'):
+            selecting = str(outer) in line
+        if selecting:
+            selected.append(line)
+    r['vnodes_' + tag] = dict(path=str(path), sha256=sha(path), rc=p.returncode,
+                              stderr=p.stderr.decode(errors='replace'), target_section=selected)
+    save()
+
+
 def idle():
     for argv in [['/sbin/cgdconfig', '-lv'], ['/usr/sbin/vndconfig', '-l']]:
         assert all('not in use' in s for s in cmd(argv)['stdout'].splitlines())
@@ -146,6 +166,9 @@ assert sha(B) == '29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1b
 assert sha(ENGINE) == 'e1b3f3c9663acdf3c933e0d40dbb352ccd279ac28b7b8cd135ee2413a8b5c7e8'
 assert json.loads((BASE / 'host-finish-20261128-zfs-03/reboot-finish.json').read_text())['status'] == 'passed-configured-encrypted-CGD-shutdown-reboot-no-force'
 assert json.loads(Path('/tmp/lurker-matrix-1300/active-job/owner.json').read_text())['session'] == 'netbsd-finish-20261128-03'
+if inspect_vnodes:
+    ordinary = json.loads((BASE / 'namespace-supplement-03-20261128/result.json').read_text())
+    assert ordinary['status'] == 'passed-six-CGD-five-CryFS-namespace-supplements' and ordinary['policy_restored']
 if not D.exists():
     D.mkdir(mode=0o711); D.chmod(0o711); T.mkdir(mode=0o711); T.chmod(0o711)
 case = D / mode; mountdir = T / mode
@@ -153,9 +176,9 @@ outer = mountdir / 'outer'; inner = mountdir / 'inner'; U = D / (mode + '-user')
 if reuse_closed:
     prior = D / ('native-attempt-' + str(time.time_ns()) + '.json')
     prior.write_bytes((D / 'native.json').read_bytes()); r = json.loads(prior.read_text())
-    assert r['status'] == 'failed-preserved' and not r['cycles']
-    r['previous_attempt'] = dict(path=str(prior), sha256=sha(prior), error=r.pop('error'))
-    r['status'] = 'resuming-native-closed-clone-with-independent-integrity-state'
+    assert (r['status'] == 'failed-preserved' and not r['cycles']) or (inspect_vnodes and r['status'] == 'completed-diagnosis')
+    r = dict(mode=mode, status='repeating-native-close-with-vnode-evidence', operations=[], cycles=[],
+             seed_sha256=sha(case / 'outer.img'), previous_attempt=dict(path=str(prior), sha256=sha(prior)))
 elif resume:
     prior = D / ('cli-attempt-' + str(time.time_ns()) + '.json')
     prior.write_bytes((D / 'cli.json').read_bytes()); r = json.loads(prior.read_text())
@@ -218,10 +241,12 @@ try:
             assert process.wait(timeout=20) == 0; output.close()
         r['cycles'].append(proof); save()
     r['outer_protected'] = workload(outer, protected, row['CGD_reopen_absence']['result']['absent'], False)
+    if inspect_vnodes: vnode_snapshot('before-close')
     if mode == 'cli': rc = cli('unmount', [outer], trace=True)
     else: rc = cmd(['/usr/bin/ktrace', '-i', '-t', 'cn', '-f', case / 'close.ktrace', '/sbin/umount', outer], check=False)['rc']
     r['first_close_rc'] = rc; save()
     if rc:
+        if inspect_vnodes: vnode_snapshot('after-busy')
         r['busy_fstat'] = cmd(['/usr/bin/fstat', '-f', outer])
         r['busy_processes'] = cmd(['/bin/ps', '-axww', '-o', 'pid,ppid,uid,lstart,args'])
         r['busy_identity'] = identity(outer)
