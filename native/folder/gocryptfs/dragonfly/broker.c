@@ -216,11 +216,15 @@ static int mount_identity(int capture)
     return found == 1;
 }
 
-static int ready(int fd, const char *expected)
+static int ready_for(int fd, const char *expected, int seconds)
 {
     char bytes[6];
     size_t used = 0;
-    for (int attempts = 0; attempts < 450 && used < sizeof(bytes); attempts++) {
+    struct timespec start, now;
+    if (clock_gettime(CLOCK_MONOTONIC, &start)) die("ready_clock");
+    while (used < sizeof(bytes)) {
+        if (clock_gettime(CLOCK_MONOTONIC, &now)) die("ready_clock");
+        if (now.tv_sec - start.tv_sec >= seconds) break;
         struct pollfd wait = {fd, POLLIN | POLLHUP, 0};
         int n = poll(&wait, 1, 100);
         if (n < 0 && errno == EINTR) continue;
@@ -234,6 +238,8 @@ static int ready(int fd, const char *expected)
     }
     return used == sizeof(bytes) && !memcmp(bytes, expected, sizeof(bytes));
 }
+
+static int ready(int fd, const char *expected) { return ready_for(fd, expected, 45); }
 
 #ifdef BROKER_MANAGED
 /* Managed engines use absolute inputs. Native null mounts anchor both
@@ -637,7 +643,21 @@ int main(int argc, char **argv)
         sent += n;
     }
     explicit_bzero(password, sizeof(password)); close(input[1]);
-    if (!ready(acknowledgement[0], "LDFA1\n")) {
+    struct timespec authentication_start, authentication_end;
+    if (clock_gettime(CLOCK_MONOTONIC, &authentication_start)) die("authentication_clock");
+    // Password KDF plus durable first-vault creation is a different phase from
+    // short lifecycle acknowledgments. Keep its own bounded startup budget.
+#ifdef BROKER_CRYFS
+    int authentication_confirmed = ready_for(acknowledgement[0], "LDFA1\n", 180);
+#else
+    int authentication_confirmed = ready(acknowledgement[0], "LDFA1\n");
+#endif
+    if (clock_gettime(CLOCK_MONOTONIC, &authentication_end)) die("authentication_clock");
+    long long authentication_ms = (authentication_end.tv_sec - authentication_start.tv_sec) * 1000LL +
+        (authentication_end.tv_nsec - authentication_start.tv_nsec) / 1000000;
+    printf("{\"event\":\"authentication_timing\",\"confirmed\":%s,\"elapsed_ms\":%lld}\n",
+           authentication_confirmed ? "true" : "false", authentication_ms); fflush(stdout);
+    if (!authentication_confirmed) {
         event("authentication_unconfirmed_no_mount", 0);
         if (child_done()) {
 #ifdef BROKER_MANAGED

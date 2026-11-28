@@ -41,7 +41,7 @@ def main():
     work.mkdir(mode=0o700)
     if shutil.disk_usage(work).free < 1024 ** 3:
         raise RuntimeError("less than 1GiB free")
-    prefix = "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged06"
+    prefix = "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged07"
     native_headers = old.parent / "base-source/sys"
     record = {"status": "incomplete", "source": os.environ["LURKER_TEST_SOURCE_COMMIT"],
               "scope": "native candidate compilation; no mounted or installed product qualification",
@@ -79,24 +79,24 @@ def main():
             raise RuntimeError("effective blockstore differs from passed native controls")
         cflags = ["-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-pthread",
                   "-I" + str(here), "-I" + str(native_headers), "-I/usr/local/include/fuse", "-D_FILE_OFFSET_BITS=64"]
-        prior = Path.home() / (".cache/lurker/remote-test/native/a8ce7776cbbe6fd4ba89/"
-                               "managed-20261128T090310Z-51e19dc5-dragonflybsd")
+        prior = Path.home() / (".cache/lurker/remote-test/native/f9d0641a6fd4fc61ca43/"
+                               "managed-20261128T142107Z-47705f60-dragonflybsd")
         previous = json.loads((prior / "result.json").read_text()) if prior.exists() else None
-        engine_sha = "155b3e840c9d7216e3e57de5df292ad64423a5fde465f7deef3b27b43ad0c390"
+        engine_sha = "94579000afd30e9a88318dcf3583e127e164ca4fab52155bf4ca3428b1530a3a"
         reusable = previous is not None and all(
             previous["inputs"].get(name) == value for name, value in record["inputs"].items() if name != "broker.c")
         reusable = reusable and previous["header_inputs"] == record["header_inputs"] and \
             previous["effective_translation_units"] == record["effective_translation_units"] and \
             previous["reused_archives"] == ARCHIVES and sha(prior / "cryfs") == engine_sha
         if reusable:
-            for command in previous["commands"][:8]:
-                if command["exit"] or sha(Path(command["log"])) != command["sha256"]:
+            for command in previous["commands"]:
+                if command["exit"] != command["expected"] or sha(Path(command["log"])) != command["sha256"]:
                     raise RuntimeError("previous completed engine compilation/link evidence changed")
             shutil.copyfile(prior / "cryfs", work / "cryfs")
             (work / "cryfs").chmod(0o755)
             record["reused_engine"] = {"source": previous["source"], "result": str(prior / "result.json"),
                                        "sha256": engine_sha, "prior_overall_status": previous["status"],
-                                       "scope": "completed engine link reused; prior run failed later broker compilation"}
+                                       "scope": "unchanged complete exclusive-create engine; new broker startup timing/budget only"}
         else:
             for name in ["locked-arena", "managed"]:
                 run(["/usr/bin/cc", *cflags, "-c", here / (name + ".c"), "-o", work / (name + ".o")])

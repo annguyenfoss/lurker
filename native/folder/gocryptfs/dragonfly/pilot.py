@@ -142,7 +142,7 @@ def main():
             active.append(self)
             save()
             self.process.stdin.write(password + b"\n")
-            self.event({"mounted"})
+            self.event({"mounted"}, timeout=240 if args.engine == "cryfs" else 60)
             self.identity = (os.stat(self.mount).st_dev, os.stat(self.mount).st_ino,
                              os.statvfs(self.mount).f_fsid)
             self.record["root_identity"] = self.identity
