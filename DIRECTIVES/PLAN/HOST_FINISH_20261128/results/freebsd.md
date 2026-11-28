@@ -1,8 +1,17 @@
-# FreeBSD host finish checkpoint
+# FreeBSD host finish results
 
 Branch: `host-finish-20261128-freebsd`. Handoff: `c8148ab2010aad831da7984e3ccf965fa08d32ae`; all eleven host plans and manifest verified in that tree. Only the three explicitly authorized guardian WIP files were adopted after exact retained-manifest comparison and source review; canonical originals remain unchanged.
 
-The assignment remains active. Existing installed `d601bc5c4d2af95ecf24145829d7c282a8284791` results keep their original scope. Frozen `7c919a7ea6f3641449c204e33f4c5baabc08cbaf` now passes installed CLI/helper containers and owned devices plus a canonical package install/remove/reinstall cycle. All seven Cryptomator file and device backings pass. Actual desktop/helper lifecycles and the installed X11/winit window now pass; the configured43-mount broader shutdown now passes all postboot hashes and actual caller writes. The final18-mount file-stack cohort is running; the preserved original ext4 failure remains separately recorded.
+All 29 assigned tasks are complete within the requested native/configured scope.
+Frozen product `7c919a7ea6f3641449c204e33f4c5baabc08cbaf`, canonical package
+`661d30f5b82d1046b66116144ebca6cd176068c01645326120fd7dee96843103`,
+installed CLI/helper, actual desktop callbacks/window, and both configured
+ordinary-reboot cohorts pass. The final ledger and final inventory below are
+authoritative; chronological checkpoints retain their original failed/partial
+results and earlier next actions. Historical installed d601bc5 results retain
+their original scope. No capability score or support-matrix rating changed.
+The damaged historical ext4 image remains preserved and unrepaired; its native
+refusal and the successful current configured workflows are reconciled below.
 
 ## Fresh inventory
 
@@ -12,39 +21,39 @@ Evidence root (absolute): `/home/adjutant/workspace/engineering/adjutant/lurker/
 
 ## Task-to-case ledger
 
-Cryptomator rows share one native ZFS pilot, followed by individual encrypted backing/caller/privacy/namespace/persistence cases. Btrfs/XFS share guardian composition and lifecycle, then GELI/VeraCrypt containers before owned devices and frontend delivery. Broader shutdown awaits shared close stability; the preserved ext4 failure must be diagnosed on a copy. Every affected product candidate requires remote workspace/native/package/CLI/helper/desktop checks. Deep-memory/kernel-injection/debugging operations: none queued.
+Cryptomator rows share one native ZFS pilot, followed by individual encrypted backing/caller/privacy/namespace/persistence cases. Btrfs/XFS share guardian composition and lifecycle, then GELI/VeraCrypt containers before owned devices and frontend delivery. Both configured shutdown cohorts and the preserved-image native/product comparison now pass their assigned checks. Affected remote workspace/native/package/CLI/helper/desktop checks are complete. Deep-memory/kernel-injection/debugging operations: none queued.
 
-| Filesystem | Assigned tag | Current evidence / next gate |
+| Filesystem | Assigned tag | Final evidence |
 | --- | --- | --- |
-| ext4 | FREEBSD-CRYPTOMATOR-EXT4 | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical package/helper/desktop pass; the separately named shutdown task remains |
-| ext4 | EXT4-SHUTDOWN | Original preserved; native/product refusal and fsck-n4 reproduced on unchanged separate copies; writable-reopen and broader shutdown remain |
+| ext4 | FREEBSD-CRYPTOMATOR-EXT4 | Done: GELI file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence; canonical package/helper/desktop and both configured reboot backing source kinds pass |
+| ext4 | EXT4-SHUTDOWN | Done: configured43+18 cohorts pass nonforced writable reopen, all five hashes/new caller writes; damaged original native refusal precisely reconciled and preserved below |
 | ext4 | EXT4-DELIVERY | Done: package661d30f5 install/remove/reinstall verifies all1220 entries; actual Slint/helper lifecycles and installed winit window pass |
 | btrfs | BTRFS-SERVICE-COMPOSITION | Done: reviewed three-file adoption, native composition11 + six primitive regressions; receipts below |
 | btrfs | BTRFS-CUSTODY-LIFECYCLE | Done: reviewed native05 composition, real workers, native READY/absence, sticky failures, caller transition, terminal ACK and file/device custody controls pass |
 | btrfs | BTRFS-CORE-ADMISSION | Done: persisted Create/open/close/recovery and helper fence pass for GELI/VeraCrypt containers and guarded data partitions; admitted7c919a7 |
-| btrfs | BTRFS-PRODUCT-QUALIFICATION | Installed candidate7c919 container/device CLI/helper payload/privacy/namespace/failure cases pass; ordinary reboot remains |
+| btrfs | BTRFS-PRODUCT-QUALIFICATION | Done: installed GELI/VeraCrypt file/device CLI/helper payload/privacy/namespace/failure controls plus both configured reboot source kinds pass |
 | btrfs | BTRFS-RELEASE-FRONTENDS | Done: package661d30f5 install/remove/reinstall verifies all1220 entries; actual Slint/helper lifecycles and installed winit window pass |
 | xfs | XFS-GUARDIAN | Done: reviewed native05 composition, real workers, native READY/absence, sticky failures, caller transition, terminal ACK and file/device custody controls pass |
 | xfs | XFS-CORE-CUSTODY | Done: persisted Create/open/close/recovery and helper fence pass for GELI/VeraCrypt containers and guarded data partitions; admitted7c919a7 |
-| xfs | XFS-ENCRYPTED-QUALIFICATION | Installed candidate7c919 container/device CLI/helper payload/privacy/namespace/failure cases pass; ordinary reboot remains |
+| xfs | XFS-ENCRYPTED-QUALIFICATION | Done: installed GELI/VeraCrypt file/device CLI/helper payload/privacy/namespace/failure controls plus both configured reboot source kinds pass |
 | xfs | XFS-PACKAGE-FRONTENDS | Done: package661d30f5 install/remove/reinstall verifies all1220 entries; actual Slint/helper lifecycles and installed winit window pass |
 | ufs1 | FREEBSD-CRYPTOMATOR-REAL | Done: refreshed resources and genuine shared pilot03, normal close/persistence/busy retry; UFS1 backing remains the separate product tag |
-| ufs1 | UFS1-CRYPTOMATOR-PRODUCT | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical package/helper/desktop pass; the separately named shutdown task remains |
-| ufs1 | FREEBSD-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| ufs2 | UFS2-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical package/helper/desktop pass; the separately named shutdown task remains |
+| ufs1 | UFS1-CRYPTOMATOR-PRODUCT | Done: GELI file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence; canonical package/helper/desktop and both configured reboot backing source kinds pass |
+| ufs1 | FREEBSD-SHUTDOWN | Done: configured43 eligible native/directory mounts plus18 file-stack mounts pass ordinary reboot, five hashes/new caller writes and exact configuration restoration; receipts below |
+| ufs2 | UFS2-CRYPTOMATOR | Done: GELI file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence; canonical package/helper/desktop and both configured reboot backing source kinds pass |
 | ufs2 | UFS2-PRODUCT | Done: package661d30f5 install/remove/reinstall verifies all1220 entries; actual Slint/helper lifecycles and installed winit window pass |
-| ufs2 | UFS2-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| hammer2 | HAMMER2-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical package/helper/desktop pass; the separately named shutdown task remains |
+| ufs2 | UFS2-SHUTDOWN | Done: configured43 eligible native/directory mounts plus18 file-stack mounts pass ordinary reboot, five hashes/new caller writes and exact configuration restoration; receipts below |
+| hammer2 | HAMMER2-CRYPTOMATOR | Done: GELI file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence; canonical package/helper/desktop and both configured reboot backing source kinds pass |
 | hammer2 | HAMMER2-CANDIDATE | Done: package661d30f5 install/remove/reinstall verifies all1220 entries; actual Slint/helper lifecycles and installed winit window pass |
-| hammer2 | HAMMER2-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| ntfs | NTFS-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical package/helper/desktop pass; the separately named shutdown task remains |
+| hammer2 | HAMMER2-SHUTDOWN | Done: configured43 eligible native/directory mounts plus18 file-stack mounts pass ordinary reboot, five hashes/new caller writes and exact configuration restoration; receipts below |
+| ntfs | NTFS-CRYPTOMATOR | Done: GELI file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence; canonical package/helper/desktop and both configured reboot backing source kinds pass |
 | ntfs | NTFS-DELIVERY | Done: package661d30f5 install/remove/reinstall verifies all1220 entries; actual Slint/helper lifecycles and installed winit window pass |
-| ntfs | NTFS-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| exfat | EXFAT-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical package/helper/desktop pass; the separately named shutdown task remains |
-| exfat | EXFAT-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
+| ntfs | NTFS-SHUTDOWN | Done: configured43 eligible native/directory mounts plus18 file-stack mounts pass ordinary reboot, five hashes/new caller writes and exact configuration restoration; receipts below |
+| exfat | EXFAT-CRYPTOMATOR | Done: GELI file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence; canonical package/helper/desktop and both configured reboot backing source kinds pass |
+| exfat | EXFAT-SHUTDOWN | Done: configured43 eligible native/directory mounts plus18 file-stack mounts pass ordinary reboot, five hashes/new caller writes and exact configuration restoration; receipts below |
 | exfat | EXFAT-CANDIDATE | Done: package661d30f5 install/remove/reinstall verifies all1220 entries; actual Slint/helper lifecycles and installed winit window pass |
-| zfs | ZFS-CRYPTOMATOR | Fresh GELI-backed file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence pass; canonical package/helper/desktop pass; the separately named shutdown task remains |
-| zfs | ZFS-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
+| zfs | ZFS-CRYPTOMATOR | Done: GELI file and owned-device Cryptomator caller/privacy/namespace/inner+outer persistence; canonical package/helper/desktop and both configured reboot backing source kinds pass |
+| zfs | ZFS-SHUTDOWN | Done: configured43 eligible native/directory mounts plus18 file-stack mounts pass ordinary reboot, five hashes/new caller writes and exact configuration restoration; receipts below |
 
 ## Work completed in this run
 
@@ -594,25 +603,23 @@ second copy/reclamation ran. Safe manifest/receipt archive:
 `validation/storage-headroom-receipts.tar`,4 files, SHA256
 `42c4684896148998b9c5ef8b23ba68ada21fc3b517a79a88c8265e948e627d15`.
 
-## Per-filesystem checkpoint
+## Final per-filesystem results
 
-| Filesystem | Already done (carried under original identity) | Work completed in this run | Still remaining |
+Earlier passes are carried under their actual unchanged identities, not relabeled
+as results for new binaries. New delivery is frozen7c919/package661d30. The 29-tag
+ledger above and detailed run/commit/archive references below supply the evidence.
+
+| Filesystem | Already done | Work completed in this run | Still remaining |
 | --- | --- | --- | --- |
-| ext4 | Installed native/container/device and admitted directory methods | Shared pilot plus fresh encrypted ext4 Cryptomator payload/privacy/namespace/inner-and-outer persistence; preserved failed shutdown ciphertext | Affected physical/device and final package/frontends, original writable-reopen failure and broader shutdown |
-| btrfs | Native formatter, final12 regular/GELI512 driver and primitives | Phase-A/terminal/native adapter plus actual regular-file guardian/worker payload, namespace, busy retry, live drain/terminal6-cycle pilot | Trusted character provider/root transition, core/recovery, encrypted product containers/devices, reboot and package/frontends |
-| xfs | Native formatter, final12 regular/GELI512 driver and primitives | Same actual regular-file guardian/worker pilot and component controls | Trusted character provider/root transition, core custody/recovery, encrypted product qualification, package/frontends/shutdown |
-| ufs1 | Installed native/container/device and admitted directory methods | Shared pilot plus encrypted UFS1 Cryptomator payload/privacy/namespace/inner-and-outer persistence | Affected physical/device and final package/frontends; lifecycle/shutdown |
-| ufs2 | Installed native/container/device and admitted directory methods | Shared pilot plus encrypted UFS2 Cryptomator payload/privacy/namespace/inner-and-outer persistence | Affected physical/device and final package/frontends; lifecycle/shutdown |
-| hammer2 | Installed native/container/device and admitted directory methods | Shared pilot plus encrypted HAMMER2 Cryptomator payload/privacy/namespace/inner-and-outer persistence | Affected physical/device and final package/frontends; lifecycle/shutdown |
-| ntfs | Installed native/container/device and admitted directory methods; settled PEFS/CryFS restrictions remain closed | Shared pilot plus encrypted NTFS Cryptomator payload/privacy/namespace/inner-and-outer persistence | Affected physical/device and final package/frontends; lifecycle/shutdown |
-| exfat | Installed native/container/device and admitted directory methods; settled PEFS/CryFS restrictions remain closed | Shared pilot plus encrypted exFAT Cryptomator payload/privacy/namespace/inner-and-outer persistence and native signature | Affected physical/device and final package/frontends; lifecycle/shutdown |
-| zfs | Installed native/container/device and admitted directory methods; scoped configured VC/ZFS+gocryptfs reboot | Shared pilot plus encrypted ZFS Cryptomator payload/privacy/namespace/inner-and-outer persistence | Affected physical/device and final package/frontends; broader method/layer shutdown |
-
-## Accounted state and next actions
-
-At the post-pilot checkpoint, only base root/build pools/mounts were present. The later checkpoint additionally retains the accounted native runner dataset above; no Java, guardian, Cargo/rustc, fixture mount, MD or native session remains. Host runner lock absent. Failed/partial pilot directories, private credentials, all receipts and the protected ext4 ciphertext are intentionally retained for this owner. Temporary short directories contain closed sessions only; no path was force-removed. Existing shutdown hooks/target lists remain unchanged and activation remains absent. No reboot, force/repair, custom kernel or deep-memory operation ran.
-
-Next: finish retained Cryptomator failure/device/delivery controls and real guardian/provider/core integration before justified broader shutdown cohorts. The original ext4 refusal has now been reproduced with equivalent native controls on unchanged copies; successful ordinary writable reopen of that failed state remains unresolved. Reuse the frozen binaries and single native image wherever inputs remain unchanged. Full affected remote workspace/native/package/CLI/helper/desktop validation remains required after tracks converge. No user decision is currently required; these are unfinished authorized tasks, not a scope reduction or external blocker.
+| ext4 | Installed native/container/device and admitted directory methods | Real Cryptomator file/device backings; package/CLI/helper/desktop; all eligible directory methods in configured broader reboot; unchanged native/product diagnosis of damaged original | None assigned; original remains preserved under the native damaged-image limitation below |
+| btrfs | Native formatter, final12 external driver and primitives | Reviewed guardian composition/custody/recovery; GELI/VeraCrypt file/device admission, payload/privacy/namespace/failure controls; package/frontends and both reboot source kinds | None assigned |
+| xfs | Native formatter, final12 external driver and primitives | Same guardian, persisted core, GELI/VeraCrypt file/device, installed delivery and both reboot source-kind qualifications | None assigned |
+| ufs1 | Installed native/container/device and admitted directory methods | Shared pilot; actual Cryptomator file/device backings, caller/privacy/namespace/persistence; installed delivery and configured broader/file-stack reboots | None assigned |
+| ufs2 | Installed native/container/device and admitted directory methods | Cryptomator file/device backings; helper-created native file; installed delivery and both configured reboot cohorts | None assigned |
+| hammer2 | Installed native/container/device and admitted directory methods; PEFS placement guard | Cryptomator file/device backings; installed delivery and configured native/directory/file-stack reboots with PEFS plaintext on its own HAMMER2 backing | None assigned |
+| ntfs | Installed native/container/device and eligible directory methods | Cryptomator file/device backings; installed delivery and configured native/gocryptfs/Cryptomator/file-stack reboots | None assigned; established PEFS/CryFS restrictions unchanged |
+| exfat | Installed native/container/device and eligible directory methods | Cryptomator file/device backings plus native format identity; installed delivery and configured native/gocryptfs/Cryptomator/file-stack reboots | None assigned; established PEFS/CryFS restrictions unchanged |
+| zfs | Installed native/container/device and directory methods; small configured VC/ZFS+gocryptfs reboot | Cryptomator file/device backings; installed delivery and broader native/directory/file-stack reboots with pre-import observations | None assigned |
 
 ### Original ext4 failure: unchanged native and product copy controls
 
@@ -1168,3 +1175,114 @@ canonical products, payloads and documented service, and has separate evidence,
 mountpoint, backup and log paths. Run `20261128T150738Z-aa283d40` is preparing
 that final batch. This is directly required source-kind coverage, not another
 filesystem/backend campaign.
+
+### Final configured file-stack reboot: 18 mounts passed
+
+Preparation run `20261128T150738Z-aa283d40`, harness
+`3fa3829b0525c866943635085230ebb87cf32dcf`, and postboot run
+`20261128T151312Z-9382d58f`, harness
+`117f82f46c04bde498e0c0bf12bd0691d4081e40`, pass with unchanged canonical
+products. Four previously qualified GELI/VeraCrypt XFS/Btrfs files, seven GELI
+file backings (ext4/UFS1/UFS2/HAMMER2/NTFS/exFAT/ZFS), and their seven existing
+Cryptomator vaults pass initial hashes, explicit normal close, preboot normal
+reopen/hashes, actual configured shutdown and postboot normal writable reopen.
+Every actual UID/EUID 1300 postboot operation verifies the five payload hashes
+and writes/fsyncs/reads a new file. No container is recreated to hide a failed
+reopen. Existing encrypted vaults and deleted-namespace expectations are reused.
+
+Measured explicit close: 45.845447105 seconds; documented administrator watchdog:
+121 seconds. Boot changes 1795877439.374241 -> 1795878767.637375. Actual `faststop`
+exits 0 with 11 native and 7 directory normal-close messages; service log SHA256
+`389e438442e96af9dac4852c4f372a534ed8bc7e1815d98d43e1646c95fab466`.
+Postboot pre-import observations, final normal close, empty native resources and
+exact old rc.conf restoration pass. Owned service/targets are removed; original
+ext4 hash is unchanged. Root free afterward: 2,313,031,680 bytes.
+
+Safe archive `validation/configured-shutdown-18-file-receipts.tar` has 387 files,
+SHA256 `b57063c468b268c2e127d4f29229b22d2d5113af06b790d3e37bf596d2487cf7`;
+per-file hashes: `validation/configured-shutdown-18-file-index.json`. The combined
+`validation/final-shutdown-summary.json` independently reconciles both result
+sets, all row statuses, writable native records, actual caller IDs, new writes,
+configuration hashes and the final inventory. The same evidence exclusions as
+the 43-mount archive apply.
+
+### EXT4-SHUTDOWN final reconciliation
+
+The demonstrated cause of the preserved image's ordinary writable refusal is
+the matching native ext2fs unclean-filesystem policy, with actual bitmap/count
+inconsistencies confirmed by nonrepairing e2fsck-n. Unchanged native and product
+copies reproduce the same EPERM, normal cleanup and original ciphertext hash.
+This is not a product-only admission restriction that can safely be removed.
+The original image has not become writable, been repaired, or been counted as a
+successful ordinary reopen. The initiating suspension in the older stock 33
+shutdown is not established by the retained logs; no stronger causal claim is
+made about that historical event.
+
+Track C explicitly permits resolution or precise reconciliation through eligible
+application/configuration work. Its current workflow requirement is satisfied
+by the documented administrator service/dependency order and measured shutdown
+watchdog: the broad configured cohort normally closes all affected ext4 native
+and eligible directory chains, then normally reopens them writable with all five
+hashes and a new actual-caller write after reboot. The second cohort also proves
+the encrypted file backing. This closes the previously blocked directory-chain
+qualification without substituting read-only recovery, force, pool import or
+repair for writable acceptance. The original damaged-image refusal remains a
+separate demonstrated native limitation and historical failed result; it is not
+silently discarded. Manual recovery of that preserved historical image is not
+part of the successful current workflow claim.
+
+### Final inventory and delivery handoff
+
+Final boot 1795878767.637375; canonical products still have exact qualified hashes:
+CLI 203b5ebea91532cd9a1aa15f540730b5bd2d6bb605a2eb04d0670254cbdc72ae,
+helper ca51f147963727a00095449c2bbad0775ffdcf45927938e1c880495e86171aae,
+desktop 0fa6e506b8be76a109e4db57a212e17751482a9238bd191f6d6687e1b4e8e161.
+All are root-owned 0755. Canonical native package 661d30 and external guardian 5
+remain intentionally installed; original package backup, private runtime/source
+manifests and closed fixtures remain available. Later watchdog documentation is
+a docs-only follow-up; the immutable 661d30 archive retains its recorded 7c919
+source and bytes. No production-code change follows the qualified candidate;
+the sole later Rust difference is inside cfg(test), independently desktop-tested.
+Remote workspace 181 passed/0 failed/19 ignored and desktop 47/0/1 ignored remain
+the applicable checks. No local engineering build/test ran.
+
+`preflight/final-inventory.json` SHA256
+`e94da734a3d3aa2737df88101a183fafa43ff2f089e95947f8a8bb7436f223a8`
+records all commands/exits, packages/modules, resources, base pools, devices,
+processes and installed hashes. Public helper listing succeeds with zero native
+volumes. MD, GELI mappings and native session JSON are empty; no fixture mount,
+Java/guardian/native crypto/folder engine, GUI/Xvfb, Cargo or rustc worker remains.
+Both runner lock namespaces are absent. Only the accounted base pools/datasets
+are mounted. The owned 24 GiB disk serial/domain/geometry is unchanged, including
+all other VM disks; `preflight/shutdown-file-domain.json` retains the hypervisor
+observation. No Buran reboot/shutdown, forced cleanup or kernel debugging ran.
+
+Both cohorts restore exact rc.conf SHA256
+`e6947fa7254b6a758f03e57d4106aabb6a1375f70239d5dcd948b385fbcd5b88`.
+The owned rc.d service and targets are absent. No temporary authorization rule
+was added; existing sudoers files remain. Owned X11 cookie/socket/lock and child
+processes are gone; retained window output contains only logs/frame/results.
+Stock fusefs/FUSE access and the previously authorized persistent user-mount
+prerequisites remain accounted host configuration.
+
+`preflight/final-retained-state.json` sanitizes the retained states without
+copying raw guardian nonces. Four current guardian evidence directories are
+terminal RETIRED 7, all 127 flags/all 1023 checks, wait-exited 0 and no error; their
+workers are absent and no session/provider remains. Thirty historical failed
+folder evidence directories and two old session journals remain preserved. Both
+old journals name the earlier failed ext4 directory backings, carry a different
+kernel boot identity and have no current mount or live original process. They
+are historical recovery metadata, not live mounts or permission to detach a
+current resource. Owner: this FreeBSD qualification branch; next action for
+those damaged-image artifacts is to retain the original/copies and failed receipts
+for any future separately authorized manual recovery. No stale evidence directory is removed
+merely because its recorded PID is absent.
+
+Intentional scratch retained: the owned runner ZFS dataset, data-only desktop
+fixture dataset, closed successful/failed fixtures, administrator package/config
+backups and safe native receipts. Empty protected mountpoint parents and terminal
+guardian logs are retained as evidence. They are not active product sessions.
+The final host claim is released only after this inventory/report checkpoint.
+Every 29-tag requirement is matched to its actual source/artifact/run above;
+no required late-stage operation or dependency remains. No external push or merge
+was performed.
