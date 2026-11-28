@@ -6,8 +6,8 @@
     "path": "target/goal-validation/native-fresh-20261127/hosts/netbsd/cases/applicability-final.json",
     "sha256": "39a9bbfa313edc67dfc08fcdadbcd4054c55bdf320e52e3a35b80878880bb3e8"
   },
-  "corrected_ledger": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/applicability-final.json",
-  "corrected_ledger_sha256": "3e333bde82c46f420218e5d791a01fe8a7d4c31ecf302db98a977c39fd65cb65",
+  "corrected_ledger": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/applicability-final.json",
+  "corrected_ledger_sha256": "fd77669f3999502691f53da7eebfec26932a06db353adc856e178cede6d458b3",
   "scope": "Twelve assigned CGD/CryFS cell corrections; eleven assigned namespace cases passed and integrated. Historical dispositions/failures and settled CryFS/exFAT exclusion unchanged.",
   "changes": [
     {
@@ -95,10 +95,10 @@
         },
         "namespace_supplement": {
           "status": "passed",
-          "run_id": "20261128-netbsd-finish-02",
+          "run_id": "20261128-netbsd-finish-03",
           "receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
-            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/result.json",
+            "sha256": "8d6c738853fb2d08b097fcda9056f8c81f95f633f4d764cff3ac82384051493a",
             "case": {
               "filesystem": "ext4",
               "backend": "cgd",
@@ -123,21 +123,21 @@
             "unlink": 2,
             "rmdir": 4
           },
-          "normal_reopen_absence": ".namespace-delete-60e82dd00652484d8bac40437047e53c",
+          "normal_reopen_absence": ".namespace-delete-37c60a7c59034f2d9615ee16f86dce8b",
           "protected_sha256": {
-            ".namespace-protected-0e500f4a8626477190e6a61dbff385f7": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+            ".namespace-protected-82a85213c8bf40b48257fc4158828eea": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
           },
           "controller_exit_receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
-            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/controller-exit.json",
+            "sha256": "ab7c3e4e3f6e03789c27a254a695ac709e8835f1b209d52b4deacc6c7df1fe2b"
           },
           "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
           "native_identity": {
             "type": "puffs|/dev/cgd0a",
             "source": "/dev/puffs",
-            "target": "/tmp/lurker-namespace-8e-20261127/ext4/outer",
-            "fsid": 51981,
-            "fsidx0": 51981,
+            "target": "/tmp/lurker-namespace-03-20261128/ext4/outer",
+            "fsid": 51990,
+            "fsidx0": 51990,
             "fsidx1": 27339,
             "owner": 0
           },
@@ -262,10 +262,10 @@
         },
         "namespace_supplement": {
           "status": "passed",
-          "run_id": "20261128-netbsd-finish-02",
+          "run_id": "20261128-netbsd-finish-03",
           "receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
-            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/result.json",
+            "sha256": "8d6c738853fb2d08b097fcda9056f8c81f95f633f4d764cff3ac82384051493a",
             "case": {
               "filesystem": "ext4",
               "backend": "cryfs",
@@ -290,21 +290,21 @@
             "unlink": 2,
             "rmdir": 4
           },
-          "normal_reopen_absence": ".namespace-delete-55e1bf793ec849949e15ab7aea82f882",
+          "normal_reopen_absence": ".namespace-delete-6c3b2f91d1724239a3596df7187d4227",
           "protected_sha256": {
-            ".namespace-protected-1a1cc041be724a37a4bc2236e464d004": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+            ".namespace-protected-0e73f3af29c3469094a93d566c6ca1c9": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
           },
           "controller_exit_receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
-            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/controller-exit.json",
+            "sha256": "ab7c3e4e3f6e03789c27a254a695ac709e8835f1b209d52b4deacc6c7df1fe2b"
           },
           "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
           "native_identity": {
             "type": "puffs|cryfs@/tmp/lurker-namespa",
             "source": "/dev/puffs",
-            "target": "/tmp/lurker-namespace-8e-20261127/ext4/inner",
-            "fsid": 51985,
-            "fsidx0": 51985,
+            "target": "/tmp/lurker-namespace-03-20261128/ext4/inner",
+            "fsid": 51994,
+            "fsidx0": 51994,
             "fsidx1": 27339,
             "owner": 1300
           },
@@ -414,10 +414,10 @@
         },
         "namespace_supplement": {
           "status": "passed",
-          "run_id": "20261128-netbsd-finish-02",
+          "run_id": "20261128-netbsd-finish-03",
           "receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
-            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/result.json",
+            "sha256": "8d6c738853fb2d08b097fcda9056f8c81f95f633f4d764cff3ac82384051493a",
             "case": {
               "filesystem": "ufs1",
               "backend": "cgd",
@@ -442,19 +442,19 @@
             "unlink": 2,
             "rmdir": 4
           },
-          "normal_reopen_absence": ".namespace-delete-edfd7e5597c546f98f19bc0e7e5ef01f",
+          "normal_reopen_absence": ".namespace-delete-640b8a7059b247c2b9f26c1512d27b55",
           "protected_sha256": {
-            ".namespace-protected-7fd2e9e1c6c645519ed022efe6b0dad0": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+            ".namespace-protected-04cf69338195453a8dc912358492fcf9": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
           },
           "controller_exit_receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
-            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/controller-exit.json",
+            "sha256": "ab7c3e4e3f6e03789c27a254a695ac709e8835f1b209d52b4deacc6c7df1fe2b"
           },
           "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
           "native_identity": {
             "type": "ffs",
             "source": "/dev/cgd0d",
-            "target": "/tmp/lurker-namespace-8e-20261127/ufs1/outer",
+            "target": "/tmp/lurker-namespace-03-20261128/ufs1/outer",
             "fsid": 5123,
             "fsidx0": 5123,
             "fsidx1": 1931,
@@ -581,10 +581,10 @@
         },
         "namespace_supplement": {
           "status": "passed",
-          "run_id": "20261128-netbsd-finish-02",
+          "run_id": "20261128-netbsd-finish-03",
           "receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
-            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/result.json",
+            "sha256": "8d6c738853fb2d08b097fcda9056f8c81f95f633f4d764cff3ac82384051493a",
             "case": {
               "filesystem": "ufs1",
               "backend": "cryfs",
@@ -609,21 +609,21 @@
             "unlink": 2,
             "rmdir": 4
           },
-          "normal_reopen_absence": ".namespace-delete-cd97df76e8624d89bb3be2dd94f956fa",
+          "normal_reopen_absence": ".namespace-delete-5b332e3b2ed64ba2a59929018e8ae501",
           "protected_sha256": {
-            ".namespace-protected-2791e91a79e94d29a1db8712ae482c19": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+            ".namespace-protected-3ebd3bdb6fd1479baf9229e124eea652": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
           },
           "controller_exit_receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
-            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/controller-exit.json",
+            "sha256": "ab7c3e4e3f6e03789c27a254a695ac709e8835f1b209d52b4deacc6c7df1fe2b"
           },
           "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
           "native_identity": {
             "type": "puffs|cryfs@/tmp/lurker-namespa",
             "source": "/dev/puffs",
-            "target": "/tmp/lurker-namespace-8e-20261127/ufs1/inner",
-            "fsid": 51973,
-            "fsidx0": 51973,
+            "target": "/tmp/lurker-namespace-03-20261128/ufs1/inner",
+            "fsid": 51982,
+            "fsidx0": 51982,
             "fsidx1": 27339,
             "owner": 1300
           },
@@ -733,10 +733,10 @@
         },
         "namespace_supplement": {
           "status": "passed",
-          "run_id": "20261128-netbsd-finish-02",
+          "run_id": "20261128-netbsd-finish-03",
           "receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
-            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/result.json",
+            "sha256": "8d6c738853fb2d08b097fcda9056f8c81f95f633f4d764cff3ac82384051493a",
             "case": {
               "filesystem": "ufs2",
               "backend": "cgd",
@@ -761,19 +761,19 @@
             "unlink": 2,
             "rmdir": 4
           },
-          "normal_reopen_absence": ".namespace-delete-ba8b424ed7b14a3685cddebb670e3188",
+          "normal_reopen_absence": ".namespace-delete-f55d2a85cf354981bd361453d5ca9a41",
           "protected_sha256": {
-            ".namespace-protected-045e83bec4274378bc486d59ca6c7509": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+            ".namespace-protected-39a22d3da99c485d9858833d8c70cbb6": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
           },
           "controller_exit_receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
-            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/controller-exit.json",
+            "sha256": "ab7c3e4e3f6e03789c27a254a695ac709e8835f1b209d52b4deacc6c7df1fe2b"
           },
           "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
           "native_identity": {
             "type": "ffs",
             "source": "/dev/cgd0d",
-            "target": "/tmp/lurker-namespace-8e-20261127/ufs2/outer",
+            "target": "/tmp/lurker-namespace-03-20261128/ufs2/outer",
             "fsid": 5123,
             "fsidx0": 5123,
             "fsidx1": 1931,
@@ -900,10 +900,10 @@
         },
         "namespace_supplement": {
           "status": "passed",
-          "run_id": "20261128-netbsd-finish-02",
+          "run_id": "20261128-netbsd-finish-03",
           "receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
-            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/result.json",
+            "sha256": "8d6c738853fb2d08b097fcda9056f8c81f95f633f4d764cff3ac82384051493a",
             "case": {
               "filesystem": "ufs2",
               "backend": "cryfs",
@@ -928,21 +928,21 @@
             "unlink": 2,
             "rmdir": 4
           },
-          "normal_reopen_absence": ".namespace-delete-d0320785c23e493abf00da53eb041d2a",
+          "normal_reopen_absence": ".namespace-delete-2dee82842a7b4d9f84690daddfcfc2e5",
           "protected_sha256": {
-            ".namespace-protected-bd1fa429c9d949d4aebe55834fe4c065": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+            ".namespace-protected-e81343667f65438eab127ea435cdd80a": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
           },
           "controller_exit_receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
-            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/controller-exit.json",
+            "sha256": "ab7c3e4e3f6e03789c27a254a695ac709e8835f1b209d52b4deacc6c7df1fe2b"
           },
           "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
           "native_identity": {
             "type": "puffs|cryfs@/tmp/lurker-namespa",
             "source": "/dev/puffs",
-            "target": "/tmp/lurker-namespace-8e-20261127/ufs2/inner",
-            "fsid": 51977,
-            "fsidx0": 51977,
+            "target": "/tmp/lurker-namespace-03-20261128/ufs2/inner",
+            "fsid": 51986,
+            "fsidx0": 51986,
             "fsidx1": 27339,
             "owner": 1300
           },
@@ -1052,10 +1052,10 @@
         },
         "namespace_supplement": {
           "status": "passed",
-          "run_id": "20261128-netbsd-finish-02",
+          "run_id": "20261128-netbsd-finish-03",
           "receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
-            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/result.json",
+            "sha256": "8d6c738853fb2d08b097fcda9056f8c81f95f633f4d764cff3ac82384051493a",
             "case": {
               "filesystem": "hammer2",
               "backend": "cgd",
@@ -1080,19 +1080,19 @@
             "unlink": 2,
             "rmdir": 4
           },
-          "normal_reopen_absence": ".namespace-delete-fdc2939ae5e54abdae255d9450539588",
+          "normal_reopen_absence": ".namespace-delete-1bb63ea70a164c04a17327ef6ffceeab",
           "protected_sha256": {
-            ".namespace-protected-b06aed22dffd42699eefcf30b2daa2b4": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+            ".namespace-protected-ef0f7d5905d44224b5ceedeb316685ca": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
           },
           "controller_exit_receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
-            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/controller-exit.json",
+            "sha256": "ab7c3e4e3f6e03789c27a254a695ac709e8835f1b209d52b4deacc6c7df1fe2b"
           },
           "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
           "native_identity": {
             "type": "hammer2",
             "source": "/dev/cgd0a@DATA",
-            "target": "/tmp/lurker-namespace-8e-20261127/hammer2/outer",
+            "target": "/tmp/lurker-namespace-03-20261128/hammer2/outer",
             "fsid": 65280,
             "fsidx0": 65280,
             "fsidx1": 488938,
@@ -1219,10 +1219,10 @@
         },
         "namespace_supplement": {
           "status": "passed",
-          "run_id": "20261128-netbsd-finish-02",
+          "run_id": "20261128-netbsd-finish-03",
           "receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
-            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/result.json",
+            "sha256": "8d6c738853fb2d08b097fcda9056f8c81f95f633f4d764cff3ac82384051493a",
             "case": {
               "filesystem": "hammer2",
               "backend": "cryfs",
@@ -1247,21 +1247,21 @@
             "unlink": 2,
             "rmdir": 4
           },
-          "normal_reopen_absence": ".namespace-delete-58f1f191d2194ac487970717abdc8f0b",
+          "normal_reopen_absence": ".namespace-delete-805acdb260854c2faeea00d83ca0ef49",
           "protected_sha256": {
-            ".namespace-protected-efd94fcd878f4c42b12f34f96ea9a5af": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+            ".namespace-protected-08b3827babe64d4b98768a3ce299c804": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
           },
           "controller_exit_receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
-            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/controller-exit.json",
+            "sha256": "ab7c3e4e3f6e03789c27a254a695ac709e8835f1b209d52b4deacc6c7df1fe2b"
           },
           "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
           "native_identity": {
             "type": "puffs|cryfs@/tmp/lurker-namespa",
             "source": "/dev/puffs",
-            "target": "/tmp/lurker-namespace-8e-20261127/hammer2/inner",
-            "fsid": 51989,
-            "fsidx0": 51989,
+            "target": "/tmp/lurker-namespace-03-20261128/hammer2/inner",
+            "fsid": 51998,
+            "fsidx0": 51998,
             "fsidx1": 27339,
             "owner": 1300
           },
@@ -1374,10 +1374,10 @@
         },
         "namespace_supplement": {
           "status": "passed",
-          "run_id": "20261128-netbsd-finish-02",
+          "run_id": "20261128-netbsd-finish-03",
           "receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
-            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/result.json",
+            "sha256": "8d6c738853fb2d08b097fcda9056f8c81f95f633f4d764cff3ac82384051493a",
             "case": {
               "filesystem": "ntfs",
               "backend": "cgd",
@@ -1402,7 +1402,7 @@
             "unlink": 2,
             "rmdir": 4
           },
-          "normal_reopen_absence": ".namespace-delete-edc6dcbc16924b3b9df4c589c60acc96",
+          "normal_reopen_absence": ".namespace-delete-c3a1c8c0543d4417a97f63892ea5a489",
           "protected_sha256": {
             "Lurker payload/bitcoin.pdf": "b1674191a88ec5cdd733e4240a81803105dc412d6c6708d53ab94fc248f4f553",
             "Lurker payload/ethereum.pdf": "d67c009c5d5a0542c8288aee3c4d470b3e2dbe6e664f72f00011543608477fa9",
@@ -1411,28 +1411,20 @@
             "Lurker payload/second.txt": "86439bc0761646c5ed65902279dd551d892c1f038a76974783fd66b814e0f677"
           },
           "controller_exit_receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
-            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/controller-exit.json",
+            "sha256": "ab7c3e4e3f6e03789c27a254a695ac709e8835f1b209d52b4deacc6c7df1fe2b"
           },
           "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
           "native_identity": {
             "type": "puffs|perfuse|fuseblk",
             "source": "/dev/cgd0a",
-            "target": "/tmp/lurker-namespace-8e-20261127/ntfs/outer",
-            "fsid": 51991,
-            "fsidx0": 51991,
+            "target": "/tmp/lurker-namespace-03-20261128/ntfs/outer",
+            "fsid": 52000,
+            "fsidx0": 52000,
             "fsidx1": 27339,
             "owner": 0
           },
-          "fixture_originals_preserved": true,
-          "normal_close_continuation": {
-            "first_attempt": {
-              "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result-first-attempt.json",
-              "sha256": "5d90524c6853edf5faddbfa54fb9abedc4c6f3007a5bebd56f1ca06e706f401d"
-            },
-            "outcome": "Initial final backing close returned Device busy; exact preserved mount/session revalidated, fstat found no listed consumers, normal installed CLI retry exited zero. No force or provider process signal.",
-            "continuation_source_commit": "7cc58b244596412d8bdf5c24705a9becd829fa5a"
-          }
+          "fixture_originals_preserved": true
         },
         "superseded_identity_and_pointers": {
           "filesystem": "ntfs",
@@ -1554,10 +1546,10 @@
         },
         "namespace_supplement": {
           "status": "passed",
-          "run_id": "20261128-netbsd-finish-02",
+          "run_id": "20261128-netbsd-finish-03",
           "receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
-            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/result.json",
+            "sha256": "8d6c738853fb2d08b097fcda9056f8c81f95f633f4d764cff3ac82384051493a",
             "case": {
               "filesystem": "ntfs",
               "backend": "cryfs",
@@ -1582,33 +1574,25 @@
             "unlink": 2,
             "rmdir": 4
           },
-          "normal_reopen_absence": ".namespace-delete-50343db2c986438e8c16a8eee444f627",
+          "normal_reopen_absence": ".namespace-delete-46a7fefe4a0f4a238cc4f158caa58e4c",
           "protected_sha256": {
-            ".namespace-protected-f7359bd6119042b6a82ebb8f2af9b2a9": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
+            ".namespace-protected-bef17a14a80b4f6285066682a7fc17b7": "3e5ad728e2b7cb72608491a07632b0466103e3c67ad80af9e2360e47a8062462"
           },
           "controller_exit_receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
-            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/controller-exit.json",
+            "sha256": "ab7c3e4e3f6e03789c27a254a695ac709e8835f1b209d52b4deacc6c7df1fe2b"
           },
           "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
           "native_identity": {
             "type": "puffs|cryfs@/tmp/lurker-namespa",
             "source": "/dev/puffs",
-            "target": "/tmp/lurker-namespace-8e-20261127/ntfs/inner",
-            "fsid": 51995,
-            "fsidx0": 51995,
+            "target": "/tmp/lurker-namespace-03-20261128/ntfs/inner",
+            "fsid": 52004,
+            "fsidx0": 52004,
             "fsidx1": 27339,
             "owner": 1300
           },
-          "fixture_originals_preserved": true,
-          "normal_close_continuation": {
-            "first_attempt": {
-              "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result-first-attempt.json",
-              "sha256": "5d90524c6853edf5faddbfa54fb9abedc4c6f3007a5bebd56f1ca06e706f401d"
-            },
-            "outcome": "Initial final backing close returned Device busy; exact preserved mount/session revalidated, fstat found no listed consumers, normal installed CLI retry exited zero. No force or provider process signal.",
-            "continuation_source_commit": "7cc58b244596412d8bdf5c24705a9becd829fa5a"
-          }
+          "fixture_originals_preserved": true
         },
         "superseded_identity_and_pointers": {
           "filesystem": "ntfs",
@@ -1718,10 +1702,10 @@
         },
         "namespace_supplement": {
           "status": "passed",
-          "run_id": "20261128-netbsd-finish-02",
+          "run_id": "20261128-netbsd-finish-03",
           "receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
-            "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467",
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/result.json",
+            "sha256": "8d6c738853fb2d08b097fcda9056f8c81f95f633f4d764cff3ac82384051493a",
             "case": {
               "filesystem": "exfat",
               "backend": "cgd",
@@ -1746,7 +1730,7 @@
             "unlink": 2,
             "rmdir": 4
           },
-          "normal_reopen_absence": ".namespace-delete-45e63d1f6e524a46a8fda4ee067e70e4",
+          "normal_reopen_absence": ".namespace-delete-db07e2e718fe4c51922a0423d4d55037",
           "protected_sha256": {
             "Lurker payload/bitcoin.pdf": "b1674191a88ec5cdd733e4240a81803105dc412d6c6708d53ab94fc248f4f553",
             "Lurker payload/ethereum.pdf": "d67c009c5d5a0542c8288aee3c4d470b3e2dbe6e664f72f00011543608477fa9",
@@ -1755,16 +1739,16 @@
             "Lurker payload/second.txt": "86439bc0761646c5ed65902279dd551d892c1f038a76974783fd66b814e0f677"
           },
           "controller_exit_receipt": {
-            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/controller-exit.json",
-            "sha256": "b1cb95b104c006d3cd18f1096b2a9f18df26691df3ac10aad65df4e3765cfc8f"
+            "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/controller-exit.json",
+            "sha256": "ab7c3e4e3f6e03789c27a254a695ac709e8835f1b209d52b4deacc6c7df1fe2b"
           },
           "worker_exit_contract": "Pinned PTY harness bounded_payload_call requires native waitpid normal exit 0 and successful child JSON before returning; all case calls returned successfully.",
           "native_identity": {
             "type": "puffs|/dev/cgd0a",
             "source": "/dev/puffs",
-            "target": "/tmp/lurker-namespace-8e-20261127/exfat/outer",
-            "fsid": 51997,
-            "fsidx0": 51997,
+            "target": "/tmp/lurker-namespace-03-20261128/exfat/outer",
+            "fsid": 52006,
+            "fsidx0": 52006,
             "fsidx1": 27339,
             "owner": 0
           },
@@ -1920,13 +1904,13 @@
     }
   ],
   "previous_corrected_ledger": {
-    "path": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-01/cases/applicability-final.json",
-    "sha256": "02b7f6cf2bc330b6489427e5ff5879a2cc90faf8551c69bb10705a815af7f6f4"
+    "path": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/applicability-final.json",
+    "sha256": "3e333bde82c46f420218e5d791a01fe8a7d4c31ecf302db98a977c39fd65cb65"
   },
   "namespace_aggregate": {
     "receipt": {
-      "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/namespace/result.json",
-      "sha256": "5a40416391516f3a9f320ac4cb83e9d43dd6e5069adcaae309c034e007113467"
+      "path": "target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/cases/namespace/result.json",
+      "sha256": "8d6c738853fb2d08b097fcda9056f8c81f95f633f4d764cff3ac82384051493a"
     },
     "status": "passed-six-CGD-five-CryFS-namespace-supplements",
     "case_count": 11,
