@@ -1,221 +1,219 @@
 # NetBSD host-finish results — 2026-11-28
 
-The host assignment is incomplete. The earlier all-fourteen-complete claim was
-incorrect. Replacement-fixture ZFS controls/reboot passed, but do not satisfy
-the required original-fixture continuation or its dependent reboot sequence.
-All eleven namespace scopes passed and six ledger corrections have evidence;
-the NTFS final backing close failed once with Device busy, then passed on a
-normal retry. Its cause remains unresolved. Historical raw receipts are retained.
-The original ZFS fixture and failed diagnostic clone remain preserved.
+The remaining assigned work was executed in `20261128-netbsd-finish-03`.
+The **original** ZFS fixture completed its alias continuation and dependent
+configured encrypted-CGD reboot. All eleven namespace scopes were then executed
+again in the prescribed order. The NTFS close failure was reproduced through
+both installed Lurker and direct native engines, assessed with syscall traces,
+last-stage vnode snapshots and official source, and retained as a native
+close condition requiring an explicit ordinary retry. All mappings closed.
 
-Branch: `host-finish-20261128-netbsd`, dedicated worktree
-`/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-netbsd`.
+The earlier run 02 claim that replacement tests completed the original-fixture
+requirement was wrong. Commit `422e927` retracts it. The previous report remains
+in Git history; original derived completion records are preserved under run 03
+`superseded/`, with correction/supersession notices in run 02. Replacement passes
+remain valid observations of that replacement; they are not the original proof.
+
+Branch: `host-finish-20261128-netbsd`.
+Worktree: `/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-netbsd`.
 Original handoff: `c8148ab2010aad831da7984e3ccf965fa08d32ae`.
-The current canonical plan's independent implementation authority was also read;
-no peer approval, main merge or external push is part of this run.
-Canonical unrelated work was preserved. No Rust/product code changed.
+Unrelated canonical changes were preserved. No main merge, push or release.
 
-## Evidence and frozen candidate
+## Task accounting
 
-Current run: `20261128-netbsd-finish-02`, evidence root:
-`/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/`.
-Relative evidence paths below resolve there unless another run is named.
-Earlier diagnostic/ledger evidence remains in sibling run
-`20261128-netbsd-finish-01`; historical native qualification remains under
-`target/goal-validation/native-fresh-20261127/hosts/netbsd/` in the canonical checkout.
+| Filesystem | Already done and reused | Work completed in run 03 | Still remaining in assigned scope |
+| --- | --- | --- | --- |
+| ext4 | Installed8e CGD/CryFS payload, permissions and persistence | Both namespace scopes repeated after original ZFS; NETBSD-EXT4-DELETE and NETBSD-EXT4-LEDGER delivered | None |
+| UFS1 | Installed8e CGD/CryFS payload, permissions and persistence | Both ordered namespace scopes; UFS1-NAMESPACE and UFS1-LEDGER delivered; conservative process-exit close refusal retained and normally reconciled | None |
+| UFS2 | Installed8e native CGD/CryFS payload, permissions and persistence | Both ordered namespace scopes; UFS2-DELETE and UFS2-LEDGER delivered | None |
+| HAMMER2 | Existing HAMMER2_WRITE=1 cohort and installed8e workflows | Both ordered scopes on fresh 1.25 GiB image; HAMMER2-NAMESPACE and HAMMER2-LEDGER delivered | None |
+| NTFS | Installed8e CGD/CryFS workflows and socket prerequisite | Both ordered scopes; matched native close diagnosis and explicit normal retry; NTFS-DELETE and NTFS-LEDGER delivered with the native close condition below | None; single-attempt native close reliability is not claimed |
+| exFAT | Installed8e CGD lifecycle/device qualification; settled CryFS exclusion | Ordered CGD clone scope; NETBSD-EXFAT-NAMESPACE and NETBSD-EXFAT-LEDGER delivered | None |
+| ZFS | Installed8e lifecycle, standalone hook and mock controls | Original inode 203920/GUID 4204438331015295971 recovered, then ZFS-ALIAS-CONTINUATION and ZFS-CGD-REBOOT executed on it | None; initial recovery import remains distinct from normal qualification |
+
+## Evidence and candidate
+
+Private evidence root, referenced below as `E`:
+`/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03/`.
+Run 01 contains the initial original-fixture diagnosis; run 02 contains the
+replacement tests and earlier namespace run. Their failures remain visible.
+Historical qualification resolves against the canonical repository's
+`target/goal-validation/native-fresh-20261127/hosts/netbsd/`.
 
 Installed product source: `8e09ac8779bfd022bff05a8753d351db5611a552`.
 Prefix: `/opt/lurker-native-fresh-20261127-netbsd/installed-8e09ac8`.
-Current SHA-256 identities were reread from the host:
 
 | Artifact | SHA-256 |
 | --- | --- |
-| Native package | `b5b886763cdd8edcc44e20db0332963e6c9be3e3568a9899da6f3ef8cb8803c0` |
+| Native package, carried with its original manifest | `b5b886763cdd8edcc44e20db0332963e6c9be3e3568a9899da6f3ef8cb8803c0` |
 | CLI | `29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7` |
 | Helper | `6b95679559a70cc9accab82adaa3db5c98e441a66331ac438e1f6fefd1f3d8f2` |
 | Desktop | `6b9832cd907889d8c51e6c6cf313ed5c7eb6b87d19d3b6d517aa69a6edda12d4` |
 | CryFS | `e1b3f3c9663acdf3c933e0d40dbb352ccd279ac28b7b8cd135ee2413a8b5c7e8` |
 
-All four installed binary hashes were rechecked during the assessment before
-this execution and still match. The prior installed8e native workflows,
-package/helper/desktop qualification and settled provider limits retain their
-original identities. This harness-only batch needs native Python checks and
-actual installed workflows, not a repeated Rust build/full matrix.
-NetBSD 11.1 GENERIC/amd64, Python 3.14.7, two CPUs, 4 GiB RAM, no swap;
-existing HAMMER2_WRITE=1 cohort and NTFS kern.sbmax=4194304 are retained.
-No package, provider, kernel, sudoers or product change was made.
+All four installed binaries were rehashed at terminal inventory. Earlier native
+package/helper/desktop qualification retains its original identity. No Rust,
+product, package, provider-library or kernel code changed in this run. Native
+Python checks and actual installed workflows validate these harness changes;
+no redundant Cargo build or full matrix was run.
 
-`manifests/source.json` records exact local recipe commits/hashes;
-`manifests/zfs-collected.json` authenticates collected ZFS receipts and logs.
-Privileged code/harness/probes run from administrator-controlled
-`/opt/lurker-host-finish-20261128-netbsd/finish-02b/`, with safe ancestors.
-Data directories are private under the identified work FFS.
+Host: NetBSD 11.1 GENERIC/amd64, Python 3.14.7, two CPUs, 4 GiB RAM, no swap.
+The existing access-library cohort, HAMMER2_WRITE=1 and kern.sbmax=4194304 remain.
+Privileged scripts/probes have administrator-controlled ancestors under
+`/opt/lurker-host-finish-20261128-netbsd/finish-03/`.
 
-## Retained original and unapproved fixture substitution
+## Original ZFS continuation and reboot
 
-The intervening reboot before run 01 removed the historical mounted session.
-The original image inode 203920 and mandatory parameters inode 203921 were
-preserved, with SHA-256 respectively
-`8190f3dd10d3e5bf7f14fffd685c604c02259aa779eef6b54d0926921057a690` and
+The original's four labels were ACTIVE and lacked a host ID. Its image and
+sidecar initially matched the historical hashes and inodes 203920/203921.
+A byte-identical diagnostic clone reproduced the normal-import refusal with
+native `/sbin/zpool`, independently of Lurker. This does not establish shared
+storage between VMs. `E/logs/original-labels-reconciled.json` and
+`upstream-import.json` preserve the labels and native refusal.
+
+The user then explicitly authorized destructive test-host recovery in reply to
+the controlled-import question. `recover-original.py` performed one recovery
+`zpool import -f -N` on the diagnostic clone, normally exported it and checked
+four EXPORTED labels, then repeated that recovery on the original. No dataset
+was mounted during either recovery. Both mappings closed normally. These two
+force imports are **recovery**, not normal-import passes. No rewind, filesystem
+repair, force export/unmount or host-ID/kernel workaround was used.
+`E/cases/zfs/recovery.json` records the exact commands and identity checks.
+
+The normal CLI then reopened the original at its original mountpoint
+`/tmp/lurker-zfs-cgd-sd-20261127`, pool
+`lurker_1524-1795774893237520885-5`, GUID `4204438331015295971`.
+Its image was continued, not reformatted or replaced. The controller re-bound
+the changed live session after the documented recovery and authenticated the
+same image inode, sidecar, alias and native chain.
+
+`E/cases/zfs/phase-A.json` proves actual core-registry flock coupling,
+UID/EUID/GID1300 payload and namespace operations, synced deletion/absence after
+normal reopen, append and five hashes, real busy-export refusal, fourteen
+identity-mismatch rejections, authenticated export and ordinary CLI cleanup.
+Expected negative worker exits and early failed harness attempts remain recorded.
+
+The dependent hook/reboot batch then ran on that same original. Before import,
+all four labels were EXPORTED with the original GUID. Normal CLI reopen verified
+five hashes, appended again, created a distinct sixth file, closed/reopened and
+verified all six. The exact owned hook was removed, restoring absence.
+Boot epochs: `1795875879` -> `1795878234`. Receipts:
+`E/cases/zfs/reboot-arm.json`, `reboot-preimport.json`, `reboot-finish.json`;
+actual dispatch exits are in `E/logs/original-*-exit.json`. The shutdown SSH
+connection closed during reboot; postboot identity/receipts establish its result.
+
+The original final image hash is
+`a31c298798f69d38f738443815b0ea2112db6c26b3a707a8674cf2d353e499e9`.
+It changed through the authorized recovery and required payload/append tests.
+Its mandatory sidecar remains
 `c9f50d67a748c4c53815caf723fe63cbb4b277e7241ca168eb0e7feeaefad8b8`.
-A byte-identical diagnostic clone refused normal import with “pool may be in
-use from other system”; its receipt and the original historical alias/reboot
-failures remain visible in run 01 and the historical evidence.
 
-The instruction “finish those remaining works” did not approve changing the
-original-fixture requirement. Run 02 preserved the original and failed clone
-and exercised the controls on a separately created 512 MiB replacement. It does not claim to have
-replayed the lost historical live session. Fresh source inode 249223:
-`/srv/lurker-lkl-native-20261127/host-finish-20261128-zfs-02/vault.img`;
-pool `lurker_1925-1795875603433407970-5`, GUID `9578132705828268603`;
-mount `/tmp/lurker-zfs-host-finish-20261128-02`. The same replacement was used
-for phase A and the configured reboot. No force import/export/unmount, repair,
-original overwrite or host-ID/kernel workaround was used.
+## Ordered namespace proof and NTFS close assessment
 
-## Replacement ZFS validation; original requirements remain unmet
+`E/cases/namespace/result.json` records six CGD/native and five CryFS scopes,
+released only by the original ZFS phase-A and reboot receipts.
+`controller-exit.json` links the actual successful controller exit to its raw
+SSH dispatch receipt. Every scope proves actual UID/EUID/GID/EGID1300, groups
+[1300], stable native mount identity, four rename variants, two unlinks, four
+rmdirs, synchronization, absence after normal reopen and protected hashes.
 
-`ZFS-ALIAS-CONTINUATION`: incomplete. The following controls passed on the
-replacement only; original-fixture continuation has not executed.
-`cases/zfs/phase-A.json` and `phase-a-exit.json` prove real core-registry flock
-coupling, actual UID/EUID/GID 1300 namespace/payload operations, all four rename
-variants, synced deletion/absence after reopen, five payload hashes after
-append/reopen, busy-export refusal, fourteen distinct identity mismatch controls,
-authenticated export, terminal worker exits and ordinary installed-CLI mapping
-cleanup. All CGD/vnd units were idle afterward.
+The NTFS final outer close again returned Device busy. The controller preserved
+that failed operation, revalidated the same native/core/source identities and
+protected hashes, recorded `fstat -f` with no listed consumers, then made one
+explicit ordinary CLI retry, which succeeded. No force or provider signal.
 
-The first creation/capture stopped with EBUSY when the old unexecuted harness
-opened an already mounted block vdev. `create-exit.json`/`create.log` preserve
-that attempt. The revised harness authenticates repeated nofollow block-node
-metadata, held alias-directory metadata and the independent raw-device CGD/vnd
-ioctl chain under the same core flock. `freeze-created.json` binds the existing
-fresh fixture to its original successful create/mount and native-chain receipts;
-it was not recreated. The original fourteen controls still run against the real
-valid base identity; no guard was removed to manufacture an export pass.
+The additional matched control used the official installed NTFS-3G 2026.2.25
+binary directly, the same CGD partition/options/privilege and qualified native
+libraries, and the same CryFS engine directly as UID1300. It required natural
+CryFS exit after the same three-cycle namespace/reopen workload. Both the CLI
+and direct native case reached `unmount(path, 0) -> EBUSY`; their next normal
+closes succeeded. This attributes the refusal to the native close path.
 
-`ZFS-CGD-REBOOT`: partial. The following reboot passed on the replacement,
-not after the required original-fixture phase A. `cases/zfs/reboot-arm.json`,
-`reboot-preimport.json`, `reboot-finish.json` and their actual exit receipts
-record one ordinary `shutdown -r now`, exact identity-bound temporary hook export,
-four EXPORTED labels with matching GUID before any import, inspection-only maps
-closed normally, installed CLI reopen without force, all five existing hashes,
-a second append plus a distinct new file, close/reopen verification of six hashes,
-and exact hook inode/hash removal with restored absence.
-Preboot epoch `1795847047`; postboot epoch `1795875879`.
+After all ordinary supplements ended, one final read-only `pstat -vn` inspection
+captured the native vnode state. Before close there were 42 vnodes, including
+referenced directory/parent nodes. The failed unmount reclaimed every non-root
+vnode; only the root remained, with USE=1. The next normal close succeeded.
+The observed mechanism is native vnode reclamation across close attempts.
+Official NetBSD 11 source enables dot-dot caching in perfuse, releases cached
+parent references during PUFFS reclaim, and bounds `vflush` to three passes.
+Parent-reference/retry exhaustion explains these observations; that last
+function-level explanation is a source-based inference, not an injected kernel
+trace. No novel kernel fix or automatic product retry was introduced.
 
-The work wedge changed from dk3 to dk2 across this reboot. The same disk GUID
-`b704b412-4c7a-4af9-a6ee-c2a6c25296a6`, partition GUID
-`866861f7-c850-4cd7-9b3e-5468c5a5db97`, geometry, FFS ID
-`6b08efda 127a281d` and source inode were verified before remount/inspection.
-Only the authenticated filesystem device number was rebased in postboot
-comparison; original preboot receipts remain unchanged.
-`logs/postboot-disk-reconcile.json` preserves the initial literal-wedge guard
-stop; `postboot-disk-reconcile-resolved.json` and
-`cases/zfs/postboot-workdisk.json` record the corrected identity reconciliation.
-No second shutdown was issued.
+The assigned failure assessment is closed under the plan's matched-upstream
+benchmark. The native close condition remains explicit: a first ordinary close
+can return EBUSY and require a subsequent ordinary close. Required namespace,
+reopen-absence, hash and normal mapping-cleanup proofs passed. This does not
+claim reliable single-attempt close or remove any prescribed namespace test.
+Decisive evidence: `E/validation/ntfs-close-assessment.json`,
+`E/cases/ntfs/{cli,native,native-vnodes}.json`, raw ktrace files, vnode snapshots,
+and `E/logs/{ntfs-cli-trace,ntfs-native-trace,vflush-cause-source,puffs-root-references}.json`.
+Official sources and hashes: `E/manifests/official-source.json`.
 
-## Task ledger and completed namespace validation
+Source references:
+https://raw.githubusercontent.com/NetBSD/src/netbsd-11/sys/kern/vfs_mount.c
+https://raw.githubusercontent.com/NetBSD/src/netbsd-11/sys/fs/puffs/puffs_vfsops.c
+https://raw.githubusercontent.com/NetBSD/src/netbsd-11/sys/fs/puffs/puffs_vnops.c
+https://raw.githubusercontent.com/NetBSD/src/netbsd-11/lib/libperfuse/perfuse.c
+https://man.netbsd.org/pstat.8
 
-The observations below retain their actual fixture and run identities. The
-required original-ZFS-before-supplements sequence was not fulfilled. Passing
-namespace scopes do not erase that deviation. No deep-memory/kernel debugging
-operation has been identified as necessary.
+The first ordered UFS1 attempt detached CryFS but conservatively rejected an
+incomplete process birth identity during natural exit. The retained process-query
+implementation explicitly treats that transition as an error. The continuation
+verified native mount absence, made a normal CLI close retry, reopened and proved
+the same deleted namespace absent and protected hashes unchanged. It then
+continued the other five filesystems. Its first failed controller/log and later
+successful controller remain separate.
 
-| Filesystem | Established work reused | Work completed in this run | Completed tags / remaining |
-| --- | --- | --- | --- |
-| ext4 | Installed8e CGD/CryFS payload, permissions, persistence | Both namespace scopes passed; ledger corrected and consolidated | NETBSD-EXT4-DELETE; NETBSD-EXT4-LEDGER. None remaining. |
-| UFS1 | Installed8e CGD/CryFS payload, permissions, persistence | Both namespace scopes passed; ledger corrected and consolidated | UFS1-NAMESPACE; UFS1-LEDGER. None remaining. |
-| UFS2 | Installed8e native CGD/CryFS payload, permissions, persistence | Both namespace scopes passed; ledger corrected and consolidated | UFS2-DELETE; UFS2-LEDGER. None remaining. |
-| HAMMER2 | Existing write-enabled cohort and installed8e workflows | Both namespace scopes passed on fresh 1.25 GiB container; ledger consolidated | HAMMER2-NAMESPACE; HAMMER2-LEDGER. None remaining. |
-| NTFS | Installed8e CGD continuation/CryFS; socket prerequisite | Both namespace scopes passed on clone; one busy backing close, normal retry passed; ledger consolidated | NTFS-DELETE partial: close-failure cause unresolved. NTFS-LEDGER corrections complete. |
-| exFAT | Installed8e CGD continuation/device; settled CryFS restriction | CGD clone namespace scope passed; ledger consolidated | NETBSD-EXFAT-NAMESPACE; NETBSD-EXFAT-LEDGER. None remaining. |
-| ZFS | Installed8e lifecycle, standalone hook, mock controls | Real alias/identity controls and configured encrypted-CGD reboot passed on replacement | ZFS-ALIAS-CONTINUATION incomplete; ZFS-CGD-REBOOT partial. Original-fixture requirements remain unmet. |
+Earlier diagnostic harness guard failures and the direct CryFS clone's
+anti-rollback/integrity refusal are also retained. The latter followed reuse of
+one filesystem ID with shared local integrity state; the matched direct control
+used its own documented local-state directory for the independent clone. No
+integrity check was disabled. These setup failures were not counted as passes.
 
-`cases/namespace/result.json` records six CGD/native inner-filesystem cases and
-five CryFS directory-encryption cases over those named native backings.
-`cases/namespace/controller-exit.json` records actual successful final controller
-exit. All eleven cases prove UID/EUID/GID/EGID 1300 and groups [1300], stable native
-mount identity across each worker, file and nonempty-directory rename within and
-between parents, synced unlink/rmdir, normal reopen absence and protected hashes.
-The pinned private harness's bounded worker checks native waitpid normal exit 0
-and successful child JSON before returning; CLI process exits are also recorded.
+## Ledgers, inventory and retained custody
 
-The first aggregate stopped at NTFS's final backing close with native Device busy,
-after both namespace scopes and their reopen proofs had passed. Its unchanged
-receipt is `cases/namespace/result-first-attempt.json`, with failed controller
-exit in `controller-first-exit.json` and decisive `ntfs/unmount-*.log`.
-The exact mounted source/session/FSID and protected hashes were revalidated;
-`fstat -f` listed no consumers. One ordinary installed-CLI close retry then exited
-zero, leaving all mappings idle. The continuation ran only the remaining exFAT
-case, preserved prior passes/failure, and restored scoped policy. No force,
-provider signal, automatic product retry feature or claim of a diagnosed provider
-root cause was introduced. The retry proves eventual normal cleanup, not the cause of the initial failure.
-No matched upstream control has yet explained this occurrence; it remains
-unresolved work under NTFS-DELETE, not an accepted upstream limitation.
+The tracked `results/netbsd-ledger-corrections.json` now links all eleven ordered
+namespace outcomes and the original ZFS receipts into the six corrected ledgers.
+Its complete 130-cell ledger is `E/cases/applicability-final.json`. All twelve
+original source/package/CLI/engine corrections are preserved. Historical status
+counts remain 12 passed, 2 blocked, 56 unavailable, 60 not applicable; these are
+applicability cells, not this run's test counts. Settled filesystem support,
+CryFS/exFAT publication and ReFUSE writable-mmap/SQLite WAL findings are unchanged.
 
-`results/netbsd-ledger-corrections.json` contains the twelve corrected before/after
-cells and eleven integrated namespace outcomes, with selectors/hashes into actual
-receipts. Its complete corrected 130-cell ledger is `cases/applicability-final.json`.
-Run 02 `validation/task-results.json`, `validation/final-audit.json` and
-`checkpoints/current.json` incorrectly claim overall completion. Their original
-bytes remain historical evidence; a superseding run 03 checkpoint/assessment
-records the actual incomplete state. They must not be used as completion proof.
-Historical dispositions/counts remain 12 passed, 2 blocked, 56 unavailable and
-60 not applicable; these are applicability cells, not this batch's test counts.
-The settled CryFS/exFAT atomic-publication and ReFUSE writable-mmap/SQLite WAL
-limits and all finalized support findings/ratings remain unchanged.
+`E/validation/terminal-inventory.json` authenticates the successful raw
+`E/logs/final-inventory-and-cleanup.json`: CGD8/vnd4 idle, no imported pool or
+product/provider/test controller, both shutdown hooks absent, usermount=0,
+/dev/putter root:wheel0600 with original inode/rdev, kern.sbmax=4194304, empty
+core registry and owned plaintext mountpoint directories removed, runner lock
+released, work FFS normally unmounted, three base mounts only. Final free space:
+work FFS 1,600,444 KiB; root 1,961,956 KiB. No sudoers/package change.
 
-## Terminal host inventory and retained evidence
+Original NTFS/exFAT image and sidecar hashes remain unchanged. The original ZFS,
+its recovered diagnostic clone and the run 02 replacement remain closed with
+mandatory parameters/private recovery metadata. Run 03 NTFS/exFAT images and
+both NTFS diagnostic clones, logs and per-clone integrity state remain closed
+on the work FFS. Passed new UFS1/UFS2/ext4/HAMMER2 images were reclaimed after
+identity/hash checks. The passed run 02 HAMMER2 image/sidecar were similarly
+reclaimed to provide space; its receipts remain. No failed evidence was erased.
+Administrator-controlled code and prior variants remain under the /opt prefix.
+This report owns retained evidence; later deliberate evidence cleanup may remove
+it. Nothing requires retaining a live mount, mapping, hook or job.
 
-`validation/terminal-inventory.json`, extracted from successful raw
-`logs/final-inventory-and-restore.json`, records all eight CGD/four vnode units
-idle, no imported pool, no product/test/provider controller process, both shutdown
-hooks absent, usermount restored to 0, /dev/putter restored root:wheel 0600 with
-its original inode/rdev, and kern.sbmax unchanged at 4194304.
-Only the three original base mounts remain; the identified work FFS was normally
-unmounted. The owned runner lock was released. Empty owned plaintext mountpoint
-directories and the empty core registry were removed after identity/flock checks.
-No sudoers or package authorization change was made.
+## Commits and checks
 
-Final hashing reconfirmed the original ZFS image/parameters unchanged and the
-original NTFS/exFAT images/parameters byte-identical to their clone inputs.
-Only fully passed new 128 MiB UFS1/UFS2/ext4 fixtures were reclaimed. Closed
-HAMMER2/NTFS/exFAT test images and the successful ZFS replacement remain on the
-unmounted work FFS with their mandatory metadata and private credentials;
-run 01's original failed image and diagnostic clone remain untouched.
-The test data directories and namespace-user logs remain for evidence review;
-administrator-controlled scripts/probes and prior source variants remain under
-the recorded /opt prefix. Their custodian is this report, with future removal
-only as deliberate evidence retention cleanup after integration; no test depends
-on keeping a mount or mapping live. Final free space before normal unmount was
-2,586,766 KiB on work FFS and 1,962,428 KiB on root.
+- `422e927`: completion-claim retraction.
+- `83968a1`, `e346ed2`: original recovery, identity-bound continuation and resume.
+- `963d55bb` through `8dbac10`: native NTFS comparisons, setup corrections and
+  explicitly last-stage vnode capture; exact variants are in the source manifest.
+- `7a59d64`, `f772692`: ordered original-gated supplements and recorded normal
+  close continuations.
+- `682612b`: six-ledger consolidation with original ZFS and ordered namespace evidence.
 
-No deep-memory inspection or kernel injection/debugging was needed or queued.
-There is no main merge, external push or release in this handback.
-
-## Source commits and checks
-
-- `98e73b3ff8d66c605dbc64cf41980f36d5cc2d84`: reviewed-v4 fresh-fixture adaptation.
-- `00f9c822c9c096e787e2e9385a7374e8e2fec011`: mounted block-node identity capture and retained creation resume.
-- `e4b60377521713411156d7ab07502b6f2fc95d73`: configured CGD reboot controller.
-- `badbf156f80ecb3e0b40e4e7b205f86fd5dde12e`: namespace release from exact replacement and reboot receipts.
-- `ea7a470b39e282f9b0217e1baccb7ea7f8808838`: cross-boot GPT/FFS identity reconciliation.
-- `7cc58b244596412d8bdf5c24705a9becd829fa5a`: normal NTFS close continuation and remaining exFAT case.
-- `ddfe8a2b20d2d6ebd1aa75ea7bd20598f00122b5`: all six ledger outcome consolidations.
-
-Each recipe change passed native NetBSD Python syntax checks and diff review
-before its committed source was deployed. Actual phase-A, configured shutdown
-hook, preimport/reopen and final namespace continuation processes exited zero;
-expected busy/negative worker exits and the first failed namespace controller
-exit remain explicit. Exact harness sources, executed variants and hashes are
-recorded in `manifests/source.json`; collected file hashes are in the three
-collection manifests and the final `manifests/evidence-files.json`.
-No product Rust code changed, so existing installed package/helper/desktop and
-workspace results retain their original identities without unnecessary reruns.
-
-## Reopened work — 2026-11-28
-
-Run `20261128-netbsd-finish-03` is investigating nonforced original ZFS recovery
-and the NTFS busy close. Required original continuation and dependent configured
-reboot remain unexecuted. No fixture substitution is approved. Run 02 raw passes,
-failures and manifests remain unchanged. See the sibling run 03 evidence and
-checkpoint for current execution state.
+Each executable harness variant passed native NetBSD Python compilation before
+its committed deployment. Local diff/reference/hash review checked the reports
+and ledgers. `E/manifests/source.json` records full commits/hashes; collection
+manifests and the final evidence manifest authenticate raw receipts. Original
+negative/failed exits remain separate from final successful controller exits.
+No kernel injection/debugger campaign was added. The only kernel-memory read
+was the final-stage existing pstat vnode inspection described above.
