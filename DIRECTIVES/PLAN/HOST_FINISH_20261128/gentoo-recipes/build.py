@@ -2,7 +2,7 @@ import os,pathlib,json,subprocess,time,hashlib,signal,shutil
 assert os.geteuid()==1300 and os.uname().nodename=='gentoo-core-01'
 commit=os.environ['LURKER_TEST_SOURCE_COMMIT'];job=pathlib.Path(os.environ['LURKER_TEST_JOB_DIR']);source=pathlib.Path.cwd()
 base=pathlib.Path('/srv/lurker-native-fresh-20261127-gentoo/host-finish-20261128');base.mkdir(mode=0o700,exist_ok=True);out=base/('build-'+commit[:12]);out.mkdir(mode=0o700);(out/'tmp').mkdir();(out/'source-manifest.json').write_bytes((job/'source-manifest.json').read_bytes())
-env=dict(os.environ,PATH='/home/adjutant/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin',PYTHONDONTWRITEBYTECODE='1',CARGO_TARGET_DIR='/srv/lurker-native-fresh-20261127-gentoo/check-cargo',TMPDIR=str(out/'tmp'),CARGO_PROFILE_DEV_DEBUG='0',CARGO_PROFILE_TEST_DEBUG='0',CARGO_INCREMENTAL='0',CARGO_BUILD_JOBS='1')
+env=dict(os.environ,PATH='/home/adjutant/.local/bin:/home/adjutant/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin',PYTHONDONTWRITEBYTECODE='1',CARGO_TARGET_DIR='/srv/lurker-native-fresh-20261127-gentoo/check-cargo',TMPDIR=str(out/'tmp'),CARGO_PROFILE_DEV_DEBUG='0',CARGO_PROFILE_TEST_DEBUG='0',CARGO_INCREMENTAL='0',CARGO_BUILD_JOBS='1')
 manifest=json.loads((job/'source-manifest.json').read_text());assert manifest['commit']==commit
 for name,record in manifest['files'].items():
  if 'sha256' in record:assert hashlib.sha256((source/name).read_bytes()).hexdigest()==record['sha256'],name
