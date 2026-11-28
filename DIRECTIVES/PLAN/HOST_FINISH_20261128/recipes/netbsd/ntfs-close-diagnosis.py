@@ -26,7 +26,7 @@ P = Path('/opt/lurker-native-fresh-20261127-netbsd/installed-8e09ac8')
 B = P / 'bin/lurker'
 ENGINE = P / 'libexec/lurker/backends/cryfs'
 mode = sys.argv[1]
-followup = sys.argv[2:3] in [['--followup-idle'], ['--followup-delay']]
+followup = sys.argv[2:3] in [['--followup-idle'], ['--followup-delay'], ['--followup-immediate']]
 if followup:
     assert mode == 'native'
     label = sys.argv[2].removeprefix('--followup-')
