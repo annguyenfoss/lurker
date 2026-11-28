@@ -1149,3 +1149,13 @@ The required Cryptomator provider, directory fsync and mounted qualification
 remain incomplete. See `results/dragonflybsd.md` section 23 for the primary
 source URLs and bounded conclusions. The guest still shows the same shutdown
 console and SSH timeout; the explicit forced-reset decision remains pending.
+
+## 24. Recovery prerequisite remains unresolved
+
+One alternate graceful ACPI shutdown was requested at 23:56:05 UTC. At
+23:58:18 UTC the domain was still running, SSH timed out and no new boot or normal
+power-off was established. See results section 24 and canonical
+`orderly-acpi-{shutdown-request,observation}.json` in the retained full-storage
+case. No forced action was performed; the explicit reset decision remains
+pending. Native validation and the required checks/commits for eight prepared
+harness paths await guest recovery. The full plan remains unfinished.

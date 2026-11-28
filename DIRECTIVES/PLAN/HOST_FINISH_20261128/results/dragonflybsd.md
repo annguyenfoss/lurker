@@ -2263,3 +2263,26 @@ and closes no required mounted qualification. Cryptomator remains incomplete.
 Guest observation `orderly-recovery-observation-003.json` again recorded SSH
 timeout and the same console hash as section 22. Forced-reset approval is
 pending; no reset was inferred from the automated continuation instruction.
+
+## 24. Graceful ACPI recovery also remains uncompleted
+
+The domain's verified configuration includes ACPI. At 2026-11-28 23:56:05 UTC,
+`virsh -c qemu:///system shutdown 794e1789-501c-491b-95b6-608488ea88eb --mode acpi`
+requested one alternate graceful shutdown. Libvirt returned zero and accepted the
+request; this is not proof the guest completed shutdown. At 23:58:18 UTC, 133
+seconds later, the same domain remained running, a bounded SSH boot query timed
+out, and the console still showed the sync warnings with a later clock-service
+message. No new boot or normal power-off was observed. No reset, destroy or
+forced unmount was performed. The earlier forced-reset question remains pending.
+
+Canonical receipts: section-21 evidence directory,
+`orderly-acpi-shutdown-request.json` and `orderly-acpi-observation.json`.
+The latter records console SHA-256
+`7fa5537d8287d5ce027e18468e4b75f07b899ec43f111dcd3148d579ba3158a2`.
+Native validation cannot proceed on the unavailable guest. The eight prepared
+harness/support/test changes remain untested and uncommitted; their saved patch
+still exactly matches the worktree and passed a reverse-application check,
+SHA-256 `b8f3ba3b211fd6f89445469130c4134c09e82a83325e76ecc00869c7bd486202`.
+That source-preservation check is not a native test pass. Required native checks
+and atomic code commits remain pending recovery; the full assigned goal remains
+unfinished.
