@@ -63,3 +63,31 @@ then execute affected installed routes and the compatible supplements. No deep
 memory inspection or kernel injection/debugging operation is presently required.
 No shared code, capability rating, user installation on the workstation or
 unrelated canonical working-tree changes were modified.
+
+## Native RPM delivered
+
+Delivery recipe commit `94664928ef97a797ebe7ea681c9b7c050f843d5a`, runner
+`20261128T072626Z-85393a38`: package and install stages passed. All 636 retained
+source files, overlay, archive and candidate product hashes matched before the
+native build. Installed RPM is now
+`lurker-0.1.0.20261128.1.ntfscandidate1-1.x86_64`, SHA-256
+`1df61e84d815adb62cc83b6563f33c51af1fe29a48836dc53e98d0f0258ee3d0`.
+`rpm -V lurker` and all installed CLI/helper/desktop hashes pass. Administrator
+ownership/ancestry was verified before execution. Native package generation
+reuses the unchanged, locally built application binaries and full-six archive;
+it does not claim a fresh build of this branch's later source tree.
+
+Installed acceptance is running as `20261128T073104Z-07cd4672` at harness commit
+`0cc1fcb099` (full SHA in the runner manifest). It uses hash-pinned historical
+controllers with new fixture roots and `/usr/lib/lurker` binaries. First LUKS1
+fresh-root case has passed; subsequent cases remain unproven until terminal
+receipts. Supplement controller is committed separately as `496b39b`; it uses
+the existing payload and namespace workers, with explicit normal reopen/absence
+and protected metadata checks. No source/backend/kernel fix was introduced.
+
+Fedora's shared ordinary UFS2 investigation now records actual daemon exit 101,
+an assertion at `rufs/src/ufs/balloc.rs:125`, and unlink itself returning EIO
+before parent fsync. Unmodified-upstream comparison and agreed remedy are still
+pending; this is Fedora evidence, not a locally reproduced openSUSE failure.
+Exact openSUSE allocator hashes/layout/driver identity were published in our
+coordination record for the behavior owner.
