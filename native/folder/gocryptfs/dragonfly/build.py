@@ -21,7 +21,9 @@ def main():
     pristine = Path("/var/lurker-native-fresh-20261127/lkl-work/build/gocryptfs-abi-002")
     original = base / "evidence/build/gocryptfs-abi-002"
     job = Path(os.environ["LURKER_TEST_JOB_DIR"])
-    work = job / "adapter-build"
+    # The runner source lives in a ~1 GiB tmpfs. Put copies, compiler temporary
+    # files and the linked executable on measured persistent cache storage.
+    work = Path(os.environ["LURKER_NATIVE_CACHE_DIR"]) / ("adapters-" + job.name)
     work.mkdir(mode=0o700)
     result = {"source": os.environ["LURKER_TEST_SOURCE_COMMIT"], "uid": os.getuid(),
               "started": time.time(), "status": "running", "commands": [], "inputs": {},
@@ -44,7 +46,7 @@ def main():
             raise RuntimeError(f"command failed ({p.returncode}): {work / name}")
 
     try:
-        result["free_bytes"] = {str(p): shutil.disk_usage(p).free for p in [job, base, pristine]}
+        result["free_bytes"] = {str(p): shutil.disk_usage(p).free for p in [work, base, pristine]}
         if min(result["free_bytes"].values()) < 1024 ** 3:
             raise RuntimeError("less than 1 GiB free on build/cache/pristine storage")
         for component, manifest in [("engine", "engine-original-files.json"),

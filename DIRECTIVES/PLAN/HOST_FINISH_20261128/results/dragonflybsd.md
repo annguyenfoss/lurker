@@ -36,6 +36,13 @@ tracked build-only patches. Added a native recipe that verifies original source
 manifests, copies sources, applies/formats adapters and compiles without mounting.
 Native execution and repairs follow this committed checkpoint.
 
+First build dispatch `20261128T072813Z-d9033205`, source
+`3f7b382e0bf65744acab37a3d1224f3924c762cb`, stopped at the resource gate before
+copying/compiling: runner `/tmp` had 987,148,288 bytes, below the 1 GiB floor.
+Moved adapter build outputs to the existing persistent native cache (about
+11.5 GiB free); the safety floor remains unchanged. Failed result is retained
+under `build/20261128T072813Z-d9033205/` in the private evidence root.
+
 Private evidence root (canonical repository):
 `/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/`.
 Preflight logs: `preflight/read-only-inventory.log`, `inventory-followup.log`,
