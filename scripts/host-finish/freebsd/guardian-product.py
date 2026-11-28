@@ -14,7 +14,7 @@ import sys
 
 assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--attempt', type=int, default=1)
+parser.add_argument('--attempt', type=int, default=2)
 arguments = parser.parse_args()
 assert 1 <= arguments.attempt <= 99
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
@@ -28,10 +28,12 @@ spec.loader.exec_module(suite)
 base = Path('/srv/lurker-fresh-20261127')
 output = base / f'host-finish-20261128-guardian-product-{arguments.attempt:02d}'
 output.mkdir(mode=0o700)
-prefix = Path(f'/usr/local/libexec/lurker-host-finish-20261128-guardian-product{arguments.attempt:02d}')
-build = base / 'cache/cargo/2cdf04fe079cd0fda5b5/target/debug'
+prefix = Path('/usr/local/libexec/lurker-host-finish-20261128-guardian-product01')
+product_source = 'e95cd316487aa87cd64f28ff738872b171328c73'
+product_hashes = {'lurker': 'fd2638b794ba598b90263c30490965a1320236deefa96a6931991135f5e52072',
+                  'lurker-helper': '6bc9f2072717a8fa56b4675bf26c466beded7aae83aff057962791081e600bbd'}
 parent = Path('/var/run/lurker-product-mounts-20261128')
-report = dict(source_commit=os.environ['LURKER_TEST_SOURCE_COMMIT'], status='preflight',
+report = dict(source_commit=os.environ['LURKER_TEST_SOURCE_COMMIT'], product_source=product_source, status='preflight',
               qualification='Installed development CLI/helper GELI file containers; final canonical package/Slint/device/shutdown qualification remains',
               output=str(output), prefix=str(prefix), commands=[], rows=[])
 
@@ -91,16 +93,10 @@ try:
     trusted(driver)
     assert digest(driver) == 'faf953f516d30643ce21e4351413056781d22314419c56257f22e2a8d41ab45c'
     assert run([driver, '--freebsd-guardian-version'], 'driver-version').stdout.strip() == b'freebsd-lkl-guardian-4'
-    trusted(prefix.parent)
-    assert not prefix.exists()
-    root(['/bin/mkdir', '-m', '0755', prefix], 'install-prefix')
-    report['binaries'] = {}
-    for name in ('lurker', 'lurker-helper'):
-        before = digest(build / name)
-        root(['/usr/bin/install', '-o', 'root', '-g', 'wheel', '-m', '0555', build / name, prefix / name], 'install-' + name)
+    report['binaries'] = product_hashes
+    for name, expected in product_hashes.items():
         trusted(prefix / name)
-        assert digest(prefix / name) == before
-        report['binaries'][name] = before
+        assert digest(prefix / name) == expected
     caps = json.loads(run([prefix / 'lurker-helper', 'capabilities'], 'helper-capabilities').stdout)
     assert caps['freebsd_native_guardian_protocol'] == 1 and caps['cryptomator_managed_close_protocol'] == 1
     report['helper_capabilities'] = caps
@@ -118,14 +114,14 @@ try:
         root(['/usr/sbin/chown', '1300:1300', mountpoint], filesystem + '-unmounted-leaf-owner')
         password = 'Lurker9!' + secrets.token_urlsafe(24)
         password_path = output / (filesystem + '-password')
-        with password_path.open('x', opener=lambda p, f: os.open(p, f, 0o600)) as stream:
+        with os.fdopen(os.open(password_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as stream:
             stream.write(password)
             stream.flush()
             os.fsync(stream.fileno())
         argv = [sys.executable, str(source / 'scripts/test-filesystem-cli.py'), '--binary', str(prefix / 'lurker'),
                 '--backend', 'geli', '--filesystem', filesystem, '--size-gb', size,
                 '--root', str(output), '--mountpoint', str(mountpoint), '--auto-detect',
-                '--commit', report['source_commit'], '--payload-dir', str(base / 'payload'),
+                '--commit', product_source, '--payload-dir', str(base / 'payload'),
                 '--timeout', '180', '--freebsd-mount-snapshot', str(job / 'mount-snapshot'),
                 '--namespace-probe', '--freebsd-privacy', '--password-file', str(password_path)]
         row['argv'] = argv
