@@ -9,6 +9,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::process::CommandExt;
 use std::thread;
 use std::time::{Duration, Instant};
+mod guardian;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 enum Kind {
@@ -18,13 +19,17 @@ enum Kind {
     Ntfs,
     Zfs,
     Ufs2,
+    // Deliberately unknown to legacy helpers: they must not apply their old
+    // process-disappearance/VM close policy to a guardian-owned provider.
+    NativeGuardianBtrfs,
+    NativeGuardianXfs,
 }
 impl Kind {
     fn name(self) -> &'static str {
         match self {
-            Self::Btrfs => "btrfs",
+            Self::Btrfs | Self::NativeGuardianBtrfs => "btrfs",
             Self::Ext4 => "ext4",
-            Self::Xfs => "xfs",
+            Self::Xfs | Self::NativeGuardianXfs => "xfs",
             Self::Ntfs => "ntfs",
             Self::Zfs => "zfs",
             Self::Ufs2 => "ufs2",
@@ -38,6 +43,7 @@ impl Kind {
             Self::Ntfs => "ttntfs",
             Self::Zfs => "mount_zfs",
             Self::Ufs2 => "fuse-ufs",
+            Self::NativeGuardianBtrfs | Self::NativeGuardianXfs => "lklfuse-macfuse",
         }
     }
     fn formatter(self) -> &'static str {
@@ -48,14 +54,18 @@ impl Kind {
             Self::Ntfs => "mkntfs",
             Self::Zfs => "zpool",
             Self::Ufs2 => "ufs2tool",
+            Self::NativeGuardianBtrfs | Self::NativeGuardianXfs => unreachable!("native guardian owns formatting"),
         }
+    }
+    fn native_guardian(self) -> bool {
+        matches!(self, Self::NativeGuardianBtrfs | Self::NativeGuardianXfs)
     }
 }
 fn requested(filesystem: Option<CreateFilesystem>) -> Option<Kind> {
     match filesystem {
-        Some(CreateFilesystem::Btrfs) => Some(Kind::Btrfs),
+        Some(CreateFilesystem::Btrfs) => Some(Kind::NativeGuardianBtrfs),
         Some(CreateFilesystem::Ext4) => Some(Kind::Ext4),
-        Some(CreateFilesystem::Xfs) => Some(Kind::Xfs),
+        Some(CreateFilesystem::Xfs) => Some(Kind::NativeGuardianXfs),
         Some(CreateFilesystem::Ntfs) => Some(Kind::Ntfs),
         Some(CreateFilesystem::Zfs) => Some(Kind::Zfs),
         Some(CreateFilesystem::Ufs2) => Some(Kind::Ufs2),
@@ -63,6 +73,9 @@ fn requested(filesystem: Option<CreateFilesystem>) -> Option<Kind> {
     }
 }
 fn require_persistent_driver(kind: Kind) -> AppResult<()> {
+    if kind.native_guardian() {
+        guardian::available()?;
+    }
     if kind == Kind::Btrfs {
         return Err(AppError::new(
             "macOS Btrfs requires a qualified host-native guardian driver. New sessions cannot use the legacy VM/network transport; existing owned sessions may still close.",
@@ -180,13 +193,18 @@ pub(super) fn create_args(c: &CreateCommand, size: u64) -> AppResult<Option<Vec<
             "External macOS filesystem containers must be created as the login user.",
         ));
     }
-    if kind == Kind::Ufs2 {
+    if kind.native_guardian() {
+        let minimum = if kind == Kind::NativeGuardianBtrfs { 2049 } else { 513 };
+        if size < minimum {
+            return Err(AppError::new(format!("Native {} containers require at least {minimum} MiB including encryption headers.", kind.name())));
+        }
+    } else if kind == Kind::Ufs2 {
         ufs2_driver()?;
     } else if !matches!(kind, Kind::Btrfs | Kind::Ntfs | Kind::Zfs) {
         tool(kind.driver())?;
     }
-    if kind == Kind::Btrfs {
-        vm_filesystem::available()?;
+    if kind.native_guardian() {
+        // Driver and formatters are one checked external native prerequisite.
     } else if kind == Kind::Zfs {
         zfs::available()?;
     } else {
@@ -216,7 +234,7 @@ fn detect(bytes: &[u8]) -> Option<Kind> {
     if bytes.get(3..11) == Some(b"NTFS    ") {
         Some(Kind::Ntfs)
     } else if bytes.starts_with(b"XFSB") {
-        Some(Kind::Xfs)
+        Some(Kind::NativeGuardianXfs)
     } else if bytes.get(1080..1082) == Some(&[0x53, 0xef])
         && bytes
             .get(1120..1124)
@@ -245,7 +263,7 @@ fn read_image_kind(image: &mut (impl Read + Seek)) -> Option<Kind> {
     let mut superblock = [0; 2048];
     image.read_exact(&mut superblock).ok()?;
     if &superblock[64..72] == b"_BHRfS_M" {
-        return Some(Kind::Btrfs);
+        return Some(Kind::NativeGuardianBtrfs);
     }
     // FreeBSD UFS2's primary superblock starts at 64 KiB. The magic is
     // 1372 bytes into it; the reader supports both filesystem byte orders.
@@ -677,6 +695,9 @@ pub(super) fn format(
     if crypto == VolumeType::Apple {
         return format_apple(source, kind, pass);
     }
+    if kind.native_guardian() {
+        return guardian::format(source, pass, keyfile, kind);
+    }
     if kind == Kind::Btrfs {
         return format_btrfs(source, pass, keyfile);
     }
@@ -709,6 +730,7 @@ pub(super) fn format(
         ],
         Kind::Zfs => unreachable!("ZFS uses its authenticated native device"),
         Kind::Ufs2 => unreachable!("UFS2 uses its private blank-image formatter"),
+        Kind::NativeGuardianBtrfs | Kind::NativeGuardianXfs => unreachable!("guardian owns native formatting"),
     };
     let result = checked(&formatter(kind)?, &arguments, None).map(|_| ());
     close_identified_crypto(source, image)?;
@@ -835,6 +857,8 @@ struct Session {
     vm_protocol: Option<u32>,
     #[serde(default)]
     vm_closed: bool,
+    #[serde(default)]
+    guardian: Option<guardian::Lease>,
 }
 struct Registry {
     path: PathBuf,
@@ -952,7 +976,8 @@ fn save(path: &Path, session: &Session) -> AppResult<()> {
     file.sync_all()
         .map_err(|e| AppError::io("Cannot sync filesystem session", e))?;
     fs::rename(path.join("session.tmp"), path.join("session.json"))
-        .map_err(|e| AppError::io("Cannot publish filesystem session", e))
+        .and_then(|_| File::open(path)?.sync_all())
+        .map_err(|e| AppError::io("Cannot publish and sync filesystem session", e))
 }
 fn process_start(pid: u32) -> AppResult<Option<String>> {
     if pid == 0 {
@@ -1288,72 +1313,6 @@ fn format_zfs_image(source: &Path, image: OpenImage) -> AppResult<()> {
     fs::remove_dir(&target).map_err(|error| AppError::io("Remove ZFS initialization mount", error))
 }
 
-fn format_btrfs(source: &Path, pass: &[u8], keyfile: Option<&Path>) -> AppResult<()> {
-    let registry = Registry::lock()?;
-    let target = source
-        .parent()
-        .ok_or_else(|| AppError::new("Missing Btrfs staging directory."))?
-        .join("btrfs-initialize");
-    fs::DirBuilder::new()
-        .mode(0o700)
-        .create(&target)
-        .map_err(|error| AppError::io("Create private Btrfs initialization directory", error))?;
-    let image = open_image(source, pass, false, keyfile, false)?;
-    let (path, mut session) = reserve_session(
-        &registry,
-        source,
-        &target,
-        &image.path,
-        Kind::Btrfs,
-        false,
-        Some(image.device.clone()),
-        image.apple,
-    )?;
-    vm_filesystem::format(
-        &path,
-        &image.path,
-        &image.device,
-        crate::effective_uid(),
-        unsafe { libc::getegid() },
-    )?;
-    close_session(&path, &mut session)?;
-    fs::remove_dir(&target)
-        .map_err(|error| AppError::io("Remove Btrfs initialization directory", error))
-}
-
-fn start_btrfs(
-    registry: &Registry,
-    source: &Path,
-    mountpoint: &Path,
-    image: &OpenImage,
-    readonly: bool,
-) -> AppResult<bool> {
-    vm_filesystem::available()?;
-    let (path, mut session) = reserve_session(
-        registry,
-        source,
-        mountpoint,
-        &image.path,
-        Kind::Btrfs,
-        readonly,
-        Some(image.device.clone()),
-        image.apple,
-    )?;
-    session.pid = vm_filesystem::start(&path, &image.path, &image.device, mountpoint, readonly)?;
-    session.process_start = process_start(session.pid)?.ok_or_else(|| {
-        AppError::new("Btrfs VM supervisor exited; preserving its recovery journal.")
-    })?;
-    vm_filesystem::verify_mount(&path, mountpoint, readonly)?;
-    session.mount_identity = mount_identity(mountpoint)?;
-    session.mount_dev = Some(
-        fs::metadata(mountpoint)
-            .map_err(|error| AppError::io("Inspect Btrfs host mount", error))?
-            .dev(),
-    );
-    save(&path, &session)?;
-    Ok(true)
-}
-
 fn start_native_zfs(
     registry: &Registry,
     source: &Path,
@@ -1387,6 +1346,9 @@ fn start_native_zfs(
 }
 
 fn close_session(path: &Path, session: &mut Session) -> AppResult<()> {
+    if session.kind.native_guardian() {
+        return guardian::close(path, session);
+    }
     validate_image(session)?;
     if session.kind == Kind::Btrfs {
         if session.vm_protocol != Some(vm_filesystem::PROTOCOL) {
@@ -1592,6 +1554,7 @@ fn reserve_session(
         zfs_pool: None,
         vm_protocol: (kind == Kind::Btrfs).then_some(vm_filesystem::PROTOCOL),
         vm_closed: false,
+        guardian: None,
     };
     // Publish recovery ownership before starting a process that can mount.
     if let Err(error) = save(&path, &session) {
@@ -1612,6 +1575,9 @@ fn start(
     else {
         return Ok(false);
     };
+    if kind.native_guardian() {
+        return guardian::start(registry, source, mountpoint, image, kind, readonly, false);
+    }
     start_driver(
         registry, source, mountpoint, image, image, kind, readonly, false,
     )
@@ -1686,6 +1652,7 @@ fn start_driver(
             backing.as_os_str().into(),
             mountpoint.as_os_str().into(),
         ],
+        Kind::NativeGuardianBtrfs | Kind::NativeGuardianXfs => unreachable!("guardian has a distinct lifecycle"),
     };
     let log = OpenOptions::new()
         .write(true)
@@ -1732,6 +1699,7 @@ fn start_driver(
                 Kind::Ntfs => unreachable!("native NTFS has its own mount lifecycle"),
                 Kind::Zfs => unreachable!("native ZFS has its own mount lifecycle"),
                 Kind::Ufs2 => " (macfuse,",
+                Kind::NativeGuardianBtrfs | Kind::NativeGuardianXfs => unreachable!("guardian has a distinct lifecycle"),
             };
             if !identity.contains(expected_transport)
                 || (matches!(kind, Kind::Ext4 | Kind::Xfs) && !identity.contains(", fskit,"))
@@ -1815,8 +1783,6 @@ pub(super) fn mount_missing(
         }
         if kind == Some(Kind::Ntfs) {
             start_native_ntfs(&registry, source, mountpoint, &image, readonly)
-        } else if kind == Some(Kind::Btrfs) {
-            start_btrfs(&registry, source, mountpoint, &image, readonly)
         } else {
             if kind.is_none() && Path::new("/usr/local/zfs/bin/zdb").exists() {
                 if let Some((device, pool)) = zfs::resolve_device(&image.device, &image.path)? {
@@ -1987,46 +1953,16 @@ mod tests {
     }
 
     #[test]
-    fn unqualified_xfs_fails_before_tools_credentials_or_allocation() {
-        let command = CreateCommand {
-            peer_sources: Vec::new(),
-            privilege_mode: crate::PrivilegeMode::Unprivileged,
-            target: PathBuf::from("/nonexistent/must-not-be-created.hc"),
-            size_gb: Some("0.75".into()),
-            force: false,
-            source_kind: crate::SourceKind::File,
-            volume_type: VolumeType::Veracrypt,
-            cipher: crate::CreateCipher::Aes,
-            filesystem: Some(CreateFilesystem::Xfs),
-            passphrase: None,
-            keyfile: None,
-        };
-        let error = create_args(&command, 768).unwrap_err();
-        assert!(error.message.contains("normal-close persistence"));
+    fn native_guardian_sessions_are_distinct_from_legacy_lifecycles() {
+        assert_eq!(requested(Some(CreateFilesystem::Xfs)), Some(Kind::NativeGuardianXfs));
+        assert_eq!(requested(Some(CreateFilesystem::Btrfs)), Some(Kind::NativeGuardianBtrfs));
         assert!(require_persistent_driver(Kind::Xfs).is_err());
+        assert!(require_persistent_driver(Kind::Btrfs).is_err());
+        assert_eq!(serde_json::to_string(&Kind::NativeGuardianXfs).unwrap(), "\"NativeGuardianXfs\"");
+        assert_eq!(serde_json::to_string(&Kind::NativeGuardianBtrfs).unwrap(), "\"NativeGuardianBtrfs\"");
         for kind in [Kind::Ext4, Kind::Ufs2, Kind::Ntfs, Kind::Zfs] {
             assert!(require_persistent_driver(kind).is_ok());
         }
-    }
-
-    #[test]
-    fn btrfs_cannot_fall_back_to_legacy_vm_on_create() {
-        let command = CreateCommand {
-            peer_sources: Vec::new(),
-            privilege_mode: crate::PrivilegeMode::Unprivileged,
-            target: PathBuf::from("/nonexistent/must-not-be-created.hc"),
-            size_gb: Some("0.75".into()),
-            force: false,
-            source_kind: crate::SourceKind::File,
-            volume_type: VolumeType::Veracrypt,
-            cipher: crate::CreateCipher::Aes,
-            filesystem: Some(CreateFilesystem::Btrfs),
-            passphrase: None,
-            keyfile: None,
-        };
-        let error = create_args(&command, 768).unwrap_err();
-        assert!(error.message.contains("host-native guardian"));
-        assert!(require_persistent_driver(Kind::Btrfs).is_err());
     }
 
     #[test]
@@ -2052,7 +1988,7 @@ mod tests {
 
     #[test]
     fn external_magic_does_not_guess_unknown_filesystems() {
-        assert_eq!(detect(b"XFSB"), Some(Kind::Xfs));
+        assert_eq!(detect(b"XFSB"), Some(Kind::NativeGuardianXfs));
         assert_eq!(detect(b"APFS"), None);
         assert_eq!(detect(b"NTFS"), None);
         assert_eq!(detect(&[]), None);
@@ -2080,7 +2016,7 @@ mod tests {
         const OFFSET: usize = 65536 + 64;
         let mut image = vec![0; 65536 + 2048];
         image[OFFSET..OFFSET + 8].copy_from_slice(b"_BHRfS_M");
-        assert_eq!(read_image_kind(&mut Cursor::new(&image)), Some(Kind::Btrfs));
+        assert_eq!(read_image_kind(&mut Cursor::new(&image)), Some(Kind::NativeGuardianBtrfs));
         assert_eq!(
             read_image_kind(&mut Cursor::new(&image[..OFFSET + 7])),
             None
