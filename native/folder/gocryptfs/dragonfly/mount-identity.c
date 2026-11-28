@@ -23,7 +23,7 @@ int main(int argc,char **argv) {
        strcmp(held.f_mntfromname,named.f_mntfromname) || held.f_flags&MNT_RDONLY || named.f_flags&MNT_RDONLY) return 1;
     if(strspn(held.f_mntfromname,"abcdefghijklmnopqrstuvwxyz0123456789/-")!=strlen(held.f_mntfromname) ||
        strspn(argv[1],"abcdefghijklmnopqrstuvwxyz0123456789/-")!=strlen(argv[1])) return 1;
-    // Native FUSE statfs/fstatfs return a zero FSID in the filesystem reply.
+    // Native statfs/fstatfs redact FSID for the login user (vfs_syscalls.c).
     // Use the same positive cached native snapshot as the root broker, then
     // bind it to the held/path inode and device. Omission is never accepted.
     int count=getfsstat(NULL,0,MNT_NOWAIT);
