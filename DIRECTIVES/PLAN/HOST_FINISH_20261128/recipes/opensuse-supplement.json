@@ -1,0 +1,94 @@
+{
+  "suite": "opensuse-filesystem-supplements",
+  "privilege_route": "installed-helper-login-caller",
+  "stages": [
+    {
+      "name": "supplement-ext4",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-supplement.py",
+          "ext4"
+        ]
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "supplement-btrfs",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-supplement.py",
+          "btrfs"
+        ]
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "supplement-xfs",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-supplement.py",
+          "xfs"
+        ]
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "supplement-apfs",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-supplement.py",
+          "apfs"
+        ]
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "supplement-ufs1",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-supplement.py",
+          "ufs1"
+        ]
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "supplement-hammer2",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-supplement.py",
+          "hammer2"
+        ]
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "supplement-exfat",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-supplement.py",
+          "exfat"
+        ]
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "supplement-zfs",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-supplement.py",
+          "zfs"
+        ]
+      ],
+      "timeout": 900
+    }
+  ]
+}
