@@ -267,10 +267,9 @@ score changed, and no main merge, external push or public release occurred.
 
 ## Unmodified upstream comparison
 
-The previous goal turn made concrete progress through NTFS/HAMMER2 qualification
-and the installed-driver reproduction. On continuation, the Debian branch was
-clean and fresh native inventory again found no jobs, mappers, loops or test
-mounts. Fedora had not published a remedy. Its upstream runner was terminal, but
+After the NTFS/HAMMER2 qualification and installed-driver reproduction, the Debian
+branch was clean and fresh native inventory again found no jobs, mappers, loops
+or test mounts. Fedora had not published a remedy. Its upstream runner was terminal, but
 its successful controller exit alone did not establish the filesystem outcome.
 Debian therefore completed its own bounded upstream comparison; this neither
 changes the installed driver nor develops a competing correction.
@@ -330,3 +329,13 @@ Remaining: review the agreed Fedora userspace remedy, build/verify that native
 prerequisite on Debian, then execute four held product namespace scopes and
 their affected payload/normal-close/reopen acceptance. No kernel or deep-memory
 work is required by the established failure, and none was started.
+
+Raw comparison logs/receipts are collected locally as
+`validation/ufs2-upstream-evidence.tar.gz`, SHA-256
+`24efc1f07469494eff411daa7c95e51bcb0cf3df92b7a266c47f54b699e1e915`.
+The terminal runner source/results were copied to `retained-jobs` on the evidence
+disk and byte-compared. `validation/resume-01-terminal.txt` confirms no remaining
+driver/compiler/backend worker, mapper, loop or test mount. Root has about
+2.6 GiB free and the evidence disk about 12.2 GiB. The ordinary runner lock was
+released; only the Debian continuation claim remains. Both UFS2 tags stay open
+for the agreed correction and product requalification.
