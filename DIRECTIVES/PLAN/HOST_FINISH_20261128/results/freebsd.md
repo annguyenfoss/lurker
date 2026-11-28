@@ -10,8 +10,10 @@ ordinary-reboot cohorts pass. The final ledger and final inventory below are
 authoritative; chronological checkpoints retain their original failed/partial
 results and earlier next actions. Historical installed d601bc5 results retain
 their original scope. No capability score or support-matrix rating changed.
-The damaged historical ext4 image remains preserved and unrepaired; its native
-refusal and the successful current configured workflows are reconciled below.
+The historical damaged ext4 image and both diagnostic copies were deleted after
+qualification at the user's explicit request. Their diagnosis, recorded hashes
+and test results remain. The cleanup addendum below supersedes earlier retention
+statements.
 
 ## Fresh inventory
 
@@ -611,7 +613,7 @@ ledger above and detailed run/commit/archive references below supply the evidenc
 
 | Filesystem | Already done | Work completed in this run | Still remaining |
 | --- | --- | --- | --- |
-| ext4 | Installed native/container/device and admitted directory methods | Real Cryptomator file/device backings; package/CLI/helper/desktop; all eligible directory methods in configured broader reboot; unchanged native/product diagnosis of damaged original | None assigned; original remains preserved under the native damaged-image limitation below |
+| ext4 | Installed native/container/device and admitted directory methods | Real Cryptomator file/device backings; package/CLI/helper/desktop; all eligible directory methods in configured broader reboot; unchanged native/product diagnosis of damaged original | None assigned; old image files purged after validation at the user's request |
 | btrfs | Native formatter, final12 external driver and primitives | Reviewed guardian composition/custody/recovery; GELI/VeraCrypt file/device admission, payload/privacy/namespace/failure controls; package/frontends and both reboot source kinds | None assigned |
 | xfs | Native formatter, final12 external driver and primitives | Same guardian, persisted core, GELI/VeraCrypt file/device, installed delivery and both reboot source-kind qualifications | None assigned |
 | ufs1 | Installed native/container/device and admitted directory methods | Shared pilot; actual Cryptomator file/device backings, caller/privacy/namespace/persistence; installed delivery and configured broader/file-stack reboots | None assigned |
@@ -1286,3 +1288,24 @@ The final host claim is released only after this inventory/report checkpoint.
 Every 29-tag requirement is matched to its actual source/artifact/run above;
 no required late-stage operation or dependency remains. No external push or merge
 was performed.
+
+### User-requested purge after qualification
+
+On 2026-11-28 at 15:22:11 UTC, the user explicitly requested: "then purge it".
+After confirming both runner locks absent, no MD/GELI providers or native session
+JSON, and no mounted image, all three exact files were verified as regular,
+UID1300-owned, 402,653,184-byte files with the recorded SHA256
+`5fd8501bddb4c4e52c0f9812326beba77c82e10663ce67012b67f05ab1c2b9a7`.
+They were deleted and their absence verified:
+
+- `/srv/lurker-fresh-20261127/host-finish-20261128-ext4-preserved/failed-geli-ext4-original.img`
+- `/srv/lurker-fresh-20261127/host-finish-20261128-ext4-copy-diagnosis-01/native.img`
+- `/srv/lurker-fresh-20261127/host-finish-20261128-ext4-copy-diagnosis-01/product.img`
+
+Total logical image bytes removed: 1,207,959,552 (1.125 GiB). Logs, recorded hashes,
+source and completed test receipts remain; working ext4 fixtures were unchanged.
+This operation deletes the three image files; it does not wipe block devices or
+ZFS snapshots. Evidence: `preflight/ext4-purge-receipt.json`, with the same receipt
+on the guest at `host-finish-20261128-ext4-preserved/purge-receipt.json`.
+Earlier preservation/possible-recovery statements describe the pre-purge state;
+these three files are no longer available for recovery or replay.
