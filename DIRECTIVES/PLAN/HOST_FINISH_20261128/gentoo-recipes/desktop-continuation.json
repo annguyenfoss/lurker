@@ -1,0 +1,15 @@
+{
+  "suite": "gentoo-installed-desktop-window-continuation",
+  "stages": [
+    {
+      "name": "installed-desktop-window",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/gentoo-recipes/desktop-continuation.py"
+        ]
+      ],
+      "timeout": 180
+    }
+  ]
+}
