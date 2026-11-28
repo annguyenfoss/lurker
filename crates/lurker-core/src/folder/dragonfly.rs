@@ -121,7 +121,7 @@ fn startup_events(path: &Path) -> AppResult<Vec<serde_json::Value>> {
         .map(|line| serde_json::from_slice(line).map_err(|_| invalid())).collect()
 }
 
-pub(super) fn mount(runtime: &Runtime, mut command: MountCommand, output: Output, initializing: bool) -> AppResult<PathBuf> {
+pub(super) fn mount(runtime: &Runtime, mut command: MountCommand, output: Output, initializing: bool, initial_source: Option<&Path>) -> AppResult<PathBuf> {
     let owner = caller(true)?;
     if command.privilege_mode != PrivilegeMode::Privileged || command.keyfile.is_some()
         || command.readonly || !command.peer_sources.is_empty() || command.allow_degraded { return Err(invalid()); }
@@ -156,6 +156,10 @@ pub(super) fn mount(runtime: &Runtime, mut command: MountCommand, output: Output
     launch.env_clear().env("PATH", "/usr/bin:/bin").env("SUDO_UID", owner.uid.to_string()).env("SUDO_GID", owner.gid.to_string())
         .arg(&session.source).arg(&session.dragonfly.as_ref().unwrap().state).arg(&engine);
     if let Some(path) = local_state { launch.arg(path); }
+    if let Some(path) = initial_source {
+        if !initializing || command.volume_type != VolumeType::Cryfs { return Err(invalid()); }
+        launch.env("LURKER_CRYFS_INITIAL_SOURCE", path);
+    }
     launch.arg(&session.mountpoint).stdin(Stdio::piped())
         .stdout(Stdio::from(log.try_clone().map_err(|e| AppError::io("Hold native event log", e))?))
         .stderr(Stdio::from(log));
@@ -178,7 +182,10 @@ pub(super) fn mount(runtime: &Runtime, mut command: MountCommand, output: Output
                         || event["source_ino"].as_u64() != Some(session.source_identity.inode) { return Err(invalid()); }
                     let process = Process { pid, birth: format!("{sec}:{usec}") };
                     if session.process.as_ref().is_some_and(|old| old.pid != process.pid || old.birth != process.birth) { return Err(invalid()); }
-                    session.process = Some(process);
+                    if session.process.is_none() {
+                        session.process = Some(process);
+                        save(&directory, &session)?;
+                    }
                 }
                 Some("mounted") => {
                     let process = session.process.as_ref().ok_or_else(invalid)?;
@@ -201,7 +208,6 @@ pub(super) fn mount(runtime: &Runtime, mut command: MountCommand, output: Output
                 _ => (),
             }
         }
-        save(&directory, &session)?;
         if child.try_wait().map_err(|e| AppError::io("Observe native broker", e))?.is_some()
             || started.elapsed() > Duration::from_secs(240) { return Err(AppError::new(format!("Native startup unconfirmed; retain {}.", directory.display()))); }
         std::thread::sleep(Duration::from_millis(50));

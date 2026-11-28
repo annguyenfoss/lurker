@@ -614,6 +614,18 @@ int main(int argc, char **argv)
     struct stat config_identity;
     int initialize = fstatat(source, "cryfs.config", &config_identity, AT_SYMLINK_NOFOLLOW);
     if (initialize && errno != ENOENT) die("config_metadata");
+    const char *logical_source = argv[1];
+    const char *initial_source = getenv("LURKER_CRYFS_INITIAL_SOURCE");
+    if (initial_source) {
+        /* A new privately staged vault will be published at this stable label.
+         * It supplies history metadata only; the held source FD remains the
+         * sole authority for all ciphertext I/O. Existing opens cannot override
+         * their original identity label. */
+        if (!initialize || initial_source[0] != '/' || strlen(initial_source) >= 4096) {
+            errno = EINVAL; die("initial_source_label_refused");
+        }
+        logical_source = initial_source;
+    }
 #endif
 #endif
     umask(077);
@@ -705,7 +717,7 @@ int main(int argc, char **argv)
         snprintf(uid_env, sizeof(uid_env), "SUDO_UID=%u", uid);
         snprintf(gid_env, sizeof(gid_env), "SUDO_GID=%u", gid);
         snprintf(state_env, sizeof(state_env), "CRYFS_LOCAL_STATE_DIR=%s", aliases[1]);
-        if (snprintf(original_env, sizeof(original_env), "LURKER_CRYFS_ORIGINAL_SOURCE=%s", argv[1]) >= (int)sizeof(original_env)) _exit(125);
+        if (snprintf(original_env, sizeof(original_env), "LURKER_CRYFS_ORIGINAL_SOURCE=%s", logical_source) >= (int)sizeof(original_env)) _exit(125);
         char *env[] = {"PATH=/usr/bin:/bin", home_env, uid_env, gid_env, state_env,
                        original_env, "LURKER_CRYFS_MANAGED=1", "CRYFS_FRONTEND=noninteractive", "CRYFS_NO_UPDATE_CHECK=1", NULL};
         char *create_args[] = {argv[3], "-f", "--cipher", "aes-256-gcm", "--blocksize", "16384", aliases[0], target, NULL};
