@@ -15,6 +15,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--attempt', type=int, default=7)
 parser.add_argument('--recover-retained', action='store_true')
 parser.add_argument('--backend', choices=('geli', 'veracrypt'), default='geli')
+parser.add_argument('--device-plan', type=Path)
 arguments = parser.parse_args()
 assert 1 <= arguments.attempt <= 99
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
@@ -130,7 +131,22 @@ trusted(test)
 trusted(driver)
 assert digest(test) == report['test_sha256'] and digest(driver) == report['driver_sha256']
 case = 'recover_native_core_pilot02_by_saved_live_binding' if arguments.recover_retained else 'native_new_filesystem_owner_and_persisted_core_bootstrap'
-test_args = ['/usr/local/bin/sudo', '-n', '/usr/bin/env', 'LURKER_GUARDIAN_NATIVE_BACKEND=' + arguments.backend, str(test), '--ignored', '--exact',
+test_environment = ['LURKER_GUARDIAN_NATIVE_BACKEND=' + arguments.backend]
+if arguments.device_plan:
+    trusted(arguments.device_plan)
+    assert digest(arguments.device_plan) == 'b47c8864bae35031544b097bc549f026c56965dc127737284820b6ecc377dbd4'
+    plan = prefix / 'device-plan.json'
+    root(['/usr/bin/install', '-o', 'root', '-g', 'wheel', '-m', '0444', arguments.device_plan, plan], 'install-protected-device-plan')
+    trusted(plan)
+    assert digest(plan) == digest(arguments.device_plan)
+    test_environment.append('LURKER_GUARDIAN_NATIVE_DEVICE_PLAN=' + str(plan))
+    report['device_plan_sha256'] = digest(plan)
+    if arguments.backend == 'veracrypt':
+        vc = Path('/usr/local/libexec/lurker-host-finish-20261128-veracrypt-device03/lurker-veracrypt-bsd')
+        trusted(vc)
+        assert digest(vc) == 'c4d8aba5f7f75c30f354aa0692ef5a6f3e62d61e17403b5bc62693d702d0e711'
+        test_environment.append('LURKER_BSD_VERACRYPT=' + str(vc))
+test_args = ['/usr/local/bin/sudo', '-n', '/usr/bin/env', *test_environment, str(test), '--ignored', '--exact',
              'bsd::freebsd::guardian::tests::' + case,
              '--nocapture', '--test-threads=1']
 with (output / 'native-test.stdout').open('xb') as out, (output / 'native-test.stderr').open('xb') as err:
