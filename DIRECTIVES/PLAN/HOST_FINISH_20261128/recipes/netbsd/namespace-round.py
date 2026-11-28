@@ -13,7 +13,8 @@ U=pathlib.Path('/srv/lurker-lkl-native-20261127/namespace-user-8e-20261127')
 OLD=pathlib.Path('/home/adjutant/.cache/lurker/native-fresh-20261127-netbsd/installed-8e09ac8-matrix')
 P=pathlib.Path('/opt/lurker-native-fresh-20261127-netbsd/installed-8e09ac8');B=P/'bin/lurker'
 R=pathlib.Path('/var/tmp/lurker-native-fresh-20261127-netbsd');REG=pathlib.Path('/var/run/lurker-bsd')
-PHASE_A=pathlib.Path('/srv/lurker-lkl-native-20261127/zfs-cgd-shutdown-config-proof-20261127/phase-A-resume-v4.json')
+PHASE_A=pathlib.Path('/srv/lurker-lkl-native-20261127/host-finish-20261128-zfs-02/phase-A.json')
+REBOOT=PHASE_A.with_name('reboot-finish.json')
 HARNESS=pathlib.Path(__file__).with_name('test-filesystem-cli.py')
 FS=['ufs1','ufs2','ext4','hammer2','ntfs','exfat'];r={'pid':os.getpid(),'scope':'only missing namespace operations;6CGD+5CryFS','status':'running','operations':[],'cases':[]}
 def sha(p):
@@ -28,14 +29,16 @@ def release_gate():
  trusted(PHASE_A)
  proof=json.loads(PHASE_A.read_text())
  assert proof['status']=='passed-phaseA-closed-nohook-reboot'
- assert proof['current_identity']['source']=='/srv/lurker-lkl-native-20261127/zfs-cgd-shutdown-config-proof-20261127/vault.img'
- assert proof['current_identity']['source_metadata']['inode']==203920
- assert proof['current_identity']['pool_guid']=='4204438331015295971'
+ assert proof['current_identity']['source']=='/srv/lurker-lkl-native-20261127/host-finish-20261128-zfs-02/vault.img'
+ assert proof['current_identity']['source_metadata']['inode']==249223
+ assert proof['current_identity']['pool_guid']=='9578132705828268603'
  assert len(proof['mismatch_controls'])==len(set(proof['mismatch_controls']))==14
  assert proof['actual_core_flock_gate']['worker_alive_while_parent_holds_lock']
  assert proof['actual_core_flock_gate']['mount_unchanged_while_lock_held']
  assert proof['hook_absent'] is True
- return {'path':str(PHASE_A),'sha256':sha(PHASE_A),'status':proof['status']}
+ trusted(REBOOT);reboot=json.loads(REBOOT.read_text())
+ assert reboot['status']=='passed-configured-encrypted-CGD-shutdown-reboot-no-force' and reboot['hook_restored_absent']
+ return {'path':str(PHASE_A),'sha256':sha(PHASE_A),'status':proof['status'],'reboot':{'path':str(REBOOT),'sha256':sha(REBOOT),'status':reboot['status']},'fixture_substitution':'Original failed fixture preserved; replacement frozen at source inode 249223 and pool GUID 9578132705828268603.'}
 
 def meta(p):
  s=os.lstat(p);return dict(device=s.st_dev,inode=s.st_ino,uid=s.st_uid,gid=s.st_gid,mode=stat.S_IMODE(s.st_mode),size=s.st_size)
@@ -113,7 +116,7 @@ policy=None
 try:
  assert os.getuid()==0 and sys.flags.optimize==0 and sha(B)=='29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'
  r['phase_A_release']=release_gate()
- assert not os.path.lexists('/etc/rc.shutdown.final');idle()
+ assert not os.path.lexists('/etc/rc.shutdown.final') and not os.path.lexists('/etc/rc.shutdown.local');idle()
  r['before_mounts']=cmd(['/sbin/mount']);assert len(r['before_mounts'].splitlines())==4
  for path,want in [(B,'29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'),(HARNESS,'540a21224474a8be240a314bb4dae67eaf1011434a5eec446b586bad586a50a1'),(D/'namespace_ops.py','52e75304efc3a1d47701e502a4d3b8972a1dc2419613bd6088babdc7ab070b36'),(D/'mount-identity','42f0f6955f8a96ab26685525ce3502c84b2e1ecbcd0f7e6f883657b6c1868de9')]:
   trusted(path);assert sha(path)==want
@@ -143,7 +146,15 @@ try:
    marker='.namespace-protected-'+uuid.uuid4().hex;row['CryFS_seed']=seed(inner,marker,body);inner_protected={marker:hashlib.sha256(body).hexdigest()};inner_cli('unmount',[inner],key);inner_cli('mount',[vault,inner],key,'auto')
    name2='.namespace-delete-'+uuid.uuid4().hex;row['CryFS_remove']=namespace(inner,name2,inner_protected,True);inner_cli('unmount',[inner],key);inner_cli('mount',[vault,inner],key,'auto');row['CryFS_reopen_absence']=namespace(inner,name2,inner_protected,False);inner_cli('unmount',[inner],key);row['CryFS_status']='passed'
   else:row['CryFS_status']='excluded-known-native-hardlink-publication-ENOSYS'
-  row['protected_outer_final']=namespace(outer,name,protected,False);outer_cli('unmount',[outer],secret,C);idle();row['closed_source_sha256']=sha(V);row['params_sha256']=sha(pathlib.Path(str(V)+'.cgdparams'));row['status']='passed';save();print('PASS',filesystem,flush=True)
+  row['protected_outer_final']=namespace(outer,name,protected,False);outer_cli('unmount',[outer],secret,C);idle();row['closed_source_sha256']=sha(V);row['params_sha256']=sha(pathlib.Path(str(V)+'.cgdparams'));row['status']='passed';save()
+  if filesystem in ['ufs1','ufs2','ext4']:
+   # These new minimal fixtures have fully passed. Reclaim only their exact
+   # closed files to preserve the 512 MiB reserve; retain every failed case,
+   # the original NTFS/exFAT fixtures and their diagnostic clones.
+   assert meta(V)==row['initial_identity']['source_metadata'] and sha(V)==row['closed_source_sha256']
+   params=pathlib.Path(str(V)+'.cgdparams');assert sha(params)==row['params_sha256']
+   V.unlink();params.unlink();ns.syncdir(C);row['successful_fixture_reclaimed']=True;save()
+  print('PASS',filesystem,flush=True)
  r['status']='passed-six-CGD-five-CryFS-namespace-supplements'
 except BaseException as error:r.update(status='failed-preserved-stop-no-autocleanup',error=repr(error))
 finally:
