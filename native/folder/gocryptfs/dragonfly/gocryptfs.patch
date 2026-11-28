@@ -1,3 +1,54 @@
+--- /dev/null
++++ b/held_source_dragonfly.go
+@@ -0,0 +1,39 @@
++package main
++import (
++ "errors"
++ "os"
++ "path/filepath"
++ "syscall"
++)
++func resolveCipherdir(args *argContainer, path string) (string,error) {
++ if os.Getenv("LURKER_GOC_HELD_SOURCE_FD") == "" { return filepath.Abs(path) }
++ if os.Getenv("LURKER_GOC_HELD_SOURCE_FD") != "4" || os.Getenv("LURKER_GOC_READY_FD") != "5" ||
++    os.Getuid() == 0 || os.Geteuid() != os.Getuid() || path != "." || !args.fg || args.notifypid != 0 ||
++    args.reverse || args.sharedstorage || args.ctlsock != "" || args.config != "" {
++  return "",errors.New("invalid managed DragonFly caller/foreground/source contract")
++ }
++ var source, ready syscall.Stat_t
++ if err := syscall.Fstat(4,&source); err != nil { return "",err }
++ if err := syscall.Fstat(5,&ready); err != nil { return "",err }
++ if source.Mode & syscall.S_IFMT != syscall.S_IFDIR || source.Uid != uint32(os.Getuid()) ||
++    source.Mode & 0022 != 0 || ready.Mode & syscall.S_IFMT != syscall.S_IFIFO {
++  return "",errors.New("managed source/ready descriptors have invalid identity or ownership")
++ }
++ if err := syscall.Fchdir(4); err != nil { return "",err }
++ // Foreground mode never changes cwd. Native Mknodat replaces the chdir
++ // emulation, so every relative root/config open stays on this held vnode.
++ return ".",nil
++}
++func notifyManagedReady() error {
++ if os.Getenv("LURKER_GOC_HELD_SOURCE_FD") == "" { return nil }
++ file:=os.NewFile(5,"native broker readiness")
++ defer file.Close()
++ _,err:=file.WriteString("LDFG1\n")
++ return err
++}
++
++func notifyManagedAuthenticated() error {
++ if os.Getenv("LURKER_GOC_HELD_SOURCE_FD") == "" { return nil }
++ _,err:=syscall.Write(5,[]byte("LDFA1\n"))
++ return err
++}
+--- /dev/null
++++ b/held_source_other.go
+@@ -0,0 +1,6 @@
++//go:build !dragonfly
++package main
++import "path/filepath"
++func resolveCipherdir(_ *argContainer, path string) (string,error) { return filepath.Abs(path) }
++func notifyManagedReady() error { return nil }
++func notifyManagedAuthenticated() error { return nil }
 --- a/internal/fusefrontend/file_lock.go
 +++ b/internal/fusefrontend/file_lock.go
 @@ -2,6 +2,7 @@
@@ -321,3 +372,51 @@
 +	}
 +	return unix.Renameat(oldfd, old, newfd, new)
 +}
+--- a/main.go
++++ b/main.go
+@@ -186,7 +186,8 @@
+ 		os.Exit(exitcodes.Usage)
+ 	}
+ 	// Check that CIPHERDIR exists
+-	args.cipherdir, _ = filepath.Abs(flagSet.Arg(0))
++	args.cipherdir, err = resolveCipherdir(&args, flagSet.Arg(0))
++	if err != nil { tlog.Fatal.Printf("Invalid held cipherdir: %v", err); os.Exit(exitcodes.CipherDir) }
+ 	err = isDir(args.cipherdir)
+ 	if err != nil {
+ 		tlog.Fatal.Printf("Invalid cipherdir: %v", err)
+--- a/mount.go
++++ b/mount.go
+@@ -105,6 +105,7 @@
+ 	}
+ 	// Initialize gocryptfs (read config file, ask for password, ...)
+ 	fs, wipeKeys := initFuseFrontend(args)
++	if err := notifyManagedAuthenticated(); err != nil { tlog.Warn.Printf("Managed authentication acknowledgement failed: %v", err) }
+ 	// Try to wipe secret keys from memory after unmount
+ 	defer wipeKeys()
+ 	// Initialize go-fuse FUSE server
+@@ -149,6 +150,7 @@
+ 	// This prevents a dangling "Transport endpoint is not connected"
+ 	// mountpoint if the user hits CTRL-C.
+ 	handleSigint(srv, args.mountpoint)
++	if err := notifyManagedReady(); err != nil { tlog.Warn.Printf("Managed readiness failed; retaining engine: %v", err) }
+ 	// Return memory that was allocated for scrypt (64M by default!) and other
+ 	// stuff that is no longer needed to the OS
+ 	debug.FreeOSMemory()
+@@ -554,9 +556,14 @@
+ 	signal.Notify(ch, os.Interrupt)
+ 	signal.Notify(ch, syscall.SIGTERM)
+ 	go func() {
+-		<-ch
+-		unmount(srv, mountpoint)
+-		os.Exit(exitcodes.SigInt)
++		for range ch {
++            if runtime.GOOS == "dragonfly" && strings.HasPrefix(mountpoint, "/dev/fd/") {
++                tlog.Warn.Printf("Signal received: authorized broker must perform normal unmount; retaining engine")
++                continue
++            }
++		    unmount(srv, mountpoint)
++		    os.Exit(exitcodes.SigInt)
++        }
+ 	}()
+ }
+ 

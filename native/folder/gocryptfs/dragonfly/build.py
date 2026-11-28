@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile the retained DragonFly userspace adapters without enabling transport."""
+"""Compile DragonFly userspace adapters and broker; no live mount in this recipe."""
 import hashlib
 import json
 import os
@@ -27,7 +27,7 @@ def main():
     work.mkdir(mode=0o700)
     result = {"source": os.environ["LURKER_TEST_SOURCE_COMMIT"], "uid": os.getuid(),
               "started": time.time(), "status": "running", "commands": [], "inputs": {},
-              "scope": "userspace compilation only; no transport or product admission"}
+              "scope": "userspace compilation/native primitive controls; no live mount or product admission"}
     env = os.environ | {"GOTOOLCHAIN": "local", "GOTELEMETRY": "off", "GOENV": "off",
                         "GOPROXY": "off", "GOSUMDB": "off", "CGO_ENABLED": "0",
                         "GOMAXPROCS": "1", "GOCACHE": str(base / "go-native-cache/build"),
@@ -101,7 +101,10 @@ def main():
         result["native_test_counts"] = counts
         if counts != {"pass": 5, "fail": 0, "skip": 0}:
             raise RuntimeError("required native adapter tests did not all execute")
-        result["status"] = "compiled-native-controls-passed-no-transport"
+        run(["cc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-I" + str(base / "base-source/sys"),
+             Path(__file__).with_name("broker.c").resolve(), "-o", work / "broker"])
+        result["broker_sha256"] = digest(work / "broker")
+        result["status"] = "compiled-native-controls-passed-no-live-mount"
     except Exception as error:
         result.update(status="failed", error=str(error))
     finally:

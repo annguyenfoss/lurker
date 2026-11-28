@@ -416,21 +416,37 @@
 +}
 --- /dev/null
 +++ b/fuse/mount_dragonfly.go
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,30 @@
 +package fuse
 +
-+import "errors"
++import (
++ "errors"
++ "os"
++ "syscall"
++)
 +
-+// Compile/ABI batch only. The broker, INIT readiness and normal-close contract
-+// have not been reviewed. Do not open, adopt, mount or unmount any live FD.
-+var errDragonFlyTransportUnqualified = errors.New("DragonFly FUSE transport is not qualified")
-+
-+func getMaxWrite() int { return 1 << 20 }
-+func mount(_ string, _ *MountOptions, _ chan<- error) (int, error) {
-+	return -1, errDragonFlyTransportUnqualified
++var errDragonFlyTransportUnqualified = errors.New("DragonFly requires the authorized inherited-FD broker")
++func getMaxWrite() int { return 128 << 10 }
++func mount(path string, _ *MountOptions, ready chan<- error) (int, error) {
++ if path != "/dev/fd/3" || os.Geteuid() == 0 || os.Getenv("LURKER_GOC_HELD_SOURCE_FD") != "4" {
++  return -1, errDragonFlyTransportUnqualified
++ }
++ var held, device syscall.Stat_t
++ if err := syscall.Fstat(3, &held); err != nil { return -1, err }
++ if err := syscall.Stat("/dev/fuse", &device); err != nil { return -1, err }
++ if held.Mode & syscall.S_IFMT != syscall.S_IFCHR || held.Rdev != device.Rdev {
++  return -1, errDragonFlyTransportUnqualified
++ }
++ fd, err := syscall.Dup(3)
++ if err != nil { return -1, err }
++ syscall.CloseOnExec(fd)
++ ready <- nil
++ // NewServer still reads, validates and writes the actual INIT before it
++ // returns. The broker additionally requires its held mount's native FSID.
++ return fd, nil
 +}
 +func unmount(_ string, _ *MountOptions) error { return errDragonFlyTransportUnqualified }
-+func fusermountBinary() (string, error)       { return "", errDragonFlyTransportUnqualified }
++func fusermountBinary() (string,error) { return "",errDragonFlyTransportUnqualified }
 --- /dev/null
 +++ b/fuse/print_dragonfly.go
 @@ -0,0 +1,3 @@
