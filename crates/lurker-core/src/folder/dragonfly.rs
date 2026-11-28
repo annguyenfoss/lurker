@@ -235,6 +235,132 @@ pub(super) fn close_directory(directory: &Path, mut session: Session, output: Ou
     Ok(())
 }
 
+fn owned_staging(parent: &Path, name: &str, owner: Owner) -> AppResult<File> {
+    let path = parent.join(name);
+    fs::DirBuilder::new().mode(0o700).create(&path).map_err(|e| AppError::io("Reserve new private initialization directory", e))?;
+    let file = OpenOptions::new().read(true).custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW).open(path)
+        .map_err(|e| AppError::io("Hold new initialization directory", e))?;
+    if file.metadata().map_err(|e| AppError::io("Inspect new initialization directory", e))?.uid() != 0
+        || unsafe { libc::fchown(file.as_raw_fd(), owner.uid, owner.gid) } != 0 {
+        return Err(AppError::new("Cannot assign the newly reserved initialization directory."));
+    }
+    file.sync_all().map_err(|e| AppError::io("Sync new initialization ownership", e))?;
+    Ok(file)
+}
+
+fn receipt(directory: &Path, name: &str, value: serde_json::Value) -> AppResult<()> {
+    let bytes = serde_json::to_vec(&value).map_err(|_| invalid())?;
+    let mut file = OpenOptions::new().write(true).create_new(true).mode(0o600).custom_flags(libc::O_NOFOLLOW)
+        .open(directory.join(name)).map_err(|e| AppError::io("Reserve private create receipt", e))?;
+    file.write_all(&bytes).and_then(|_| file.sync_all()).map_err(|e| AppError::io("Sync private create receipt", e))?;
+    sync_dir(directory)
+}
+
+pub(super) fn create(runtime: &Runtime, command: CreateCommand, output: Output) -> AppResult<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let owner = caller(true)?;
+    if command.privilege_mode != PrivilegeMode::Privileged || !is_folder(command.volume_type) { return Err(invalid()); }
+    validate_create_options(&command)?;
+    let (engine, _) = package(command.volume_type)?;
+    let parent = fs::canonicalize(command.target.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new(".")))
+        .map_err(|e| AppError::io("Resolve new vault parent", e))?;
+    let name = command.target.file_name().ok_or_else(invalid)?;
+    let target = parent.join(name);
+    let held_parent = OpenOptions::new().read(true).custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW).open(&parent)
+        .map_err(|e| AppError::io("Hold new vault parent", e))?;
+    dragonfly_user::files(owner, &["probe".into(), held_parent.as_raw_fd().to_string().into(), name.into(), parent.as_os_str().into()], &[&held_parent])?;
+    let secret = password(command.passphrase, true)?;
+    let id = format!("{}-{:x}", std::process::id(), nonce());
+    let journal = runtime.path.join(format!("create-{id}"));
+    secure_dir(&journal)?;
+    let staging = PathBuf::from(format!("/var/run/ldf-init-{id}"));
+    fs::DirBuilder::new().mode(0o700).create(&staging).map_err(|e| AppError::io("Reserve root-controlled initialization parent", e))?;
+    let parent_handle = OpenOptions::new().read(true).custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW).open(&staging)
+        .map_err(|e| AppError::io("Hold initialization parent", e))?;
+    let source = staging.join("vault");
+    let source_handle = owned_staging(&staging, "vault", owner)?;
+    let _target_handle = owned_staging(&staging, "mount", owner)?;
+    receipt(&journal, "initialization.json", serde_json::json!({"protocol":1,"uid":owner.uid,"gid":owner.gid,
+        "backend":command.volume_type,"target":target,"staging":staging,"source_identity":Identity::read(&source)?}))?;
+    // The caller must be able to traverse the actual stage, including for the
+    // broker's independently dropped-credential access probe. Its children are
+    // private caller directories; the parent cannot be renamed by that caller.
+    parent_handle.set_permissions(fs::Permissions::from_mode(0o711)).map_err(|e| AppError::io("Enable caller traversal of private initialization", e))?;
+    parent_handle.sync_all().map_err(|e| AppError::io("Sync initialization parent", e))?;
+    if command.volume_type == VolumeType::Cryfs {
+        let directory = mount(runtime, MountCommand { privilege_mode: PrivilegeMode::Privileged,
+            source: source.clone(), mountpoint: staging.join("mount"), volume_type: VolumeType::Cryfs,
+            passphrase: Some(secret), keyfile: None, tag: None, readonly: false,
+            peer_sources: Vec::new(), allow_degraded: false }, Output::silent(), true, Some(&target))?;
+        let session = runtime.sessions()?.into_iter().find(|(path, _)| path == &directory).ok_or_else(invalid)?.1;
+        close_directory(&directory, session, Output::silent())?;
+    } else {
+        dragonfly_user::initialize(owner, command.volume_type, &engine, &source, &secret)?;
+    }
+    let config = match command.volume_type {
+        VolumeType::Gocryptfs => "gocryptfs.conf",
+        VolumeType::Cryfs => "cryfs.config",
+        VolumeType::Cryptomator => "vault.cryptomator",
+        _ => return Err(invalid()),
+    };
+    let published = dragonfly_user::files(owner, &["publish".into(), source_handle.as_raw_fd().to_string().into(),
+        held_parent.as_raw_fd().to_string().into(), name.into(), config.into(), source.as_os_str().into(), parent.as_os_str().into()],
+        &[&source_handle, &held_parent])?;
+    let identity: Identity = serde_json::from_slice(&published).map_err(|_| invalid())?;
+    if Identity::read(&target)? != identity { return Err(AppError::new("Vault parent changed; preserve both private initialization and published ciphertext.")); }
+    receipt(&journal, "published.json", serde_json::json!({"target":target,"identity":identity}))?;
+    let cleaned = dragonfly_user::files(owner, &["clean".into(), source_handle.as_raw_fd().to_string().into(), source.as_os_str().into()], &[&source_handle])?;
+    if serde_json::from_slice::<serde_json::Value>(&cleaned).map_err(|_| invalid())? != serde_json::json!({"cleaned":true}) { return Err(invalid()); }
+    fs::remove_dir(&source).and_then(|_| fs::remove_dir(staging.join("mount"))).and_then(|_| fs::remove_dir(&staging))
+        .map_err(|e| AppError::io("Remove empty owned initialization directories", e))?;
+    receipt(&journal, "completed.json", serde_json::json!({"published":true,"caller_cleaned_initialization":true,"staging_removed":true}))?;
+    output.success(&format!("Created {} directory at {}", command.volume_type, target.display()));
+    Ok(())
+}
+
+fn matches(session: &Session, target: &Path, source_only: bool) -> bool {
+    session.source == target || (!source_only && session.mountpoint == target)
+}
+
+pub(super) fn owns_target(target: &Path) -> AppResult<bool> {
+    let owner = caller(false)?;
+    Ok(session_snapshot(&runtime())?.iter().any(|(_, s)| s.dragonfly.as_ref().is_some_and(|lease|
+        (owner.uid == 0 || owner.uid == lease.uid) && matches(s, target, false))))
+}
+
+pub(super) fn unmount(runtime: &Runtime, command: UnmountCommand, output: Output, source_only: bool) -> AppResult<()> {
+    let owner = caller(false)?;
+    if command.privilege_mode != PrivilegeMode::Privileged { return Err(invalid()); }
+    let sessions = runtime.sessions()?;
+    let allowed = |session: &Session| session.dragonfly.as_ref().is_some_and(|lease| owner.uid == 0 || owner.uid == lease.uid)
+        && (command.volume_type == VolumeType::Auto || command.volume_type == session.backend);
+    // Prefer the journal's exact spelling. A renamed mount ancestor must not
+    // redirect close toward a replacement or require resolving its old path.
+    let mut found: Vec<_> = sessions.iter().filter(|(_, session)| allowed(session) && matches(session, &command.target, source_only)).collect();
+    if found.is_empty() {
+        let canonical = fs::canonicalize(&command.target).map_err(|e| AppError::io("Resolve vault session alias", e))?;
+        found = sessions.iter().filter(|(_, session)| allowed(session) && matches(session, &canonical, source_only)).collect();
+    }
+    if found.len() != 1 { return Err(AppError::new("Select exactly one owned native directory session.")); }
+    let (directory, session) = found[0];
+    close_directory(directory, session.clone(), output)
+}
+
+pub(super) fn list() -> AppResult<Vec<ActiveVolume>> {
+    if crate::effective_uid() != 0 { return Ok(Vec::new()); }
+    let owner = caller(false)?;
+    let mut result = Vec::new();
+    for (directory, session) in session_snapshot(&runtime())? {
+        let lease = session.dragonfly.as_ref().ok_or_else(invalid)?;
+        if owner.uid != 0 && lease.uid != owner.uid { continue; }
+        // Unknown/failed sessions remain visible until positively reconciled.
+        result.push(ActiveVolume { privilege_mode: PrivilegeMode::Privileged, source_path: Some(session.source),
+            readonly: false, mapper_name: format!("{}:{}", session.backend, directory.file_name().unwrap().to_string_lossy()),
+            mapper_path: directory, mountpoint: Some(session.mountpoint), filesystem_type: Some(session.backend.to_string()) });
+    }
+    Ok(result)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
