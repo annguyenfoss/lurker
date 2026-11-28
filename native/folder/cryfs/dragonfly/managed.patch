@@ -32,29 +32,48 @@
 +#endif
 --- a/src/fspp/fuse/Fuse.cpp
 +++ b/src/fspp/fuse/Fuse.cpp
-@@ -5,6 +5,9 @@
+@@ -5,6 +5,10 @@
  #endif
  
  #include "Fuse.h"
 +#ifdef __DragonFly__
 +#include "managed.h"
++#include <unistd.h>
 +#endif
  #include <memory>
  #include <cassert>
  
-@@ -396,7 +399,11 @@
+@@ -184,10 +188,16 @@
+   }
+ 
+   void fusepp_destroy(void *userdata) {
++#ifdef __DragonFly__
++    // Native DESTROY is a notification, not root normal-unmount authority.
++    // Retain the actual filesystem/key owners until the managed loop proves it.
++    UNUSED(userdata);
++#else
+     auto f = FUSE_OBJ;
+     ASSERT(userdata == f, "Wrong userdata set");
+     UNUSED(userdata); //In case the assert is disabled
+     f->destroy();
++#endif
+   }
+ 
+   int fusepp_access(const char *path, int mask) {
+@@ -396,7 +406,12 @@
  
    _argv = _build_argv(mountdir, fuseOptions);
  
 +#ifdef __DragonFly__
 +  df_cryfs_fuse_main(_argv.size(), _argv.data(), operations(), sizeof(*operations()), this);
++  try { destroy(); } catch (...) { _exit(88); }
 +#else
    fuse_main(_argv.size(), _argv.data(), operations(), this);
 +#endif
  }
  
  void Fuse::_createContext(const vector<string> &fuseOptions) {
-@@ -511,6 +518,11 @@
+@@ -511,6 +526,11 @@
  }
  
  void Fuse::unmount(const bf::path& mountdir, bool force) {
@@ -66,7 +85,7 @@
    //TODO Find better way to unmount (i.e. don't use external fusermount). Unmounting by kill(getpid(), SIGINT) worked, but left the mount directory transport endpoint as not connected.
  #if defined(__APPLE__)
    UNUSED(force);
-@@ -527,6 +539,7 @@
+@@ -527,6 +547,7 @@
    if (returncode != 0) {
      throw std::runtime_error("Could not unmount filesystem");
    }
@@ -74,9 +93,7 @@
  }
  
  int Fuse::getattr(const bf::path &path, fspp::fuse::STAT *stbuf) {
---- a/src/fspp/fuse/Fuse.cpp
-+++ b/src/fspp/fuse/Fuse.cpp
-@@ -640,12 +640,20 @@
+@@ -640,12 +661,20 @@
  }
  
  int Fuse::mknod(const bf::path &path, ::mode_t mode, dev_t rdev) {
@@ -97,22 +114,6 @@
  }
  
  int Fuse::mkdir(const bf::path &path, ::mode_t mode) {
---- a/src/cryfs-cli/Cli.cpp
-+++ b/src/cryfs-cli/Cli.cpp
-@@ -361,7 +361,13 @@
- 		_checkDirAccessible(bf::absolute(options.baseDir()), "base directory", options.createMissingBasedir(), ErrorCode::InaccessibleBaseDir);
- 
- 		if (!options.mountDirIsDriveLetter()) {
-+#ifndef __DragonFly__
- 			_checkDirAccessible(options.mountDir(), "mount directory", options.createMissingMountpoint(), ErrorCode::InaccessibleMountDir);
-+#else
-+            // The managed bootstrap verifies this exact broker-owned mode0000
-+            // target. Only the root broker may populate it by native mounting;
-+            // the caller must never write a pre-mount probe into that target.
-+#endif
- 			_checkMountdirDoesntContainBasedir(options);
- 		} else {
- 			if (bf::exists(options.mountDir())) {
 --- a/src/cryfs-cli/Cli.cpp
 +++ b/src/cryfs-cli/Cli.cpp
 @@ -1,4 +1,7 @@
@@ -137,3 +138,17 @@
          return std::move(config.right());
      }
  
+@@ -361,7 +370,13 @@
+ 		_checkDirAccessible(bf::absolute(options.baseDir()), "base directory", options.createMissingBasedir(), ErrorCode::InaccessibleBaseDir);
+ 
+ 		if (!options.mountDirIsDriveLetter()) {
++#ifndef __DragonFly__
+ 			_checkDirAccessible(options.mountDir(), "mount directory", options.createMissingMountpoint(), ErrorCode::InaccessibleMountDir);
++#else
++            // The managed bootstrap verifies this exact broker-owned mode0000
++            // target. Only the root broker may populate it by native mounting;
++            // the caller must never write a pre-mount probe into that target.
++#endif
+ 			_checkMountdirDoesntContainBasedir(options);
+ 		} else {
+ 			if (bf::exists(options.mountDir())) {

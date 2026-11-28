@@ -16,6 +16,7 @@
 #include <fcntl.h>
 #include <grp.h>
 #include <limits.h>
+#include <pthread.h>
 #include <signal.h>
 #include <stdatomic.h>
 #include <stdint.h>
@@ -64,11 +65,12 @@ int df_cryfs_bootstrap(int argc,const char *argv[]) {
     if(snprintf(target,sizeof(target),"%s/m",prefix)>=(int)sizeof(target) ||
        snprintf(localstate,sizeof(localstate),"%s/s",prefix)>=(int)sizeof(localstate) ||
        strcmp(target,mount_path) || strcmp(localstate,state_path)) return -1;
-    struct stat state,mount_target,fuse,device,ack,input;
+    struct stat state,mount_target,fuse,device,ack,input,authority;
     if(lstat(prefix,&state) || !S_ISDIR(state.st_mode) || state.st_uid || state.st_mode&0022 ||
        lstat(target,&mount_target) || !S_ISDIR(mount_target.st_mode) || mount_target.st_uid || (mount_target.st_mode&07777) ||
        stat("/dev/fuse",&device) || fstat(3,&fuse) || !S_ISCHR(fuse.st_mode) || fuse.st_rdev!=device.st_rdev ||
        fstat(5,&ack) || !S_ISFIFO(ack.st_mode) || fstat(0,&input) || !S_ISFIFO(input.st_mode) ||
+       fstat(7,&authority) || !S_ISFIFO(authority.st_mode) || (fcntl(7,F_GETFL)&O_ACCMODE)!=O_RDONLY ||
        !same_directory(4,source_path,uid) || !same_directory(6,state_path,uid)) return -1;
     if(df_key_arena_init()) return -1;
     struct sigaction action;memset(&action,0,sizeof(action));action.sa_handler=SIG_IGN;
@@ -102,13 +104,56 @@ struct channel_state {
     _Atomic uint64_t init_unique;
     _Atomic int init_seen;
     _Atomic int init_acknowledged;
+    _Atomic int prepared,committed,uncertain,loop_ended,terminal_error;
 };
+
+static void *authority_reader(void *argument) {
+    struct channel_state *state=argument;
+    for(;;) {
+        char command[6];size_t received=0;
+        while(received<sizeof(command)) {
+            ssize_t got=read(7,command+received,sizeof(command)-received);
+            if(got<0 && errno==EINTR) continue;
+            if(got<=0) goto uncertain;
+            received+=got;
+        }
+        if(!memcmp(command,"LDFB1\n",6)) {
+            if(atomic_load(&state->uncertain) || atomic_load(&state->loop_ended) ||
+               atomic_exchange(&state->prepared,1) || acknowledgement("LDFB1\n")) goto uncertain;
+        } else if(!memcmp(command,"LDFR1\n",6)) {
+            if(atomic_load(&state->uncertain) || atomic_load(&state->loop_ended) ||
+               !atomic_load(&state->prepared) || atomic_load(&state->committed)) goto uncertain;
+            atomic_store(&state->prepared,0);
+            if(acknowledgement("LDFR1\n")) goto uncertain;
+        } else if(!memcmp(command,"LDFU1\n",6)) {
+            if(atomic_load(&state->uncertain) || !atomic_load(&state->prepared) || atomic_load(&state->committed)) goto uncertain;
+            atomic_store(&state->committed,1);
+            return NULL;
+        } else goto uncertain;
+    }
+uncertain:
+    atomic_store(&state->uncertain,1);
+    return NULL;
+}
+
+static int can_dispose(const struct channel_state *state,int loop_result) {
+    int error=atomic_load(&state->terminal_error);
+    return !loop_result && atomic_load(&state->loop_ended) && atomic_load(&state->prepared) &&
+        atomic_load(&state->committed) && !atomic_load(&state->uncertain) &&
+        (!error || error==ENODEV || error==ENOTCONN);
+}
 
 static int receive_request(struct fuse_chan **channel,char *buffer,size_t size) {
     ssize_t got;
     do {got=read(fuse_chan_fd(*channel),buffer,size);}while(got<0 && (errno==EINTR || errno==ENOENT));
-    if(!got || (got<0 && errno==ENODEV)) {fuse_session_exit(fuse_chan_session(*channel));return 0;}
-    if(got<0) return -errno;
+    if(got<=0) {
+        int error=got<0 ? errno : 0;
+        struct channel_state *state=fuse_chan_data(*channel);
+        atomic_store(&state->terminal_error,error);atomic_store(&state->loop_ended,1);
+        dprintf(2,"{\"event\":\"native_fuse_end\",\"errno\":%d,\"prepared\":%d}\n",error,atomic_load(&state->prepared));
+        if(!error || error==ENODEV || error==ENOTCONN) {fuse_session_exit(fuse_chan_session(*channel));return 0;}
+        return -error;
+    }
     if(got<(ssize_t)sizeof(struct fuse_in_header)) return -EIO;
     struct fuse_in_header header;memcpy(&header,buffer,sizeof(header));
     if(header.len!=(uint32_t)got) return -EIO;
@@ -181,13 +226,21 @@ int df_cryfs_fuse_main(int argc,char **argv,const struct fuse_operations *ops,si
     if(!channel) _exit(84);
     struct fuse *fs=fuse_new(channel,&args,ops,ops_size,data);
     if(!fs) {fuse_chan_destroy(channel);_exit(84);}
+    pthread_t authority_thread;
+    if(pthread_create(&authority_thread,NULL,authority_reader,&state)) _exit(84);
     // Config authentication and upstream filesystem sanity checks precede this
     // function. Root may now mount the already opened native FUSE endpoint.
     if(acknowledgement("LDFA1\n")) _exit(85);
     int result=fuse_loop_mt(fs);
+    // A dead channel alone is never close authority. Keep adapter/key owners
+    // alive until the root broker proves its own normal unmount returned0.
+    if(pthread_join(authority_thread,NULL) || !can_dispose(&state,result)) {
+        dprintf(2,"{\"event\":\"close_authority_unconfirmed_retained\"}\n");
+        for(;;) pause();
+    }
+    dprintf(2,"{\"event\":\"native_close_authority_committed\"}\n");
     fuse_destroy(fs);fuse_opt_free_args(&args);
     atomic_store(&channel_active,0);
-    if(result) _exit(86); // Upstream catch/log must not turn loop failure into0.
     return 0;
 }
 

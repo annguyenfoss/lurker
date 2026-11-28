@@ -36,7 +36,7 @@ def main():
     record = {"status":"incomplete","source":os.environ["LURKER_TEST_SOURCE_COMMIT"],
               "historical_source":previous["source"],"historical_build_result":str(old),
               "historical_managed_sha256":sha(before / "managed.c"),
-              "inputs":{name:sha(here / name) for name in ["managed.c","managed.h","locked-arena.c","transport-control.c"]},
+              "inputs":{name:sha(here / name) for name in ["managed.c","managed.h","locked-arena.c","transport-control.c","close-authority-control.c"]},
               "scope":"actual public FUSE2 session/channel over native packet socket; no mount or privilege",
               "commands":[]}
     def run(argv):
@@ -56,7 +56,11 @@ def main():
             run(["/usr/bin/cc",*flags,*extra,here / "transport-control.c",here / "locked-arena.c",
                  "-L/usr/local/lib","-lfuse","-o",binary])
             record[name]=json.loads(run([binary]))
-        record["status"]="passed-native-zero-id-transport-controls"
+        binary=work / "close-authority-control"
+        run(["/usr/bin/cc",*flags,here / "close-authority-control.c",here / "locked-arena.c",
+             "-L/usr/local/lib","-lfuse","-o",binary])
+        record["close_authority"]=json.loads(run([binary]))
+        record["status"]="passed-native-transport-and-close-authority-controls"
     finally:
         (work / "result.json").write_text(json.dumps(record,indent=2)+"\n")
         print(json.dumps({"status":record["status"],"result":str(work / "result.json")}))

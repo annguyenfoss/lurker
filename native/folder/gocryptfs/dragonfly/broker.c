@@ -43,6 +43,7 @@ static char target[80], label[80];
 static char aliases[2][80];
 static fsid_t alias_fsids[2];
 static int alias_active[2];
+static int authority_fd = -1, engine_ready_fd = -1, commit_sent;
 #endif
 
 static void event(const char *name, int error)
@@ -223,6 +224,17 @@ static int close_aliases(void)
     }
     return 1;
 }
+
+static int authority_message(const char *message)
+{
+    struct pollfd writable = {authority_fd, POLLOUT, 0};
+    int status;
+    do { status = poll(&writable, 1, 1000); } while (status < 0 && errno == EINTR);
+    if (status != 1 || !(writable.revents & POLLOUT)) return 0;
+    ssize_t sent;
+    do { sent = write(authority_fd, message, 6); } while (sent < 0 && errno == EINTR);
+    return sent == 6;
+}
 #endif
 
 #ifdef BROKER_HELD_CLOSE_CONTROL
@@ -268,17 +280,38 @@ static int held_close_control(void)
 static int request_close(void)
 {
     if (!unmounted) {
+        if (child_done()) { event("worker_exited_before_close_retained", worker_status); return 0; }
         if (!mount_identity(0)) { event("mount_identity_unknown_retained", ESTALE); return 0; }
+#ifdef BROKER_CRYFS
+        if (!authority_message("LDFB1\n") || !ready(engine_ready_fd, "LDFB1\n")) {
+            event("engine_prepare_unconfirmed_retained", EPIPE); return 0;
+        }
+#endif
         event("unmount_enter", 0);
 #ifdef BROKER_HELD_CLOSE_CONTROL
         if (!held_close_control()) {
 #endif
-        if (unmount(target, 0)) { event("close_refused_retained", errno); return 0; }
+        if (unmount(target, 0)) {
+            int error = errno;
+#ifdef BROKER_CRYFS
+            if (!authority_message("LDFR1\n") || !ready(engine_ready_fd, "LDFR1\n")) {
+                event("engine_cancel_unconfirmed_retained", error); return 0;
+            }
+#endif
+            event("close_refused_retained", error); return 0;
+        }
 #ifdef BROKER_HELD_CLOSE_CONTROL
         }
 #endif
         unmounted = 1;
+        event("normal_unmount_proved", 0);
     }
+#ifdef BROKER_CRYFS
+    if (!commit_sent) {
+        if (!authority_message("LDFU1\n")) { event("engine_commit_unconfirmed_retained", EPIPE); return 0; }
+        commit_sent = 1;
+    }
+#endif
     for (int i = 0; i < 450 && !child_done(); i++) {
         struct timespec delay = {0, 100000000}; nanosleep(&delay, NULL);
     }
@@ -404,11 +437,17 @@ int main(int argc, char **argv)
     if (fuse < 0) die("fuse_open");
     int input[2], acknowledgement[2];
     if (pipe(input) || pipe(acknowledgement)) die("pipe_create");
+#ifdef BROKER_CRYFS
+    int authority[2];
+    if (pipe(authority)) die("authority_pipe");
+    authority_fd = authority[1]; engine_ready_fd = acknowledgement[0];
+    if (fcntl(authority_fd, F_SETFL, O_NONBLOCK)) die("authority_nonblocking");
+#endif
     int log = openat(statefd, "engine.log", O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
     if (log < 0) die("engine_log");
     /* Copy desired inherited descriptors above all fixed child descriptor slots. */
 #ifdef BROKER_CRYFS
-    int fds[5] = {fuse, source, acknowledgement[1], input[0], local_source};
+    int fds[6] = {fuse, source, acknowledgement[1], input[0], local_source, authority[0]};
 #else
     int fds[4] = {fuse, source, acknowledgement[1], input[0]};
 #endif
@@ -425,7 +464,8 @@ int main(int argc, char **argv)
         snprintf(home_env, sizeof(home_env), "HOME=%s", home);
 #ifdef BROKER_CRYFS
         if (dup2(fds[4], 6) < 0) _exit(125);
-        closefrom(7);
+        if (dup2(fds[5], 7) < 0) _exit(125);
+        closefrom(8);
         char uid_env[64], gid_env[64], state_env[128], original_env[4140];
         snprintf(uid_env, sizeof(uid_env), "SUDO_UID=%u", uid);
         snprintf(gid_env, sizeof(gid_env), "SUDO_GID=%u", gid);
@@ -452,6 +492,9 @@ int main(int argc, char **argv)
     }
     for (size_t i = 0; i < sizeof(fds) / sizeof(*fds); i++) close(fds[i]);
     close(input[0]); close(acknowledgement[1]); close(log); close(enginefd);
+#ifdef BROKER_CRYFS
+    close(authority[0]);
+#endif
     birth();
     /* Unbuffered stdin: never prefetch a later control command into a secret. */
     char password[65538];
@@ -559,6 +602,7 @@ int main(int argc, char **argv)
     close(fuse); close(held_target); close(source); close(statefd); close(listener);
 #ifdef BROKER_CRYFS
     close(local_source); if (acknowledgement[0] >= 0) close(acknowledgement[0]);
+    close(authority_fd);
 #endif
     event("closed", 0);
     if (reply_fd >= 0) close(reply_fd);
