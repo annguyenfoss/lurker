@@ -5,6 +5,68 @@ use std::mem::{size_of, MaybeUninit};
 use std::ptr::addr_of;
 
 pub(super) fn snapshot(pid: u32) -> AppResult<Option<Process>> {
+    strict_snapshot(observe(pid)?)
+}
+
+#[derive(Debug)]
+enum Observation {
+    Absent,
+    Live(Process),
+    Exiting,
+}
+
+fn strict_snapshot(observation: Observation) -> AppResult<Option<Process>> {
+    match observation {
+        Observation::Absent => Ok(None),
+        Observation::Live(process) => Ok(Some(process)),
+        Observation::Exiting => Err(incomplete_birth()),
+    }
+}
+
+fn incomplete_birth() -> AppError {
+    AppError::new("Incomplete NetBSD process birth identity; preserve its session.")
+}
+
+pub(super) fn exit_pending(expected: &Process) -> AppResult<bool> {
+    Ok(close_observation_pending(expected, &observe(expected.pid)?))
+}
+
+fn close_observation_pending(expected: &Process, observation: &Observation) -> bool {
+    match observation {
+        Observation::Absent => false,
+        Observation::Live(process) => process.birth == expected.birth,
+        // No death claim: the existing close deadline must keep waiting.
+        Observation::Exiting => true,
+    }
+}
+
+fn birth_observation(
+    pid: u32,
+    status: i8,
+    real_status: u64,
+    valid: i64,
+    seconds: u32,
+    micros: u32,
+) -> AppResult<Observation> {
+    if status as i32 == libc::LSZOMB as i32 {
+        return Ok(Observation::Absent);
+    }
+    // NetBSD sys/sys/proc.h: SDYING=3, SDEAD=6. fill_kproc2() omits
+    // birth fields for these P_ZOMBIE states, before wait() reports SZOMB.
+    // p_stat can be an LWP state; use the separate process p_realstat here.
+    if valid == 0 && matches!(real_status, 3 | 6) {
+        return Ok(Observation::Exiting);
+    }
+    if valid == 0 || seconds == 0 || micros >= 1_000_000 {
+        return Err(incomplete_birth());
+    }
+    Ok(Observation::Live(Process {
+        pid,
+        birth: format!("{seconds}:{micros}"),
+    }))
+}
+
+fn observe(pid: u32) -> AppResult<Observation> {
     let native_pid = i32::try_from(pid)
         .ok()
         .filter(|pid| *pid > 0)
@@ -36,7 +98,7 @@ pub(super) fn snapshot(pid: u32) -> AppResult<Option<Process>> {
             .then(|| std::io::Error::last_os_error().raw_os_error())
             .flatten();
         if process_query_absent(result, length, error) {
-            return Ok(None);
+            return Ok(Observation::Absent);
         }
         if result != 0 && error == Some(libc::EINTR) && attempt < 2 {
             continue;
@@ -62,22 +124,11 @@ pub(super) fn snapshot(pid: u32) -> AppResult<Option<Process>> {
                 "Native backend process identity changed unexpectedly.",
             ));
         }
-        // Zombies have no valid user area or birth fields on NetBSD.
-        if status as i32 == libc::LSZOMB as i32 {
-            return Ok(None);
-        }
+        let real_status = unsafe { addr_of!((*pointer).p_realstat).read() };
         let valid = unsafe { addr_of!((*pointer).p_uvalid).read() };
         let seconds = unsafe { addr_of!((*pointer).p_ustart_sec).read() };
         let micros = unsafe { addr_of!((*pointer).p_ustart_usec).read() };
-        if valid == 0 || seconds == 0 || micros >= 1_000_000 {
-            return Err(AppError::new(
-                "Incomplete NetBSD process birth identity; preserve its session.",
-            ));
-        }
-        return Ok(Some(Process {
-            pid,
-            birth: format!("{seconds}:{micros}"),
-        }));
+        return birth_observation(pid, status, real_status, valid, seconds, micros);
     }
     unreachable!("bounded process query returns on its final attempt")
 }
@@ -85,6 +136,45 @@ pub(super) fn snapshot(pid: u32) -> AppResult<Option<Process>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn native_exiting_states_remain_unknown_until_terminal_observation() {
+        let expected = Process {
+            pid: 42,
+            birth: "123:456".into(),
+        };
+        for state in [3, 6] {
+            let observation = birth_observation(42, state as i8, state, 0, 0, 0).unwrap();
+            assert!(matches!(observation, Observation::Exiting));
+            assert!(
+                close_observation_pending(&expected, &observation),
+                "close must wait"
+            );
+            assert!(
+                strict_snapshot(observation).is_err(),
+                "no recovery/death authority"
+            );
+        }
+        assert!(
+            birth_observation(42, 3, 2, 0, 0, 0).is_err(),
+            "live unknown stays an error"
+        );
+        assert!(birth_observation(42, 3, 2, 1, 0, 0).is_err());
+        assert!(birth_observation(42, 3, 2, 1, 1, 1_000_000).is_err());
+        assert!(matches!(
+            birth_observation(42, 5, 5, 0, 0, 0).unwrap(),
+            Observation::Absent
+        ));
+        assert!(!close_observation_pending(&expected, &Observation::Absent));
+        assert!(close_observation_pending(
+            &expected,
+            &birth_observation(42, 3, 2, 1, 123, 456).unwrap()
+        ));
+        assert!(!close_observation_pending(
+            &expected,
+            &birth_observation(42, 3, 2, 1, 789, 456).unwrap()
+        ));
+    }
 
     #[test]
     fn native_identity_distinguishes_live_zombie_and_reaped_children() {
