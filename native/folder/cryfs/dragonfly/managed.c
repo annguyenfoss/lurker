@@ -19,6 +19,7 @@
 #include <signal.h>
 #include <stdatomic.h>
 #include <stdint.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -128,14 +129,33 @@ static int send_reply(struct fuse_chan *channel,const struct iovec iov[],size_t 
     for(size_t i=0;i<count;i++) {if(iov[i].iov_len>SSIZE_MAX-length) return -EIO;length+=iov[i].iov_len;}
     struct fuse_out_header header;memcpy(&header,iov[0].iov_base,sizeof(header));
     if(header.len!=length) return -EIO;
-    ssize_t written;
-    do {written=writev(fuse_chan_fd(channel),iov,(int)count);}while(written<0 && errno==EINTR);
-    if(written<0) return -errno;
-    if((size_t)written!=length) return -EIO;
     struct channel_state *state=fuse_chan_data(channel);
     uint64_t init_unique=atomic_load(&state->init_unique);
-    if(atomic_load(&state->init_seen) && header.unique==init_unique && !header.error &&
-       !atomic_exchange(&state->init_acknowledged,1)) {
+    int is_init=atomic_load(&state->init_seen) && header.unique==init_unique && !header.error &&
+                !atomic_load(&state->init_acknowledged);
+    const struct iovec *vectors=iov;
+    struct iovec native_vectors[2];
+    struct fuse_init_out native_init={0};
+    _Static_assert(sizeof(struct fuse_out_header)==16 && sizeof(struct fuse_init_out)==64 &&
+                   offsetof(struct fuse_init_out,max_write)==20 && offsetof(struct fuse_init_out,time_gran)==24,
+                   "native INIT layout differs from frozen ABI");
+    if(is_init && length==sizeof(header)+24) {
+        // The installed FUSE2 2.9.9 protocol19 emits its original 24-byte
+        // prefix. Stock DragonFly protocol28 audits a full 64-byte body even
+        // for that negotiated minor. Preserve its fields; zero all additions.
+        if(count!=2 || iov[0].iov_len!=sizeof(header) || iov[1].iov_len!=24) return -EIO;
+        memcpy(&native_init,iov[1].iov_base,24);
+        length=sizeof(header)+sizeof(native_init);header.len=length;
+        native_vectors[0]=(struct iovec){&header,sizeof(header)};
+        native_vectors[1]=(struct iovec){&native_init,sizeof(native_init)};
+        vectors=native_vectors;count=2;
+    }
+    if(is_init && length!=sizeof(header)+sizeof(native_init)) return -EIO;
+    ssize_t written;
+    do {written=writev(fuse_chan_fd(channel),vectors,(int)count);}while(written<0 && errno==EINTR);
+    if(written<0) return -errno;
+    if((size_t)written!=length) return -EIO;
+    if(is_init && !atomic_exchange(&state->init_acknowledged,1)) {
         // Native INIT reply was actually delivered, rather than just prepared.
         if(acknowledgement("LDFG1\n")) return -EIO;
     }

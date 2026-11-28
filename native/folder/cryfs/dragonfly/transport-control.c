@@ -41,7 +41,8 @@ int main(void) {
     struct fuse_out_header output;memcpy(&output,reply,sizeof(output));
     CHECK(output.len==length && output.unique==0 && output.error==0);
     struct fuse_init_out initialized;memcpy(&initialized,reply+sizeof(output),sizeof(initialized));
-    CHECK(initialized.major==FUSE_KERNEL_VERSION && initialized.minor==FUSE_KERNEL_MINOR_VERSION && initialized.max_write>0);
+    CHECK(initialized.major==FUSE_KERNEL_VERSION && initialized.minor==19 && initialized.minor<=FUSE_KERNEL_MINOR_VERSION && initialized.max_write>0);
+    for(size_t i=24;i<sizeof(initialized);i++) CHECK(((const unsigned char *)&initialized)[i]==0);
     struct pollfd wait={ackread,POLLIN,0};CHECK(poll(&wait,1,1000)==1);
     char ready[6];CHECK(read(ackread,ready,sizeof(ready))==6 && !memcmp(ready,"LDFG1\n",6));
     CHECK(atomic_load(&state.init_seen)==1 && atomic_load(&state.init_unique)==0 && atomic_load(&state.init_acknowledged)==1);
@@ -61,9 +62,10 @@ int main(void) {
     CHECK(send_reply(channel,&iov,1)==-EIO);
     struct pollfd unread={peer,POLLIN,0};CHECK(poll(&unread,1,50)==0);
     printf("{\"uid\":%u,\"euid\":%u,\"native_zero_init_delivered\":true,\"init_reply_bytes\":%zd,"
-           "\"init_reply_body_bytes\":%zu,\"readiness_after_reply_once\":true,\"duplicate_init_refused\":true,"
+           "\"init_reply_body_bytes\":%zu,\"negotiated_minor\":%u,\"native_kernel_minor\":%u,\"extended_fields_zero\":true,"
+           "\"readiness_after_reply_once\":true,\"duplicate_init_refused\":true,"
            "\"short_and_bad_length_refused\":true,\"ordinary_reply_no_extra_readiness\":true,\"bad_reply_not_written\":true}\n",
-           getuid(),geteuid(),length,sizeof(struct fuse_init_out));
+           getuid(),geteuid(),length,sizeof(struct fuse_init_out),initialized.minor,FUSE_KERNEL_MINOR_VERSION);
 #endif
     fuse_destroy(fs);fuse_opt_free_args(&args);
     errno=0;CHECK(fcntl(fd,F_GETFD)==-1 && errno==EBADF);
