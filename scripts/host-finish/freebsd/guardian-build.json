@@ -1,0 +1,9 @@
+{
+  "suite": "freebsd-real-guardian-userspace-build",
+  "privilege_route": "login-user; unchanged pinned Ports kernel cache; no runtime storage",
+  "stages": [
+    {"name": "external-builder-policy-tests", "commands": [["{python}", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_build_freebsd_lkl.py"]], "timeout": 120},
+    {"name": "userspace-guardian-build", "commands": [["{python}", "scripts/host-finish/freebsd/guardian-build.py"]], "timeout": 1800}
+  ],
+  "artifacts": []
+}

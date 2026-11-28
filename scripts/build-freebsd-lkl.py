@@ -35,7 +35,7 @@ PORT_PATCHES = {
 HOST_PATCH_SHA256 = "4fd6e10bbd70b132c0c0742acd574eec458d2f16725406c65a4f738e32ec10f6"
 HOST_PATCH = "native/freebsd/lkl/host-io.patch"
 GUARDIAN_PATCH = "native/freebsd/lkl/guardian-io.patch"
-GUARDIAN_PATCH_SHA256 = "6c34fe332a14e38a028c208443eb47faa9d5a9c684fc74af85936376d00472cf"
+GUARDIAN_PATCH_SHA256 = "6998eff8fc9783efdc1d48caf5f8d885b8ba11ad5327f66258c9908a6c702965"
 GUARDIAN_FILES = (
     "native/lkl/guardian-protocol.h", "native/lkl/guardian-runtime.h",
     "native/freebsd/lkl/guardian-platform.h", "native/freebsd/lkl/guardian-service.h",
