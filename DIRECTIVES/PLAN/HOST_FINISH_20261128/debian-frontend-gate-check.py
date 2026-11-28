@@ -10,7 +10,7 @@ spec = importlib.util.spec_from_file_location("frontend_gate", directory / "debi
 gate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gate)
 base = Path("/var/tmp/lurker-native-fresh-20261127-debian-storage/host-finish-20261128")
-receipt = json.loads((base / "desktop-storage-2/result.json").read_text())
+receipt = json.loads((base / "desktop-storage-3/result.json").read_text())
 sha = lambda p: hashlib.file_digest(open(p, "rb"), "sha256").hexdigest()
 inputs_sha = sha(directory / "debian-frontend-inputs.json")
 args = (receipt["product_commit"], receipt["products"], sha, inputs_sha)

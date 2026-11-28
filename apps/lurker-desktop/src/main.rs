@@ -871,7 +871,17 @@ mod tests {
                     &ui.get_create_auth_method(), &ui.get_create_key_file(),
                 ).unwrap();
                 command.filesystem = Some(lurker_core::CreateFilesystem::parse(filesystem).unwrap());
-                let response = super::run_helper(&helper, lurker_core::CommandAction::Create(command)).unwrap();
+                // Explicit filesystem creation is helper API setup, not a desktop
+                // capability. Keep desktop capability checks in the actual callbacks.
+                let mut child = std::process::Command::new(&helper).arg("run")
+                    .stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped())
+                    .stderr(std::process::Stdio::piped()).spawn().unwrap();
+                child.stdin.take().unwrap().write_all(
+                    &serde_json::to_vec(&lurker_core::CommandAction::Create(command)).unwrap()
+                ).unwrap();
+                let output = child.wait_with_output().unwrap();
+                assert!(output.status.success());
+                let response: lurker_core::OperationResponse = serde_json::from_slice(&output.stdout).unwrap();
                 assert!(response.ok, "fixture preparation failed: {response:?}");
                 evidence("prepared_by_helper");
             } else {

@@ -135,7 +135,7 @@ try:
     window = read("desktop-window/result.json")
     assert window["status"] == "passed" and window["desktop_sha256"] == package["products"]["lurker-desktop"]
     assert window["children_reaped"] and window["private_auth_removed"] and window["private_x_socket_removed"]
-    frontend = read("desktop-storage-2/result.json")
+    frontend = read("desktop-storage-3/result.json")
     gate = load("frontend_gate", Path(__file__).with_name("debian-frontend-gate.py"))
     inputs_path = Path(__file__).with_name("debian-frontend-inputs.json")
     gate.validate(frontend, report["product_commit"], package["products"], sha, sha(inputs_path))

@@ -11,9 +11,9 @@ assert os.getuid() == os.geteuid() == 1300 and os.uname().nodename == "debian-co
 os.umask(0o077)
 repo = Path(__file__).resolve().parents[3]
 base = Path("/var/tmp/lurker-native-fresh-20261127-debian-storage/host-finish-20261128")
-out = base / "desktop-storage-2"
+out = base / "desktop-storage-3"
 out.mkdir(mode=0o700)
-root = Path("/tmp/lurker-debian-host-finish-desktop-storage-2")
+root = Path("/tmp/lurker-debian-host-finish-desktop-storage-3")
 root.mkdir(mode=0o700)
 sha = lambda p: hashlib.file_digest(open(p, "rb"), "sha256").hexdigest()
 package = json.loads((base / "package-6b58e2cb2f0e/result.json").read_text())
