@@ -525,7 +525,7 @@ def main():
                         help="Common bitcoin.pdf, ethereum.pdf, transformer.pdf and page.txt inputs")
     parser.add_argument("--unprivileged", action="store_true")
     parser.add_argument("--sudo-cli", action="store_true",
-                        help="Invoke the installed native CLI through noninteractive sudo; payload stays the caller")
+                        help="FreeBSD: invoke installed CLI through noninteractive sudo; payload stays the caller")
     parser.add_argument("--timeout", type=int, default=240)
     parser.add_argument("--freebsd-mount-snapshot", type=Path)
     parser.add_argument("--namespace-probe", action="store_true")
@@ -537,6 +537,8 @@ def main():
         parser.error("--mountpoint and --mount-root are mutually exclusive")
     if args.sudo_cli and args.unprivileged:
         parser.error("--sudo-cli cannot be combined with --unprivileged")
+    if args.sudo_cli and platform.system() != "FreeBSD":
+        parser.error("--sudo-cli currently requires FreeBSD")
     if args.namespace_probe and platform.system() != "Linux" and not args.freebsd_mount_snapshot:
         parser.error("Native namespace probe requires --freebsd-mount-snapshot on FreeBSD")
     if args.freebsd_privacy and (platform.system() != "FreeBSD" or not args.freebsd_mount_snapshot):
@@ -552,6 +554,11 @@ def main():
     except (OSError, ValueError) as error:
         parser.error(str(error))
     binary = args.binary.resolve(strict=True)
+    if args.sudo_cli:
+        for path in (binary, *binary.parents):
+            metadata = path.lstat()
+            if metadata.st_uid != 0 or metadata.st_mode & 0o022 or stat.S_ISLNK(metadata.st_mode):
+                raise ValueError("Privileged CLI and every ancestor must be administrator-controlled")
     parent = args.root.resolve(strict=True)
     directory = Path(tempfile.mkdtemp(prefix="lurker-fs-cli-", dir=parent))
     directory.chmod(0o700)
