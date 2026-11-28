@@ -79,6 +79,14 @@ Commit `749267497fe2d79ce91a25a61e354fc0c2db9911` composes the service. Actual n
 
 These are regular-file/dummy-worker controls, with explicit test-owner finalization after owned waits. No real guardian/LKL/FUSE/GEOM/crypto route, standalone ACK, privileged transition, core session, package or frontend admission is proved. `BTRFS-SERVICE-COMPOSITION` is complete; broader `XFS-GUARDIAN` remains incomplete.
 
+### Product helper capability fence
+
+Commit `4adf933995aa1185f8a8e017b9ac37c92ed729a0` adds additive `cryptomator_managed_close_protocol: 1` to the FreeBSD helper and requires the strict numeric capability before desktop explicit Cryptomator or Auto requests. Auto is fenced before format/session detection. Missing, boolean, string, float,0 and unsupported2 values refuse before sending the request/password; exact1 succeeds. Other OSes do not request this new contract, and the independent macOS fence remains unchanged. Core/model/backend allowlists remain disabled pending the next integration step.
+
+Native run `20261128T074352Z-549d563b` passes `cargo check --workspace --locked --offline` and `cargo test --workspace --locked --offline`:175 passed,0 failed,17 ignored. Actual new core Auto-policy and desktop secret-input tests pass; the pre-existing macOS fence test also passes. Same Rust1.100.0/native cache, debug0/incremental0, two workers. During desktop linking rustc RSS was about2.03GiB; free+inactive remained about5GiB, root/tmp about2.03GiB, pool about39.6GiB free. No local build/test ran. Raw logs, exact manifest/result/source hashes: `validation/workspace-managed-capability/` under the canonical evidence root. This is build/unit coverage, not installed encryption qualification.
+
+The pinned image's `source/pilot-shared-managed-inputs` Main.java/ManagedClose.java/module-info.java hashes match current tracked source exactly (`dd41522a...`, `4937962a...`, `ea8a151b...`). Next packaging work can reuse the actual tested image after complete derivation/source verification; do not rebuild seven runtimes or consume the obsolete helper sources also retained in the image's historical provenance.
+
 ## Per-filesystem checkpoint
 
 | Filesystem | Already done (carried under original identity) | Work completed in this run | Still remaining |
