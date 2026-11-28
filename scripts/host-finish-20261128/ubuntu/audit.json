@@ -1,0 +1,15 @@
+{
+  "suite": "ubuntu-ntfs-receipt-resource-audit",
+  "stages": [
+    {
+      "name": "receipt-resource-audit",
+      "commands": [
+        [
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/audit.py"
+        ]
+      ],
+      "timeout": 180
+    }
+  ]
+}

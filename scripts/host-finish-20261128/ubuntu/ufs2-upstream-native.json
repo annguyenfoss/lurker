@@ -1,0 +1,31 @@
+{
+  "suite": "ubuntu-ufs2-unmodified-upstream-native-unlink-control",
+  "stages": [
+    {
+      "name": "close-upstream-live",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/ufs2-diagnose.py",
+          "close-upstream-live"
+        ]
+      ],
+      "timeout": 650
+    },
+    {
+      "name": "upstream-native",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/ufs2-diagnose.py",
+          "upstream-native"
+        ]
+      ],
+      "timeout": 650
+    }
+  ]
+}

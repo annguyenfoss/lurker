@@ -1,0 +1,26 @@
+{
+  "suite": "ubuntu-installed-desktop-and-ntfs-audit",
+  "stages": [
+    {
+      "name": "installed-window",
+      "commands": [
+        [
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/acceptance.py",
+          "desktop"
+        ]
+      ],
+      "timeout": 180
+    },
+    {
+      "name": "receipt-resource-audit",
+      "commands": [
+        [
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/audit.py"
+        ]
+      ],
+      "timeout": 180
+    }
+  ]
+}

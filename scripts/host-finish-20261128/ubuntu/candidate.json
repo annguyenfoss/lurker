@@ -1,0 +1,49 @@
+{
+  "suite": "ubuntu-host-finish-candidate",
+  "stages": [
+    {
+      "name": "rust-check",
+      "commands": [
+        [
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/candidate.py",
+          "check"
+        ]
+      ],
+      "timeout": 3900
+    },
+    {
+      "name": "rust-test",
+      "commands": [
+        [
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/candidate.py",
+          "test"
+        ]
+      ],
+      "timeout": 3900
+    },
+    {
+      "name": "rust-build",
+      "commands": [
+        [
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/candidate.py",
+          "build"
+        ]
+      ],
+      "timeout": 3900
+    },
+    {
+      "name": "native-package",
+      "commands": [
+        [
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/candidate.py",
+          "package"
+        ]
+      ],
+      "timeout": 3900
+    }
+  ]
+}

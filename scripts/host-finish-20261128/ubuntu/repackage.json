@@ -1,0 +1,15 @@
+{
+  "suite": "ubuntu-host-finish-native-package-retry",
+  "stages": [
+    {
+      "name": "native-package",
+      "commands": [
+        [
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/repackage.py"
+        ]
+      ],
+      "timeout": 1200
+    }
+  ]
+}
