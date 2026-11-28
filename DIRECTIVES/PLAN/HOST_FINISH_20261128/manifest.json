@@ -27,8 +27,8 @@
           "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/archlinux/ntfs.md"
         }
       ],
-      "plan_commit": "432e142326b6f3f320ccfd4337503ad933e397de",
-      "plan_sha256": "3d566d0fce955440b6cfdf5d50247d60e7decea55bf38e74f033894d45bb52f9"
+      "plan_commit": "f65a6c3c3bb65de23c3b956f5e0bedaa40c306d6",
+      "plan_sha256": "c97c535ff540e1633e73eb80ba610d1bc430233649654dbf23cc8a80ab5fb2af"
     },
     {
       "host": "debian",
@@ -61,8 +61,8 @@
           "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/debian/ntfs.md"
         }
       ],
-      "plan_commit": "505fcd8469c859759edba8a9403d97ac9b498446",
-      "plan_sha256": "f4858e312c7b1c4ddbed0f53c95d48a4de5d8043c7d287799ffbd928fd43dbbe"
+      "plan_commit": "78561b8ebc3ef954d0e0518e773bc51841225487",
+      "plan_sha256": "e74fb5115f070b7892d04e10afa8a54a3fd7cf8192fb3b41e409c296755ae843"
     },
     {
       "host": "ubuntu",
@@ -88,8 +88,8 @@
           "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/ubuntu/ntfs.md"
         }
       ],
-      "plan_commit": "04b7e7b2df79e5cce02e5cfc427ca4f3be43eb8f",
-      "plan_sha256": "50c0e22d27ee8318d249b9eb867be98d34a2e0a821c6485dc1255d2c24e58c85"
+      "plan_commit": "a78873c847115012a2c4799f315ea8ec779565ed",
+      "plan_sha256": "4148320cb82e20283b353cc545dafdc76e7f8390a710e70708bb1751168497ea"
     },
     {
       "host": "fedora",
@@ -115,8 +115,8 @@
           "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/fedora/ntfs.md"
         }
       ],
-      "plan_commit": "cb9c135ee46ccb3d0e7faf97e6a447360fc7f96f",
-      "plan_sha256": "2c37d018fc342b7e279133e6672a9de4d142157fcec9d6fc7677112545b00adc"
+      "plan_commit": "03e78abeecefbb0234a086fdd16533ddae0b84d5",
+      "plan_sha256": "910fa3374990e892c5f1532df28ee5f175492e974a4c57fccd5677fd1b829568"
     },
     {
       "host": "opensuse",
@@ -200,8 +200,8 @@
           "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/zfs.md"
         }
       ],
-      "plan_commit": "3729bcbe8915ab52560cb5d60822785a04c4ccfb",
-      "plan_sha256": "4aa98ad1ac9ef14aa84d823aca773e8b611c65728f4e7d78a178e825266d3f2f"
+      "plan_commit": "86cf248e562d4dd9836e4406208add1c9f0256ab",
+      "plan_sha256": "54da4b1d13309becc2574c92716db397b8d754eacb545570932b66ba40d6b708"
     },
     {
       "host": "gentoo",
@@ -218,8 +218,8 @@
           "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/gentoo/ntfs.md"
         }
       ],
-      "plan_commit": "dcf01d2bedab5196b39f38459281fab1c482df2c",
-      "plan_sha256": "5e7b2a18458b9f060418b1560862180e9047f9733c13c0a0cf443255d211b0d8"
+      "plan_commit": "46878f93e0d5ef6e605b3980283d31bc7bf94878",
+      "plan_sha256": "9b8e60798fe2a292abbaf6375b375925dc6d4c7503e7e1b978741d86191831df"
     },
     {
       "host": "freebsd",
@@ -311,8 +311,8 @@
           "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/freebsd/zfs.md"
         }
       ],
-      "plan_commit": "6478b21d4c0383a61dd3bc5d9aad83ee83b04569",
-      "plan_sha256": "8dc13daf8310c208cff71548b9d4775ff5df3bb120503736edcf0f708e78248f"
+      "plan_commit": "daa7224013d23321a9a87e85a84ae7f1bf8026bf",
+      "plan_sha256": "0d637d92ee9e715861c4e64d9461ee777612d223bf44f355cc5561449f575684"
     },
     {
       "host": "netbsd",
@@ -377,8 +377,8 @@
           "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/netbsd/zfs.md"
         }
       ],
-      "plan_commit": "17c84fc5116551789feb55ccb8143aff7d7558e7",
-      "plan_sha256": "105b9bcee5e2203e81c3258e455651c4589202070bffd88fe51a4904a1b04e78"
+      "plan_commit": "49b1025c5b9193daf40c77393f6c85eb2799128f",
+      "plan_sha256": "7ebb44c9cb07641d45814e09583d27f4c1c6510511f4c30bfab80c01d7ccf52d"
     },
     {
       "host": "openbsd",
@@ -386,8 +386,8 @@
       "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/openbsd.md",
       "launch_needed": false,
       "assigned_filesystems": [],
-      "plan_commit": "c037e4c320c9f9c2b7a6f7bb0c462b4f1f069707",
-      "plan_sha256": "3b8efbe6c1d099f5c036f6220cedec3fbed3a69f0020e93f3bf064a82e7e2ac8"
+      "plan_commit": "b536a145863e70d6495d3dcb9367f15b4803dac6",
+      "plan_sha256": "8b34945b3095f5de4f0b57a6c3e2a80a7445ae6c88af0e862204e972809ca2b7"
     },
     {
       "host": "dragonflybsd",
@@ -446,8 +446,8 @@
           "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/dragonflybsd/exfat.md"
         }
       ],
-      "plan_commit": "54d698945309666b0f8bb793e12f4f19ec3cf579",
-      "plan_sha256": "71583101138e5193b6688be7c7a774f10ae96d9cca6b8ca5dde8614d373bd77f"
+      "plan_commit": "247e393eb4a1634ecfa0ba1266608af541ecb840",
+      "plan_sha256": "b66d94b4f50a0583db46f2d04bcff519796d8515e6b6c981e0c1f8b28925021b"
     },
     {
       "host": "macos",
@@ -496,8 +496,8 @@
           "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/macos/exfat.md"
         }
       ],
-      "plan_commit": "2b3334e0989d7a67f2851899f91dba840182d55e",
-      "plan_sha256": "ed3dc6bda97d548b2b121ab371f9d908363ddc30b91942f548df68eb14da0c42"
+      "plan_commit": "1e84efdbc9b08845b94b93bed7302fbbf8b14335",
+      "plan_sha256": "a134e95e75e62994427a250cb8fd73555317d35ffa8023390719a6519e3d7e20"
     }
   ],
   "validation": {
@@ -511,5 +511,12 @@
     "user_followup_required_before_scope_expansion": true,
     "unrelated_work_preserved": true,
     "host_operations_started": false
+  },
+  "host_access": {
+    "ssh": "ssh adjutant@{{ hostname }}",
+    "scope": "ten development test/build VMs and Buran",
+    "sudo": "passwordless; sudo freely to root when needed for assigned work",
+    "supersedes": "older password-required VM instructions",
+    "buran_reboot_or_shutdown": false
   }
 }

@@ -19,6 +19,15 @@ Do not overengineer or invent kernel behavior. Use available documented native
 facilities or established upstream/mainstream patches and minimal integration.
 Do not replace missing host capabilities with a bespoke complex system.
 
+## Host access
+
+For all ten VMs and Buran, use `ssh adjutant@{{ hostname }}` with the actual host
+from its plan/inventory. These are development test/build hosts. The user
+authorizes sudo freely to root when needed for assigned work, without a password;
+use `sudo -n` or `sudo -n -i`. No sudo password handoff is required. This supersedes
+older password-required VM notes. Buran's no-reboot/shutdown rule remains in force.
+Access authorization does not add tasks to the OpenBSD no-work placeholder.
+
 ## Launch
 
 Give each fresh instance only its host's absolute plan path, for example:
