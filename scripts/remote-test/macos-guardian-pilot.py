@@ -5,6 +5,7 @@ No encryption, devices, installation, reboot, forced teardown or kernel changes.
 Failure preserves its exact service/worker/source for the owning controller.
 """
 import argparse
+import fcntl
 import hashlib
 import importlib.util
 import json
@@ -32,7 +33,10 @@ def main():
     parser.add_argument("--public-caller", action="store_true")
     parser.add_argument("--veracrypt", type=Path,
                         help="Qualify the actual pinned macFUSE decrypted-file provider instead of a raw file")
+    parser.add_argument("--signal-before-unmount", action="store_true",
+                        help="Real raw-file worker signal failure; retain the negative guardian/source")
     args = parser.parse_args()
+    assert not (args.signal_before_unmount and args.veracrypt), "fault control has raw regular-file scope only"
     assert sys.platform == "darwin" and os.getuid() == os.geteuid() == 501
     os.umask(0o077)
     source_tree = Path(__file__).resolve().parents[2]
@@ -240,11 +244,42 @@ def main():
                 return {"protected_sha256": sha(point / "protected"), "deleted_names_absent": True}
 
             cycle["workload"] = harness.bounded_payload_call(workload, 45)
+            if args.signal_before_unmount:
+                live = rpc("query")
+                assert live and live["state"] == 2 and not live["error"]
+                run([client, "signal-worker", live["worker_pid"], *live["worker_birth"]])
+                cycle["signal"] = "SIGTERM after actual native PID/birth/UID revalidation"
             # A CLOSE request while the native mount is present cannot release
             # storage or report actual successful worker exit.
             busy = rpc("close")
             assert busy and busy["state"] != 6 and not busy["error"]
             run(["/sbin/umount", point])
+            if args.signal_before_unmount:
+                deadline = time.monotonic() + 35
+                while True:
+                    failed = rpc("close")
+                    if failed and failed["state"] == 5 and failed["error"] and failed["wait_kind"] == 1:
+                        assert failed["wait_value"] == 1
+                        break
+                    assert time.monotonic() < deadline
+                    time.sleep(0.15)
+                for action in ["query", "close", "query"]:
+                    sticky = rpc(action)
+                    assert sticky and sticky["state"] == 5 and sticky["error"] == failed["error"]
+                rejected = run([driver, "--guardian-rpc-v2", directory, "retire"], expected=None)
+                assert rejected.returncode != 0 and service.poll() is None and not os.path.ismount(point)
+                with image.open("r+b") as contender:
+                    try:
+                        fcntl.flock(contender, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except BlockingIOError:
+                        cycle["custody_exclusive_lock_retained"] = True
+                    else:
+                        raise RuntimeError("failed guardian lost exclusive provider custody")
+                cycle["failed_owned_worker_wait"] = failed
+                result["intentional_negative_guardian"] = {"session": str(directory), "pid": service.pid,
+                    "owner": "macos-host-finish-20261128-root", "next_action": "preserve failed source/status/logs; any explicit recovery must revalidate boot/process birth and cannot be counted as normal completion"}
+                result["status"] = "passed-native-signal-refusal-control-retained"
+                break
             deadline = time.monotonic() + 35
             while True:
                 closed = rpc("close")
@@ -265,7 +300,8 @@ def main():
             cycle["service_wait"] = service.wait(timeout=10)
             assert cycle["service_wait"] == 0
             save()
-        result["status"] = "passed-native-veracrypt-provider-pilot" if args.veracrypt else "passed-native-regular-file-pilot"
+        if not args.signal_before_unmount:
+            result["status"] = "passed-native-veracrypt-provider-pilot" if args.veracrypt else "passed-native-regular-file-pilot"
     except Exception as error:
         result.update(status="failed-retained", error=repr(error))
     finally:
