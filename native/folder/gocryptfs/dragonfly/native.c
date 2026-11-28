@@ -128,6 +128,51 @@ static int mount_table(void)
     return 0;
 }
 
+static int held_identity(const char *path, int fd)
+{
+    struct statfs held, named;
+    struct stat a, b;
+    if (fstatfs(fd, &held) || statfs(path, &named) || fstat(fd, &a) || lstat(path, &b))
+        return fail("held mount identity");
+    if (a.st_dev != b.st_dev || a.st_ino != b.st_ino ||
+        strcmp(held.f_fstypename, "fuse") || strcmp(named.f_fstypename, "fuse") ||
+        strcmp(held.f_mntonname, path) || strcmp(named.f_mntonname, path) ||
+        strcmp(held.f_mntfromname, named.f_mntfromname) ||
+        (held.f_flags & MNT_RDONLY) || (named.f_flags & MNT_RDONLY)) {
+        errno = ESTALE; return fail("held/path mount mismatch");
+    }
+    /* statfs redacts FSID for a caller. Bind the positive cached native table
+     * to both held/path metadata, not to a fabricated foreign mount ID. */
+    int count = getfsstat(NULL, 0, MNT_NOWAIT);
+    if (count < 0 || count > 65536) return fail("cached mount count");
+    size_t size = (size_t)(count + 16) * sizeof(struct statfs);
+    struct statfs *rows = calloc(1, size);
+    if (!rows) return fail("cached mount allocation");
+    count = getfsstat(rows, size, MNT_NOWAIT);
+    if (count < 0 || (size_t)count > size / sizeof(*rows)) {
+        free(rows); return fail("cached mount table");
+    }
+    unsigned found = 0;
+    fsid_t fsid = {{0}};
+    for (int i = 0; i < count; i++) {
+        if (!strcmp(rows[i].f_mntonname, path) &&
+            !strcmp(rows[i].f_mntfromname, held.f_mntfromname) &&
+            !strcmp(rows[i].f_fstypename, "fuse") && !(rows[i].f_flags & MNT_RDONLY)) {
+            fsid = rows[i].f_fsid; found++;
+        }
+    }
+    free(rows);
+    if (found != 1 || a.st_dev != (dev_t)(uint32_t)fsid.val[0]) {
+        errno = ESTALE; return fail("held/cached mount mismatch");
+    }
+    printf("{\"mount_id\":\"");
+    const unsigned char *bytes = (const unsigned char *)&fsid;
+    for (size_t i = 0; i < sizeof(fsid); i++) printf("%02x", bytes[i]);
+    printf("\",\"source\":"); quoted(held.f_mntfromname);
+    puts(",\"fstype\":\"fuse\",\"held_and_path_identity_equal\":true,\"readonly\":false}");
+    return 0;
+}
+
 static int unmount_fd(const char *hex, int parentfd, const char *leaf)
 {
     fsid_t expected;
@@ -180,6 +225,10 @@ int main(int argc, char **argv)
         return pid < 0 ? 64 : process(pid);
     }
     if (argc == 2 && !strcmp(argv[1], "mounts")) return mount_table();
+    if (argc == 4 && !strcmp(argv[1], "identity")) {
+        int fd = number(argv[3], 3);
+        return fd < 0 ? 64 : held_identity(argv[2], fd);
+    }
     if (getuid() != 0) return 77;
     if (argc == 6 && !strcmp(argv[1], "mount")) {
         int fusefd = number(argv[2], 3), targetfd = number(argv[3], 3), owner = number(argv[4], 1);

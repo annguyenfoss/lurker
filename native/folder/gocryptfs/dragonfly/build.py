@@ -69,7 +69,7 @@ def main():
         for component, patch in [("go-fuse", "go-fuse.patch"), ("engine", "gocryptfs.patch")]:
             patch = Path(__file__).with_name(patch).resolve()
             result["inputs"][patch.name] = digest(patch)
-            run(["patch", "--batch", "-p1", "-i", patch], work / component)
+            run(["patch", "--batch", "--fuzz=0", "-p1", "-i", patch], work / component)
             changed = [line[6:] for line in patch.read_text().splitlines() if line.startswith("+++ b/")]
             run(["/usr/local/go126/bin/gofmt", "-w", *changed], work / component)
         mod = work / "engine.mod"
@@ -78,7 +78,9 @@ def main():
         (work / "engine.sum").write_bytes((work / "engine/go.sum").read_bytes())
         run([go, "version"])
         run([go, "build", "-p", "1", "-mod=readonly", "-modfile=" + str(mod),
-             "-tags=without_openssl", "-o", work / "gocryptfs", "."], work / "engine", 600)
+             "-tags=without_openssl", "-trimpath",
+             "-ldflags=-X main.GitVersion=v2.7.0 -X main.BuildDate=2026-11-11",
+             "-o", work / "gocryptfs", "."], work / "engine", 600)
         result["binary_sha256"] = digest(work / "gocryptfs")
         run([work / "gocryptfs", "-version"])
         probe = Path(__file__).with_name("abi-probe.c").resolve()

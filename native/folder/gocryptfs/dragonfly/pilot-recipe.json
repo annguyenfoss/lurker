@@ -1,0 +1,9 @@
+{
+  "suite": "dragonfly-native-go-ordinary-mount-pilot",
+  "privilege_route": "trusted root native mount commands; caller-owned encryption and payload I/O; no archived allocator or close-authority service",
+  "build_jobs": 1,
+  "stages": [
+    {"name": "native-build-and-controls", "commands": [["{python}", "native/folder/gocryptfs/dragonfly/build.py"]], "timeout": 900},
+    {"name": "native-go-mounted-pilot", "commands": [["{python}", "native/folder/gocryptfs/dragonfly/pilot.py"]], "timeout": 600}
+  ]
+}
