@@ -1549,7 +1549,8 @@ observed actual natural worker exit 0; original source and target underlay
 identities remained unchanged. No forced cleanup or root ciphertext I/O occurred.
 
 The failed prior bitcoin.pdf comparison was a byte-content mismatch in the
-mounted test copy, not metadata. Its precise form remains unknown because the
+mounted test copy, not merely filesystem timestamps/permissions. Embedded PDF
+metadata versus document data/length was not determined because the
 target is stuck in an earlier unmount. Fresh reference hashes match the earlier
 pinned DragonFly payload receipts for all three PDFs. All three corrected-pilot
 phases also return those original PDF hashes. The harness only appends page.txt
@@ -1857,3 +1858,100 @@ full package/desktop/installer validation, then final inventory/reporting. Conti
 bounded clean CryFS full-engine/caller-locking assessment and ordinary Cryptomator
 provider/integration independently. The excluded allocator and archived authority
 framework remain inactive; completed native disk qualification stays closed.
+
+
+## 15. Current Go product: all five encrypted backings passed
+
+Product `3c364226af10d42720987b580b09bd39b30408b8` in the root-owned
+`/usr/local/libexec/lurker-go-product-3c364226af10` passed 24 checks on each
+of HAMMER2, ext4, UFS1, NTFS and exFAT: 120 passed, zero failed/skipped.
+The same already-qualified native LUKS1 candidate provisions the outer encrypted
+containers. This reuses its existing crypto/filesystem support; it does not repeat
+or replace the completed native disk qualification.
+
+| Backing | Native run | Retained home fixture suffix | Result |
+| --- | --- | --- | --- |
+| HAMMER2 | `20261128T203003Z-151ee777` | `go-backing-hammer2-97cd5aea52d5` | 24 passed |
+| ext4 | `20261128T203845Z-a017ee2f` | `go-backing-ext4-a9c51a0e4f65` | 24 passed |
+| UFS1 | same four-backing run | `go-backing-ufs1-420459ae4cce` | 24 passed |
+| NTFS | same four-backing run | `go-backing-ntfs-b2484d104386` | 24 passed |
+| exFAT | same four-backing run | `go-backing-exfat-54e0e0957cf3` | 24 passed |
+
+Each case positively checked the native filesystem/provider, root journal, full
+FSID/source and actual caller UID1300/mode700. The shared CLI suite exercised
+create, native mount, application write/fsync/rename/truncate/SQLite WAL, pinned
+PDF/text payload, duplicate/alias/overwrite/wrong-password/busy refusals, normal
+close, reopen, append and five final payload hashes. Four additional checks per
+backing cover inner reopen after normal outer-container close/reopen, application
+bytes, all five payload hashes and another normal inner close. All inner and
+outer mounts closed normally. These are current CLI-only development product
+results; final release/installed desktop, applicable devices, reboot and wider
+failure coverage remain separate incomplete gates. CryFS/Cryptomator are not
+qualified by Go's passes.
+
+Home fixture root is
+`/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/`.
+Images, private keys/passwords and expected application bytes are preserved for
+reboot work; credentials are excluded from collected reports. Logs were exported
+before outer close. HAMMER2 required one evidence-only third outer reopen/export;
+its operation receipt records the updated image hash and successful normal close,
+without relabeling or rerunning the original Go test.
+
+Test support: `6e64a38` adds the bounded backing controller; `c0f017d` exports raw
+logs before outer close; `6f7d207` uses exclusive private report creation and
+synced atomic replacement without redundant chmod on ext4. The latter passed
+29 native conformance controls, including mode600/no-follow/no-clobber and held
+reader checks. None changed the mounted product binaries.
+
+Canonical evidence: `validation/current-go-backings-20261129/`.
+HAMMER2 collection: 26 files, manifest SHA-256
+`49f21d23d8d27bf451615907886b625ac3a8b7ebfe1da881cb4b0774f25d2b24`.
+Four-backing collection: 176 files, manifest SHA-256
+`23275b0db64e5d50b627e2e25712d411a60cae3d41eb84f4559a67594cc40d07`.
+Original historical failed workers/mounts remain separately retained and are
+not repaired or reclassified by these successful independent fixtures.
+
+
+## 16. Startup refusal and ancestor replacement regression passed
+
+Source `a83d070d36a406f9468d0bf72767cb28925d4d78` moves native source/target
+validation before private session-directory creation. A native preparation refusal
+now writes the existing unsuccessful backend-result record before the monitor
+returns, matching ordinary spawn-refusal handling. It cannot satisfy clean-close
+validation. No backend/native mount has started at that point.
+
+Native workspace check/test010 passed 143 tests, zero failures/five existing
+ignored; all ten recorded input hashes match the committed source. Run
+`20261128T205554Z-7744f59f` built and staged the actual CLI/helper into a new
+root-owned development prefix `/usr/local/libexec/lurker-go-product-a83d070d36a4`.
+All 381 installed payload hashes/ownership/modes were verified. The existing
+Go engine and C4 native adapter were reused under their unchanged hashes.
+
+The actual helper campaign passed 32 assertions, including operation results:
+
+- Public source and target refusal leaves no empty active session; authorized
+  listing remains usable and valid mount/close succeeds afterward.
+- Source ancestor rename plus same-path replacement cannot redirect encryption.
+  The stale source refuses close, the verified target closes normally, replacement
+  source stays untouched and reopening the original source preserves bytes.
+- Target ancestor rename plus same-path replacement refuses the stale target;
+  closing by original source follows the actual native row. Replacement sentinel
+  is untouched, original target/data reopens and closes normally.
+- An explicitly constructed stale negative journal invokes the actual supervisor
+  with a replaced source. It returns 1, writes code=null/signal=null/closed_ack=false,
+  and creates neither backend-process nor native attach records. The helper
+  archives that failed unmounted startup with an error, rather than reporting a
+  clean close. Listing/retry/readback/normal close then succeed. This negative
+  test journal is labeled in the receipt and supplies no positive close authority.
+
+All new mounted sessions closed. The failed negative journal and private fixture
+`/tmp/lg-recover-c869a1ec1498` remain as evidence. Original retained historical
+resources were not manipulated by the test. Remaining gates include actual
+daemon/control loss and relevant backing I/O failures, applicable devices/reboot,
+full installed release/desktop delivery and the other engines.
+
+Evidence: canonical `validation/native-go-product-20261129/startup-refusal-010/`
+contains native check/test/receipt; run subdirectory
+`20261128T205554Z-7744f59f/` contains six collected raw files, source/runner
+manifests and installed audit. Collected manifest SHA-256:
+`5eb4f749fe0aceaf7963f5e3ec4b66b22ae7c9b6c901176565b04217d3dc5ff4`.
