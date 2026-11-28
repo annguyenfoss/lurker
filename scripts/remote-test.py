@@ -117,7 +117,7 @@ def validate_spec(spec):
 
 DEPLOY = r'''
 import hashlib,io,json,os,pathlib,stat,subprocess,sys,tarfile,tempfile
-meta=json.loads(sys.argv[1]); root=pathlib.Path(tempfile.gettempdir())/('lurker-matrix-'+str(os.getuid()))
+meta=json.loads(sys.stdin.buffer.readline()); root=pathlib.Path(tempfile.gettempdir())/('lurker-matrix-'+str(os.getuid()))
 root.mkdir(mode=0o700,exist_ok=True)
 info=root.lstat()
 if not stat.S_ISDIR(info.st_mode) or info.st_uid!=os.getuid() or stat.S_IMODE(info.st_mode)!=0o700: raise ValueError('unsafe run root')
@@ -179,7 +179,10 @@ def deploy(host, job_id, run_id, commit, args, data, manifest, override):
             spec.update(job_id=job_id, run_id=run_id, commit=commit, host=host)
         validate_spec(spec)
         metadata = {"job_id": job_id, "spec": spec, "source_manifest": manifest}
-        record.update(json.loads(ssh(resolved, DEPLOY, [json.dumps(metadata)], data=data, timeout=120)))
+        # Large source manifests can exceed the host's per-argument SSH limit.
+        # JSON occupies one UTF-8 line; the exact archive follows as raw bytes.
+        payload = json.dumps(metadata).encode("utf-8") + b"\n" + data
+        record.update(json.loads(ssh(resolved, DEPLOY, data=payload, timeout=120)))
         record["status"] = "launched"
     except Exception as error:
         record.update(status="blocked", diagnostic=str(error))

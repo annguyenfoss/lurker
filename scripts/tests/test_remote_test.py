@@ -145,6 +145,25 @@ class RemoteRunnerTests(unittest.TestCase):
                 deploy.assert_not_called()
             self.assertEqual("cancelled", job["status"])
 
+    def test_large_source_manifest_does_not_enter_ssh_arguments(self):
+        host = {"ssh": "unused", "python": sys.executable}
+        args = type("Args", (), {"suite": "core", "minimum_free_mib": 1,
+                                "minimum_cache_free_mib": 1, "build_jobs": 2,
+                                "cache_root": None})()
+        manifest = {"files": {("long-source-path-" + str(i)): {"sha256": "a" * 64}
+                              for i in range(3000)}}
+        self.assertGreater(len(json.dumps(manifest)), 131072)
+        archive = b"archive bytes\x00\xff\n"
+        with mock.patch.object(coordinator, "resolve_python", return_value=host), \
+             mock.patch.object(coordinator, "ssh", return_value=b'{"job":"owned-job","pid":123}') as ssh:
+            result = coordinator.deploy(host, "job", "run", "b" * 40, args,
+                                        archive, manifest, None)
+        self.assertEqual("launched", result["status"])
+        self.assertEqual((host, coordinator.DEPLOY), ssh.call_args.args)
+        metadata, actual_archive = ssh.call_args.kwargs["data"].split(b"\n", 1)
+        self.assertEqual(manifest, json.loads(metadata)["source_manifest"])
+        self.assertEqual(archive, actual_archive)
+
     def test_compiler_cache_defaults_to_home_not_temporary_job_disk(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
