@@ -320,6 +320,8 @@ lurker unmount vault
 
 Lurker chooses the native format for your OS. Use administrator authorization where required.
 
+FreeBSD GELI XFS/Btrfs file containers require the separately installed native guardian and an empty, private mountpoint owned by the login user below administrator-controlled ancestors. See `native/freebsd/lkl/README.md` for the driver build and mountpoint prerequisites. Their VeraCrypt and physical-device routes remain guarded while qualification continues.
+
 ## Encrypt and decrypt a file
 
 ```bash

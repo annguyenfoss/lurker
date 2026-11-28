@@ -506,3 +506,39 @@ native error remains sticky and retains custody. The original regular and
 root-v2 prototypes stay available with their previous default roles. Real
 marker4 root-access/ownership/lifecycle evidence is required before product
 admission; adding this entry alone does not qualify it.
+
+### GELI file-container product route
+
+The core uses marker4 for writable XFS/Btrfs GELI file containers, with native
+512-byte geometry and the persisted root Registry lease. Native/core bootstrap,
+new-root initialization, public cleanup and recovery controls passed before this
+route was enabled. Installed CLI/helper/desktop/package qualification is recorded
+separately in the host-finish report. VeraCrypt and physical-provider admission
+remain guarded; the packaged unsupervised driver's writable path stays refused.
+
+Build with the reviewed `scripts/build-freebsd-lkl.py --guardian` recipe above
+as the login user. Inspect its `host-tool.json`, source/patch/kernel pins and
+native FUSE dependency before installing. The administrator installs only the
+finished ELF into protected ancestry, then verifies the installed copy against
+the manifest's `binary_sha256` and checks its marker:
+
+```sh
+sudo install -o root -g wheel -m 0555 /absolute/output/lkl/lklfuse /usr/local/sbin/lklfuse-host-guardian
+sudo /usr/local/sbin/lklfuse-host-guardian --freebsd-guardian-version
+```
+
+The marker must be `freebsd-lkl-guardian-4`; an old stock lklfuse binary cannot
+satisfy this contract. The driver and native FUSE remain external dependencies,
+not private Lurker encryption engines. Every privileged executable and ancestor
+must be administrator-controlled. No user-owned build executable is elevated.
+
+Provision a new, empty mountpoint leaf owned by the login account, mode0700,
+below a root-owned0711 or0755 parent with protected root-owned ancestry. All
+ancestors must permit the login account to traverse them. A direct `/tmp` leaf
+or a target inside a user-writable home directory fails the privileged native
+pathname checks. Do not change an existing filesystem root to satisfy this
+precondition. `/var/run` targets must be reprovisioned after reboot. Lurker's
+new-format initialization uses its own journaled `/var/run/lurker-init` parent;
+ordinary open uses the requested preprovisioned target and preserves filesystem
+metadata. The helper advertises `freebsd_native_guardian_protocol=1`; desktop
+checks it before sending native/Auto requests or credentials.

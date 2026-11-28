@@ -17,8 +17,7 @@ pub(super) use physical::{ensure_physical_idle, physical_device};
 #[allow(dead_code)]
 mod lkl;
 
-// Persisted native guardian ownership preparation; product admission is still gated.
-#[allow(dead_code)]
+// Persisted native guardian custody for writable GELI file-container XFS/Btrfs.
 pub(super) mod guardian;
 
 const MDCONFIG: &str = "/sbin/mdconfig";

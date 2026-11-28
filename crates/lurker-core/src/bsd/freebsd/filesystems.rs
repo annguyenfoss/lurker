@@ -8,11 +8,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub(super) fn validate(selected: Option<CreateFilesystem>, _backend: VolumeType) -> AppResult<()> {
-    if selected == Some(CreateFilesystem::Xfs) {
-        return Err(AppError::new(
-            "The packaged FreeBSD LKL driver supports read-only XFS imports only; its append writes fail, so XFS creation is unavailable.",
-        ));
+pub(super) fn validate(selected: Option<CreateFilesystem>, backend: VolumeType) -> AppResult<()> {
+    if matches!(selected, Some(CreateFilesystem::Xfs | CreateFilesystem::Btrfs)) {
+        return if backend == VolumeType::Geli {
+            Ok(())
+        } else {
+            Err(AppError::new("FreeBSD XFS/Btrfs creation currently requires the native GELI file-container guardian route."))
+        };
     }
     match selected {
         None
@@ -442,9 +444,10 @@ mod tests {
         ] {
             assert!(lkl_sector_count("/dev/md0.eli", info).is_err(), "{info}");
         }
-        // Formatter preparation alone must not admit unsupervised writes.
-        assert!(validate(Some(CreateFilesystem::Btrfs), VolumeType::Geli).is_err());
-        assert!(validate(Some(CreateFilesystem::Xfs), VolumeType::Geli).is_err());
+        for filesystem in [CreateFilesystem::Btrfs, CreateFilesystem::Xfs] {
+            assert!(validate(Some(filesystem), VolumeType::Geli).is_ok());
+            assert!(validate(Some(filesystem), VolumeType::Veracrypt).is_err());
+        }
     }
 
     #[test]

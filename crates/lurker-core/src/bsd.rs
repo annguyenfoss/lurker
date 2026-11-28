@@ -526,6 +526,12 @@ fn params_path(path: &Path) -> PathBuf {
 }
 
 fn create(c: CreateCommand, output: Output) -> AppResult<()> {
+    #[cfg(target_os = "freebsd")]
+    if c.source_kind == SourceKind::Block
+        && matches!(c.filesystem, Some(crate::CreateFilesystem::Xfs | crate::CreateFilesystem::Btrfs))
+    {
+        return Err(AppError::new("FreeBSD XFS/Btrfs device creation awaits native guardian provider qualification."));
+    }
     if c.source_kind == SourceKind::Block {
         return physical::create(c, output);
     }
@@ -1199,7 +1205,17 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
         } else {
             mount_filesystem(session.mapped.as_deref().unwrap(), &target, c.readonly)?;
         }
-        #[cfg(not(target_os = "dragonfly"))]
+        #[cfg(target_os = "freebsd")]
+        if !c.readonly {
+            if let Some(kind) = freebsd::guardian::filesystem_type(session.mapped.as_deref().unwrap())? {
+                freebsd::guardian::mount(&registry, &mut session, &target, kind)?;
+            } else {
+                mount_filesystem(session.mapped.as_deref().unwrap(), &target, false)?;
+            }
+        } else {
+            mount_filesystem(session.mapped.as_deref().unwrap(), &target, true)?;
+        }
+        #[cfg(not(any(target_os = "dragonfly", target_os = "freebsd")))]
         mount_filesystem(session.mapped.as_deref().unwrap(), &target, c.readonly)?;
         session.mounted = mounts()?.into_iter().find(|m| m.target == target);
         let mounted = session.mounted.as_ref().ok_or_else(|| AppError::new("Mount succeeded but native mount identity is missing; preserve session for recovery."))?;
