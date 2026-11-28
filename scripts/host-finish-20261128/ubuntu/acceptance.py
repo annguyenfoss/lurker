@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 
 assert os.getuid() == os.geteuid() == 1300 and os.uname().nodename == 'ubuntu-core-01'
@@ -80,7 +81,8 @@ else:
     elif mode == 'desktop':
         subprocess.run([sys.executable, str(SOURCE / 'scripts/test-desktop-window.py'),
             '--binary', '/usr/bin/lurker-desktop', '--binary-sha256', candidate['binaries']['lurker-desktop'],
-            '--commit', PRODUCT, '--expected-uid', '1300', '--output', str(VALIDATION / 'desktop')],
+            '--commit', PRODUCT, '--expected-uid', '1300', '--output', str(PUBLIC / 'desktop')],
             env=ENV, check=True, timeout=120)
+        shutil.copytree(PUBLIC / 'desktop', VALIDATION / 'desktop')
     else:
         raise ValueError(mode)
