@@ -34,7 +34,10 @@ def helper(row,action):
  else:body.update(target=row['mountpoint'],tag=None)
  code,data=run([str(prefix/'bin/lurker-helper'),'run'],row['name']+'-'+str(len(row['operations']))+'-'+action,json.dumps(body).encode());reply=json.loads(data);assert reply['ok'],reply;row['operations'].append({'action':action,'exit_code':code,'strict_full_stdout_json':True,'response':reply});save()
 def mount_proof(m):
- assert os.path.ismount(m);r=h.linux_mount_record(Path('/proc/self/mountinfo').read_text(),m);assert 'rw' in r['options'] and 'rw' in r['superblock_options'] and 'ro' not in r['options']+r['superblock_options'];s=m.stat();return {'mount':r,'uid':s.st_uid,'gid':s.st_gid,'mode':oct(stat.S_IMODE(s.st_mode)),'device':s.st_dev,'inode':s.st_ino,'fsid':os.statvfs(m).f_fsid}
+ assert os.path.ismount(m);r=h.linux_mount_record(Path('/proc/self/mountinfo').read_text(),m);assert 'rw' in r['options'] and 'rw' in r['superblock_options'] and 'ro' not in r['options']+r['superblock_options'];s=m.stat();driver={}
+ if r['filesystem']=='fuse.ufs':
+  driver={'sha256':sha('/usr/local/bin/fuse-ufs'),'processes':subprocess.check_output(['sudo','-n','/usr/bin/pgrep','-a','-x','fuse-ufs'],text=True,timeout=15),'blkid':subprocess.check_output(['sudo','-n','/usr/sbin/blkid','-p','-o','export',r['source']],text=True,timeout=15)};assert driver['sha256']==plan['ufs2_driver_sha256'] and r['source'] in driver['processes'] and str(m) in driver['processes'] and 'VERSION=2' in driver['blkid'].splitlines()
+ return {'driver':driver,'mount':r,'uid':s.st_uid,'gid':s.st_gid,'mode':oct(stat.S_IMODE(s.st_mode)),'device':s.st_dev,'inode':s.st_ino,'fsid':os.statvfs(m).f_fsid}
 def engine_proof(row):
  p=prefix/'libexec/lurker/backends'/row['backend']
  if row['backend']=='cryptomator':p=p/'runtime/bin/java'
@@ -45,6 +48,14 @@ def engine_proof(row):
   except OSError:continue
   if exe==expected and row['source'] in args and row['mountpoint'] in args:assert uid==1300;matches.append({'pid':int(proc.name),'uid':uid,'exe':exe,'sha256':sha(exe),'source_argument_bound':True,'mount_argument_bound':True})
  assert matches;return matches
+def full_folder_payload(row):
+ if not plan.get('full_payload'):return
+ expected=h.load_payload(Path(plan['payload']));m=Path(row['mountpoint'])
+ for phase in ['write','append','verify']:
+  row.update(h.bounded_payload_call(lambda:h.payload_phase(m,expected,phase,plan['filesystem'],row['backend'],Path(row['source'])),45));save()
+  if phase=='append':expected['page.txt']+=h.APPEND;expected['second.txt']=h.SECOND
+  helper(row,'unmount');assert not os.path.ismount(m);helper(row,'mount');row.setdefault('payload_reopen_identities',[]).append(mount_proof(m));save()
+ row['actual_engine_after_payload']=engine_proof(row);save()
 def namespace(row,protect):
  m=Path(row['mountpoint']);proof=mount_proof(m);row['native_before']=proof;rec=proof['mount'];receipt=root/(row['name']+'-namespace.json');row['namespace_receipt']=str(receipt);save();args=['/usr/bin/python3',plan['namespace_script'],str(m),'--expect-mount-id',rec['mount_id'],'--expect-source',rec['source'],'--expect-fstype',rec['filesystem'],'--expect-euid','1300','--receipt',str(receipt),'--protect-tree',protect,'--timeout','45'];code,_=run(args,row['name']+'-namespace',timeout=60,check=False);result=json.loads(receipt.read_text());row['namespace']=result;save();assert code==0 and result['status']=='passed' and result['worker_exited_zero'] and not result.get('worker_remaining') and not result['test_directory_remaining'] and len(result['actions'])==11 and result['protected_unchanged'] and result['script_sha256']==plan['namespace_sha256'];row['native_after']=mount_proof(m);row['status']='passed';save()
 def seed_guard(m):
@@ -62,7 +73,7 @@ try:
  for backend in ['gocryptfs','cryfs','cryptomator']:
   d=root/backend;d.mkdir(mode=0o700);password='Namespace 密碼 9!'+secrets.token_urlsafe(24);assert len(password.encode())<64;passfile=d/'private-credential';passfile.write_text(password);passfile.chmod(0o600);mount=public/backend;mount.mkdir(mode=0o700);row={'name':backend+'-on-ntfs','backend':backend,'source':str(cipher_parent/backend),'mountpoint':str(mount),'passphrase_file':str(passfile),'passphrase_sha256':sha(passfile),'operations':[],'status':'creating'};j['cases'].append(row);save();helper(row,'create');helper(row,'mount');plain=mount_proof(mount);assert plain['mount']['filesystem'].startswith('fuse') and plain['uid']==1300;row['actual_engine']=engine_proof(row);row['backing_identity']=h.linux_mount_record(Path('/proc/self/mountinfo').read_text(),Path(row['source']));assert row['backing_identity']['filesystem']==plan.get('backing_filesystem','ntfs3') and row['backing_identity']['mount_id']==j['backing_initial']['mount']['mount_id']
   if backend=='cryptomator':row['helper_jar_sha256']=sha(prefix/'libexec/lurker/backends/cryptomator/mods/lurker-cryptomator-1.0.0.jar');assert row['helper_jar_sha256']==plan['cryptomator_helper_jar_sha256']
-  row['protected_guard']=h.bounded_payload_call(lambda:seed_guard(mount),30);save();namespace(row,'Namespace guard');helper(row,'unmount');assert not os.path.ismount(mount);helper(row,'mount');row['reopen_identity']=mount_proof(mount);assert sha(mount/'Namespace guard/data.bin')==row['protected_guard']['sha256'];assert sorted(p.name for p in mount.iterdir())==['Namespace guard'];row['namespace_absent_after_reopen']=True;helper(row,'unmount');assert not os.path.ismount(mount);row['mount_remaining']=False;save()
+  full_folder_payload(row);row['protected_guard']=h.bounded_payload_call(lambda:seed_guard(mount),30);save();namespace(row,'Namespace guard');helper(row,'unmount');assert not os.path.ismount(mount);helper(row,'mount');row['reopen_identity']=mount_proof(mount);assert sha(mount/'Namespace guard/data.bin')==row['protected_guard']['sha256'];assert sorted(p.name for p in mount.iterdir())==(['Lurker payload','Namespace guard'] if plan.get('full_payload') else ['Namespace guard']);row['namespace_absent_after_reopen']=True;helper(row,'unmount');assert not os.path.ismount(mount);row['mount_remaining']=False;save()
  j['protected_payload_after']=h.bounded_payload_call(lambda:{n:sha(backing/'Lurker payload'/n) for n in expected},30);assert j['protected_payload_after']==expected;helper(outer,'unmount');assert not os.path.ismount(backing);outer['mount_remaining']=False;j.update(status='passed',finished=time.time());save();print(json.dumps({'status':'passed','scopes':len(j['cases']),'actions':sum(len(r['namespace']['actions']) for r in j['cases']),'receipt':str(root/'result.json')}))
 except BaseException as e:
  j.update(status='failed-preserved',error=repr(e),traceback=traceback.format_exc())
