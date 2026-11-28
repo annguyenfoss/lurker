@@ -30,3 +30,10 @@ Historical pilots and source implementations are not release support claims.
 The outstanding directory-engine campaign was superseded by the user's archive
 and revert instruction. Future work must start with an explicit new review,
 using the policy in `DIRECTIVES/INVENTIONS/README.md`.
+
+For later integration: a checkout that never consumed the experimental series
+needs the archive/documentation commits only. Do not blindly apply the rollback
+commit over another owner's qualified changes. The canonical checkout was not
+modified by this withdrawal; changes were made in the dedicated DragonFly worktree.
+The frozen future-review branch preserves the pre-withdrawal experiment and notes;
+use this directory's latest withdrawal/recovery record for subsequent disposition.
