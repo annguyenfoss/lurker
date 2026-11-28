@@ -1,7 +1,8 @@
 # Gentoo NTFS host finish — 2026-11-28
 
 **NTFS-CANDIDATE and NTFS-VERIFY are complete within the assigned retained
-scope.** Branch: `host-finish-20261128-gentoo`. No main merge, push or release.
+scope.** Qualification branch: `host-finish-20261128-gentoo`. The qualification
+preceded the user-authorized Git publication and branch retirement.
 
 ## Already done
 
@@ -177,8 +178,11 @@ Decisive receipts: `build-89b1215f16f5/{source-gates,package-build}.json`,
 `admin-89b1215f16f5/install.json`,
 `acceptance-89b1215f16f5/{privacy,preservation,namespace}/result.json`,
 `acceptance-89b1215f16f5/desktop-window/result.json`, and `final-audit.json`.
-Local runner manifests/results retain all ten run IDs in this worktree's
-`target/remote-test/`; they identify each full harness revision. Ready host recipes
+Runner manifests/results for all ten run IDs are preserved outside the retired
+worktree at
+`/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/gentoo/integration/worktree-target/remote-test/`.
+The sibling `worktree-target-inventory.json` verifies all 50 archived files
+(327,626,298 bytes). The manifests identify each full harness revision. Ready host recipes
 are committed under `DIRECTIVES/PLAN/HOST_FINISH_20261128/gentoo-recipes/`.
 
 The collected archive `evidence.tar.gz` is 81,510,209 bytes, SHA-256
