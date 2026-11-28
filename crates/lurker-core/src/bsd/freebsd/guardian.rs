@@ -272,7 +272,7 @@ impl Lease {
             || session.readonly
             || session.physical.is_some()
             || !matches!(self.filesystem.as_str(), "xfs" | "btrfs")
-            || !self.payload_uid
+            || self.payload_uid == 0
             || self.directory != registry.directory.join(format!("guardian-{}", session.id))
             || self.source != session.source
             || self.source_identity.dev != session.identity.dev
