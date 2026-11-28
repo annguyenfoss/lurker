@@ -198,7 +198,7 @@ def main():
                 if route == "product":
                     cli("mount", [vault, point])
                     assert os.path.ismount(point)
-                    case[phase + "_native"] = harness.darwin_mount_metadata(point, args.filesystem, backend, vault)
+                    case[phase + "_native"] = mounted(point, None)
                 else:
                     argv = ([engine, "-fg", "-fusedebug", "-passfile", "/dev/stdin", vault, point]
                             if backend == "gocryptfs" else [engine, "--foreground", "-o", "backend=fskit", vault, point])
