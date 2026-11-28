@@ -1,0 +1,31 @@
+{
+  "suite": "ubuntu-ntfs-complete-process-identity-proof",
+  "stages": [
+    {
+      "name": "first-four-ntfs-permissions",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/permissions-identity.py",
+          "run"
+        ]
+      ],
+      "timeout": 2000
+    },
+    {
+      "name": "identity-package-cleanup-audit",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/permissions-identity.py",
+          "audit"
+        ]
+      ],
+      "timeout": 180
+    }
+  ]
+}

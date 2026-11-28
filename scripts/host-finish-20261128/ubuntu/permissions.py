@@ -9,11 +9,18 @@ import os,sys,json,time,stat,hashlib,subprocess,secrets,shutil,importlib.util,tr
 
 def digest(p):
  with Path(p).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-assert os.uname().nodename=='ubuntu-core-01' and os.geteuid()==1300
+assert os.uname().nodename=='ubuntu-core-01'
+def caller_identity():
+ actor={'actual_uid':os.getuid(),'effective_uid':os.geteuid(),'actual_gid':os.getgid(),'effective_gid':os.getegid(),'groups':os.getgroups()}
+ assert (actor['actual_uid'],actor['effective_uid'],actor['actual_gid'],actor['effective_gid'])==(1300,1300,1300,1300),actor
+ actor['cap_effective']=next(line.strip() for line in Path('/proc/self/status').read_text().splitlines() if line.startswith('CapEff:'))
+ assert int(actor['cap_effective'].split()[1],16)==0,actor
+ return actor
+caller_identity()
 plan=json.loads(Path(sys.argv[1]).read_text());assert not plan['retained_fixtures'];root=Path(plan['runtime_root']);public=Path(plan['plaintext_parent']);prefix=Path(plan['prefix']);assert not root.exists() and not public.exists();root.mkdir(mode=0o700);public.mkdir(mode=0o711);public.chmod(0o711)
 for n,v in plan['binaries'].items():assert digest(prefix/'bin'/n)==v
 hpath=Path(plan['harness']);assert digest(hpath)==plan['harness_sha256'];spec=importlib.util.spec_from_file_location('h',hpath);h=importlib.util.module_from_spec(spec);spec.loader.exec_module(h)
-j={'status':'running','source_commit':plan['source_commit'],'source_file_sha256':plan['source_file_sha256'],'actual_uid':os.geteuid(),'controller_sha256':digest(__file__),'plan_sha256':digest(sys.argv[1]),'binaries':plan['binaries'],'prefix':str(prefix),'cases':[],'minimum_free_bytes':{},'started':time.time()}
+j={'status':'running','source_commit':plan['source_commit'],'source_file_sha256':plan['source_file_sha256'],'caller_identity':caller_identity(),'actual_uid':os.getuid(),'harness_commit':plan.get('harness_commit'),'controller_sha256':digest(__file__),'plan_sha256':digest(sys.argv[1]),'binaries':plan['binaries'],'prefix':str(prefix),'cases':[],'minimum_free_bytes':{},'started':time.time()}
 def save():h.atomic_json(root/'result.json',j)
 def floor():
  for p in ['/',str(root)]:
@@ -48,18 +55,18 @@ def operation(row,action):
   data=bounded_command(row,[str(prefix/'bin/lurker-helper'),'run'],label,json.dumps(fields).encode());response=json.loads(data);assert response['ok'],response;row.setdefault('strict_helper_replies',[]).append(response)
  row['operations'].append({'action':action,'frontend':row['frontend'],'status':'passed'});save()
 def identity(row):
- m=Path(row['mountpoint']);record=h.linux_mount_record(Path('/proc/self/mountinfo').read_text(),m);assert record['mountpoint']==str(m) and 'rw' in record['options'] and 'ro' not in record.get('superblock_options',[]);s=m.stat();v=os.statvfs(m);r={'mount':record,'actual_caller_uid':os.geteuid(),'root_uid':s.st_uid,'root_gid':s.st_gid,'root_mode':oct(stat.S_IMODE(s.st_mode)),'root_device':s.st_dev,'root_inode':s.st_ino,'fsid':v.f_fsid}
+ m=Path(row['mountpoint']);record=h.linux_mount_record(Path('/proc/self/mountinfo').read_text(),m);assert record['mountpoint']==str(m) and 'rw' in record['options'] and 'ro' not in record.get('superblock_options',[]);s=m.stat();v=os.statvfs(m);r={'mount':record,'caller_identity':caller_identity(),'actual_caller_uid':os.geteuid(),'root_uid':s.st_uid,'root_gid':s.st_gid,'root_mode':oct(stat.S_IMODE(s.st_mode)),'root_device':s.st_dev,'root_inode':s.st_ino,'fsid':v.f_fsid}
  if row['filesystem']=='ntfs':assert record['filesystem']=='ntfs3'
  if row['filesystem']=='ntfs':
   mapped=record['source'];assert mapped.startswith('/dev/mapper/lurker_');data=bounded_command(row,['sudo','-n','/usr/sbin/blkid','-p','-o','export',mapped],str(len(row['commands']))+'-blkid',timeout=15).decode();r['independent_blkid']=data;assert 'TYPE=ntfs' in data.splitlines()
  return r
 foreign_code=r'''from pathlib import Path
 import os,json,errno,stat
-cfg=json.loads(CFG);assert os.getuid()==os.geteuid()==65534 and 1300 not in os.getgroups();cap=next(l.strip() for l in open('/proc/self/status') if l.startswith('CapEff:'));assert int(cap.split()[1],16)==0
+cfg=json.loads(CFG);assert os.getuid()==os.geteuid()==65534 and os.getgid()==os.getegid()==65534 and 1300 not in os.getgroups();cap=next(l.strip() for l in open('/proc/self/status') if l.startswith('CapEff:'));assert int(cap.split()[1],16)==0
 m=Path(cfg['mountpoint']);ancestors=[]
 for p in reversed(m.parents):
  os.chdir(p);s=os.stat('.');ancestors.append({'path':str(p),'traversed':True,'uid':s.st_uid,'gid':s.st_gid,'mode':oct(stat.S_IMODE(s.st_mode)),'device':s.st_dev,'inode':s.st_ino})
-assert Path(cfg['public_control']).read_bytes()==b'Unrelated uid can traverse the candidate test ancestors.\n';r={'actual_uid':os.getuid(),'effective_uid':os.geteuid(),'pid':os.getpid(),'groups':os.getgroups(),'cap_effective':cap,'ancestors':ancestors,'public_control_read':True,'operations':[]};print(json.dumps({'event':'identity-ancestors','proof':r}),flush=True)
+assert Path(cfg['public_control']).read_bytes()==b'Unrelated uid can traverse the candidate test ancestors.\n';r={'actual_uid':os.getuid(),'effective_uid':os.geteuid(),'actual_gid':os.getgid(),'effective_gid':os.getegid(),'pid':os.getpid(),'groups':os.getgroups(),'cap_effective':cap,'ancestors':ancestors,'public_control_read':True,'operations':[]};print(json.dumps({'event':'identity-ancestors','proof':r}),flush=True)
 def listing():
  with os.scandir(m) as it:list(it)
 def reading():
@@ -74,6 +81,7 @@ def creating():
  fd=os.open(m/cfg['create'],os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
  with os.fdopen(fd,'wb') as f:f.write(b'UNEXPECTED foreigncreate\n');f.flush();os.fsync(f.fileno())
 for name,fn in [('list',listing),('read',reading),('write',writing),('create',creating)]:
+ assert (os.getuid(),os.geteuid(),os.getgid(),os.getegid())==(65534,65534,65534,65534)
  try:fn();item={'operation':name,'result':'unexpected-success'}
  except OSError as e:item={'operation':name,'result':'denied' if e.errno in [1,13] else 'unexpected-error','errno':e.errno}
  r['operations'].append(item);print(json.dumps({'event':'operation',**item}),flush=True)
@@ -81,7 +89,7 @@ r['status']='passed' if all(x['result']=='denied' for x in r['operations']) else
 '''
 control=public/'traversal-control.txt';control.write_bytes(b'Unrelated uid can traverse the candidate test ancestors.\n');control.chmod(0o644)
 def owner(row,expected,phase,before,probe,value,foreign_name):
- assert os.geteuid()==1300;mount=Path(row['mountpoint']);assert os.path.ismount(mount);list(mount.iterdir());hashes={n:digest(mount/'Lurker payload'/n) for n in expected};assert hashes=={n:hashlib.sha256(v).hexdigest() for n,v in expected.items()}
+ actor=caller_identity();mount=Path(row['mountpoint']);assert os.path.ismount(mount);list(mount.iterdir());hashes={n:digest(mount/'Lurker payload'/n) for n in expected};assert hashes=={n:hashlib.sha256(v).hexdigest() for n,v in expected.items()}
  if row.get('after_reboot_marker_sha256'):assert digest(mount/'after-reboot.txt')==row['after_reboot_marker_sha256']
  if before:
   fd=os.open(mount/probe,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
@@ -92,7 +100,8 @@ def owner(row,expected,phase,before,probe,value,foreign_name):
   fd=os.open(mount/(probe+'.owner-after'),os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
   with os.fdopen(fd,'wb') as f:f.write(b'Ownercanstillcreate.\n');f.flush();os.fsync(f.fileno())
  assert (mount/probe).read_bytes().startswith(value)
- return {'actual_uid':os.geteuid(),'phase':phase,'list_read_write_create_succeeded':True,'payload_sha256':hashes,'probe_sha256':digest(mount/probe)}
+ caller_identity()
+ return {**actor,'phase':phase,'list_read_write_create_succeeded':True,'payload_sha256':hashes,'probe_sha256':digest(mount/probe)}
 def privacy(row,expected,phase):
  m=Path(row['mountpoint']);proof=identity(row);assert (proof['root_uid'],proof['root_gid'],proof['root_mode'])==(1300,1300,'0o700'),proof
  probe='candidate-owner-'+secrets.token_hex(8)+'.bin';foreign_name=probe+'.foreign';value=('Candidate '+row['name']+' '+phase+' owner.\n').encode();r={'phase':phase,'native_identity':proof};row.setdefault('privacy_phases',[]).append(r);save();r['owner_before']=h.bounded_payload_call(lambda:owner(row,expected,phase,True,probe,value,foreign_name),30);save();cfg={'mountpoint':str(m),'public_control':str(control),'probe':probe,'create':foreign_name};code=foreign_code.replace('CFG',repr(json.dumps(cfg)));data=bounded_command(row,['sudo','-n','-u','nobody','/usr/bin/python3','-'],'foreign-'+phase,code.encode(),45);events=[json.loads(l) for l in data.splitlines() if l.startswith(b'{')];r['foreign']=events[-1];save();assert r['foreign']['status']=='passed';r['owner_after']=h.bounded_payload_call(lambda:owner(row,expected,phase,False,probe,value,foreign_name),30);save()
