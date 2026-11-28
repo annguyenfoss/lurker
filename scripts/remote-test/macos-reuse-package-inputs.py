@@ -68,7 +68,13 @@ if not (folders / "cryptomator").exists():
         # The historical image predates the reviewed jdk.net/managed-source
         # changes already in the handoff. Never relabel that jar as current.
         record["cryptomator_refresh_reason"] = str(error)
-        java_home = subprocess.check_output(["/usr/libexec/java_home", "-v", "25"], text=True).strip()
+        # Homebrew's existing JDK need not be registered with java_home.
+        java_home = next((path for path in [
+            Path("/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home"),
+            Path("/usr/local/opt/openjdk/libexec/openjdk.jdk/Contents/Home"),
+        ] if (path / "bin/javac").is_file()), None)
+        if java_home is None:
+            java_home = Path(subprocess.check_output(["/usr/libexec/java_home"], text=True).strip())
         run([sys.executable, tree / "scripts/build-cryptomator.py", "--java-home", java_home,
              "--output", folders / "cryptomator", "--test"])
         manifest = json.loads((folders / "cryptomator/manifest.json").read_text())
