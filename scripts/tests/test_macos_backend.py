@@ -42,15 +42,15 @@ class MacBackendTests(unittest.TestCase):
             root = Path(temporary)
             (root / "lurker-veracrypt").write_bytes(b"private")
             project_root = Path(__file__).parents[2]
-            manifest = {"fuse_runtime": {"implementation": "fuse-t", "version": "1.2.9"},
+            manifest = {"fuse_runtime": {"implementation": "macfuse", "version": "2.9.9"},
                         "veracrypt_revision": backend.VC_REVISION,
                         "source_archives": {n: {"url": s[0], "sha256": s[1]} for n, s in backend.SOURCES.items()},
                         "patches": {name: backend.sha256(project_root / name) for name in backend.VERACRYPT_PATCHES},
                         "artifacts": {"lurker-veracrypt": backend.sha256(root / "lurker-veracrypt")}}
-            self.assertEqual(backend.verify_veracrypt_manifest(root, manifest, project_root), "fuse-t")
+            self.assertEqual(backend.verify_veracrypt_manifest(root, manifest, project_root), "macfuse")
             old_runtime = copy.deepcopy(manifest)
-            old_runtime["fuse_runtime"]["version"] = "1.2.7"
-            with self.assertRaisesRegex(RuntimeError, "requires FUSE-T 1.2.9"):
+            old_runtime["fuse_runtime"] = {"implementation": "fuse-t", "version": "1.2.9"}
+            with self.assertRaisesRegex(RuntimeError, "require native macFUSE"):
                 backend.verify_veracrypt_manifest(root, old_runtime, project_root)
             missing_fix = copy.deepcopy(manifest)
             del missing_fix["patches"]["native/veracrypt/macos-fuset-loopback.patch"]

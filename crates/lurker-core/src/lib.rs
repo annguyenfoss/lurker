@@ -175,6 +175,13 @@ pub fn request_requires_freebsd_native_guardian(command: &CommandAction) -> bool
     }
 }
 
+/// An Auto/VC request may discover a native guardian-owned filesystem. Require
+/// the matching helper before secrets or operations, including owned close.
+pub fn request_requires_macos_native_guardian(command: &CommandAction) -> bool {
+    cfg!(target_os = "macos")
+        && matches!(command.volume_type(), VolumeType::Auto | VolumeType::Veracrypt)
+}
+
 fn native_directory_request(command: &CommandAction) -> bool {
     #[cfg(any(
         target_os = "freebsd",

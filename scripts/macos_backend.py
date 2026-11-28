@@ -203,8 +203,8 @@ def verify_manifest_files(root, files):
 
 def verify_veracrypt_manifest(root, provenance, project_root):
     runtime = veracrypt_fuse_runtime(provenance)
-    if runtime == "fuse-t":
-        require_veracrypt_fuse_t_version(provenance.get("fuse_runtime", {}).get("version"))
+    if runtime != "macfuse":
+        raise RuntimeError("VeraCrypt product packages require native macFUSE; network-based FUSE-T builds are retained for historical development only.")
     expected = {name: {"url": spec[0], "sha256": spec[1]} for name, spec in SOURCES.items()}
     patches = {name: sha256(Path(project_root) / name) for name in VERACRYPT_PATCHES}
     if (provenance.get("veracrypt_revision") != VC_REVISION

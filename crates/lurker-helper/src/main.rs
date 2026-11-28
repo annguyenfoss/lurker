@@ -43,6 +43,7 @@ fn run() -> i32 {
                     "cryptomator_fence_protocol": if cfg!(target_os = "macos") { Some(1) } else { None },
                     "cryptomator_managed_close_protocol": if cfg!(target_os = "freebsd") { Some(1) } else { None },
                     "freebsd_native_guardian_protocol": if cfg!(target_os = "freebsd") { Some(1) } else { None },
+                    "macos_native_guardian_protocol": if cfg!(target_os = "macos") { Some(1) } else { None },
                     "raid1c_members": cfg!(target_os = "openbsd"),
                     "dragonfly_veracrypt_filesystem": cfg!(target_os = "dragonfly"),
                     "noninteractive_sudo": !cfg!(target_os = "macos"),

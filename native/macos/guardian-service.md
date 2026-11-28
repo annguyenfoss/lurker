@@ -92,10 +92,91 @@ application. First native dispatch passed the eleven tests, then stopped before
 compilation because its envelope omitted unchanged provenance patch files. The
 corrected envelope passed; all earlier source envelopes/logs remain separate.
 
-Final standalone service exit/RETIRE acknowledgement remains unresolved. RETIRED
-stays live/replayable; no implicit exit, kill/143 cleanup or wire change is added.
+At that initial composition, final standalone service exit/RETIRE acknowledgement
+remained unresolved and RETIRED stayed live/replayable. The opt-in candidate
+below adds an explicit terminal policy; its common wire/runtime are unchanged.
 Partial launch resources remain explicitly owned, and a known launch/status error
 withholds BIND before writable setup. Production startup/drain deadlines,
 administrator-owned execution, actual mounted callbacks, provider lifecycle and
 Create ownership still require qualification. Input consistency checks do not
 establish administrator trust or product admission.
+
+## Opt-in terminal retirement candidate
+
+The Darwin service now has an explicit `terminal_retire` policy, disabled for
+legacy callers. It preserves the common protocol-2 wire and runtime. Only after
+live RELEASED_CLEAN and caller-confirmed outer-storage detach may RETIRE finish
+the service: verify the actual owned worker exit0/channel EOF, persist retirement,
+check source custody is closed, close the status/channel/executable references,
+unlink only the captured socket, sync its held directory and check all closes.
+Then send the bound RETIRED reply and exit with the checked metadata outcome.
+A close error or missing terminal reply is not successful retirement.
+
+`lgs_terminal_exchange` registers Darwin's existing EVFILT_PROC
+NOTE_EXIT/NOTE_EXITSTATUS on the authenticated PID/birth **before** RETIRE. It
+requires the nonce-bound reply and actual native exit0, rather than a vanished
+process or persisted record. The SDK documents exit-status observation for a
+child or a process the caller may signal; the older manpage mentions children
+only. A separate sibling-caller control tests the exact host's nonchild behavior.
+This is native userspace API integration, with no common codec, kernel, ABI or
+shutdown-hook changes. New controls also inject an error from an actually closed
+status descriptor, which must withhold successful retirement. Native run
+`20261128T074615Z-8c4de1b8` passed 570 assertions across thirteen dummy-worker
+cases, including both caller relationships and final-status-close EIO. Six
+cases completed normally; six original storage/IPC faults retained custody and
+used their labeled fixture recovery; the additional terminal metadata-close
+failure withheld successful retirement after storage had already been released.
+All actual service children were reaped. These controls do not establish a
+mounted or encrypted product route. The regular-file real-library pilot and
+core/provider/install qualification remain separate gates.
+
+## Public regular-file service and core integration
+
+The standalone driver accepts
+`--guardian-v2 SOURCE POINT xfs|btrfs NEW_PRIVATE_SESSION`; only a freshly
+formatted, caller-owned initialization may add `--initialize-new-root`.
+`--guardian-rpc-v2 PRIVATE_SESSION query|close|retire` is the public login-user
+caller. It pins the running driver's component hash, verifies the held status
+inode, current boot and live peer/birth/nonces, and emits one strict 512-byte v2
+reply. RETIRE additionally requires the checked native exit event described
+above. A status file, stored PID, disappeared process or DRAINED message never
+authorizes outer crypto detach. `--lurker-capabilities` advertises these precise
+userspace protocols without initializing LKL.
+
+The separately installed prerequisite directory is
+`/usr/local/libexec/lurker-filesystems/native-guardian-v2`, containing
+`lklfuse-macfuse`, `mkfs.xfs`, `mkntfs` and `ntfs2btrfs`. It may be an
+administrator-controlled link to a versioned protected prefix. Every resolved
+component and ancestor must be root-owned without group/other write access.
+Drivers and formatters always execute as the login user. Never sudo an input
+artifact; use the trusted native install tool to copy reviewed bytes first.
+macFUSE and filesystem tools remain external prerequisites, outside the app/DMG.
+
+Core records distinct `NativeGuardianXfs`/`NativeGuardianBtrfs` session kinds,
+so a legacy helper rejects them before its old close path. The desktop requires
+integer `macos_native_guardian_protocol=1` before sending Auto/VC requests or
+credentials. New Create uses the native formatter on a private blank image,
+copies only fresh metadata into the authenticated regular-file view, then
+initializes the new root to the caller UID/GID and 0700 through the real worker.
+Ordinary open preserves metadata. XFS uses the documented compatible mkfs7.3
+feature selection; Btrfs uses the pinned native mkntfs/ntfs2btrfs fresh conversion
+and preserves its read-only metadata image. No VM or network transport is selected.
+
+The core journal binds encrypted source, decrypted regular-file geometry/inode,
+status inode, component hash, guardian/worker PID and birth, boot, underlay and
+actual native FSID. Normal close first unmounts through the native OS, then
+requires a fresh authenticated clean reply with actual owned worker exit0 and
+all drain/flush/custody checks. Only then may VeraCrypt close. A further live
+RETIRE exchange proves service exit0 before the journal is removed. A failed or
+uncertain phase preserves the provider/session; a recovery call must obtain live
+authority again. The recorded versioned driver path remains authoritative for
+closing existing sessions after a prerequisite upgrade.
+
+Current route scope is writable regular-file VeraCrypt containers only. Apple,
+mapped/character, physical-device and read-only requests do not silently fall
+back. Minimum encrypted-file sizes are 513MiB XFS and 2049MiB Btrfs including
+headers. Existing legacy sessions retain their old close implementation; new
+sessions never launch the legacy VM/SSHFS route. Native mounted, actual encrypted
+provider and development-product controls are recorded with exact identities in
+the host report. Final package results must be read there separately; these
+integration details do not relabel historical primitive controls as product proof.

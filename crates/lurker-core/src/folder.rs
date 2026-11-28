@@ -1293,11 +1293,18 @@ fn mount_inner(
                 return Err(AppError::new("Mount changed before backend readiness; session retained."));
             }
             if session.mount_identity.is_none() {
-                session.mount_identity = Some(identity);
+                session.mount_identity = Some(identity.clone());
                 session.mounted_directory = Some(Identity::read(&session.mountpoint)?);
                 #[cfg(target_os = "openbsd")]
                 if initializing { openbsd::initialize_owner(&session)?; }
                 save(&dir, &session)?;
+            }
+            // Keep the observed identity journaled even on refusal so ordinary
+            // owned-session close can recover an unexpected mount.
+            if cfg!(target_os = "macos") && !darwin_fuse_t_fskit_mount(&identity) {
+                return Err(AppError::new(
+                    "Directory vault requires a local FUSE-T FSKit mount; unexpected transport retained for ordinary close. Network fallback is disabled.",
+                ));
             }
             // Java installs its close hook after native mount() returns. The
             // kernel can expose the mount first; an immediate close must wait
@@ -1399,7 +1406,10 @@ fn darwin_fuse_t_fskit_mount(identity: &str) -> bool {
         return false;
     };
     let mut options = options.split(", ");
-    options.next() == Some("fuse-t") && options.any(|option| option == "fskit")
+    options.next() == Some("fuse-t") && {
+        let options: Vec<_> = options.collect();
+        options.contains(&"local") && options.contains(&"fskit")
+    }
 }
 
 fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bool) -> AppResult<()> {
@@ -1640,6 +1650,12 @@ mod tests {
         assert!(darwin_fuse_t_fskit_mount(
             "file:///private/tmp/fuset-session-42/session.json on /tmp/vault (fuse-t, local, nodev, fskit, mounted by tester)"
         ));
+        for identity in [
+            "fuse-t on /tmp/vault (smbfs, local, fskit)",
+            "fuse-t on /tmp/vault (fuse-t, fskit)",
+        ] {
+            assert!(!darwin_fuse_t_fskit_mount(identity));
+        }
         assert!(!darwin_fuse_t_fskit_mount(
             "fuse-t:/fskit on /tmp/vault (nfs, nodev, nosuid)"
         ));

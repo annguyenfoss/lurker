@@ -68,3 +68,22 @@ https://github.com/annguyenfoss/lurker/tree/8344905baab8e66397478db967815d9de6bb
 The native directory-vault backing guides are `fuse-ext2-macfuse.md`,
 `fuse-ufs.md` and `exfat-macfuse.md`. These describe host prerequisites and their
 observed limits; filesystem drivers and FUSE are never bundled with Lurker.
+
+## FSKit chmod boundary correction
+
+The 2026-11-28 exFAT-backed CryFS investigation separated successful mkdir from
+failing chmod. The direct pinned comparator, built with existing Darwin compiler
+and FUSE-T selection compatibility but without Lurker durability/publication
+changes, reproduced the same EIO. Its ordinary error log identifies CryFS's
+directory-entry type assertion: FSKit supplies chmod permission bits without
+the file-type bits expected by CryFS's internal mode representation.
+
+`cryfs-fuse-t.patch` now retrieves the existing encrypted filesystem object's
+type at that adapter boundary when the request omits it. It preserves that type
+while applying the requested permissions. The corrected native engine passed
+0755/0700/0755 directory chmod, the affected namespace operations, ordinary close
+and reopen, protected-byte verification and deleted-name absence. Both exact
+direct engine processes and the exFAT backing driver exited 0. This preliminary
+control is separate from final packaged CLI/helper/desktop qualification.
+See `DIRECTIVES/PLAN/HOST_FINISH_20261128/results/macos.md` for source/artifact
+identities, retained failures and the current installed-package gate.

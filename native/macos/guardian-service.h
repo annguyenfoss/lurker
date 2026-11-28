@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/file.h>
+#include <sys/event.h>
 extern char **environ;
 
 struct lgs_executable {
@@ -19,7 +20,38 @@ struct lgs_executable {
   char path[PATH_MAX];
   uint8_t sha256[32];
 };
-/* Ordinary login-user candidate, never a privileged execution shortcut. */
+/* A root-owned installation is trusted only through protected root-owned
+ * ancestors. Login-user candidates remain unprivileged development inputs.
+ * This policy never permits the service itself to run with elevated IDs. */
+static inline int lgs_component_prefix(const char *path, uid_t owner) {
+  if (owner == getuid())
+    return 0;
+  if (owner != 0 || !path || path[0] != '/' || strlen(path) >= PATH_MAX) {
+    errno = EPERM;
+    return -1;
+  }
+  char parent[PATH_MAX];
+  strcpy(parent, path);
+  for (;;) {
+    char *last = strrchr(parent, '/');
+    if (!last) {
+      errno = EINVAL;
+      return -1;
+    }
+    if (last == parent)
+      parent[1] = 0;
+    else
+      *last = 0;
+    struct stat st;
+    if (lstat(parent, &st) || !S_ISDIR(st.st_mode) || st.st_uid != 0 ||
+        (st.st_mode & 0022)) {
+      errno = EPERM;
+      return -1;
+    }
+    if (!strcmp(parent, "/"))
+      return 0;
+  }
+}
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 static inline int lgs_self(struct lgs_executable *out) {
@@ -33,7 +65,8 @@ static inline int lgs_self(struct lgs_executable *out) {
   if (out->fd < 0)
     return -1;
   struct stat *st = &out->identity;
-  if (fstat(out->fd, st) || !S_ISREG(st->st_mode) || st->st_uid != getuid() ||
+  if (fstat(out->fd, st) || !S_ISREG(st->st_mode) ||
+      lgs_component_prefix(out->path, st->st_uid) ||
       st->st_nlink != 1 || (st->st_mode & 0022) || st->st_size <= 0) {
     int error = errno ? errno : EPERM;
     close(out->fd);
@@ -83,7 +116,9 @@ static inline int lgs_same_executable(const struct lgs_executable *self) {
   if (!S_ISREG(named.st_mode) || held.st_dev != self->identity.st_dev ||
       held.st_ino != self->identity.st_ino || named.st_dev != held.st_dev ||
       named.st_ino != held.st_ino || named.st_size != held.st_size ||
-      held.st_size != self->identity.st_size || held.st_uid != getuid() ||
+      held.st_size != self->identity.st_size ||
+      held.st_uid != self->identity.st_uid ||
+      lgs_component_prefix(self->path, held.st_uid) ||
       (held.st_mode & 0022) ||
       held.st_mtimespec.tv_sec != self->identity.st_mtimespec.tv_sec ||
       held.st_mtimespec.tv_nsec != self->identity.st_mtimespec.tv_nsec) {
@@ -212,6 +247,9 @@ struct lgs_service {
   uint64_t started, partial_started, close_started;
   unsigned startup_ms, frame_ms, completion_ms, rpc_ms;
   int channel_eof, status_error, last_error_persisted;
+  /* Opt-in standalone service policy. Common wire/runtime stay unchanged.
+   * RETIRE is sent only after the consumer confirmed outer crypto detach. */
+  int terminal_retire, terminal_executable_fd, terminal_done, terminal_error;
   unsigned rpc_replies, rpc_send_errors, rpc_refusals, worker_timeouts;
 };
 static inline int lgs_socket_identity(struct lgs_service *service) {
@@ -337,6 +375,125 @@ static inline void lgs_progress(struct lgs_service *service) {
     }
   }
 }
+/* Storage was already acknowledged live and outer crypto detached by caller.
+ * Finish service metadata before the terminal reply; a checked reply AND native
+ * exit0 are required by the terminal caller. Metadata failure is never a new
+ * storage-success acknowledgement. Do not retry uncertain descriptor closes.
+ */
+static inline int lgs_finish_retire(struct lgs_service *service) {
+  struct lfgr_guardian *g = service->guardian;
+  if (!g->released || !g->retired || g->sticky_error || !g->wait_valid ||
+      !WIFEXITED(g->wait_status) || WEXITSTATUS(g->wait_status) ||
+      g->custody_fd != -1 || !service->channel_eof ||
+      service->terminal_executable_fd < 3 ||
+      g->ops->check_status(g->native, g->status_fd, &g->identity) ||
+      lgs_socket_identity(service) || lgs_persist(service)) {
+    lfgr_fail(g, errno ? errno : EPROTO, LFGR_S_STATUS);
+    return -1; /* retain live metadata/discovery on a pre-finalization error */
+  }
+  int error = 0;
+  int *fds[] = {&service->progress_fd, &g->status_fd,
+                &service->terminal_executable_fd};
+  for (size_t i = 0; i < sizeof fds / sizeof fds[0]; i++) {
+    int fd = *fds[i];
+    *fds[i] = -1;
+    if (LG_CLOSE(fd) && !error)
+      error = errno ? errno : EIO;
+  }
+  /* Never unlink a replacement socket, even during metadata retirement. */
+  if (lgs_socket_identity(service) ||
+      unlinkat(service->directory_fd, service->socket_name, 0) ||
+      fsync(service->directory_fd)) {
+    if (!error)
+      error = errno ? errno : EIO;
+  }
+  int listener = service->listener_fd, directory = service->directory_fd;
+  service->listener_fd = service->directory_fd = -1;
+  if (LG_CLOSE(listener) && !error)
+    error = errno ? errno : EIO;
+  if (LG_CLOSE(directory) && !error)
+    error = errno ? errno : EIO;
+  service->terminal_done = 1;
+  service->terminal_error = error;
+  if (error) {
+    lfgr_fail(g, error, LFGR_S_CLOSE);
+    return -1;
+  }
+  return 0;
+}
+
+/* Register exit-status observation while the exact authenticated guardian is
+ * live, before sending terminal RETIRE. Darwin's native NOTE_EXITSTATUS is
+ * required, never substituted with disappearance or a status-file read. The
+ * caller still owns/reaps its child when applicable. Same-UID nonchild support
+ * must be qualified separately before a later CLI invocation relies on it.
+ */
+static inline int lgs_terminal_exchange(int fd, const struct lfg_message *request,
+                                       struct lfg_message *reply,
+                                       uint64_t deadline) {
+  struct lg_process peer, after;
+  if (request->kind != LFG_RETIRE || lg_peer(fd, &peer) ||
+      !lg_same_process(&peer, request->guardian_pid, request->guardian_birth_sec,
+                       request->guardian_birth_usec)) {
+    errno = ESTALE;
+    return -1;
+  }
+  int queue = kqueue();
+  if (queue < 0)
+    return -1;
+  int rc = -1;
+  struct kevent change, event;
+  EV_SET(&change, peer.pid, EVFILT_PROC, EV_ADD | EV_ONESHOT,
+         NOTE_EXIT | NOTE_EXITSTATUS, 0, NULL);
+  if (fcntl(queue, F_SETFD, FD_CLOEXEC) ||
+      kevent(queue, &change, 1, NULL, 0, NULL) < 0 ||
+      lg_process_snapshot(peer.pid, &after) ||
+      !lg_same_process(&after, peer.pid, peer.sec, peer.usec) ||
+      after.uid != peer.uid || lg_send(fd, request, deadline) ||
+      lg_receive(fd, reply, deadline))
+    goto done;
+  if (reply->kind != LFG_REPLY || reply->state != LFG_RETIRED ||
+      !lfg_same_binding(request, reply) ||
+      memcmp(request->native_id, reply->native_id, sizeof(reply->native_id)) ||
+      memcmp(request->request_nonce, reply->request_nonce, 16) ||
+      reply->sequence < request->sequence || lfg_validate(reply) != LFG_OK) {
+    errno = EPROTO;
+    goto done;
+  }
+  for (;;) {
+    uint64_t now = lg_milliseconds();
+    if (now >= deadline) {
+      errno = ETIMEDOUT;
+      goto done;
+    }
+    uint64_t left = deadline - now;
+    struct timespec timeout = {(time_t)(left / 1000),
+                               (long)(left % 1000) * 1000000};
+    int n = kevent(queue, NULL, 0, &event, 1, &timeout);
+    if (n < 0 && errno == EINTR)
+      continue;
+    int exit_status = n == 1 ? (int)event.data : 0;
+    if (n != 1 || event.ident != (uintptr_t)peer.pid ||
+        event.filter != EVFILT_PROC || (event.flags & EV_ERROR) ||
+        (event.fflags & (NOTE_EXIT | NOTE_EXITSTATUS)) !=
+            (NOTE_EXIT | NOTE_EXITSTATUS) ||
+        !WIFEXITED(exit_status) || WEXITSTATUS(exit_status)) {
+      errno = n == 0 ? ETIMEDOUT : EIO;
+      goto done;
+    }
+    rc = 0;
+    break;
+  }
+done: {
+    int saved = errno;
+    if (close(queue) && !rc) {
+      rc = -1;
+      saved = errno;
+    }
+    errno = saved;
+    return rc;
+  }
+}
 static inline void lgs_rpc(struct lgs_service *service) {
   int fd = accept(service->listener_fd, NULL, NULL);
   if (fd < 0)
@@ -362,13 +519,23 @@ static inline void lgs_rpc(struct lgs_service *service) {
     if (lfgr_reply(service->guardian, &request, &reply))
       goto done;
   }
+  if (request.kind == LFG_RETIRE && service->terminal_retire &&
+      reply.state == LFG_RETIRED) {
+    lgs_finish_retire(service);
+    if (lfgr_reply(service->guardian, &request, &reply))
+      goto done;
+  }
   /* Failed/lost replies never poison a completed live state. A new request can
    * retry using a fresh nonce while the same guardian remains available. */
   ++service->rpc_replies;
-  if (lg_send(fd, &reply, deadline))
+  if (lg_send(fd, &reply, deadline)) {
     ++service->rpc_send_errors;
+    if (service->terminal_done)
+      service->terminal_error = errno ? errno : EIO;
+  }
 done:
-  close(fd);
+  if (close(fd) && service->terminal_done)
+    service->terminal_error = errno ? errno : EIO;
 }
 /* One bounded native event step. Native owner decides service retirement;
  * errors retain custody and live negative replies, never force worker cleanup.

@@ -1,0 +1,19 @@
+--- a/apps/lurker-desktop/src/main.rs
++++ b/apps/lurker-desktop/src/main.rs
+@@ -1033,7 +1033,15 @@
+             eprintln!("retained native GUI fixture: {}", fixture.display());
+             std::panic::resume_unwind(failure);
+         }
+-        std::fs::remove_dir_all(&fixture).unwrap();
++        if std::env::var_os("LURKER_DESKTOP_NATIVE_RETAIN_CLOSED_FIXTURE").as_deref()
++            == Some(std::ffi::OsStr::new("1"))
++        {
++            // Keep normally closed encrypted test data for the host controller's
++            // evidence inventory, like the corresponding CLI fixture harness.
++            eprintln!("normally closed native GUI fixture retained: {}", fixture.display());
++        } else {
++            std::fs::remove_dir_all(&fixture).unwrap();
++        }
+     }
+ 
+     #[test]

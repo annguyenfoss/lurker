@@ -346,7 +346,7 @@ fn parse_veracrypt_list(text: &str) -> AppResult<Vec<Volume>> {
     Ok(result)
 }
 
-fn fuse_t_load_failed(result: &ProcessOutput) -> bool {
+fn fuse_runtime_load_failed(result: &ProcessOutput) -> bool {
     if result.status.signal() != Some(libc::SIGABRT) {
         return false;
     }
@@ -363,11 +363,12 @@ fn fuse_t_load_failed(result: &ProcessOutput) -> bool {
         .and_then(|name| name.to_str());
     loader.starts_with("dyld[")
         && filename.is_some_and(|name| {
-            name == "libfuse-t.dylib" || name.starts_with("libfuse-t-") && name.ends_with(".dylib")
+            matches!(name, "libfuse.2.dylib" | "libfuse.dylib" | "libosxfuse.2.dylib" | "libfuse-t.dylib")
+                || name.starts_with("libfuse-t-") && name.ends_with(".dylib")
         })
 }
 
-fn read_veracrypt_volumes(allow_missing_fuse_t: bool) -> AppResult<Vec<Volume>> {
+fn read_veracrypt_volumes(allow_missing_fuse: bool) -> AppResult<Vec<Volume>> {
     let Some(program) = veracrypt() else {
         return Ok(Vec::new());
     };
@@ -376,12 +377,12 @@ fn read_veracrypt_volumes(allow_missing_fuse_t: bool) -> AppResult<Vec<Volume>> 
         &args(&["-t", "--list", "--verbose", "--non-interactive"]),
         None,
     )?;
-    if fuse_t_load_failed(&result) {
-        if allow_missing_fuse_t {
+    if fuse_runtime_load_failed(&result) {
+        if allow_missing_fuse {
             return Ok(Vec::new());
         }
         return Err(AppError::new(
-            "The private VeraCrypt engine could not load FUSE-T. Install FUSE-T 1.2.9 or later.",
+            "The private VeraCrypt engine could not load its FUSE runtime. Install macFUSE and approve its kernel extension; use a complete native Lurker package.",
         ));
     }
     let text = format!(
@@ -828,7 +829,11 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
     };
     let (program, mut arguments) = if kind == VolumeType::Apple {
         pass.push(0);
-        let mut a = args(&["attach", "-plist", "-stdinpass", "-nobrowse", "-mountpoint"]);
+        // Honor stored ownership instead of Darwin's removable-volume
+        // noowners policy, which makes private files accessible to other UIDs.
+        let mut a = args(&[
+            "attach", "-plist", "-stdinpass", "-nobrowse", "-owners", "on", "-mountpoint",
+        ]);
         a.push(mountpoint.as_os_str().into());
         if c.readonly {
             a.push("-readonly".into());
@@ -1094,21 +1099,23 @@ mod tests {
     }
 
     #[test]
-    fn recognizes_only_fuse_t_dynamic_loader_failure() {
+    fn recognizes_only_supported_fuse_dynamic_loader_failure() {
         let mut result = ProcessOutput {
             status: std::process::ExitStatus::from_raw(libc::SIGABRT),
             stdout: Vec::new(),
             stderr: b"dyld[123]: Library not loaded: /usr/local/lib/libfuse-t.dylib\n".to_vec(),
         };
-        assert!(fuse_t_load_failed(&result));
+        assert!(fuse_runtime_load_failed(&result));
+        result.stderr = b"dyld[123]: Library not loaded: /usr/local/lib/libfuse.2.dylib\n".to_vec();
+        assert!(fuse_runtime_load_failed(&result));
         result.stderr =
             b"dyld[123]: Library not loaded: @loader_path/libfuse-t-1.2.9.dylib\n".to_vec();
-        assert!(fuse_t_load_failed(&result));
+        assert!(fuse_runtime_load_failed(&result));
         result.stderr = b"dyld[123]: Library not loaded: @loader_path/libwx.dylib\n".to_vec();
-        assert!(!fuse_t_load_failed(&result));
+        assert!(!fuse_runtime_load_failed(&result));
         result.status = std::process::ExitStatus::from_raw(1 << 8);
         result.stderr = b"dyld[123]: Library not loaded: /usr/local/lib/libfuse-t.dylib\n".to_vec();
-        assert!(!fuse_t_load_failed(&result));
+        assert!(!fuse_runtime_load_failed(&result));
     }
 
     #[test]

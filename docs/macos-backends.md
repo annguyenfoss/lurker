@@ -15,8 +15,8 @@ https://github.com/veracrypt/VeraCrypt/releases/tag/VeraCrypt_1.26.31
 The fresh native-only round is recorded in
 `DIRECTIVES/PLAN/NATIVE_FRESH_20261127/MACOS_RESULTS.md`. Its native VeraCrypt
 route uses the explicit audited `--fuse-runtime macfuse` build and separately
-installed macFUSE. The default FUSE-T build remains available, but its SMB
-transport is excluded from native-only qualification. Directory engines retain
+installed macFUSE. The normal build now selects macFUSE. The historical FUSE-T SMB build code
+remains available for development, but product packaging rejects that variant. Directory engines retain
 local FUSE-T FSKit. Historical package results below are not fresh acceptance.
 
 Native Apple ext4/NTFS/ZFS image routes and guarded external GPT VeraCrypt
@@ -29,7 +29,7 @@ The shared `native/veracrypt/utf8-console.patch` preserves complete Unicode path
 in libc++ volume listings; its digest and patched input hashes are recorded and
 checked on cache reuse. It changes no encryption or storage format.
 
-For the default FUSE-T variant, the macOS-only
+For the historical FUSE-T variant, the macOS-only
 `native/veracrypt/macos-fuset-loopback.patch` selects FUSE-T's
 `nobonjour` SMB mount option. Each auxiliary mount connects to its own loopback
 port. The previous shared Bonjour discovery name could time out on repeated
@@ -37,10 +37,8 @@ create and unlock operations. FUSE-T 1.2.9 introduced this per-mount option.
 https://github.com/macos-fuse-t/fuse-t/releases/tag/1.2.9
 
 Build on a Mac using the user's Rust and Python toolchains, Xcode command-line
-tools, GNU-compatible make and pkg-config. The default VeraCrypt variant uses
-separately installed FUSE-T 1.2.9 or later and its development headers for SMB
-loopback. The explicit macFUSE variant requires separately installed macFUSE
-and its matching SDK/runtime. The full
+tools, GNU-compatible make and pkg-config. The default VeraCrypt variant requires separately installed macFUSE
+and its matching SDK/runtime, with its kernel extension approved. The full
 bundle uses FUSE-T 1.2.9 because gocryptfs uses its versioned, signed helper.
 gocryptfs, CryFS and Cryptomator mount through FUSE-T FSKit. Enable FUSE-T in
 System Settings > General > Login Items & Extensions > File System Extensions.
@@ -54,7 +52,8 @@ python scripts/build-macos-dmg.py
 ```
 
 Use `--fuse-runtime macfuse` for the native-only VeraCrypt route;
-`--fuse-runtime fuse-t` selects the unchanged default explicitly. The build records both
+`--fuse-runtime fuse-t` retains the historical network variant for development;
+it is rejected by the product packager. The build records both
 FUSE-selection flags, runtime implementation/version and FUSE API version.
 Verified source, patched inputs and build specifications keep old native
 objects from being recertified under different inputs. Mach-O dependency

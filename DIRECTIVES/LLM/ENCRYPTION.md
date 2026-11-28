@@ -29,7 +29,7 @@ Follow the support and acceptance rules in `CODEBASE.md`.
 | securefs | 🟦 | 🟦 | 🟦 | — | 🟦 | 🟦 | 🟦 |
 
 - Do not add other backend/OS pairs without an explicit scope change. EncFS, fscrypt, OpenZFS, plain dm-crypt, Loop-AES, TCG Opal, commercial-only backends, encrypted archives, backups and rclone crypt are excluded. LUKS still uses dm-crypt internally. Research availability is not approval to integrate.
-- macOS runtime policy: VeraCrypt packages declare their separately installed FUSE runtime. The default FUSE-T build uses SMB loopback and is excluded from native-only qualification; the explicit audited `--fuse-runtime macfuse` build provides the qualified native transport. gocryptfs, CryFS and Cryptomator use local FUSE-T FSKit. The full bundle requires the qualified FUSE-T 1.2.9 helper for gocryptfs. Exact package/host evidence is recorded with its actual transport; see `docs/macos-backends.md` and `DIRECTIVES/PLAN/NATIVE_FRESH_20261127/MACOS_RESULTS.md`.
+- macOS runtime policy: VeraCrypt packages declare their separately installed FUSE runtime. The default VeraCrypt build uses native macFUSE/kext; product packages reject the historical network-based FUSE-T variant. gocryptfs, CryFS and Cryptomator use local FUSE-T FSKit. The full bundle requires the qualified FUSE-T 1.2.9 helper for gocryptfs. Exact package/host evidence is recorded with its actual transport; see `docs/macos-backends.md` and `DIRECTIVES/PLAN/NATIVE_FRESH_20261127/MACOS_RESULTS.md`.
 - Planned support requires native validation: gocryptfs macOS is beta and FreeBSD is basic; VeraCrypt targets FreeBSD x86-64 14+ and OpenBSD x86-64 7.8+, subject to inner-filesystem support. CryFS 2.0 alpha is excluded.
 - Prefer LUKS2 for new Linux volumes; LUKS1 adds compatibility and the DragonFly native path. Do not apply LUKS2/Argon2id format arguments to LUKS1. Qualify DragonFly cryptsetup versions, patches, profiles and disk/file-container behavior before release; selection is not security approval. PEFS needs a matching FreeBSD kernel module. Cryptomator requires create/mount/credential API and application-filesystem validation.
 - Existing profiles below remain authoritative. Select and document profiles for new backends during implementation; do not apply LUKS/VeraCrypt cipher options to folder backends automatically.
@@ -202,7 +202,14 @@ the native driver's probe. The defaults below apply to other filesystems.
   - `--volume-type=normal`
   - `--hash=SHA-512`
   - `--filesystem=none` on Linux (followed by mkfs.btrfs)
-  - `--filesystem=exFAT` on macOS (VeraCrypt formats the virtual disk)
+  - `--filesystem=exFAT` by default on macOS (VeraCrypt formats the virtual disk)
+  - Native macOS XFS/Btrfs file containers use `--filesystem=none` followed by
+    separately installed native formatters and the regular-file guardian route.
+    Cipher/hash/PIM/keyfile profiles are unchanged. New roots are caller-owned
+    0700; ordinary open preserves existing metadata. Apple/mapped/physical and
+    read-only providers are not admitted by this route. See
+    `native/macos/guardian-service.md` and the exact host-finish report for scope
+    and package qualification.
   - `--random-source=/dev/urandom`
   - `--pim=0`
   - `-k ""` for password authentication, or `-k <keyfile>` with an empty password for keyfile-only authentication
@@ -286,7 +293,7 @@ If cipher choices change, also update:
 - Encryption protects the virtual disk image; the selected inner filesystem is not separately encrypted. APFS remains the default.
 - AES-256 is fixed. Reject Serpent/Twofish instead of silently ignoring the selected cipher.
 - Mount uses `hdiutil attach -stdinpass`; any access restriction follows the actual storage/driver capability rather than a user-selectable mode. Unmount detaches the virtual disk without force.
-- macOS VeraCrypt retains the existing cipher names, SHA-512, PIM 0, password-or-keyfile authentication and full initialization. Its default inner filesystem is exFAT; explicit ext4/NTFS/UFS2/ZFS use qualified host-native routes. XFS is refused pending driver persistence qualification. A legacy Btrfs VM route does not qualify as native support.
+- macOS VeraCrypt retains the existing cipher names, SHA-512, PIM 0, password-or-keyfile authentication and full initialization. Its default inner filesystem is exFAT; explicit ext4/NTFS/UFS2/ZFS use qualified host-native routes. Explicit XFS/Btrfs regular-file containers use the separately installed native guardian prerequisites described above; that route refuses Apple/mapped/physical and read-only providers and never selects the legacy VM transport.
 
 ## Native APFS encrypted data volumes (macOS)
 

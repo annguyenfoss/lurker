@@ -5,6 +5,15 @@ ext4, NTFS or OpenZFS inside. APFS/exFAT retain the ordinary native image path.
 The desktop keeps its native default filesystem; its UI does not currently
 expose these explicit foreign-filesystem selections.
 
+Apple image mounts explicitly enable stored ownership with `hdiutil -owners on`;
+native encrypted APFS volumes use `diskutil mount -mountOptions owners`. This
+honors caller-owned private files even with searchable mount ancestors. Opening
+an existing volume preserves all ownership and modes. Files previously stored
+with Darwin's UID99 ("current effective user") ownership are not converted into
+caller-owned files by a mount-option change; correcting that existing metadata
+requires a separate explicit owner action. Filesystems without Unix ownership,
+such as exFAT, do not acquire selective file permissions from this option.
+
 ```
 lurker create --type apple --filesystem ext4 vault.dmg 0.75
 lurker mount --type auto vault.dmg mountpoint
@@ -47,6 +56,11 @@ UFS2's regular-file driver route does not qualify its native block-device
 transport: backing-device fsync returns ENOTTY/EIO. The current XFS driver also
 failed ordinary persistence qualification. These routes remain refused. Btrfs
 VM/network-export routes cannot supply native Apple-image support.
+
+New Btrfs file-container sessions also refuse the legacy VM/network path before
+creation or detected-filesystem mount dispatch. Its historical close machinery
+is retained for already owned sessions. Native guardian integration and encrypted
+product qualification remain pending; this refusal does not claim Btrfs support.
 
 Host prerequisites and sources:
 https://github.com/alperakcan/fuse-ext2
