@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Restore independently verified native package inputs without blanket rebuilds.
+
+VeraCrypt reuses its pinned source/object/wx cache through the normal builder;
+gocryptfs reuses the pinned Go cache because its raw FSKit staging was lost.
+Corrected CryFS and unchanged Cryptomator are copied only after manifest checks.
+"""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+assert sys.platform == "darwin" and os.getuid() == os.geteuid() == 501
+tree = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(tree / "scripts"))
+from macos_backend import (sha256, verify_cryptomator_manifest, verify_folder_manifest,
+                           verify_veracrypt_manifest)
+
+target = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
+job = Path(os.environ["LURKER_TEST_JOB_DIR"])
+record = {"source_commit": os.environ["LURKER_TEST_SOURCE_COMMIT"], "commands": [], "inputs": {}}
+
+
+def save():
+    (job / "package-inputs.json").write_text(json.dumps(record, indent=2) + "\n")
+
+
+def run(argv):
+    argv = list(map(str, argv))
+    record["commands"].append(argv)
+    save()
+    subprocess.run(argv, check=True, timeout=1800)
+
+
+run([sys.executable, tree / "scripts/build-macos-backends.py", "--fuse-runtime", "macfuse",
+     "--cache-dir", Path.home() / ".cache/lurker/macos-backends-1.26.31", "--jobs", "2", "--offline",
+     "--output-dir", target / "macos-backends"])
+vc = target / "macos-backends"
+verify_veracrypt_manifest(vc, json.loads((vc / "provenance.json").read_text()), tree)
+run([sys.executable, tree / "scripts/build-folder-backends.py", "gocryptfs",
+     "--cache", Path.home() / ".cache/lurker/native/folder-build", "--jobs", "2",
+     "--output", target / "backends"])
+folders = target / "backends"
+verify_folder_manifest(folders, "gocryptfs", json.loads((folders / "gocryptfs.json").read_text()), tree, "arm64")
+fixed = Path.home() / ".cache/lurker/remote-test/native/6c3a9abb281b7cc395d4/fixed-backends"
+verify_folder_manifest(fixed, "cryfs", json.loads((fixed / "cryfs.json").read_text()), tree, "arm64")
+for relative in ["cryfs", "cryfs.json", "cryfs-libs", "licenses/cryfs"]:
+    source, destination = fixed / relative, folders / relative
+    assert not destination.exists()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if source.is_dir():
+        shutil.copytree(source, destination, symlinks=True)
+    else:
+        shutil.copy2(source, destination)
+crypto = Path.home() / ".cache/lurker/release-cargo/release/backends/cryptomator"
+manifest = json.loads((crypto / "manifest.json").read_text())
+verify_cryptomator_manifest(crypto, manifest, tree, "arm64")
+assert not (folders / "cryptomator").exists()
+shutil.copytree(crypto, folders / "cryptomator", symlinks=True)
+verify_cryptomator_manifest(folders / "cryptomator", manifest, tree, "arm64")
+verify_folder_manifest(folders, "cryfs", json.loads((folders / "cryfs.json").read_text()), tree, "arm64")
+for name, path in {"veracrypt": vc / "lurker-veracrypt", "gocryptfs": folders / "gocryptfs",
+                   "cryfs": folders / "cryfs", "cryptomator_manifest": folders / "cryptomator/manifest.json"}.items():
+    record["inputs"][name] = {"path": str(path), "sha256": sha256(path)}
+record["status"] = "verified-native-package-inputs-restored"
+save()
+print(json.dumps(record["inputs"]))
