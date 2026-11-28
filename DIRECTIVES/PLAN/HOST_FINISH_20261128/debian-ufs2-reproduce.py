@@ -86,11 +86,14 @@ try:
         assert not report["namespace"].get("cleanup_prohibited_until_worker_and_mount_reviewed")
         # Ordinary native unmount accounts for this diagnostic resource only;
         # it cannot convert a failed namespace into a product success.
-        result_close = subprocess.run(["fusermount3", "-u", str(mount)], capture_output=True,
-                                      text=True, timeout=30)
-        report["normal_native_unmount"] = {"exit": result_close.returncode,
-                                           "stdout": result_close.stdout, "stderr": result_close.stderr}
-        assert result_close.returncode == 0
+        if os.path.ismount(mount):
+            result_close = subprocess.run(["fusermount3", "-u", str(mount)], capture_output=True,
+                                          text=True, timeout=30)
+            report["normal_native_unmount"] = {"exit": result_close.returncode,
+                                               "stdout": result_close.stdout, "stderr": result_close.stderr}
+            assert result_close.returncode == 0
+        else:
+            report["normal_native_unmount"] = {"status": "already-unmounted-by-daemon"}
         report["daemon_exit"] = process.wait(timeout=10)
         report["mount_remaining"] = os.path.ismount(mount)
         assert not report["mount_remaining"]

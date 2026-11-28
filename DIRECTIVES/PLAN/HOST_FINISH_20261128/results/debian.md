@@ -173,7 +173,52 @@ All test mounts, mappings, loops and backend workers are closed. The 6.12 defaul
 and its modules were preserved; restoration to the default boot follows this
 committed checkpoint.
 
-Next: restore 6.12, run the bounded ordinary Debian UFS2 daemon reproduction,
-then consume Fedora's agreed remedy and requalify only the assigned UFS2 scopes.
-UFS2-UNLINK-DIAGNOSIS and UFS2-REQUALIFICATION remain incomplete. No deep-memory
-inspection or kernel injection/debugging is needed by the queued reproduction.
+Default 6.12 restoration was verified independently: boot
+`4445b401-a9b1-4b58-876d-7c96a95b5172`, unchanged `/etc/default/grub`, empty
+one-shot selection, exact package integrity and no loops/mappings. Terminal
+HAMMER2 source/results were byte-compared off `/tmp` before that orderly reboot.
+
+## UFS2 ordinary diagnostic milestone
+
+Run `20261128T074247Z-37668a1b`, harness
+`729708ba5c` (full SHA retained in its runner manifest), reproduced the installed
+userspace driver's failure on a new disposable 512 MiB native UFS2 regular file,
+using the same makefs geometry 32768/4096 and frozen eleven-action workload as the
+failed product case. This isolates userspace behavior; the original product used
+LUKS2 mapped block storage, so the transports are explicitly distinct.
+
+Seven actions passed. Strace then records
+`unlinkat(5, "child.bin", 0) = -1 EIO` before the following parent fsync.
+The actual owned foreground filesystem daemon exits **101**, distinct from the
+namespace worker's exit 1. Its existing Rust unwind log identifies
+`rufs/src/ufs/balloc.rs:125`, assertion
+`bno % bsize / fsize + nfrag <= sb.frag as u64`, with `bno=4176`, `size=32768`,
+through `blk_free -> inode_free -> unlink`. This matches Fedora's independently
+captured installed-driver failure. The unmodified upstream comparison and agreed
+remedy remain Fedora-owned; no Debian allocator correction was invented.
+
+The driver automatically unmounted the diagnostic filesystem during panic
+unwind. The controller's subsequent unconditional `fusermount3 -u` returned
+entry-not-found and made the job fail. The original failed result/logs remain
+unchanged. An independent reconciliation confirms daemon PID absent, exact mount
+absent in both native mount table and path observation, no loops/mappers, and
+driver exit 101 already captured before cleanup. The controller now checks for
+an existing mount first; no rerun was needed to establish these facts.
+
+Local decisive evidence: `validation/ufs2-failure-review.txt` and
+`validation/ufs2-diagnostic-reconciliation.json`. Remote diagnostic root:
+`host-finish-20261128/ufs2-installed-reproduction-1` on the retained evidence disk.
+The failed diagnostic image is retained with SHA-256
+`5446495ce9364e62ce3accc29be369f9cb424c5d5eff5cc9951cf7c7bd538a5e`;
+daemon log `c06d6e3446295779137ef87a6d1f004e5c0ca6a8a00e5feaee785256431b8e64`,
+syscall log `8a569b3b08a1759f4c5a233cb171f3a6616ef697e42ba30dc1e5c045519907d7`.
+The historical failed ciphertext snapshot was freshly rehashed again and remains
+`3fdd8bb48892d51cba4b39c1aac8653bebc5062fca1d3196e3fc9ce1f1cad474`.
+Neither original failure was repaired or used as a new qualification fixture.
+
+UFS2-UNLINK-DIAGNOSIS is incomplete pending unmodified upstream causal comparison
+and eligible correction/accepted limitation disposition. UFS2-REQUALIFICATION
+remains held behind that gate. Next: review and consume Fedora's named committed
+remedy, validate its native Debian build, then run the four assigned product
+scopes. No deep-memory inspection or kernel injection/debugging was used or is
+currently queued; logs, strace and existing userspace unwind records sufficed.
