@@ -2186,3 +2186,42 @@ worker signal was used to manufacture a passing result.
 Pre-interrupt state:
 `validation/installed-go-full-storage-20261129/20261128T230037Z-7fbb9856/pre-orchestrator-interrupt.json`,
 SHA-256 `67966438e193f749882ee04b706e67d67667fb859162b33155033417056e708a`.
+
+## 22. Recovery archive verified; orderly shutdown has not completed
+
+Before recovery, a private external archive captured the live job source,
+selected job records, protected native/session journals and the new fixture's
+credentials/expected application bytes. All 1,487 TAR entries were verified
+against the archive inventory: regular-file lengths and SHA-256, permissions,
+UID/GID/type and symlink targets. Mounted aliases and special files were skipped
+explicitly. The live source was not deleted. This is neither a disk/RAM snapshot
+nor evidence of a clean storage close.
+
+Archive: `/srv/build/lurker-host-finish-20261128/dragonflybsd/private-retained/20261128T233735Z-pre-recovery-002.tar.gz`,
+SHA-256 `7e060ed98faa6e7e489647ba7afeb93e0d9cce07c72817d6271ae87577238df2`.
+The first archive attempt failed on a special file and is preserved separately.
+The second archive's initial validator incorrectly compared full `st_mode` with
+TAR permission bits; verification succeeded after accounting for TAR's separate
+file type. No archived bytes were changed to obtain verification.
+
+At 2026-11-28 23:43:51 UTC, `sudo -n /sbin/shutdown -r now` was requested on the
+owned DragonFly guest. It printed `Shutdown NOW!`; SSH then timed out. The domain
+remains running and repeated console captures show dirty-buffer sync warnings.
+A new boot has not been confirmed. No forced reset, power-off or forced unmount
+has been issued. This maintenance recovery does not qualify payload persistence.
+The storage test and old retained failures remain failed/incomplete.
+
+Receipts beside the section-21 evidence: `pre-recovery-archive.json`,
+`pre-orderly-recovery.json` (SHA-256
+`2cbb31b5460b9421c4fbc9fba9da616ba80c8dcf890f47f2215b9aed8a280dee`),
+`orderly-recovery-request.json` and `orderly-recovery-observation-001.json`.
+Console captures are private external evidence under `private-retained/`;
+three captures through 23:46:16 UTC have identical SHA-256
+`1dc52ed5e7cf80ba56902398d28aa970da33e01be1932540dae028b4813a5af6`.
+
+Harness changes are prepared in the worktree to put reports/logs outside the
+exhausted backing, preserve explicitly marked native operations on timeout or
+cancellation, and bound ordinary termination waits. They are not yet tested or
+committed; required native checks await guest recovery. The installed product
+remains frozen at `2e7b2a49551a5a028383ebbbf2501365880508e8`. No new mounted
+validation or unsupported backend admission is claimed.
