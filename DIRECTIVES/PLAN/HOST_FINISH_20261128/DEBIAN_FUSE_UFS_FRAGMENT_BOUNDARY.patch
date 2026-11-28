@@ -1,0 +1,17 @@
+Upstream-source: https://github.com/realchonk/fuse-ufs
+Upstream-commit: ee5c4a447da98220a11edb69a225d51379afc4fb
+License: BSD-2-Clause
+Purpose: Check block-release bounds in fragment units, matching the block address.
+Host userspace prerequisite only; no kernel changes or bundled filesystem driver.
+Evidence: Debian installed and unmodified controls both capture unlinkat EIO and
+daemon exit 101 at balloc.rs:125, bno=4176, size=32768, bsize=32768, fsize=4096.
+Apply after the existing NOREPLACE, BARRIER and READDIR patches:
+  git apply --unidiff-zero DEBIAN_FUSE_UFS_FRAGMENT_BOUNDARY.patch
+
+diff --git a/rufs/src/ufs/balloc.rs b/rufs/src/ufs/balloc.rs
+--- a/rufs/src/ufs/balloc.rs
++++ b/rufs/src/ufs/balloc.rs
+@@ -125 +125,2 @@
+-		assert!(bno % bsize / fsize + nfrag <= sb.frag as u64);
++		// Block addresses count fragments, not bytes.
++		assert!(bno % (bsize / fsize) + nfrag <= sb.frag as u64);
