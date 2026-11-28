@@ -19,7 +19,7 @@ qualified_job = Path('/tmp/lurker-matrix-1300/runs/20261128T124320Z-ee9b6778-fre
 source = qualified_job / 'source'
 output = base / 'host-finish-20261128-package-desktop-01'
 output.mkdir(mode=0o700)
-candidate = json.loads((base / 'host-finish-20261128-canonical-package-01/result.json').read_text())
+candidate = json.loads((base / 'host-finish-20261128-canonical-package-02/result.json').read_text())
 assert candidate['status'] == 'passed'
 assert json.loads((base / 'host-finish-20261128-canonical-install-01/result.json').read_text())['status'] == 'passed'
 sys.path.insert(0, str(source / 'scripts'))

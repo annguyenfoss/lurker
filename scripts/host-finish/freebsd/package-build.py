@@ -18,7 +18,7 @@ source = qualified_job / 'source'
 commit = '7c919a7ea6f3641449c204e33f4c5baabc08cbaf'
 assert json.loads((qualified_job / 'source-manifest.json').read_text())['commit'] == commit
 assert json.loads((qualified_job / 'result.json').read_text())['status'] == 'passed'
-output = base / 'host-finish-20261128-canonical-package-01'
+output = base / 'host-finish-20261128-canonical-package-02'
 output.mkdir(mode=0o700)
 target = base / 'cache/cargo/2cdf04fe079cd0fda5b5/target'
 frozen = json.loads(Path('/usr/local/libexec/lurker-host-finish-20261128-guardian-product07/installed-candidate.json').read_text())
@@ -61,6 +61,12 @@ environment = dict(os.environ, CARGO_HOME=str(base / 'cargo-home'), CARGO_TARGET
                    CARGO_PROFILE_DEV_DEBUG='0', CARGO_INCREMENTAL='0', CARGO_BUILD_JOBS='2')
 run(['cargo', 'build', '--locked', '--offline', '--message-format=json',
      '-p', 'lurker-cli', '-p', 'lurker-helper', '-p', 'lurker-desktop'], 'rust-build', environment=environment)
+# Desktop dependencies unify extra Cargo features. Rebuild the two native
+# products with their qualified feature graph, retaining both actual build logs.
+run(['cargo', 'build', '--locked', '--offline', '--message-format=json',
+     '-p', 'lurker-cli', '-p', 'lurker-helper'], 'qualified-cli-helper-build', environment=environment)
+combined_log = output / 'rust-build-combined.jsonl'
+combined_log.write_bytes((output / 'rust-build.stdout').read_bytes() + (output / 'qualified-cli-helper-build.stdout').read_bytes())
 hashes = {name: digest(target / 'debug' / name) for name in ('lurker', 'lurker-helper', 'lurker-desktop')}
 assert all(hashes[name] == expected for name, expected in frozen['binaries'].items())
 report['products'] = hashes
@@ -69,7 +75,7 @@ source_args = ['--source-root', source, '--source-commit', commit,
 record = output / 'rust-binaries.json'
 run([sys.executable, source / 'scripts/stage-unix.py', 'record', *source_args,
      '--kind', 'binaries', '--directory', target / 'debug', '--output', record,
-     '--cargo-log', output / 'rust-build.stdout', '--desktop'], 'rust-provenance', environment=environment)
+     '--cargo-log', combined_log, '--desktop'], 'rust-provenance', environment=environment)
 argv = [sys.executable, source / 'scripts/stage-unix.py', 'stage', *source_args,
         '--output', output / 'stage', '--binaries', target / 'debug',
         '--binary-manifest', record, '--desktop']

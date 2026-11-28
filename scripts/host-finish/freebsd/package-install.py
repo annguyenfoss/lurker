@@ -13,7 +13,7 @@ assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
 assert json.loads((job.parents[1] / 'active-job/owner.json').read_text())['job'] == str(job)
 base = Path('/srv/lurker-fresh-20261127')
-build = base / 'host-finish-20261128-canonical-package-01'
+build = base / 'host-finish-20261128-canonical-package-02'
 output = base / 'host-finish-20261128-canonical-install-01'
 output.mkdir(mode=0o700)
 candidate = json.loads((build / 'result.json').read_text())
