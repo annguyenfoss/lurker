@@ -27,10 +27,13 @@ static pid_t launch(const char *self,char *const *argv,const char *directory,con
     pid_t child;CHECK(!posix_spawn(&child,self,&a,NULL,argv,environ));
     CHECK(!posix_spawn_file_actions_destroy(&a) && !close(log));return child;
 }
-static int await_exit(pid_t child) {
+static int await_status(pid_t child) {
     int status=0;pid_t got=0;int64_t deadline=milliseconds()+5000;
     while(!got && milliseconds()<deadline){got=waitpid(child,&status,WNOHANG);CHECK(got>=0);if(!got)usleep(1000);}
-    CHECK(got==child && WIFEXITED(status));return WEXITSTATUS(status);
+    CHECK(got==child && (WIFEXITED(status) || WIFSIGNALED(status)));return status;
+}
+static int await_exit(pid_t child) {
+    int status=await_status(child);CHECK(WIFEXITED(status));return WEXITSTATUS(status);
 }
 static int terminal_service(const char *self,const char *directory,const char *mode) {
     char name[PATH_MAX];path(name,directory,"source");
@@ -62,12 +65,14 @@ static int terminal_service(const char *self,const char *directory,const char *m
     CHECK(service.terminal_done && service.progress_fd==-1 && service.guardian.status_fd==-1 &&
         service.terminal_executable_fd==-1 && service.endpoint.listener_fd==-1 && service.endpoint.directory_fd==-1);
     if(!strcmp(mode,"missing-ack"))CHECK(service.terminal_error);
+    if(!strcmp(mode,"wrong-ack"))CHECK(service.terminal_error==EPROTO);
     if(!strcmp(mode,"close-error"))CHECK(service.terminal_error==EIO && service.guardian.sticky_error==EIO);
     if(!strcmp(mode,"hold-after-ack")) {
         path(name,directory,"release-after-timeout");
         while(access(name,F_OK) && milliseconds()<deadline)usleep(1000);
         CHECK(!access(name,F_OK));
     }
+    if(!strcmp(mode,"exit-signal")){CHECK(!service.terminal_error);raise(SIGTERM);CHECK(0);}
     return service.terminal_error || !strcmp(mode,"exit-one")?1:0;
 }
 static int terminal_client(const char *directory,const char *mode) {
@@ -83,9 +88,15 @@ static int terminal_client(const char *directory,const char *mode) {
     struct lfbg_stream stream;CHECK(!lfbg_stream_init(&stream,fd,&owner,LFBG_PUBLIC_LIVE));
     CHECK(!lfbg_rpc_request(&identity,LFG_RETIRE,&request));
     int64_t deadline;CHECK(!lfbg_deadline(600,&deadline));
-    if(!strcmp(mode,"missing-ack")) {
+    if(!strcmp(mode,"missing-ack") || !strcmp(mode,"wrong-ack")) {
         CHECK(!lfbg_send_until(&stream,&request,deadline) && lfbg_receive_until(&stream,&reply,deadline)==1);
         CHECK(!lfbg_rpc_match(&identity,&request,&reply) && reply.state==LFG_RETIRED);
+        if(!strcmp(mode,"wrong-ack")) {
+            ++request.source_ino;
+            (void)lfbg_send_until(&stream,&request,deadline);
+            /* Keep this client live through authentication of the wrong ACK. */
+            usleep(100000);
+        }
         CHECK(!close(fd));return 0;
     }
     if(!strcmp(mode,"stale-birth")) {
@@ -93,10 +104,12 @@ static int terminal_client(const char *directory,const char *mode) {
         CHECK(lfbg_terminal_exchange(&stream,&identity,&request,&reply,deadline)<0 && errno==ESTALE);
         stream.expected=owner;CHECK(!lfbg_rpc_request(&identity,LFG_RETIRE,&request));
     }
-    int rc=lfbg_terminal_exchange(&stream,&identity,&request,&reply,deadline),error=errno;
-    if(!strcmp(mode,"close-error") || !strcmp(mode,"exit-one") || !strcmp(mode,"hold-after-ack")) {
+    memset(&reply,0x5a,sizeof(reply));struct lfg_message before=reply;
+    int rc=lfbg_terminal_exchange(&stream,&identity,&request,&reply,deadline),error=rc?errno:0;
+    if(!strcmp(mode,"close-error") || !strcmp(mode,"exit-one") || !strcmp(mode,"exit-signal") || !strcmp(mode,"hold-after-ack")) {
         CHECK(rc<0);
-        if(!strcmp(mode,"exit-one"))CHECK(error==EIO);
+        CHECK(!memcmp(&reply,&before,sizeof(reply)));
+        if(!strcmp(mode,"exit-one") || !strcmp(mode,"exit-signal"))CHECK(error==EIO);
         if(!strcmp(mode,"hold-after-ack"))CHECK(error==ETIMEDOUT);
     } else CHECK(!rc && reply.state==LFG_RETIRED && !reply.error);
     CHECK(!close(fd));
@@ -119,9 +132,15 @@ static void terminal_case(const char *self,const char *root,const char *mode,int
         path(name,directory,"release-after-timeout");
         int fd=open(name,O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC,0600);CHECK(fd>=0 && !close(fd));
     }
-    int status=await_exit(service);
-    int negative=!strcmp(mode,"close-error") || !strcmp(mode,"exit-one") || !strcmp(mode,"missing-ack");
-    CHECK(status==negative);
+    int native_status=await_status(service),status;
+    if(!strcmp(mode,"exit-signal")) {
+        CHECK(WIFSIGNALED(native_status) && WTERMSIG(native_status)==SIGTERM);
+        status=-SIGTERM;
+    } else {
+        CHECK(WIFEXITED(native_status));status=WEXITSTATUS(native_status);
+        int negative=!strcmp(mode,"close-error") || !strcmp(mode,"exit-one") || !strcmp(mode,"missing-ack") || !strcmp(mode,"wrong-ack");
+        CHECK(status==negative);
+    }
     path(name,directory,LFBG_SOCKET_NAME);CHECK(access(name,F_OK)<0 && errno==ENOENT);
     path(name,directory,"status");int fd=open(name,O_RDWR|O_NOFOLLOW|O_CLOEXEC);CHECK(fd>=0);
     CHECK(!flock(fd,LOCK_EX|LOCK_NB) && !close(fd));
@@ -139,7 +158,9 @@ int main(int argc,char **argv) {
     terminal_case(self,argv[1],"stale-birth",1);
     terminal_case(self,argv[1],"close-error",1);
     terminal_case(self,argv[1],"exit-one",1);
+    terminal_case(self,argv[1],"exit-signal",1);
     terminal_case(self,argv[1],"missing-ack",1);
+    terminal_case(self,argv[1],"wrong-ack",1);
     terminal_case(self,argv[1],"hold-after-ack",1);
     printf("{\"result\":\"pass\",\"cases\":%u,\"checks\":%u,\"scope\":\"FreeBSD terminal controls; no real storage admission\"}\n",cases,checks);
     return 0;

@@ -634,15 +634,16 @@ static inline int lfbg_terminal_exchange(struct lfbg_stream *stream,
     int queue=kqueue(),rc=-1,error=0;
     if (queue<0) return -1;
     struct kevent change,event;
+    struct lfg_message received;
     EV_SET(&change,(uintptr_t)stream->expected.pid,EVFILT_PROC,
         EV_ADD|EV_ONESHOT,NOTE_EXIT,0,NULL);
     if (fcntl(queue,F_SETFD,FD_CLOEXEC)<0 ||
         kevent(queue,&change,1,NULL,0,NULL)<0 ||
         lfbg_peer_current(&stream->expected,LFBG_PUBLIC_LIVE)<0 ||
         lfbg_send_until(stream,request,deadline)<0 ||
-        lfbg_receive_until(stream,reply,deadline)!=1) goto done;
-    if (lfbg_rpc_match(identity,request,reply)<0 || reply->state!=LFG_RETIRED ||
-        reply->sequence<identity->sequence) {
+        lfbg_receive_until(stream,&received,deadline)!=1) goto done;
+    if (lfbg_rpc_match(identity,request,&received)<0 || received.state!=LFG_RETIRED ||
+        received.sequence<identity->sequence) {
         errno=EPROTO;goto done;
     }
     uint8_t bytes[LFG_FRAME_SIZE];size_t offset=0;
@@ -672,8 +673,9 @@ static inline int lfbg_terminal_exchange(struct lfbg_stream *stream,
         rc=0;break;
     }
 done:
-    error=errno;
+    error=rc?errno:0;
     if(close(queue)<0 && !rc){rc=-1;error=errno;}
+    if(!rc)*reply=received;
     errno=error;return rc;
 }
 

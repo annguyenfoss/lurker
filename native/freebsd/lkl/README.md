@@ -367,7 +367,8 @@ process disappearance, a released flock or visible final file cannot substitute.
 https://github.com/freebsd/freebsd-src/blob/bb03631fe3b7/lib/libsys/kqueue.2
 
 `guardian-terminal-control.c` exercises parent and sibling clients, stale birth,
-actual-close-then-EIO, service exit1, missing ACK and delayed exit. All storage
+actual-close-then-EIO, service exit1/SIGTERM, missing/wrong ACK and delayed exit.
+The terminal reply output stays unchanged on any failed exchange. All storage
 and native mount outcomes in these controls are explicitly fake; workers and
 regular files are disposable. Standalone trusted bootstrap, credential
 transition, real LKL/native provider callbacks, persisted product sessions and
