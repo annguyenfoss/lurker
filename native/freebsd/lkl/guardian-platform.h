@@ -20,6 +20,8 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <sys/proc.h>
+#include <sys/event.h>
+#include <sys/wait.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -607,6 +609,72 @@ static inline int lfbg_rpc_match(const struct lfg_message *identity,
         errno=ESTALE;return -1;
     }
     return 0;
+}
+
+/* FreeBSD terminal policy, unchanged common v2 frames. Register the exact live
+ * guardian BEFORE RETIRE. The server waits for an identical authenticated
+ * RETIRE acknowledgement after its terminal reply, keeping live-peer checks
+ * valid until the client has received the whole frame. Only the final ACK's
+ * last send omits the post-send liveness check: the registered NOTE_EXIT with
+ * actual wait-format status, never disappearance/EOF, supplies exit authority.
+ * RETIRE is allowed only after the caller's separately confirmed outer detach.
+ */
+static inline int lfbg_terminal_exchange(struct lfbg_stream *stream,
+    const struct lfg_message *identity,const struct lfg_message *request,
+    struct lfg_message *reply,int64_t deadline) {
+    if (!stream || !identity || !request || !reply ||
+        stream->kind!=LFBG_PUBLIC_LIVE || request->kind!=LFG_RETIRE ||
+        lfg_validate(request)!=LFG_OK || !lfg_same_binding(identity,request) ||
+        stream->expected.pid!=request->guardian_pid ||
+        stream->expected.birth_sec!=request->guardian_birth_sec ||
+        stream->expected.birth_usec!=request->guardian_birth_usec ||
+        lfbg_peer_current(&stream->expected,LFBG_PUBLIC_LIVE)<0) {
+        errno=ESTALE;return -1;
+    }
+    int queue=kqueue(),rc=-1,error=0;
+    if (queue<0) return -1;
+    struct kevent change,event;
+    EV_SET(&change,(uintptr_t)stream->expected.pid,EVFILT_PROC,
+        EV_ADD|EV_ONESHOT,NOTE_EXIT,0,NULL);
+    if (fcntl(queue,F_SETFD,FD_CLOEXEC)<0 ||
+        kevent(queue,&change,1,NULL,0,NULL)<0 ||
+        lfbg_peer_current(&stream->expected,LFBG_PUBLIC_LIVE)<0 ||
+        lfbg_send_until(stream,request,deadline)<0 ||
+        lfbg_receive_until(stream,reply,deadline)!=1) goto done;
+    if (lfbg_rpc_match(identity,request,reply)<0 || reply->state!=LFG_RETIRED ||
+        reply->sequence<identity->sequence) {
+        errno=EPROTO;goto done;
+    }
+    uint8_t bytes[LFG_FRAME_SIZE];size_t offset=0;
+    if (lfg_encode(bytes,sizeof(bytes),request)!=LFG_OK) {errno=EPROTO;goto done;}
+    while(offset<sizeof(bytes)) {
+        if (lfbg_stream_poll(stream,POLLOUT,deadline)<0) goto done;
+        ssize_t n=send(stream->fd,bytes+offset,sizeof(bytes)-offset,MSG_DONTWAIT|MSG_NOSIGNAL);
+        if (n<0 && (errno==EINTR || errno==EAGAIN || errno==EWOULDBLOCK)) continue;
+        if (n<=0) {if(!n)errno=EIO;goto done;}
+        offset+=(size_t)n;
+    }
+    for (;;) {
+        int64_t now;
+        if (lfbg_now_ms(&now)<0) goto done;
+        if (now>=deadline) {errno=ETIMEDOUT;goto done;}
+        int64_t left=deadline-now;
+        struct timespec timeout={(time_t)(left/1000),(long)(left%1000)*1000000};
+        int n=kevent(queue,NULL,0,&event,1,&timeout);
+        if(n<0 && errno==EINTR)continue;
+        int status=n==1?(int)event.data:0;
+        if(n!=1 || event.ident!=(uintptr_t)stream->expected.pid ||
+            event.filter!=EVFILT_PROC || (event.flags&EV_ERROR) ||
+            !(event.fflags&NOTE_EXIT) || !WIFEXITED(status) || WEXITSTATUS(status)) {
+            if(n>=0)errno=n==0?ETIMEDOUT:EIO;
+            goto done;
+        }
+        rc=0;break;
+    }
+done:
+    error=errno;
+    if(close(queue)<0 && !rc){rc=-1;error=errno;}
+    errno=error;return rc;
 }
 
 struct lfbg_status_identity { uint64_t device, inode; uint32_t uid; };

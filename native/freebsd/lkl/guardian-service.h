@@ -2,7 +2,7 @@
  * FreeBSD user-only guardian service composition. Shared lfgr owns every state
  * transition and actual child wait. Native callbacks supply ready/absence proof.
  * No LKL, FUSE, unmount, signal, encryption or privileged operation lives here.
- * Source candidate only: no standalone entry/final-exit contract is provided.
+ * Native bootstrap/real worker integration remains a separate boundary.
  */
 #ifndef LURKER_FREEBSD_LKL_GUARDIAN_SERVICE_H
 #define LURKER_FREEBSD_LKL_GUARDIAN_SERVICE_H
@@ -35,6 +35,7 @@ struct lfbs_service {
     int64_t started,partial_started,close_started;
     unsigned startup_ms,frame_ms,completion_ms,rpc_ms;
     unsigned public_replies,public_refusals,public_send_errors,public_close_errors;
+    int terminal_retire,terminal_executable_fd,terminal_done,terminal_error;
 };
 
 static inline int lfbs_source(void *opaque,int fd,const struct lfg_message *m) {
@@ -138,6 +139,46 @@ static inline void lfbs_progress(struct lfbs_service *service) {
         }
     }
 }
+#ifndef LFBS_FINAL_CLOSE
+#define LFBS_FINAL_CLOSE close
+#endif
+/* Separate from storage release: caller already obtained live RELEASED_CLEAN
+ * and confirmed outer detach before RETIRE. Hold the verified executable until
+ * this final boundary. Pre-finalization failure retains metadata/discovery;
+ * attempted closes are never retried. A terminal reply requires native exit0.
+ */
+static inline int lfbs_finish_retire(struct lfbs_service *service) {
+    struct lfgr_guardian *g=&service->guardian;
+    errno=0;
+    if (!g->released || !g->retired || g->sticky_error || !g->wait_valid ||
+        !WIFEXITED(g->wait_status) || WEXITSTATUS(g->wait_status) ||
+        g->custody_fd!=-1 || !service->channel_eof ||
+        service->terminal_executable_fd<3 ||
+        lfbs_status(&service->binding,g->status_fd,&g->identity)<0 ||
+        lfbg_endpoint_check(&service->endpoint)<0 || lfbs_persist_current(service)<0) {
+        lfgr_fail(g,errno?errno:EPROTO,LFGR_S_STATUS);return -1;
+    }
+    int error=0;
+    int *fds[]={&service->progress_fd,&g->status_fd,&service->terminal_executable_fd};
+    for(size_t i=0;i<sizeof(fds)/sizeof(fds[0]);++i) {
+        int fd=*fds[i];*fds[i]=-1;
+        if(LFBS_FINAL_CLOSE(fd)<0 && !error)error=errno?errno:EIO;
+    }
+    if(lfbg_endpoint_check(&service->endpoint)<0 ||
+        unlinkat(service->endpoint.directory_fd,LFBG_SOCKET_NAME,0)<0 ||
+        fsync(service->endpoint.directory_fd)<0) {
+        if(!error)error=errno?errno:EIO;
+    }
+    int listener=service->endpoint.listener_fd,directory=service->endpoint.directory_fd;
+    service->endpoint.listener_fd=service->endpoint.directory_fd=-1;
+    service->endpoint.ready=0;
+    if(LFBS_FINAL_CLOSE(listener)<0 && !error)error=errno?errno:EIO;
+    if(LFBS_FINAL_CLOSE(directory)<0 && !error)error=errno?errno:EIO;
+    service->terminal_done=1;service->terminal_error=error;
+    if(error){lfgr_fail(g,error,LFGR_S_CLOSE);return -1;}
+    return 0;
+}
+
 static inline void lfbs_rpc(struct lfbs_service *service) {
     int fd=lfbg_endpoint_accept(&service->endpoint);
     if (fd<0) {++service->public_refusals;return;}
@@ -160,13 +201,32 @@ static inline void lfbs_rpc(struct lfbs_service *service) {
             lfgr_fail(g,errno?errno:EIO,LFGR_S_NATIVE);
         if (lfgr_reply(g,&request,&reply)<0) {++service->public_refusals;goto done;}
     }
+    if(request.kind==LFG_RETIRE && service->terminal_retire && reply.state==LFG_RETIRED) {
+        (void)lfbs_finish_retire(service);
+        if(lfgr_reply(g,&request,&reply)<0){++service->public_refusals;goto done;}
+    }
     ++service->public_replies;
-    if (lfbg_endpoint_check(&service->endpoint)<0 ||
-        lfbg_send_until(&peer,&reply,deadline)<0) ++service->public_send_errors;
+    if ((!service->terminal_done && lfbg_endpoint_check(&service->endpoint)<0) ||
+        lfbg_send_until(&peer,&reply,deadline)<0) {
+        ++service->public_send_errors;
+        if(service->terminal_done)service->terminal_error=errno?errno:EIO;
+    } else if(service->terminal_done && !service->terminal_error) {
+        struct lfg_message ack;
+        uint8_t wanted[LFG_FRAME_SIZE],actual[LFG_FRAME_SIZE];
+        if(lfbg_receive_until(&peer,&ack,deadline)!=1)
+            service->terminal_error=errno?errno:ECONNRESET;
+        else if(lfg_encode(wanted,sizeof(wanted),&request)!=LFG_OK ||
+            lfg_encode(actual,sizeof(actual),&ack)!=LFG_OK ||
+            memcmp(wanted,actual,sizeof(wanted)))
+            service->terminal_error=EPROTO;
+    }
 done:
     /* Public transport loss is not source/worker failure and never turns a live
      * completed state into unknown storage. A fresh bound nonce may reconnect. */
-    if (close(fd)<0) ++service->public_close_errors;
+    if (close(fd)<0) {
+        ++service->public_close_errors;
+        if(service->terminal_done)service->terminal_error=errno?errno:EIO;
+    }
 }
 static inline int lfbs_step(struct lfbs_service *service,unsigned wait_ms) {
     if (!service || !service->runtime_ready) {errno=EINVAL;return -1;}
@@ -226,6 +286,7 @@ static inline int lfbs_begin(struct lfbs_service *service,
     }
     memset(service,0,sizeof(*service));
     service->owned_child=child;service->progress_fd=-1;
+    service->terminal_executable_fd=-1;
     service->guardian.custody_fd=service->guardian.status_fd=-1;
     service->endpoint.directory_fd=service->endpoint.listener_fd=-1;
     struct stat source,status;
@@ -287,9 +348,10 @@ static inline int lfbs_begin(struct lfbs_service *service,
     }
     return service->launch_error?LFBS_RETAINED:LFBS_STARTED;
 }
-/* RETIRED stays live/replayable. Only the test controller may explicitly
- * finalize already quiescent FAKE resources in the first batch. Production
- * standalone finalization/ACK and initial external Session discovery are NOT
- * supplied by this header, and missing guardian/file data never mean success.
+/* Default RETIRED stays live/replayable. A verified native bootstrap can opt
+ * into terminal_retire while transferring its held executable descriptor.
+ * It must exit with terminal_error?1:0 ONLY after terminal_done; all earlier
+ * errors retain custody and the service. No standalone launch/discovery is
+ * supplied here. Missing guardian/file data never mean storage completion.
  */
 #endif

@@ -9,7 +9,7 @@ import platform
 import subprocess
 import tempfile
 
-controls = ['platform', 'spawn', 'ipc', 'status', 'public', 'endpoint', 'service']
+controls = ['platform', 'spawn', 'ipc', 'status', 'public', 'endpoint', 'service', 'terminal']
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--only', choices=controls)
 args = parser.parse_args()
@@ -49,7 +49,7 @@ for name in [args.only] if args.only else controls:
     if not run(name + '-run', [binary, *args]):
         failed = True
         # Do not dispatch further cases after a service failure with owned children.
-        if name == 'service':
+        if name in {'service', 'terminal'}:
             break
 report['status'] = 'failed-retained' if failed else 'passed'
 (output / 'result.json').write_text(json.dumps(report, indent=2) + '\n')

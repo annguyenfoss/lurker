@@ -343,3 +343,32 @@ new path. Evidence is `build/guardian-platform-endpoint-v1/` and `-v2/`.
 Both dummy clients are reaped and only owned test socket names are removed.
 The actual service loop, common callback wiring and native teardown remain
 pending; no LKL/FUSE/mount/device operation or production admission is enabled.
+
+### Opt-in terminal retirement
+
+The FreeBSD service composition can opt into terminal retirement after its
+verified native bootstrap transfers a held executable descriptor. Default
+phase-A RETIRED replies remain replayable. The opt-in path is separate from
+storage release: the caller first obtains live RELEASED_CLEAN and confirms
+outer detach before sending RETIRE. Final status persistence, progress/status/
+executable closes, exact socket unlink, directory sync and listener/directory
+closes are checked. Failed closes are never retried.
+
+The terminal client registers the exact live PID/birth/boot with native
+kqueue EVFILT_PROC/NOTE_EXIT before sending RETIRE. FreeBSD supplies wait-format
+exit status in the event's data field. It requires a nonce/binding-matched
+RETIRED reply, sends the identical authenticated RETIRE frame as a terminal
+acknowledgement on that connection, and requires actual native exit0. The
+acknowledgement keeps the server alive through full credential-checked receipt;
+only that final ACK send relies on the registered exit event for its subsequent
+lifetime check. No shared native/lkl v2 wire format changes are made. EOF,
+process disappearance, a released flock or visible final file cannot substitute.
+
+https://github.com/freebsd/freebsd-src/blob/bb03631fe3b7/lib/libsys/kqueue.2
+
+`guardian-terminal-control.c` exercises parent and sibling clients, stale birth,
+actual-close-then-EIO, service exit1, missing ACK and delayed exit. All storage
+and native mount outcomes in these controls are explicitly fake; workers and
+regular files are disposable. Standalone trusted bootstrap, credential
+transition, real LKL/native provider callbacks, persisted product sessions and
+frontend admission remain separate qualification gates.
