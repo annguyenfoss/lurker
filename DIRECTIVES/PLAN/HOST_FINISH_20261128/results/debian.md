@@ -71,6 +71,12 @@ identified by the jobs below. No product source change was necessary.
 | Installed package, four fresh native privacy workflows, four namespace scopes | `20261128T073208Z-e86bf717` | Passed; actual UID/EUID/GID 1300, native ntfs3 plus independent NTFS superblocks; all 44 namespace actions and four zero-exit workers |
 | Both-layer reopens, old-metadata preservation, installed desktop launcher | `20261128T073558Z-7055f97e` | Passed; four scopes retain all five payload hashes and namespace absence after reopening backing and plaintext; two old-fixture reopens preserve all recorded metadata/inodes/hashes; real X11 software-rendered window |
 
+Full harness commits, in the same row order:
+`6b58e2cb2f0ea7344f9ac101d691e39a7ca0ae02`,
+`5c3a8ec855cc2e239e616fdef262d09277e2ce17`,
+`0a4b0e44267801d0db4923e3567a09954e6740f1`,
+`bf7352afabcecd8524da0f66ba58f66e914623b4`.
+
 Package: `0.1.0+hostfinish20261128.6b58e2cb2f0e`.
 Debian package SHA-256:
 `e3c4bcc6601c553a7116ec007f93eafaeeb5840b3db7b6d225cc5cff7f297ff4`.
@@ -181,7 +187,7 @@ HAMMER2 source/results were byte-compared off `/tmp` before that orderly reboot.
 ## UFS2 ordinary diagnostic milestone
 
 Run `20261128T074247Z-37668a1b`, harness
-`729708ba5c` (full SHA retained in its runner manifest), reproduced the installed
+`729708ba5cbbb24722b9f63f436b6460199818ba`, reproduced the installed
 userspace driver's failure on a new disposable 512 MiB native UFS2 regular file,
 using the same makefs geometry 32768/4096 and frozen eleven-action workload as the
 failed product case. This isolates userspace behavior; the original product used
@@ -222,3 +228,13 @@ remains held behind that gate. Next: review and consume Fedora's named committed
 remedy, validate its native Debian build, then run the four assigned product
 scopes. No deep-memory inspection or kernel injection/debugging was used or is
 currently queued; logs, strace and existing userspace unwind records sufficed.
+
+The raw scoped normal-stage evidence archive is retained locally at
+`validation/normal-stage-evidence.tar.gz`, SHA-256
+`ae686b665a3bc55c92bbf5b5816c0038a60c231dde2c15066169b9d7fba05f7c`.
+It contains receipts/logs/manifests and the desktop frame, excluding ciphertext,
+credentials and build binaries; full originals remain on the evidence disk.
+The gated UFS2 scope controllers are prepared in
+`79b21629a6cf1402ae62527539c7ac274e38acfe`, requiring an explicit installed driver
+digest, independent UFS2 version-2 superblock evidence and actual native driver
+process identity. They have not been dispatched against the failing provider.
