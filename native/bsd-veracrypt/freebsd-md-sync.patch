@@ -32,9 +32,7 @@
  		fuse_service_oper.getattr = fuse_service_getattr;
 --- a/src/Platform/Unix/File.cpp
 +++ b/src/Platform/Unix/File.cpp
-@@ -38,6 +38,7 @@
--
-+
+@@ -39,3 +39,4 @@
 -#ifdef TC_FREEBSD
 +#ifdef TC_FREEBSD
 -#include <sys/sysctl.h>
@@ -42,10 +40,6 @@
 +#include <sys/ioctl.h>
 -#endif
 +#endif
--#include "Platform/File.h"
-+#include "Platform/File.h"
--#include "Platform/TextReader.h"
-+#include "Platform/TextReader.h"
 @@ -112,6 +113,18 @@
 -	void File::Flush () const
 +	void File::Flush () const

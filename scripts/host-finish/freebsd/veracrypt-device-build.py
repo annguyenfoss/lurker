@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the FreeBSD native-device flush adapter using the verified wx cache."""
-import hashlib
+import argparse
 import importlib.util
 import json
 import os
@@ -14,8 +14,12 @@ assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
 assert json.loads((job.parents[1] / 'active-job/owner.json').read_text())['job'] == str(job)
 base = Path('/srv/lurker-fresh-20261127')
-work = base / 'host-finish-20261128-veracrypt-device-build-01'
-image = base / 'host-finish-20261128-veracrypt-device-image-01'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--attempt', type=int, default=2)
+options = parser.parse_args()
+assert 1 <= options.attempt <= 99
+work = base / f'host-finish-20261128-veracrypt-device-build-{options.attempt:02d}'
+image = base / f'host-finish-20261128-veracrypt-device-image-{options.attempt:02d}'
 cache = Path('/tmp/lurker-bsd-vc-builder')
 assert not work.exists() and not image.exists()
 assert shutil.disk_usage('/').free >= 2048 * 1024 * 1024
