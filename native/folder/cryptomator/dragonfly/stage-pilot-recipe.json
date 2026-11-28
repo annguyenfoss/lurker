@@ -1,0 +1,9 @@
+{
+  "suite": "dragonfly-stage-native-cryptomator-pilot",
+  "privilege_route": "compile/package as UID1300; hashed root-owned sealed data before trusted system tar; pilot JVM executes only unprivileged",
+  "stages": [{
+    "name": "compile-brokers-and-stage-pilot",
+    "commands": [["{python}", "native/folder/cryptomator/dragonfly/stage-pilot.py"]],
+    "timeout": 600
+  }]
+}

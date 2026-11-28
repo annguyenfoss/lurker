@@ -8,10 +8,21 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/mount.h>
-#ifdef BROKER_CRYFS
+#if defined(BROKER_CRYFS) && defined(BROKER_CRYPTOMATOR)
+#error select exactly one managed engine
+#endif
+#if defined(BROKER_CRYFS) || defined(BROKER_CRYPTOMATOR)
+#define BROKER_MANAGED
 #include <vfs/nullfs/null.h>
+#endif
+#ifdef BROKER_CRYFS
 #ifndef CRYFS_TRUSTED_ENGINE
 #error CryFS privileged bootstrap requires one exact administrator-installed engine path
+#endif
+#endif
+#ifdef BROKER_CRYPTOMATOR
+#ifndef CRYPTOMATOR_TRUSTED_ENGINE
+#error Cryptomator caller launcher requires one exact administrator-installed path
 #endif
 #endif
 #include <sys/sysctl.h>
@@ -39,7 +50,7 @@ static int reaped, worker_status, statefd, reply_fd = -1, unmounted;
 static struct stat source_identity;
 static fsid_t mounted_fsid;
 static char target[80], label[80];
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
 static char aliases[2][80];
 static fsid_t alias_fsids[2];
 static int alias_active[2];
@@ -200,8 +211,8 @@ static int ready(int fd, const char *expected)
     return used == sizeof(bytes) && !memcmp(bytes, expected, sizeof(bytes));
 }
 
-#ifdef BROKER_CRYFS
-/* CryFS converts its inputs to absolute paths. Native null mounts anchor both
+#ifdef BROKER_MANAGED
+/* Managed engines use absolute inputs. Native null mounts anchor both
  * accepted directories beneath administrator-controlled session ancestors.
  * Root performs metadata/native mount operations only; worker data I/O is caller.
  */
@@ -298,7 +309,7 @@ static int request_close(void)
     if (!unmounted) {
         if (child_done()) { event("worker_exited_before_close_retained", worker_status); return 0; }
         if (!mount_identity(0)) { event("mount_identity_unknown_retained", ESTALE); return 0; }
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
         if (!authority_message("LDFB1\n") || !ready(engine_ready_fd, "LDFB1\n")) {
             event("engine_prepare_unconfirmed_retained", EPIPE); return 0;
         }
@@ -309,7 +320,7 @@ static int request_close(void)
 #endif
         if (unmount(target, 0)) {
             int error = errno;
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
             if (!authority_message("LDFR1\n") || !ready(engine_ready_fd, "LDFR1\n")) {
                 event("engine_cancel_unconfirmed_retained", error); return 0;
             }
@@ -322,7 +333,7 @@ static int request_close(void)
         unmounted = 1;
         event("normal_unmount_proved", 0);
     }
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
     if (!commit_sent) {
         if (!authority_message("LDFU1\n")) { event("engine_commit_unconfirmed_retained", EPIPE); return 0; }
         commit_sent = 1;
@@ -335,7 +346,7 @@ static int request_close(void)
         event("worker_close_unconfirmed_retained", reaped ? worker_status : EBUSY);
         return 0;
     }
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
     if (!close_aliases()) return 0;
 #endif
     return 1;
@@ -405,9 +416,13 @@ int main(int argc, char **argv)
     if (getuid() || geteuid()) { errno = EPERM; die("usage_or_privilege"); }
     if (signal(SIGPIPE, SIG_IGN) == SIG_ERR) die("signal_setup");
     if (argc == 3 && !strcmp(argv[1], "--close")) return reconnect_close(argv[2]);
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
     if (argc != 5) { errno = EINVAL; die("usage"); }
+#ifdef BROKER_CRYFS
     if (strcmp(argv[3], CRYFS_TRUSTED_ENGINE)) { errno = EPERM; die("bootstrap_engine_refused"); }
+#else
+    if (strcmp(argv[3], CRYPTOMATOR_TRUSTED_ENGINE)) { errno = EPERM; die("caller_engine_refused"); }
+#endif
 #else
     if (argc != 4) { errno = EINVAL; die("usage"); }
 #endif
@@ -427,20 +442,22 @@ int main(int argc, char **argv)
     if (source < 0 || fstat(source, &source_identity)) die("source_open");
     if (source_identity.st_uid != uid || (source_identity.st_mode & 0022)) { errno = EPERM; die("source_owner"); }
     if (flock(source, LOCK_EX | LOCK_NB)) die("source_locked");
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
     int local_source = anchored(argv[4], 0);
     struct stat local_identity;
     if (local_source < 0 || fstat(local_source, &local_identity) || local_identity.st_uid != uid ||
         (local_identity.st_mode & 0077)) { errno = EPERM; die("local_state_owner"); }
+#ifdef BROKER_CRYFS
     struct stat config_identity;
     int initialize = fstatat(source, "cryfs.config", &config_identity, AT_SYMLINK_NOFOLLOW);
     if (initialize && errno != ENOENT) die("config_metadata");
+#endif
 #endif
     umask(077);
     if (mkdir(argv[2], 0711) || chmod(argv[2], 0711)) die("state_create");
     statefd = anchored(argv[2], 0);
     if (statefd < 0 || mkdirat(statefd, "m", 0000)) die("target_create");
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
     source_alias(0, source, argv[2], "b");
     source_alias(1, local_source, argv[2], "s");
 #endif
@@ -453,7 +470,7 @@ int main(int argc, char **argv)
     if (fuse < 0) die("fuse_open");
     int input[2], acknowledgement[2];
     if (pipe(input) || pipe(acknowledgement)) die("pipe_create");
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
     int authority[2];
     if (pipe(authority)) die("authority_pipe");
     authority_fd = authority[1]; engine_ready_fd = acknowledgement[0];
@@ -462,7 +479,7 @@ int main(int argc, char **argv)
     int log = openat(statefd, "engine.log", O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
     if (log < 0) die("engine_log");
     /* Copy desired inherited descriptors above all fixed child descriptor slots. */
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
     int fds[6] = {fuse, source, acknowledgement[1], input[0], local_source, authority[0]};
 #else
     int fds[4] = {fuse, source, acknowledgement[1], input[0]};
@@ -486,10 +503,11 @@ int main(int argc, char **argv)
             dup2(fds[0], 3) < 0 || dup2(fds[1], 4) < 0 || dup2(fds[2], 5) < 0) _exit(125);
         char home_env[sizeof(home) + 6];
         snprintf(home_env, sizeof(home_env), "HOME=%s", home);
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
         if (dup2(fds[4], 6) < 0) _exit(125);
         if (dup2(fds[5], 7) < 0) _exit(125);
         closefrom(8);
+#ifdef BROKER_CRYFS
         char uid_env[64], gid_env[64], state_env[128], original_env[4140];
         snprintf(uid_env, sizeof(uid_env), "SUDO_UID=%u", uid);
         snprintf(gid_env, sizeof(gid_env), "SUDO_GID=%u", gid);
@@ -502,6 +520,16 @@ int main(int argc, char **argv)
         // The identified engine locks only empty pages then permanently drops
         // every credential before its original main parses a vault/password.
         execve(argv[3], initialize ? create_args : open_args, env);
+#else
+        // The JVM and every crypto/data operation execute only after the same
+        // irreversible real/effective/saved credential drop as the Go engine.
+        if (setgroups(1, &gid) || setresgid(gid, gid, gid) || setresuid(uid, uid, uid) ||
+            getuid() != uid || geteuid() != uid || getgid() != gid || getegid() != gid ||
+            setuid(0) == 0 || errno != EPERM || chdir("/")) _exit(126);
+        char *env[] = {"PATH=/usr/bin:/bin", home_env, "LURKER_DFLY_MANAGED=1", NULL};
+        char *args[] = {argv[3], "mount", aliases[0], target, NULL};
+        execve(argv[3], args, env);
+#endif
 #else
         closefrom(6);
         if (setgroups(1, &gid) || setresgid(gid, gid, gid) || setresuid(uid, uid, uid) ||
@@ -519,7 +547,7 @@ int main(int argc, char **argv)
     if (write(birth_gate[1], "G", 1) != 1 || close(birth_gate[1])) die("birth_gate_release");
     for (size_t i = 0; i < sizeof(fds) / sizeof(*fds); i++) close(fds[i]);
     close(input[0]); close(acknowledgement[1]); close(log); close(enginefd);
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
     close(authority[0]);
 #endif
     /* Unbuffered stdin: never prefetch a later control command into a secret. */
@@ -543,7 +571,7 @@ int main(int argc, char **argv)
     if (!ready(acknowledgement[0], "LDFA1\n")) {
         event("authentication_unconfirmed_no_mount", 0);
         if (child_done()) {
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
             if (!close_aliases()) for (;;) pause();
 #endif
             return 1;
@@ -564,7 +592,7 @@ int main(int argc, char **argv)
         }
     }
     int confirmed = mount_identity(1) && ready(acknowledgement[0], "LDFG1\n") && mount_identity(0);
-#ifndef BROKER_CRYFS
+#ifndef BROKER_MANAGED
     close(acknowledgement[0]);
 #endif
     if (confirmed) {
@@ -577,7 +605,7 @@ int main(int argc, char **argv)
     while (!closed) {
         struct pollfd fds_poll[] = {{stdin_open ? 0 : -1, POLLIN | POLLHUP, 0},
                                     {listener, POLLIN, 0}
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
                                     ,{acknowledgement[0], POLLIN | POLLHUP, 0}
 #endif
         };
@@ -585,7 +613,7 @@ int main(int argc, char **argv)
         if (n < 0 && errno == EINTR) continue;
         if (n < 0) die("control_poll");
         (void)child_done();
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
         if (fds_poll[2].revents) {
             char request[6]; ssize_t count = read(acknowledgement[0], request, sizeof(request));
             if (count == 6 && !memcmp(request, "LDFC1\n", 6)) closed = request_close();
@@ -626,7 +654,7 @@ int main(int argc, char **argv)
     }
     if (unlinkat(statefd, "fuse", 0) || unlinkat(statefd, "control.sock", 0) || fsync(statefd)) die("label_cleanup");
     close(fuse); close(held_target); close(source); close(statefd); close(listener);
-#ifdef BROKER_CRYFS
+#ifdef BROKER_MANAGED
     close(local_source); if (acknowledgement[0] >= 0) close(acknowledgement[0]);
     close(authority_fd);
 #endif
