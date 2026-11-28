@@ -11,6 +11,12 @@ kernel behavior, boutique techniques or replacement subsystems to overcome a
 native limitation. Investigation should inform a practical eligible fix or a
 truthful limitation assessment. Fixability is not promised.
 
+Upstream supplies the filesystem behavior and supported lifecycle. Every
+proposed native remedy must identify the upstream implementation or documented
+procedure it uses. Correcting Lurker's misuse of an existing upstream interface
+is in scope; devising a new recovery/retry technique to overcome upstream's
+limitation is not, even if the change is small or uses ordinary syscalls.
+
 **Status:** planning and scope review complete; follow-up experiments and repairs
 not started. Both close behaviors remain unfixed. Run 03 evidence stays frozen.
 
@@ -25,7 +31,7 @@ replace those parts of the plan, rather than adding another investigation stage.
 | Mandatory 30-cycle baselines, 100 native-child trials and a broad depth/timing/load matrix | Removed as default requirements. Start with a few reproductions; add only a test that distinguishes a concrete cause or validates the selected change. |
 | Possible supervisor/session-format/capability changes and alternative process monitoring | Removed from the repair plan. Reuse the existing supervisor, native queries and exit receipt. No kqueue migration, new protocol or monitor service. |
 | Pursue the exact kernel branch/reference holder until established | Not a completion requirement. Separate demonstrated facts from hypotheses; stop when further detail cannot change an eligible remedy or the support assessment. |
-| Automatic native retry as a possible answer to EBUSY | Only consider a small bounded use of ordinary unmount within the existing ownership checks. It must remain a disclosed mitigation and must not require a new recovery/error-classification framework. |
+| Automatic native retry as a possible answer to EBUSY | No locally devised retry workaround. Consider only an applicable upstream-provided or documented procedure, retaining ownership checks and disclosing any mitigation. |
 | Broad diagnostic escalation | Existing logs, native tools and source first. One targeted late read-only inspection is conditional on a specific useful question; no new kernel instrumentation or debugger campaign. |
 
 A small Lurker userspace bug fix, documented native configuration, maintained
@@ -38,7 +44,7 @@ ownership/exit checks cannot. Existing global kernel/provenance rules still appl
 | Task | Established observation | Remaining investigation |
 | --- | --- | --- |
 | NETBSD-CRYFS-EXIT-IDENTITY | UFS1/CryFS detached, but the CLI returned an incomplete-process-birth-identity error. A later normal close and reopen checks succeeded. | Identify which process/query fails; determine whether a small correction to the existing NetBSD exit wait is safe and sufficient. |
-| NETBSD-NTFS-CLOSE | Installed CLI and equivalent direct-native unmount both return initial EBUSY after the workload; a later ordinary attempt succeeds. | Determine whether application ordering contributes, whether a matching established remedy exists, and whether a minimal ordinary retry is justified. Otherwise retain the native limitation. |
+| NETBSD-NTFS-CLOSE | Installed CLI and equivalent direct-native unmount both return initial EBUSY after the workload; a later ordinary attempt succeeds. | Determine whether Lurker misuses upstream interfaces or a matching upstream remedy exists. Otherwise retain the native limitation. |
 
 Evidence root `E`:
 `/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-03`.
@@ -105,11 +111,12 @@ process-monitoring facilities. It is not yet the demonstrated incident cause.
    already-supported backing filesystem only if UFS1 dependence would change the
    fix. An ABI probe is warranted only if the observations suggest a layout or
    interpretation mismatch.
-3. If a transient observation is confirmed, evaluate a narrowly classified
-   re-query within the **existing** NetBSD close deadline. Keep incomplete
-   identity unknown; do not swallow arbitrary errors or match human error text.
-   Reuse the current supervisor's actual child wait and accepted exit receipt.
-   Do not replace them with a result-file-only success test.
+3. Compare the observed states with upstream's process-query and exit semantics.
+   Correct a demonstrated application interpretation/wait error using those
+   existing semantics, not an invented death/recovery rule. Any re-query must
+   follow the established upstream handling and existing close deadline. Keep
+   incomplete identity unknown. Reuse the supervisor's real child wait and exit
+   receipt; do not replace them with result-file-only success.
 4. Validate the observed transition plus persistent unknown/query failure,
    changed identity, delayed/nonzero exit and missing/invalid receipt. None may
    authorize acting on a replacement process/mount or premature outer detach.
@@ -141,19 +148,17 @@ remaining limitation and why the small existing-mechanism approach was inadequat
 4. If Lurker retains a consumer or closes too early, fix that demonstrated small
    userspace ownership/order error. If an established upstream remedy matches,
    test its coherent prerequisite cohort on an isolated candidate.
-5. If the native limitation persists, consider at most a small bounded ordinary
-   retry in the existing NetBSD NTFS close path, provided the condition can be
-   identified reliably using existing mechanisms. Revalidate ownership and native
-   mount/mapping identity; require actual successful unmount before CGD/vnd
-   detach. Retain the first failure and test genuine busy consumers and changed
-   identities between attempts. Do not add a new errno transport, diagnostic
-   decision engine or recovery subsystem merely to enable this workaround.
+5. If the native limitation persists, adopt a mitigation only if upstream itself
+   provides or documents that applicable procedure. Record its exact provenance
+   before testing. Do not invent automatic retries from the observation that a
+   second attempt succeeds. Preserve ownership checks and require actual native
+   success before CGD/vnd detach. No new recovery subsystem or errno transport.
 
 An internal retry is **mitigation**, not a native fix. Persistent busy/unknown,
 I/O failure or identity change must remain a failure with resources retained.
 No force, repair, provider killing or success-by-mount-disappearance workaround.
-If no small safe mitigation or established remedy exists, document the native
-condition and its ordinary retry procedure accurately; leave it explicitly
+If no applicable upstream remedy exists, document the observed native condition
+and successful manual retry accurately as observations; leave it explicitly
 unfixed. That is an acceptable support assessment, not an instruction to invent
 missing native capability.
 
@@ -195,7 +200,7 @@ part of this plan.
 | Outcome | Required claim boundary |
 | --- | --- |
 | Fixed in tested scope | Demonstrated failure corrected with required persistence and safety checks. An NTFS native fix requires the first native unmount to succeed. CryFS close still requires natural successful exit. |
-| Mitigated | Ordinary close succeeds through a disclosed small bounded retry; native first-attempt failure remains unfixed. |
+| Mitigated using upstream procedure | Applicable upstream-provided/documented mitigation passes validation; disclose remaining native failure and exact procedure. |
 | Assessed limitation, unfixed | Existing native control/remedy review supports the limitation; record exact behavior, safe handling and external dependency without promising an upstream solution. |
 | Inconclusive/blocked | Name the missing observation, safety question or resource dependency; retain safe refusal and do not claim a fix. |
 
