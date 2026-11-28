@@ -56,6 +56,7 @@ pub(super) fn create(c: CreateCommand, output: Output) -> AppResult<()> {
         physical: Some(physical),
         backing: None,
         freebsd_detach: None,
+        freebsd_guardian: None,
         mapped: None,
         mounted: None,
         intended_mountpoint: None,

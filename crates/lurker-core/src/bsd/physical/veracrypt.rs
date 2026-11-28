@@ -55,6 +55,8 @@ pub(super) fn create(c: CreateCommand, output: Output) -> AppResult<()> {
         backing: None,
         #[cfg(target_os = "freebsd")]
         freebsd_detach: None,
+        #[cfg(target_os = "freebsd")]
+        freebsd_guardian: None,
         #[cfg(target_os = "openbsd")]
         openbsd_detach: None,
         #[cfg(target_os = "openbsd")]

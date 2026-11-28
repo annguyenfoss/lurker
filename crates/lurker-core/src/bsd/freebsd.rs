@@ -17,6 +17,10 @@ pub(super) use physical::{ensure_physical_idle, physical_device};
 #[allow(dead_code)]
 mod lkl;
 
+// Persisted native guardian ownership preparation; product admission is still gated.
+#[allow(dead_code)]
+pub(super) mod guardian;
+
 const MDCONFIG: &str = "/sbin/mdconfig";
 const GELI: &str = "/sbin/geli";
 const NEWFS: &str = "/sbin/newfs";
@@ -557,6 +561,7 @@ mod tests {
             backing: Some(backing.clone()),
             physical: None,
             freebsd_detach: Some(DetachIntent::Geli),
+            freebsd_guardian: None,
             mapped: Some(mapped.clone()),
             mounted: None,
             intended_mountpoint: None,

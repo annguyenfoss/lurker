@@ -147,6 +147,9 @@ struct Session {
     #[cfg(target_os = "freebsd")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     freebsd_detach: Option<freebsd::DetachIntent>,
+    #[cfg(target_os = "freebsd")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    freebsd_guardian: Option<freebsd::guardian::Lease>,
     #[cfg(target_os = "netbsd")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     netbsd_detach: Option<netbsd::DetachIntent>,
@@ -618,6 +621,8 @@ fn create(c: CreateCommand, output: Output) -> AppResult<()> {
         backing: None,
         #[cfg(target_os = "freebsd")]
         freebsd_detach: None,
+        #[cfg(target_os = "freebsd")]
+        freebsd_guardian: None,
         #[cfg(target_os = "netbsd")]
         netbsd_detach: None,
         #[cfg(target_os = "openbsd")]
@@ -1011,6 +1016,8 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
         backing: None,
         #[cfg(target_os = "freebsd")]
         freebsd_detach: None,
+        #[cfg(target_os = "freebsd")]
+        freebsd_guardian: None,
         #[cfg(target_os = "netbsd")]
         netbsd_detach: None,
         #[cfg(target_os = "openbsd")]
@@ -1270,6 +1277,7 @@ fn mount_pefs(c: MountCommand, output: Output) -> AppResult<()> {
         physical: None,
         backing: None,
         freebsd_detach: None,
+        freebsd_guardian: None,
         mapped: None,
         mounted: None,
         peer_sources: Vec::new(),
@@ -1475,6 +1483,14 @@ fn verify_session(s: &Session) -> AppResult<()> {
 }
 
 fn cleanup(registry: &Registry, s: &mut Session) -> AppResult<()> {
+    #[cfg(target_os = "freebsd")]
+    if s.freebsd_guardian.is_some() {
+        // Schema/bootstrap preparation must not make a future guardian-owned
+        // session fall through the older file/mapping-only detach path.
+        return Err(AppError::new(
+            "This session owns a native FreeBSD guardian; retain it until its live close and recovery integration is qualified.",
+        ));
+    }
     // Reconcile interrupted detaches only after proving that a physical
     // provider still has its recorded geometry and partition identity.
     if let Some(physical) = &s.physical {
@@ -2130,6 +2146,8 @@ mod tests {
             backing: None,
             #[cfg(target_os = "freebsd")]
             freebsd_detach: None,
+            #[cfg(target_os = "freebsd")]
+            freebsd_guardian: None,
             #[cfg(target_os = "netbsd")]
             netbsd_detach: None,
             #[cfg(target_os = "openbsd")]
@@ -2266,6 +2284,8 @@ mod tests {
             backing: None,
             #[cfg(target_os = "freebsd")]
             freebsd_detach: None,
+            #[cfg(target_os = "freebsd")]
+            freebsd_guardian: None,
             #[cfg(target_os = "netbsd")]
             netbsd_detach: None,
             #[cfg(target_os = "openbsd")]

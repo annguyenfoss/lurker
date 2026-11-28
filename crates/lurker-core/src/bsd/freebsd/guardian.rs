@@ -1,0 +1,568 @@
+//! Persisted ownership of the external native FreeBSD guardian. Files discover
+//! a live service; only its authenticated RPC can authorize outer detach.
+use super::super::{args, exec, private_owned, sync_directory, Identity, Registry, Session};
+use crate::{AppError, AppResult};
+use serde::{Deserialize, Serialize};
+use std::fs::{self, OpenOptions};
+use std::io::Read;
+use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, OpenOptionsExt};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
+
+const COMPONENT: &str = "/usr/local/sbin/lklfuse-host-guardian";
+const MARKER: &str = "freebsd-lkl-guardian-3";
+const FRAME: usize = 512;
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+struct Process {
+    pid: u32,
+    birth_sec: u64,
+    birth_usec: u64,
+    boot_sec: u64,
+    boot_usec: u64,
+    real_uid: u32,
+    effective_uid: u32,
+}
+
+impl Process {
+    fn capture(pid: u32) -> AppResult<Self> {
+        if pid == 0 || pid > i32::MAX as u32 {
+            return Err(retained());
+        }
+        let mut mib = [
+            libc::CTL_KERN,
+            libc::KERN_PROC,
+            libc::KERN_PROC_PID,
+            pid as i32,
+        ];
+        let mut native = std::mem::MaybeUninit::<libc::kinfo_proc>::zeroed();
+        let mut length = std::mem::size_of::<libc::kinfo_proc>();
+        let mut boot = std::mem::MaybeUninit::<libc::timeval>::zeroed();
+        let mut boot_length = std::mem::size_of::<libc::timeval>();
+        // SAFETY: sysctl receives exact writable native structures and their
+        // lengths. Both returned sizes are checked before reading any field.
+        if unsafe {
+            libc::sysctl(
+                mib.as_mut_ptr(),
+                4,
+                native.as_mut_ptr().cast(),
+                &mut length,
+                std::ptr::null_mut(),
+                0,
+            )
+        } != 0
+            || length != std::mem::size_of::<libc::kinfo_proc>()
+            || unsafe {
+                libc::sysctlbyname(
+                    c"kern.boottime".as_ptr(),
+                    boot.as_mut_ptr().cast(),
+                    &mut boot_length,
+                    std::ptr::null_mut(),
+                    0,
+                )
+            } != 0
+            || boot_length != std::mem::size_of::<libc::timeval>()
+        {
+            return Err(retained());
+        }
+        let native = unsafe { native.assume_init() };
+        let boot = unsafe { boot.assume_init() };
+        if native.ki_structsize as usize != length
+            || native.ki_pid != pid as i32
+            || native.ki_start.tv_sec <= 0
+            || !(0..1_000_000).contains(&native.ki_start.tv_usec)
+            || boot.tv_sec <= 0
+            || !(0..1_000_000).contains(&boot.tv_usec)
+        {
+            return Err(retained());
+        }
+        Ok(Self {
+            pid,
+            birth_sec: native.ki_start.tv_sec as u64,
+            birth_usec: native.ki_start.tv_usec as u64,
+            boot_sec: boot.tv_sec as u64,
+            boot_usec: boot.tv_usec as u64,
+            real_uid: native.ki_ruid,
+            effective_uid: native.ki_uid,
+        })
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+struct Provider {
+    path: PathBuf,
+    dev: u64,
+    ino: u64,
+    rdev: u64,
+    bytes: u64,
+}
+
+impl Provider {
+    fn capture(path: &Path) -> AppResult<Self> {
+        let canonical =
+            fs::canonicalize(path).map_err(|e| AppError::io("Resolve LKL provider", e))?;
+        let m = fs::symlink_metadata(path).map_err(|e| AppError::io("Inspect LKL provider", e))?;
+        let name = path.to_str().ok_or_else(retained)?;
+        let unit = name
+            .strip_prefix("/dev/md")
+            .and_then(|s| s.strip_suffix(".eli"));
+        if canonical != path
+            || !m.file_type().is_char_device()
+            || m.uid() != 0
+            || m.mode() & 0o022 != 0
+            || unit.is_none_or(|s| s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()))
+        {
+            return Err(retained());
+        }
+        let geometry = exec("/usr/sbin/diskinfo", &args(&[name]), None)?;
+        let fields: Vec<_> = geometry.split_whitespace().collect();
+        let bytes = fields
+            .get(2)
+            .and_then(|x| x.parse::<u64>().ok())
+            .ok_or_else(retained)?;
+        let sectors = fields
+            .get(3)
+            .and_then(|x| x.parse::<u64>().ok())
+            .ok_or_else(retained)?;
+        if geometry.lines().filter(|s| !s.trim().is_empty()).count() != 1
+            || fields.first().copied() != Some(name)
+            || fields.get(1).copied() != Some("512")
+            || bytes == 0
+            || sectors.checked_mul(512) != Some(bytes)
+        {
+            return Err(retained());
+        }
+        Ok(Self {
+            path: path.into(),
+            dev: m.dev(),
+            ino: m.ino(),
+            rdev: m.rdev(),
+            bytes,
+        })
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+pub(in crate::bsd) struct Lease {
+    directory: PathBuf,
+    directory_identity: Identity,
+    component: PathBuf,
+    component_sha256: String,
+    provider: Provider,
+    target: PathBuf,
+    underlay: Identity,
+    payload_uid: u32,
+    filesystem: String,
+    process: Option<Process>,
+    // Root-private Registry data. Never expose the session nonce in API/output.
+    running_context: Option<Vec<u8>>,
+}
+
+#[derive(Deserialize)]
+struct Reply {
+    rpc: String,
+    verified: bool,
+    state: u32,
+    flags: u32,
+    checks: u64,
+    error: u32,
+    wait_kind: u32,
+    wait_value: u32,
+    guardian_pid: u64,
+    worker_pid: u64,
+    native_fsid: [u64; 2],
+    uid: u64,
+    rpc_uid: u32,
+    guardian_uid: u32,
+}
+
+fn retained() -> AppError {
+    AppError::new("FreeBSD guardian ownership or live completion is unverified; preserve its encrypted session.")
+}
+
+fn word(frame: &[u8], offset: usize, length: usize) -> u64 {
+    frame[offset..offset + length]
+        .iter()
+        .fold(0, |n, b| (n << 8) | u64::from(*b))
+}
+
+fn component_hash(path: &Path) -> AppResult<String> {
+    crate::trusted_privileged_executable(path)?;
+    let bytes = crate::trust::trusted_runtime_file(path, 128 * 1024 * 1024)?;
+    Ok(crate::sha256::hex_digest(&bytes))
+}
+
+impl Lease {
+    fn reserve(
+        registry: &Registry,
+        session: &Session,
+        target: &Path,
+        filesystem: &str,
+    ) -> AppResult<Self> {
+        super::super::require_root()?;
+        let owner = crate::new_filesystem::invoking_owner()?;
+        if owner.uid == 0
+            || !matches!(filesystem, "xfs" | "btrfs")
+            || session.readonly
+            || session.backend != crate::VolumeType::Geli
+            || session.physical.is_some()
+        {
+            return Err(retained());
+        }
+        let component = PathBuf::from(COMPONENT);
+        let component_sha256 = component_hash(&component)?;
+        if exec(COMPONENT, &args(&["--freebsd-guardian-version"]), None)?.trim() != MARKER {
+            return Err(retained());
+        }
+        let provider =
+            Provider::capture(Path::new(session.mapped.as_deref().ok_or_else(retained)?))?;
+        if fs::canonicalize(target).map_err(|e| AppError::io("Resolve LKL target", e))? != target {
+            return Err(retained());
+        }
+        let m =
+            fs::symlink_metadata(target).map_err(|e| AppError::io("Inspect LKL underlay", e))?;
+        if !m.is_dir() || m.uid() != owner.uid || m.mode() & 0o7777 != 0o700 {
+            return Err(AppError::new("The FreeBSD guardian requires an empty private mountpoint owned by the invoking user."));
+        }
+        let directory = registry.directory.join(format!("guardian-{}", session.id));
+        fs::DirBuilder::new()
+            .mode(0o700)
+            .create(&directory)
+            .map_err(|e| AppError::io("Reserve FreeBSD guardian directory", e))?;
+        private_owned(&directory, true)?;
+        crate::trust::trusted_runtime_directory(&directory)?;
+        sync_directory(&registry.directory)?;
+        Ok(Self {
+            directory_identity: Identity::read(&directory)?,
+            directory,
+            component,
+            component_sha256,
+            provider,
+            target: target.into(),
+            underlay: Identity::from_metadata(&m)?,
+            payload_uid: owner.uid,
+            filesystem: filesystem.into(),
+            process: None,
+            running_context: None,
+        })
+    }
+
+    fn check(&self) -> AppResult<()> {
+        private_owned(&self.directory, true)?;
+        crate::trust::trusted_runtime_directory(&self.directory)?;
+        if !self.directory_identity.matches(&self.directory)
+            || self.component != Path::new(COMPONENT)
+            || component_hash(&self.component)? != self.component_sha256
+        {
+            return Err(retained());
+        }
+        Ok(())
+    }
+
+    fn spawn(&mut self) -> AppResult<Child> {
+        self.check()?;
+        let log = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(self.directory.join("launcher.log"))
+            .map_err(|e| AppError::io("Create native guardian launch log", e))?;
+        let stderr = log
+            .try_clone()
+            .map_err(|e| AppError::io("Duplicate guardian log", e))?;
+        let child = Command::new(&self.component)
+            .arg("--guardian-root-v2")
+            .arg(&self.directory)
+            .arg(&self.provider.path)
+            .arg(&self.target)
+            .arg(&self.filesystem)
+            .arg(self.payload_uid.to_string())
+            .env_clear()
+            .env(
+                "PATH",
+                "/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin",
+            )
+            .env("LANG", "C")
+            .env("LC_ALL", "C")
+            .stdin(Stdio::null())
+            .stdout(log)
+            .stderr(stderr)
+            .spawn()
+            .map_err(|e| AppError::io("Start owned FreeBSD guardian", e))?;
+        // On failure the caller retains the reserved lease; no "not spawned"
+        // inference may authorize provider release after a child was published.
+        self.process = Some(Process::capture(child.id())?);
+        Ok(child)
+    }
+
+    fn initial_context(&self, bytes: &[u8], status: &fs::Metadata) -> AppResult<()> {
+        let p = self.process.as_ref().ok_or_else(retained)?;
+        if bytes.len() != FRAME
+            || &bytes[..4] != b"LFG2"
+            || word(bytes, 12, 2) != 2
+            || word(bytes, 104, 8) != u64::from(self.payload_uid)
+            || word(bytes, 112, 8) != u64::from(p.pid)
+            || word(bytes, 120, 8) != p.birth_sec
+            || word(bytes, 128, 8) != p.birth_usec
+            || word(bytes, 88, 8) != p.boot_sec
+            || word(bytes, 96, 8) != p.boot_usec
+            || p.real_uid != 0
+            || p.effective_uid != 0
+            || word(bytes, 160, 8) != status.dev()
+            || word(bytes, 168, 8) != status.ino()
+            || word(bytes, 176, 8) != self.provider.dev
+            || word(bytes, 184, 8) != self.provider.ino
+            || word(bytes, 192, 8) != self.provider.bytes
+            || word(bytes, 200, 8) != self.provider.rdev
+            || word(bytes, 208, 4) != 2
+            || word(bytes, 304, 4) != 512
+            || word(bytes, 308, 4) != 0
+            || word(bytes, 212, 4) != if self.filesystem == "xfs" { 2 } else { 3 }
+            || word(bytes, 232, 8) != self.underlay.dev
+            || word(bytes, 240, 8) != self.underlay.ino
+            || bytes[248..280]
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>()
+                != self.component_sha256
+        {
+            return Err(retained());
+        }
+        let worker_pid = u32::try_from(word(bytes, 136, 8)).map_err(|_| retained())?;
+        let worker = Process::capture(worker_pid)?;
+        if worker.real_uid != self.payload_uid
+            || worker.effective_uid != self.payload_uid
+            || worker.birth_sec != word(bytes, 144, 8)
+            || worker.birth_usec != word(bytes, 152, 8)
+            || worker.boot_sec != p.boot_sec
+            || worker.boot_usec != p.boot_usec
+        {
+            return Err(retained());
+        }
+        Ok(())
+    }
+
+    fn wait_ready(&mut self, child: &mut Child) -> AppResult<()> {
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_secs(45) {
+            if child
+                .try_wait()
+                .map_err(|e| AppError::io("Observe owned guardian", e))?
+                .is_some()
+            {
+                return Err(retained());
+            }
+            let status = self.directory.join("status");
+            match OpenOptions::new()
+                .read(true)
+                .custom_flags(libc::O_NOFOLLOW)
+                .open(&status)
+            {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+                Err(e) => return Err(AppError::io("Open guardian discovery context", e)),
+                Ok(file) => {
+                    let m = file
+                        .metadata()
+                        .map_err(|e| AppError::io("Inspect guardian context", e))?;
+                    if !m.is_file()
+                        || m.uid() != 0
+                        || m.mode() & 0o7777 != 0o600
+                        || m.nlink() != 1
+                        || m.len() > FRAME as u64
+                    {
+                        return Err(retained());
+                    }
+                    let mut bytes = Vec::new();
+                    file.take((FRAME + 1) as u64)
+                        .read_to_end(&mut bytes)
+                        .map_err(|e| AppError::io("Read bounded guardian context", e))?;
+                    if bytes.len() == FRAME {
+                        if word(&bytes, 12, 2) == 5 || word(&bytes, 20, 4) != 0 {
+                            return Err(retained());
+                        }
+                        if word(&bytes, 12, 2) == 2 {
+                            self.initial_context(&bytes, &m)?;
+                            self.running_context = Some(bytes);
+                            let reply = self.rpc("query")?;
+                            if reply.state != 2 {
+                                return Err(retained());
+                            }
+                            let expected_fsid: Vec<_> = reply
+                                .native_fsid
+                                .iter()
+                                .flat_map(|word| (*word as u32).to_ne_bytes())
+                                .collect();
+                            let matches = super::super::mounts()?
+                                .iter()
+                                .filter(|m| m.target == self.target)
+                                .filter(|m| {
+                                    m.source == self.provider.path
+                                        && m.filesystem == "fusefs"
+                                        && !m.readonly
+                                        && m.fsid == expected_fsid
+                                })
+                                .count();
+                            if matches != 1 {
+                                return Err(retained());
+                            }
+                            return Ok(());
+                        }
+                    }
+                }
+            }
+            std::thread::sleep(Duration::from_millis(25));
+        }
+        // A timeout retains its actual child and source, without sending a signal.
+        Err(retained())
+    }
+
+    fn rpc(&self, operation: &str) -> AppResult<Reply> {
+        let context = self
+            .running_context
+            .as_deref()
+            .filter(|b| b.len() == FRAME)
+            .ok_or_else(retained)?;
+        self.check()?;
+        let directory = self.directory.to_str().ok_or_else(retained)?;
+        let text = super::super::exec_in_locale(
+            COMPONENT,
+            &args(&["--rpc-root-bound-v2", directory, operation]),
+            Some(context),
+            "C",
+            None,
+            Duration::from_secs(10),
+            None,
+        )?;
+        let reply: Reply = serde_json::from_str(&text).map_err(|_| retained())?;
+        if reply.rpc != operation
+            || !reply.verified
+            || reply.error != 0
+            || reply.uid != u64::from(self.payload_uid)
+            || reply.rpc_uid != 0
+            || reply.guardian_uid != 0
+            || reply.guardian_pid != word(context, 112, 8)
+            || reply.worker_pid != word(context, 136, 8)
+            || reply.native_fsid != [word(context, 216, 8), word(context, 224, 8)]
+        {
+            return Err(retained());
+        }
+        Ok(reply)
+    }
+
+    pub(in crate::bsd) fn released(&self) -> AppResult<()> {
+        let reply = self.rpc("close")?;
+        if reply.state != 6
+            || reply.flags != 127
+            || reply.checks != 1023
+            || reply.wait_kind != 1
+            || reply.wait_value != 0
+        {
+            return Err(retained());
+        }
+        Ok(())
+    }
+
+    pub(in crate::bsd) fn retire(&self) -> AppResult<()> {
+        let reply = self.rpc("retire")?;
+        if reply.state != 7
+            || reply.flags != 127
+            || reply.checks != 1023
+            || reply.wait_kind != 1
+            || reply.wait_value != 0
+        {
+            return Err(retained());
+        }
+        Ok(())
+    }
+}
+
+/// Journal reservation, then the published child identity, then independently
+/// checked RUNNING context. Any intermediate error retains that journal.
+pub(in crate::bsd) fn mount(
+    registry: &Registry,
+    session: &mut Session,
+    target: &Path,
+    filesystem: &str,
+) -> AppResult<()> {
+    let lease = Lease::reserve(registry, session, target, filesystem)?;
+    session.freebsd_guardian = Some(lease);
+    registry.save(session)?;
+    let lease = session.freebsd_guardian.as_mut().ok_or_else(retained)?;
+    let mut child = lease.spawn()?;
+    registry.save(session)?;
+    session
+        .freebsd_guardian
+        .as_mut()
+        .ok_or_else(retained)?
+        .wait_ready(&mut child)?;
+    registry.save(session)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn old_session() -> Session {
+        serde_json::from_value(serde_json::json!({
+            "version": 1, "id": "guardian-compatibility", "backend": "geli",
+            "source": "/tmp/recorded-encrypted-fixture", "identity": {"dev": 1, "ino": 2},
+            "backing": "md9999", "mapped": "/dev/md9999.eli", "mounted": null,
+            "readonly": false
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn legacy_sessions_keep_their_schema_and_guardian_ownership_never_falls_through_cleanup() {
+        let mut session = old_session();
+        assert!(session.freebsd_guardian.is_none());
+        assert!(serde_json::to_value(&session)
+            .unwrap()
+            .get("freebsd_guardian")
+            .is_none());
+        let work = tempfile::tempdir().unwrap();
+        let registry = Registry {
+            directory: work.path().into(),
+            _lock: std::fs::File::create(work.path().join("lock")).unwrap(),
+        };
+        session.freebsd_guardian = Some(Lease {
+            directory: work.path().join("guardian-private"),
+            directory_identity: Identity { dev: 3, ino: 4 },
+            component: COMPONENT.into(),
+            component_sha256: "a".repeat(64),
+            provider: Provider {
+                path: "/dev/md9999.eli".into(),
+                dev: 5,
+                ino: 6,
+                rdev: 7,
+                bytes: 512,
+            },
+            target: work.path().join("target"),
+            underlay: Identity { dev: 8, ino: 9 },
+            payload_uid: 1300,
+            filesystem: "xfs".into(),
+            process: None,
+            running_context: None,
+        });
+        registry.save(&session).unwrap();
+        let before = fs::read(registry.path(&session)).unwrap();
+        let recovered = super::super::super::cleanup(&registry, &mut session).unwrap_err();
+        assert!(recovered.message.contains("native FreeBSD guardian"));
+        assert_eq!(fs::read(registry.path(&session)).unwrap(), before);
+        assert_eq!(session.mapped.as_deref(), Some("/dev/md9999.eli"));
+        assert!(session.freebsd_guardian.is_some());
+    }
+
+    #[test]
+    fn native_process_identity_is_stable_and_bound_to_this_boot() {
+        let p = Process::capture(std::process::id()).unwrap();
+        assert_eq!(Process::capture(p.pid).unwrap(), p);
+        assert_eq!(p.real_uid, unsafe { libc::getuid() });
+        assert_eq!(p.effective_uid, unsafe { libc::geteuid() });
+        assert!(p.boot_sec <= p.birth_sec);
+        assert!(Process::capture(0).is_err());
+        assert!(Process::capture(u32::MAX).is_err());
+    }
+}
