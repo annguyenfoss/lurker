@@ -34,7 +34,7 @@ def main():
                         "GOMODCACHE": str(base / "go-native-cache/mod"), "TMPDIR": str(work)}
     go = "/usr/local/go126/bin/go"
 
-    def run(argv, cwd=work, timeout=300):
+    def run(argv, cwd=work, timeout=300, expected=0):
         name = "command-%02d.log" % len(result["commands"])
         record = {"argv": list(map(str, argv)), "cwd": str(cwd), "log": name}
         result["commands"].append(record)
@@ -42,7 +42,7 @@ def main():
             p = subprocess.run(record["argv"], cwd=cwd, env=env, stdout=output,
                                stderr=subprocess.STDOUT, timeout=timeout)
         record.update(exit=p.returncode, log_sha256=digest(work / name))
-        if p.returncode:
+        if p.returncode != expected:
             raise RuntimeError(f"command failed ({p.returncode}): {work / name}")
 
     try:
@@ -104,6 +104,41 @@ def main():
         result["native_test_counts"] = counts
         if counts != {"pass": 7, "fail": 0, "skip": 0}:
             raise RuntimeError("required native adapter tests did not all execute")
+        native_source = Path(__file__).with_name("native.c").resolve()
+        native = work / "lurker-dragonfly-native"
+        result["inputs"]["native.c"] = digest(native_source)
+        for header in ["/usr/include/vfs/fuse/fuse_mount.h", "/usr/include/sys/user.h"]:
+            result["inputs"][header] = digest(Path(header))
+        run(["cc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", native_source, "-o", native])
+        run([native, "--version"])
+        run([native, "process", str(os.getpid())])
+        observed = json.loads((work / result["commands"][-1]["log"]).read_text())
+        if observed["pid"] != os.getpid() or observed["uid"] != os.getuid() or observed["zombie"]:
+            raise RuntimeError("native caller process observation differs")
+        child = os.fork()
+        if child == 0:
+            os._exit(7)
+        try:
+            for _ in range(20):
+                run([native, "process", str(child)])
+                observed = json.loads((work / result["commands"][-1]["log"]).read_text())
+                if observed.get("zombie"):
+                    break
+                time.sleep(0.01)
+            if not observed.get("zombie") or observed["ppid"] != os.getpid():
+                raise RuntimeError("unreaped native process was mistaken for absence")
+        finally:
+            reaped, status = os.waitpid(child, 0)
+            if reaped != child or os.waitstatus_to_exitcode(status) != 7:
+                raise RuntimeError("owned dummy child wait differs")
+        run([native, "process", str(child)])
+        if json.loads((work / result["commands"][-1]["log"]).read_text()) != {"absent": True}:
+            raise RuntimeError("reaped native process still reported present")
+        run([native, "mount", "3", "4", str(os.getuid()), "lurker-folder-negative"], expected=77)
+        run([native, "unmount", "0000000000000000", "3", "target"], expected=77)
+        result["native_helper_sha256"] = digest(native)
+        result["native_helper_controls"] = {"caller": True, "unreaped_child": True,
+            "reaped_child": True, "unprivileged_mutations_refused": True}
         result["status"] = "compiled-native-controls-passed-no-live-mount"
     except Exception as error:
         result.update(status="failed", error=str(error))

@@ -1,0 +1,162 @@
+/* Thin bindings to installed DragonFly headers. No encryption, daemon, custom
+ * allocator, force-unmount or process-control interface lives in this tool. */
+#include <sys/param.h>
+#include <sys/types.h>
+#include <sys/mount.h>
+#include <sys/stat.h>
+#include <sys/sysctl.h>
+#include <sys/user.h>
+#include <vfs/fuse/fuse_mount.h>
+#include <errno.h>
+#include <limits.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+static int fail(const char *what)
+{
+    fprintf(stderr, "%s: %s\n", what, strerror(errno));
+    return 1;
+}
+
+static int number(const char *value, int minimum)
+{
+    char *end;
+    errno = 0;
+    long result = strtol(value, &end, 10);
+    if (!*value || *end || errno || result < minimum || result > INT_MAX) return -1;
+    return (int)result;
+}
+
+static int process(int pid)
+{
+    int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, pid};
+    struct kinfo_proc kp;
+    size_t size = sizeof(kp);
+    memset(&kp, 0, sizeof(kp));
+    if (sysctl(mib, 4, &kp, &size, NULL, 0)) return fail("process query");
+    /* KERN_PROC_PID can omit zombies. Inspect the public process table before
+     * deciding whether the identity is absent; no /dev/kmem or memory reads. */
+    if (!size) {
+        mib[2] = KERN_PROC_ALL;
+        size_t bytes = 0;
+        if (sysctl(mib, 3, NULL, &bytes, NULL, 0)) return fail("process table size");
+        if (bytes > 16 * 1024 * 1024) { errno = EOVERFLOW; return fail("process table bound"); }
+        bytes += 64 * sizeof(kp);
+        struct kinfo_proc *all = calloc(1, bytes);
+        if (!all) return fail("process table allocation");
+        if (sysctl(mib, 3, all, &bytes, NULL, 0) || bytes % sizeof(kp)) {
+            free(all); return fail("process table query");
+        }
+        unsigned found = 0;
+        for (size_t i = 0; i < bytes / sizeof(kp); i++) {
+            if (all[i].kp_pid == pid) { kp = all[i]; found++; }
+        }
+        free(all);
+        if (!found) { puts("{\"absent\":true}"); return 0; }
+        if (found != 1) { errno = EIO; return fail("process table identity"); }
+        size = sizeof(kp);
+    }
+    if (size != sizeof(kp) || kp.kp_pid != pid || kp.kp_start.tv_sec <= 0) {
+        errno = EIO; return fail("process identity");
+    }
+    printf("{\"pid\":%d,\"ppid\":%d,\"uid\":%u,\"ruid\":%u,\"svuid\":%u,"
+           "\"rgid\":%u,\"svgid\":%u,\"zombie\":%s,\"birth_sec\":%lld,\"birth_usec\":%ld}\n",
+           kp.kp_pid, kp.kp_ppid, kp.kp_uid, kp.kp_ruid, kp.kp_svuid,
+           kp.kp_rgid, kp.kp_svgid, kp.kp_stat == SZOMB ? "true" : "false",
+           (long long)kp.kp_start.tv_sec, kp.kp_start.tv_usec);
+    return 0;
+}
+
+static int mount_fd(int fusefd, int targetfd, int owner, const char *label)
+{
+    struct stat held, device, target;
+    if (fstat(fusefd, &held) || stat("/dev/fuse", &device) || fstat(targetfd, &target))
+        return fail("mount descriptors");
+    if (!S_ISCHR(held.st_mode) || held.st_rdev != device.st_rdev ||
+        !S_ISDIR(target.st_mode) || target.st_uid != (uid_t)owner || (target.st_mode & 077)) {
+        errno = EPERM; return fail("mount descriptor ownership");
+    }
+    if (strncmp(label, "lurker-folder-", 14) || strlen(label) > 96 ||
+        strspn(label, "abcdefghijklmnopqrstuvwxyz0123456789-") != strlen(label)) {
+        errno = EINVAL; return fail("mount label");
+    }
+    if (fchdir(targetfd)) return fail("held mount directory");
+    struct fuse_mount_info info = {
+        .flags = FUSE_MOUNT_DEFAULT_PERMISSIONS | FUSE_MOUNT_ALLOW_OTHER,
+        .fd = fusefd,
+        .max_read = 0,
+        .subtype = NULL,
+        .from = label,
+    };
+    /* The native mount waits for the actual FUSE INIT response. The engine
+     * remains an ordinary caller process on the other side of this descriptor. */
+    if (mount("fuse", ".", MNT_NOSUID | MNT_NODEV | MNT_NOEXEC, &info))
+        return fail("native FUSE mount");
+    return 0;
+}
+
+static int unmount_fd(const char *hex, int parentfd, const char *leaf)
+{
+    fsid_t expected;
+    if (strlen(hex) != sizeof(expected) * 2 || !*leaf || strchr(leaf, '/') ||
+        !strcmp(leaf, ".") || !strcmp(leaf, "..")) {
+        errno = EINVAL; return fail("unmount identity");
+    }
+    unsigned char *bytes = (unsigned char *)&expected;
+    for (size_t i = 0; i < sizeof(expected); i++) {
+        unsigned value;
+        if (strspn(hex + 2 * i, "0123456789abcdef") != strlen(hex + 2 * i) ||
+            sscanf(hex + 2 * i, "%2x", &value) != 1) {
+            errno = EINVAL; return fail("unmount fsid");
+        }
+        bytes[i] = value;
+    }
+    struct stat parent;
+    if (fstat(parentfd, &parent)) return fail("unmount parent");
+    if (!S_ISDIR(parent.st_mode)) { errno = ENOTDIR; return fail("unmount parent"); }
+    if (fchdir(parentfd)) return fail("held unmount parent");
+    char cwd[PATH_MAX], target[PATH_MAX];
+    if (!getcwd(cwd, sizeof(cwd))) return fail("unmount parent path");
+    int length = snprintf(target, sizeof(target), "%s%s%s", cwd, strcmp(cwd, "/") ? "/" : "", leaf);
+    if (length < 0 || (size_t)length >= sizeof(target)) {
+        errno = ENAMETOOLONG; return fail("unmount target path");
+    }
+    struct statfs *mounts;
+    int count = getmntinfo(&mounts, MNT_NOWAIT), found = 0;
+    if (count <= 0) return fail("native mount table");
+    for (int i = 0; i < count; i++) {
+        if (!memcmp(&mounts[i].f_fsid, &expected, sizeof(expected)) &&
+            !strcmp(mounts[i].f_mntonname, target) && !strcmp(mounts[i].f_fstypename, "fuse") &&
+            !strncmp(mounts[i].f_mntfromname, "lurker-folder-", 14)) found++;
+    }
+    if (found != 1) { errno = ESTALE; return fail("owned unmount fsid"); }
+    /* Resolve relative to the held parent. A mounted leaf cannot be renamed
+     * by its unprivileged owner; a renamed ancestor cannot redirect this call. */
+    if (unmount(leaf, 0)) return fail("normal native unmount");
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    if (getuid() != geteuid()) return 77;
+    if (argc == 2 && !strcmp(argv[1], "--version")) {
+        puts("lurker DragonFly native folder adapter 1"); return 0;
+    }
+    if (argc == 3 && !strcmp(argv[1], "process")) {
+        int pid = number(argv[2], 1);
+        return pid < 0 ? 64 : process(pid);
+    }
+    if (getuid() != 0) return 77;
+    if (argc == 6 && !strcmp(argv[1], "mount")) {
+        int fusefd = number(argv[2], 3), targetfd = number(argv[3], 3), owner = number(argv[4], 1);
+        return fusefd < 0 || targetfd < 0 || owner < 0 ? 64 : mount_fd(fusefd, targetfd, owner, argv[5]);
+    }
+    if (argc == 5 && !strcmp(argv[1], "unmount")) {
+        int parentfd = number(argv[3], 3);
+        return parentfd < 0 ? 64 : unmount_fd(argv[2], parentfd, argv[4]);
+    }
+    return 64;
+}

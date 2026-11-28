@@ -53,3 +53,14 @@ INIT controls include both native zero and nonzero unique IDs. Padded WRITE
 controls cover vectored/nonvectored, split buffers and an overdeclared payload.
 No test opens/adopts a live FUSE device or executes the archived broker. The
 older `freeze.py` remains source/ABI evidence tooling, not product activation.
+
+
+`native.c` is a short-lived OS API wrapper, compiled against installed native
+headers. It exposes public process metadata, FUSE mount by inherited descriptors
+and normal unmount relative to a held parent after checking the exact native FSID.
+It has no engine, process signalling, allocator, socket server or custom close
+protocol. Mutation modes require real/effective root; the executable must remain
+administrator controlled before elevation. The mounting process waits for native
+INIT and uses the kernel's existing bounded IPC wait. A failed/absent mount row is
+never positive close proof. Existing core supervision must still verify actual
+worker exit and persist the native command result before release.
