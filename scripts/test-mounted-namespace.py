@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise a disposable namespace beneath an identity-checked Linux mount.
+"""Exercise a disposable namespace beneath an identity-checked native mount.
 
 Run as the intended payload caller. Keep the receipt outside the tested mount.
 On failure, retain the unique test directory and the enclosing fixture. A timed
@@ -17,6 +17,8 @@ import stat
 import sys
 import tempfile
 import time
+
+import native_mount_snapshot
 
 
 PAYLOAD = b"Lurker mounted namespace\x00\n" + bytes(range(256)) * 128
@@ -89,13 +91,18 @@ class MountedNamespace:
             raise RuntimeError("Receipt resolves inside the tested mount")
 
     def guard(self):
-        record = mount_record(Path("/proc/self/mountinfo").read_text(), self.path)
+        if self.args.freebsd_mount_snapshot:
+            value = native_mount_snapshot.snapshot(self.args.freebsd_mount_snapshot, self.fd)
+            record = native_mount_snapshot.mount_record(value, self.path)
+            native_mount_snapshot.validate_held(value, record)
+        else:
+            record = mount_record(Path("/proc/self/mountinfo").read_text(), self.path)
+            fdinfo = dict(line.split(":", 1) for line in
+                          Path(f"/proc/self/fdinfo/{self.fd}").read_text().splitlines())
+            if fdinfo["mnt_id"].strip() != record["mount_id"]:
+                raise RuntimeError("Held directory descriptor belongs to a different mount")
         validate_record(record, self.args.expect_mount_id, self.args.expect_source,
                         self.args.expect_fstype)
-        fdinfo = dict(line.split(":", 1) for line in
-                      Path(f"/proc/self/fdinfo/{self.fd}").read_text().splitlines())
-        if fdinfo["mnt_id"].strip() != record["mount_id"]:
-            raise RuntimeError("Held directory descriptor belongs to a different mount")
         current = os.stat(self.path, follow_symlinks=False)
         held = os.fstat(self.fd)
         if (current.st_dev, current.st_ino) != (held.st_dev, held.st_ino):
@@ -279,6 +286,7 @@ def main():
     parser.add_argument("--receipt", required=True, type=Path)
     parser.add_argument("--protect-tree", action="append", default=[])
     parser.add_argument("--timeout", type=float, default=45)
+    parser.add_argument("--freebsd-mount-snapshot", type=Path)
     args = parser.parse_args()
     if not 0 < args.timeout <= 300:
         parser.error("Timeout must be in (0, 300] seconds")

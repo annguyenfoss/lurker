@@ -1,0 +1,11 @@
+{
+  "suite": "freebsd-native-mount-harness",
+  "privilege_route": "login-user; native identity query only",
+  "stages": [
+    {"name": "snapshot-native-descriptors", "commands": [["{python}", "scripts/host-finish/freebsd/snapshot-controls.py"]], "timeout": 90},
+    {"name": "snapshot-admission-tests", "commands": [["{python}", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_native_mount_snapshot.py"]], "timeout": 60},
+    {"name": "namespace-regressions", "commands": [["{python}", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_mounted_namespace.py"]], "timeout": 60},
+    {"name": "payload-regressions", "commands": [["{python}", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_filesystem_cli.py"]], "timeout": 120}
+  ],
+  "artifacts": ["snapshot-controls.json"]
+}

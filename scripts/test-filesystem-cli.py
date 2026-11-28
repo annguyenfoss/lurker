@@ -20,6 +20,10 @@ import tempfile
 import termios
 import time
 
+import native_mount_snapshot
+import subprocess
+import sys
+
 DIRECTORIES = {"gocryptfs", "cryfs", "cryptomator", "pefs"}
 PROMPT = re.compile(
     rb"(?im)(?:^|(?<=\r))[ \t]*(?:(?P<authorization>\[sudo\] |sudo )password"
@@ -387,7 +391,8 @@ def check_linux_filesystem(record, requested):
     return "native-type-verified"
 
 
-def payload_phase(mountpoint, expected, phase, filesystem=None, backend=None, source=None):
+def payload_phase(mountpoint, expected, phase, filesystem=None, backend=None, source=None,
+                  freebsd_snapshot=None, namespace_receipt=None, deleted_namespace=None):
     if not os.path.ismount(mountpoint):
         raise RuntimeError("Mount missing; refusing payload write to underlay")
     result = {}
@@ -404,6 +409,27 @@ def payload_phase(mountpoint, expected, phase, filesystem=None, backend=None, so
             identity = linux_mount_record(mountinfo, source)
             result[phase + "_backing_mount"] = identity
         result[phase + "_filesystem_identity"] = check_linux_filesystem(identity, filesystem)
+    elif freebsd_snapshot:
+        value = native_mount_snapshot.snapshot(freebsd_snapshot)
+        mounted = native_mount_snapshot.mount_record(value, mountpoint)
+        if mounted["readonly"]:
+            raise RuntimeError("Native FreeBSD plaintext mount is read-only")
+        result[phase + "_mount"] = mounted
+        if backend in DIRECTORIES:
+            backing = native_mount_snapshot.mount_record(value, source, exact=False)
+            if backing["readonly"]:
+                raise RuntimeError("Native FreeBSD ciphertext backing is read-only")
+            result[phase + "_backing_mount"] = backing
+            # FUSE/native UFS family labels require independent format proof.
+            result[phase + "_filesystem_identity"] = "native-backing-recorded-format-proof-required"
+    if deleted_namespace:
+        try:
+            (mountpoint / deleted_namespace).lstat()
+        except FileNotFoundError:
+            pass
+        else:
+            raise RuntimeError("Deleted namespace returned after normal reopen")
+        result[phase + "_deleted_namespace_absent"] = True
     if phase == "write":
         metadata = mountpoint.stat()
         result["initial_root_metadata"] = {
@@ -422,6 +448,20 @@ def payload_phase(mountpoint, expected, phase, filesystem=None, backend=None, so
             expected["second.txt"] = SECOND
             payload_write(mountpoint / "Lurker payload/second.txt", SECOND)
     result[phase + "_sha256"] = verify_payload(mountpoint, expected)
+    if namespace_receipt:
+        argv = [sys.executable, str(Path(__file__).with_name("test-mounted-namespace.py")),
+                str(mountpoint), "--expect-mount-id", mounted["mount_id"],
+                "--expect-source", mounted["source"], "--expect-fstype", mounted["filesystem"],
+                "--expect-euid", str(os.geteuid()), "--receipt", str(namespace_receipt),
+                "--protect-tree", "Lurker payload"]
+        if freebsd_snapshot:
+            argv += ["--freebsd-mount-snapshot", str(freebsd_snapshot)]
+        subprocess.run(argv, check=True, timeout=55, capture_output=True)
+        namespace = json.loads(namespace_receipt.read_text())
+        if namespace["status"] != "passed" or not namespace["worker_exited_zero"]:
+            raise RuntimeError("Namespace probe did not pass")
+        result.update(namespace_receipt=str(namespace_receipt),
+                      deleted_namespace=Path(namespace["test_directory"]).name)
     return result
 
 
@@ -443,7 +483,11 @@ def main():
                         help="Common bitcoin.pdf, ethereum.pdf, transformer.pdf and page.txt inputs")
     parser.add_argument("--unprivileged", action="store_true")
     parser.add_argument("--timeout", type=int, default=240)
+    parser.add_argument("--freebsd-mount-snapshot", type=Path)
+    parser.add_argument("--namespace-probe", action="store_true")
     args = parser.parse_args()
+    if args.namespace_probe and platform.system() != "Linux" and not args.freebsd_mount_snapshot:
+        parser.error("Native namespace probe requires --freebsd-mount-snapshot on FreeBSD")
     if args.cipher and args.backend in DIRECTORIES:
         parser.error("Directory backends use a fixed profile, without --cipher")
     if args.credential == "keyfile" and args.backend not in {"luks", "luks1", "veracrypt", "geli", "pefs"}:
@@ -537,7 +581,9 @@ def main():
             atomic_json(receipt, result)
             result.update(bounded_payload_call(
                 lambda: payload_phase(mountpoint, expected, phase, args.filesystem,
-                                      args.backend, source), args.timeout))
+                                      args.backend, source, args.freebsd_mount_snapshot,
+                                      directory / "namespace.json" if args.namespace_probe and phase == "write" else None,
+                                      result.get("deleted_namespace")), args.timeout))
             if phase == "append":
                 expected["page.txt"] += APPEND
                 expected["second.txt"] = SECOND
