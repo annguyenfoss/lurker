@@ -15,6 +15,7 @@ static void setup(struct control *c) {
     CHECK(input>=16 && output>=16 && c->writer>=16 && c->reader>=16);
     close(authority[0]);close(authority[1]);close(replies[0]);close(replies[1]);
     CHECK(dup2(input,7)==7 && dup2(output,5)==5);close(input);close(output);
+    CHECK(readable_fifo(7));
     CHECK(pthread_create(&c->thread,NULL,authority_reader,&c->state)==0);
 }
 static void send_token(struct control *c,const char *token) {CHECK(write(c->writer,token,6)==6);}
@@ -36,6 +37,7 @@ int main(void) {
     CHECK(getuid()==1300 && geteuid()==1300 && signal(SIGPIPE,SIG_IGN)!=SIG_ERR);
     struct control c;
     setup(&c);
+    int native_access_mode=fcntl(7,F_GETFL)&O_ACCMODE;
     CHECK(!can_dispose(&c.state,0));
     send_token(&c,"LDFB1\n");expect(&c,"LDFB1\n");CHECK(atomic_load(&c.state.prepared)==1);
     send_token(&c,"LDFR1\n");expect(&c,"LDFR1\n");CHECK(atomic_load(&c.state.prepared)==0);
@@ -53,10 +55,10 @@ int main(void) {
     setup(&c);send_token(&c,"LDFR1\n");finish(&c,0);
     setup(&c);send_token(&c,"BAD001");finish(&c,0);
     setup(&c);send_token(&c,"LDFU1\n");finish(&c,0);
-    printf("{\"uid\":%u,\"euid\":%u,\"cases_passed\":9,\"cases_failed\":0,"
+    printf("{\"uid\":%u,\"euid\":%u,\"native_authority_access_mode\":%d,\"cases_passed\":9,\"cases_failed\":0,"
            "\"busy_cancel_reprepare_commit\":true,\"no_disposal_before_commit\":true,"
            "\"unexpected_error_sticky\":true,\"missing_commit_refused\":true,\"authority_eof_refused\":true,"
            "\"early_channel_end_refused\":true,\"duplicate_begin_refused\":true,\"cancel_without_begin_refused\":true,"
-           "\"bad_token_refused\":true,\"commit_without_begin_refused\":true}\n",getuid(),geteuid());
+           "\"bad_token_refused\":true,\"commit_without_begin_refused\":true}\n",getuid(),geteuid(),native_access_mode);
     return 0;
 }

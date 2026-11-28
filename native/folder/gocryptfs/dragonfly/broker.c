@@ -117,8 +117,24 @@ static void birth(void)
     struct kinfo_proc kp;
     size_t length = sizeof(kp);
     memset(&kp, 0, sizeof(kp));
-    if (sysctl(mib, 4, &kp, &length, NULL, 0) || length != sizeof(kp) ||
-        kp.kp_pid != worker || kp.kp_start.tv_sec <= 0) die("worker_birth_unknown");
+    int status = sysctl(mib, 4, &kp, &length, NULL, 0);
+    if ((status && (errno == ENOENT || errno == ESRCH)) || (!status && !length)) {
+        // KERN_PROC_PID omits zombies on this native kernel. Keep the same
+        // bounded public ALL fallback as the separately qualified metadata tool.
+        mib[2] = KERN_PROC_ALL;
+        size_t bytes = 0;
+        if (sysctl(mib, 3, NULL, &bytes, NULL, 0) || bytes > 16 * 1024 * 1024) die("worker_inventory_unknown");
+        bytes += 64 * sizeof(kp);
+        struct kinfo_proc *all = calloc(1, bytes);
+        if (!all || sysctl(mib, 3, all, &bytes, NULL, 0) || bytes % sizeof(kp)) die("worker_inventory_unknown");
+        int found = 0;
+        for (size_t i = 0; i < bytes / sizeof(kp); i++) if (all[i].kp_pid == worker) { kp = all[i]; found++; }
+        free(all);
+        if (found != 1) die("worker_birth_unknown");
+        length = sizeof(kp); status = 0;
+    }
+    if (status || length != sizeof(kp) || kp.kp_pid != worker || kp.kp_ppid != getpid() ||
+        kp.kp_start.tv_sec <= 0) die("worker_birth_unknown");
     printf("{\"event\":\"worker\",\"pid\":%d,\"birth_sec\":%lld,\"birth_usec\":%ld,"
            "\"source_dev\":%llu,\"source_ino\":%llu}\n", (int)worker,
            (long long)kp.kp_start.tv_sec, kp.kp_start.tv_usec,
@@ -455,9 +471,17 @@ int main(int argc, char **argv)
         if ((fds[i] = fcntl(fds[i], F_DUPFD_CLOEXEC, 16)) < 0) die("fd_hold");
     struct rlimit core = {0, 0};
     if (setrlimit(RLIMIT_CORE, &core)) die("core_limit");
+    int birth_gate[2];
+    if (pipe(birth_gate)) die("birth_gate_create");
     worker = fork();
     if (worker < 0) die("fork");
     if (!worker) {
+        close(birth_gate[1]);
+        char release;
+        ssize_t received;
+        do { received = read(birth_gate[0], &release, 1); } while (received < 0 && errno == EINTR);
+        if (received != 1 || release != 'G') _exit(124);
+        close(birth_gate[0]);
         if (dup2(log, 1) < 0 || dup2(log, 2) < 0 || dup2(fds[3], 0) < 0 ||
             dup2(fds[0], 3) < 0 || dup2(fds[1], 4) < 0 || dup2(fds[2], 5) < 0) _exit(125);
         char home_env[sizeof(home) + 6];
@@ -490,12 +514,14 @@ int main(int argc, char **argv)
 #endif
         _exit(127);
     }
+    close(birth_gate[0]);
+    birth();
+    if (write(birth_gate[1], "G", 1) != 1 || close(birth_gate[1])) die("birth_gate_release");
     for (size_t i = 0; i < sizeof(fds) / sizeof(*fds); i++) close(fds[i]);
     close(input[0]); close(acknowledgement[1]); close(log); close(enginefd);
 #ifdef BROKER_CRYFS
     close(authority[0]);
 #endif
-    birth();
     /* Unbuffered stdin: never prefetch a later control command into a secret. */
     char password[65538];
     size_t used = 0;

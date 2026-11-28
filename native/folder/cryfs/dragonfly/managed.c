@@ -46,6 +46,14 @@ static int same_directory(int fd,const char *path,uid_t uid) {
         held.st_uid==uid && !(held.st_mode&0022) && held.st_dev==alias.st_dev && held.st_ino==alias.st_ino;
 }
 
+static int readable_fifo(int fd) {
+    struct stat info;
+    int flags=fcntl(fd,F_GETFL);
+    // DragonFly pipe endpoints are bidirectional and report O_RDWR. The
+    // inherited endpoint is readable; its exclusive peer stays in the broker.
+    return flags>=0 && (flags&O_ACCMODE)!=O_WRONLY && !fstat(fd,&info) && S_ISFIFO(info.st_mode);
+}
+
 int df_cryfs_bootstrap(int argc,const char *argv[]) {
     if(admitted || getuid() || geteuid() || (argc!=4 && argc!=8) || strcmp(argv[1],"-f")) return -1;
     if(argc==8 && (strcmp(argv[2],"--cipher") || strcmp(argv[3],"aes-256-gcm") ||
@@ -65,12 +73,12 @@ int df_cryfs_bootstrap(int argc,const char *argv[]) {
     if(snprintf(target,sizeof(target),"%s/m",prefix)>=(int)sizeof(target) ||
        snprintf(localstate,sizeof(localstate),"%s/s",prefix)>=(int)sizeof(localstate) ||
        strcmp(target,mount_path) || strcmp(localstate,state_path)) return -1;
-    struct stat state,mount_target,fuse,device,ack,input,authority;
+    struct stat state,mount_target,fuse,device,ack,input;
     if(lstat(prefix,&state) || !S_ISDIR(state.st_mode) || state.st_uid || state.st_mode&0022 ||
        lstat(target,&mount_target) || !S_ISDIR(mount_target.st_mode) || mount_target.st_uid || (mount_target.st_mode&07777) ||
        stat("/dev/fuse",&device) || fstat(3,&fuse) || !S_ISCHR(fuse.st_mode) || fuse.st_rdev!=device.st_rdev ||
        fstat(5,&ack) || !S_ISFIFO(ack.st_mode) || fstat(0,&input) || !S_ISFIFO(input.st_mode) ||
-       fstat(7,&authority) || !S_ISFIFO(authority.st_mode) || (fcntl(7,F_GETFL)&O_ACCMODE)!=O_RDONLY ||
+       !readable_fifo(7) ||
        !same_directory(4,source_path,uid) || !same_directory(6,state_path,uid)) return -1;
     if(df_key_arena_init()) return -1;
     struct sigaction action;memset(&action,0,sizeof(action));action.sa_handler=SIG_IGN;
