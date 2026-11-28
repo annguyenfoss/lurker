@@ -509,7 +509,7 @@ admission; adding this entry alone does not qualify it.
 
 ### GELI file-container product route
 
-The core uses marker4 for writable XFS/Btrfs GELI file containers, with native
+The current core requires marker5 for writable XFS/Btrfs GELI file containers, with native
 512-byte geometry and the persisted root Registry lease. Native/core bootstrap,
 new-root initialization, public cleanup and recovery controls passed before this
 route was enabled. Installed CLI/helper/desktop/package qualification is recorded
@@ -527,7 +527,7 @@ sudo install -o root -g wheel -m 0555 /absolute/output/lkl/lklfuse /usr/local/sb
 sudo /usr/local/sbin/lklfuse-host-guardian --freebsd-guardian-version
 ```
 
-The marker must be `freebsd-lkl-guardian-4`; an old stock lklfuse binary cannot
+The marker must be `freebsd-lkl-guardian-5`; an old stock lklfuse binary cannot
 satisfy this contract. The driver and native FUSE remain external dependencies,
 not private Lurker encryption engines. Every privileged executable and ancestor
 must be administrator-controlled. No user-owned build executable is elevated.
@@ -551,6 +551,10 @@ root-controlled character-device identity, exact native512 geometry, held source
 custody and the same checked native flush/close sequence. Raw unrelated disks,
 noncanonical md numbers, nested device aliases and paths outside `/dev` are
 rejected. The shared v2 protocol and audited embedded kernel are unchanged.
-Marker5 component preparation does not change the core's marker4 product route
-or admit VeraCrypt/physical XFS/Btrfs; those require actual native transport and
-persisted core evidence before integration.
+The preceding installed GELI qualification retains its marker4 artifact identity.
+The current core's marker5 transition requires its own GELI regression. Its
+internal VeraCrypt lease additionally binds the existing encrypted source and
+auxiliary-generation/kernel-md recovery proof; an absent mapper is accepted only
+after a live completed drain and that independent recovery verification. Public
+VeraCrypt and physical XFS/Btrfs guards remain in place pending native transport,
+core and installed product qualification.

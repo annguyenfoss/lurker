@@ -1,0 +1,73 @@
+{
+  "suite": "freebsd-native-guardian05-core-geli-veracrypt",
+  "privilege_route": "build as login caller; root-controlled installed driver/test ELFs; actual native GELI and private VeraCrypt transport",
+  "stages": [
+    {
+      "name": "workspace-check",
+      "commands": [
+        [
+          "env",
+          "CARGO_HOME=/srv/lurker-fresh-20261127/cargo-home",
+          "CARGO_TARGET_DIR=/srv/lurker-fresh-20261127/cache/cargo/2cdf04fe079cd0fda5b5/target",
+          "CARGO_PROFILE_DEV_DEBUG=0",
+          "CARGO_INCREMENTAL=0",
+          "CARGO_BUILD_JOBS=2",
+          "cargo",
+          "check",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ]
+      ],
+      "timeout": 1800
+    },
+    {
+      "name": "workspace-test",
+      "commands": [
+        [
+          "env",
+          "CARGO_HOME=/srv/lurker-fresh-20261127/cargo-home",
+          "CARGO_TARGET_DIR=/srv/lurker-fresh-20261127/cache/cargo/2cdf04fe079cd0fda5b5/target",
+          "CARGO_PROFILE_DEV_DEBUG=0",
+          "CARGO_INCREMENTAL=0",
+          "CARGO_BUILD_JOBS=2",
+          "cargo",
+          "test",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ]
+      ],
+      "timeout": 1800
+    },
+    {
+      "name": "geli-guardian05-core",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/core-guardian-pilot.py",
+          "--attempt",
+          "7",
+          "--backend",
+          "geli"
+        ]
+      ],
+      "timeout": 2400
+    },
+    {
+      "name": "veracrypt-guardian05-core",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/core-guardian-pilot.py",
+          "--attempt",
+          "8",
+          "--backend",
+          "veracrypt"
+        ]
+      ],
+      "timeout": 2400
+    }
+  ],
+  "artifacts": []
+}

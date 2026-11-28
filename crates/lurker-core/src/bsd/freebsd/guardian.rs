@@ -11,7 +11,7 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 const COMPONENT: &str = "/usr/local/sbin/lklfuse-host-guardian";
-const MARKER: &str = "freebsd-lkl-guardian-4";
+const MARKER: &str = "freebsd-lkl-guardian-5";
 const FRAME: usize = 512;
 pub(in crate::bsd) const INITIALIZATION_PARENT: &str = "/var/run/lurker-init";
 
@@ -131,14 +131,16 @@ struct Provider {
 }
 
 impl Provider {
-    fn capture(path: &Path) -> AppResult<Self> {
+    fn capture(path: &Path, backend: crate::VolumeType) -> AppResult<Self> {
         let canonical =
             fs::canonicalize(path).map_err(|e| AppError::io("Resolve LKL provider", e))?;
         let m = fs::symlink_metadata(path).map_err(|e| AppError::io("Inspect LKL provider", e))?;
         let name = path.to_str().ok_or_else(retained)?;
-        let unit = name
-            .strip_prefix("/dev/md")
-            .and_then(|s| s.strip_suffix(".eli"));
+        let unit = name.strip_prefix("/dev/md").and_then(|s| match backend {
+            crate::VolumeType::Geli => s.strip_suffix(".eli"),
+            crate::VolumeType::Veracrypt => Some(s),
+            _ => None,
+        });
         if canonical != path
             || !m.file_type().is_char_device()
             || m.uid() != 0
@@ -184,7 +186,11 @@ pub(in crate::bsd) struct Lease {
     provider: Provider,
     source: PathBuf,
     source_identity: Identity,
-    backing: String,
+    backing: Option<String>,
+    #[serde(default = "geli_backend")]
+    backend: crate::VolumeType,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    veracrypt_binding: Option<String>,
     target: PathBuf,
     underlay: Identity,
     payload_uid: u32,
@@ -192,6 +198,22 @@ pub(in crate::bsd) struct Lease {
     process: Option<Process>,
     // Root-private Registry data. Never expose the session nonce in API/output.
     running_context: Option<Vec<u8>>,
+}
+
+fn geli_backend() -> crate::VolumeType {
+    crate::VolumeType::Geli
+}
+
+fn veracrypt_binding(session: &Session) -> AppResult<Option<String>> {
+    session
+        .veracrypt_proof
+        .as_ref()
+        .map(|proof| {
+            let bytes = serde_json::to_vec(proof)
+                .map_err(|e| AppError::new(format!("Encode native VeraCrypt binding: {e}")))?;
+            Ok(crate::sha256::hex_digest(&bytes))
+        })
+        .transpose()
 }
 
 #[derive(Deserialize)]
@@ -240,7 +262,10 @@ impl Lease {
         if owner.uid == 0
             || !matches!(filesystem, "xfs" | "btrfs")
             || session.readonly
-            || session.backend != crate::VolumeType::Geli
+            || !matches!(
+                session.backend,
+                crate::VolumeType::Geli | crate::VolumeType::Veracrypt
+            )
             || session.physical.is_some()
         {
             return Err(retained());
@@ -250,8 +275,10 @@ impl Lease {
         if exec(COMPONENT, &args(&["--freebsd-guardian-version"]), None)?.trim() != MARKER {
             return Err(retained());
         }
-        let provider =
-            Provider::capture(Path::new(session.mapped.as_deref().ok_or_else(retained)?))?;
+        let provider = Provider::capture(
+            Path::new(session.mapped.as_deref().ok_or_else(retained)?),
+            session.backend,
+        )?;
         if fs::canonicalize(target).map_err(|e| AppError::io("Resolve LKL target", e))? != target {
             return Err(retained());
         }
@@ -261,6 +288,14 @@ impl Lease {
             return Err(AppError::new("The FreeBSD guardian requires an empty private mountpoint owned by the invoking user."));
         }
         crate::trust::trusted_runtime_directory(target.parent().ok_or_else(retained)?)?;
+        let vc_binding = veracrypt_binding(session)?;
+        if (session.backend == crate::VolumeType::Geli
+            && (session.backing.is_none() || vc_binding.is_some()))
+            || (session.backend == crate::VolumeType::Veracrypt
+                && (session.backing.is_some() || vc_binding.is_none()))
+        {
+            return Err(retained());
+        }
         let directory = registry.directory.join(format!("guardian-{}", session.id));
         fs::DirBuilder::new()
             .mode(0o700)
@@ -277,7 +312,9 @@ impl Lease {
             provider,
             source: session.source.clone(),
             source_identity: session.identity.clone(),
-            backing: session.backing.clone().ok_or_else(retained)?,
+            backing: session.backing.clone(),
+            backend: session.backend,
+            veracrypt_binding: vc_binding,
             target: target.into(),
             underlay: Identity::from_metadata(&m)?,
             payload_uid: owner.uid,
@@ -300,7 +337,19 @@ impl Lease {
     }
 
     fn check_session(&self, registry: &Registry, session: &Session) -> AppResult<()> {
-        if session.backend != crate::VolumeType::Geli
+        let vc_binding = veracrypt_binding(session)?;
+        if session.backend != self.backend
+            || !matches!(
+                self.backend,
+                crate::VolumeType::Geli | crate::VolumeType::Veracrypt
+            )
+            || self.backend == crate::VolumeType::Geli && self.veracrypt_binding.is_some()
+            || self.backend == crate::VolumeType::Veracrypt
+                && (self.veracrypt_binding.is_none()
+                    || vc_binding
+                        .as_ref()
+                        .is_some_and(|proof| Some(proof) != self.veracrypt_binding.as_ref())
+                    || session.mapped.is_some() && vc_binding.is_none())
             || session.readonly
             || session.physical.is_some()
             || !matches!(self.filesystem.as_str(), "xfs" | "btrfs")
@@ -309,12 +358,17 @@ impl Lease {
             || self.source != session.source
             || self.source_identity.dev != session.identity.dev
             || self.source_identity.ino != session.identity.ino
-            || session.backing.as_ref().is_some_and(|b| b != &self.backing)
+            || session
+                .backing
+                .as_ref()
+                .is_some_and(|b| Some(b) != self.backing.as_ref())
             || session
                 .mapped
                 .as_ref()
                 .is_some_and(|m| Path::new(m) != self.provider.path)
-            || session.mapped.is_some() && session.backing.is_none()
+            || session.mapped.is_some()
+                && self.backend == crate::VolumeType::Geli
+                && session.backing.is_none()
             || session
                 .intended_mountpoint
                 .as_ref()
@@ -615,13 +669,27 @@ pub(in crate::bsd) fn reconcile(registry: &Registry, session: &mut Session) -> A
     }
     if let Some(mapped) = &session.mapped {
         if Path::new(mapped).exists() {
-            if Provider::capture(Path::new(mapped))? != lease.provider {
+            if Provider::capture(Path::new(mapped), session.backend)? != lease.provider {
                 return Err(retained());
             }
-        } else if !matches!(session.freebsd_detach, Some(super::DetachIntent::Geli))
-            || reply.state != 6
-        {
-            return Err(retained());
+        } else {
+            if reply.state != 6 {
+                return Err(retained());
+            }
+            match session.backend {
+                crate::VolumeType::Geli
+                    if matches!(session.freebsd_detach, Some(super::DetachIntent::Geli)) =>
+                {
+                    ()
+                }
+                crate::VolumeType::Veracrypt => {
+                    let proof = session.veracrypt_proof.as_ref().ok_or_else(retained)?;
+                    // Reuse the existing source/auxiliary-generation/kernel-md
+                    // recovery proof; vanished paths alone authorize nothing.
+                    super::super::veracrypt::verify_recovery_proof(&session.source, mapped, proof)?;
+                }
+                _ => return Err(retained()),
+            }
         }
     }
     let current = super::super::mounts()?;
@@ -713,7 +781,9 @@ mod tests {
             },
             source: session.source.clone(),
             source_identity: session.identity.clone(),
-            backing: session.backing.clone().unwrap(),
+            backing: session.backing.clone(),
+            backend: crate::VolumeType::Geli,
+            veracrypt_binding: None,
             target: work.path().join("target"),
             underlay: Identity { dev: 8, ino: 9 },
             payload_uid: 1300,
@@ -742,7 +812,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "requires installed root-controlled native guardian4, root test ELF, idle native registry and disposable FreeBSD GELI fixtures"]
+    #[ignore = "requires installed root-controlled native guardian5, root test ELF, idle registry and disposable native GELI/VeraCrypt fixtures"]
     fn native_new_filesystem_owner_and_persisted_core_bootstrap() {
         use super::super::super::{Credential, Mounted};
         use crate::CreateFilesystem;
@@ -751,6 +821,11 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         use std::os::unix::process::CommandExt;
         super::super::super::require_root().unwrap();
+        let backend = match std::env::var("LURKER_GUARDIAN_NATIVE_BACKEND").as_deref() {
+            Ok("geli") | Err(_) => crate::VolumeType::Geli,
+            Ok("veracrypt") => crate::VolumeType::Veracrypt,
+            _ => panic!("Unsupported native test transport"),
+        };
         let owner = crate::new_filesystem::invoking_owner().unwrap();
         assert_eq!(owner.uid, 1300);
         let registry = Registry::open().unwrap();
@@ -777,7 +852,7 @@ mod tests {
             "component_sha256": component_hash(Path::new(COMPONENT)).unwrap(),
             "payload_script_sha256": crate::sha256::hex_digest(&crate::trust::trusted_runtime_file(payload_script, 1024 * 1024).unwrap()),
             "payload_helper_sha256": crate::sha256::hex_digest(&crate::trust::trusted_runtime_file(&payload_helper, 1024 * 1024).unwrap()),
-            "rows": [], "status": "running"});
+            "backend": backend, "rows": [], "status": "running"});
         let write_receipt = |value: &serde_json::Value| {
             let bytes = serde_json::to_vec_pretty(value).unwrap();
             let mut file = OpenOptions::new()
@@ -854,26 +929,56 @@ mod tests {
             receipt["rows"].as_array_mut().unwrap().push(serde_json::json!({"filesystem": filesystem, "image": image, "target": target, "phases": [], "status": "running"}));
             write_receipt(&receipt);
             for operation in ["write", "append", "verify"] {
-                let backing = super::super::attach_file(&image, false).unwrap();
+                let backing = if backend == crate::VolumeType::Geli {
+                    Some(super::super::attach_file(&image, false).unwrap())
+                } else {
+                    None
+                };
                 let mut session = old_session();
+                session.backend = backend;
                 session.id = super::super::super::unique_id();
                 session.source = image.clone();
                 session.identity = Identity::read(&image).unwrap();
-                session.backing = Some(backing.clone());
+                session.backing = backing.clone();
                 session.mapped = None;
                 session.intended_mountpoint = Some(target.clone());
                 registry.save(&session).unwrap();
                 if operation == "write" {
-                    super::super::format_with_filesystem(
-                        &backing,
-                        crate::CreateCipher::Aes,
-                        &credential,
-                        Some(selected),
-                    )
-                    .unwrap();
+                    if backend == crate::VolumeType::Geli {
+                        super::super::format_with_filesystem(
+                            backing.as_deref().unwrap(),
+                            crate::CreateCipher::Aes,
+                            &credential,
+                            Some(selected),
+                        )
+                        .unwrap();
+                    } else {
+                        super::super::super::veracrypt::format_with_managed(
+                            &image,
+                            file.metadata().unwrap().len() / (1024 * 1024),
+                            crate::CreateCipher::Aes,
+                            &credential,
+                            &super::super::super::managed_veracrypt(&registry).unwrap(),
+                        )
+                        .unwrap();
+                    }
                 }
-                let mapped = super::super::unlock(&backing, false, &credential).unwrap();
+                let mapped = if backend == crate::VolumeType::Geli {
+                    super::super::unlock(backing.as_deref().unwrap(), false, &credential).unwrap()
+                } else {
+                    super::super::super::veracrypt::unlock_with_managed(
+                        &image,
+                        false,
+                        &credential,
+                        &super::super::super::managed_veracrypt(&registry).unwrap(),
+                    )
+                    .unwrap()
+                };
                 session.mapped = Some(mapped.clone());
+                if backend == crate::VolumeType::Veracrypt {
+                    super::super::super::capture_veracrypt_recovery(&registry, &mut session)
+                        .unwrap();
+                }
                 registry.save(&session).unwrap();
                 if operation == "write" {
                     super::super::make_selected_filesystem(&mapped, Some(selected)).unwrap();
@@ -979,6 +1084,26 @@ mod tests {
                         .state,
                     2
                 );
+                if backend == crate::VolumeType::Veracrypt {
+                    let mut wrong_proof = saved.clone();
+                    wrong_proof
+                        .freebsd_guardian
+                        .as_mut()
+                        .unwrap()
+                        .veracrypt_binding = Some("0".repeat(64));
+                    assert!(super::super::super::cleanup(&registry, &mut wrong_proof).is_err());
+                    assert_eq!(fs::read(registry.path(&saved)).unwrap(), original_record);
+                    assert_eq!(
+                        saved
+                            .freebsd_guardian
+                            .as_ref()
+                            .unwrap()
+                            .rpc("query")
+                            .unwrap()
+                            .state,
+                        2
+                    );
+                }
                 if operation == "write" {
                     let mut consumer = Command::new("/bin/cat")
                         .current_dir(&active_target)
@@ -1016,6 +1141,14 @@ mod tests {
                     // was interrupted. Live guardian drain still authorizes close.
                     exec("/sbin/umount", &[active_target.as_os_str().into()], None).unwrap();
                 }
+                if backend == crate::VolumeType::Veracrypt && operation == "verify" {
+                    // Simulate death after proven drain and normal native outer
+                    // close, before the mapped field's journal update.
+                    released(&saved).unwrap();
+                    super::super::super::close_mapping(&saved, saved.mapped.as_deref().unwrap())
+                        .unwrap();
+                    assert!(!Path::new(saved.mapped.as_deref().unwrap()).exists());
+                }
                 super::super::super::cleanup(&registry, &mut saved).unwrap();
                 assert!(saved.initialization_directory.is_none());
                 if operation == "write" {
@@ -1036,13 +1169,15 @@ mod tests {
                     .as_array_mut()
                     .unwrap()
                     .push(serde_json::json!({
-                    "operation": operation, "initial_filesystem_uid": initial_uid,
+                    "operation": operation, "backend": backend, "initial_filesystem_uid": initial_uid,
+                    "recover_outer_vc_close_before_journal_update": backend == crate::VolumeType::Veracrypt && operation == "verify",
                     "mountpoint": active_target, "production_create_initialization": operation == "write",
                     "initialization_record_and_leaf_removed": operation == "write",
                     "uid": root_metadata.uid(), "gid": root_metadata.gid(), "mode": "0700",
                     "guardian_pid": pid, "guardian_owned_wait": status,
                     "persisted_lease_reloaded": true, "public_cleanup_path": true,
                     "wrong_source_binding_refused_without_mutation": true,
+                    "wrong_vc_recovery_binding_refused": backend == crate::VolumeType::Veracrypt,
                     "busy_consumer_refusal_retry": operation == "write",
                     "recover_missing_mount_publication": operation == "append",
                     "recover_unmount_before_journal_update": operation == "verify",

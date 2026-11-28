@@ -12,8 +12,9 @@ import subprocess
 
 assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--attempt', type=int, default=6)
+parser.add_argument('--attempt', type=int, default=7)
 parser.add_argument('--recover-retained', action='store_true')
+parser.add_argument('--backend', choices=('geli', 'veracrypt'), default='geli')
 arguments = parser.parse_args()
 assert 1 <= arguments.attempt <= 99
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
@@ -21,7 +22,7 @@ assert json.loads((job.parents[1] / 'active-job/owner.json').read_text())['job']
 base = Path('/srv/lurker-fresh-20261127')
 output = base / f'host-finish-20261128-core-guardian-pilot-{arguments.attempt:02d}'
 output.mkdir(mode=0o700)
-image = base / 'host-finish-20261128-guardian-image-04'
+image = base / 'host-finish-20261128-guardian-image-05'
 driver = Path('/usr/local/sbin/lklfuse-host-guardian')
 prefix = Path(f'/usr/local/libexec/lurker-host-finish-20261128-core-guardian{arguments.attempt:02d}')
 test = prefix / 'lurker-core-tests'
@@ -38,7 +39,7 @@ def trusted(path, directory=False):
         assert stat.S_ISDIR(m.st_mode) if p != path or directory else stat.S_ISREG(m.st_mode)
 
 
-report = dict(source_commit=os.environ['LURKER_TEST_SOURCE_COMMIT'], status='preflight',
+report = dict(source_commit=os.environ['LURKER_TEST_SOURCE_COMMIT'], backend=arguments.backend, status='preflight',
               output=str(output), qualification='Installed core test ELF/new native formats/bootstrap/ownership/live RPC primitives; public product gates remain')
 
 
@@ -71,10 +72,10 @@ else:
     assert not initial_md.strip() and not initial_sessions.strip()
     processes = command(['/bin/ps', '-axo', 'pid,ppid,uid,comm,args'], 'initial-processes').stdout.decode()
     assert not any(len(line.split()) >= 4 and line.split()[3].startswith('lklfuse') for line in processes.splitlines())
-assert digest(image / 'host-tool.json') == 'bd825b9974d8c8be7ff3f3601831b4ba2f1ce89ab1ec5aed5045fae6a7d07f7d'
+assert digest(image / 'host-tool.json') == '0d1a6b892f88b194149ff0d7932efb25f40d73f796e0ea25abfa197411d4ce77'
 manifest = json.loads((image / 'host-tool.json').read_text())
 assert digest(Path(manifest['host_fuse']['path']).resolve()) == manifest['host_fuse']['sha256']
-assert digest(image / 'lklfuse') == manifest['binary_sha256'] == 'faf953f516d30643ce21e4351413056781d22314419c56257f22e2a8d41ab45c'
+assert digest(image / 'lklfuse') == manifest['binary_sha256'] == 'be6c28fd3f5830e692181fa7f514db4b242d6c0f22349ba0b184e5931de22681'
 for name, expected in manifest['guardian_inputs'].items():
     assert digest(Path(name)) == expected
 environment = os.environ.copy()
@@ -111,11 +112,15 @@ if not driver.exists():
     root(['/usr/bin/install', '-o', 'root', '-g', 'wheel', '-m', '0555', image / 'lklfuse', driver], 'install-driver-elf')
 elif digest(driver) != report['driver_sha256']:
     trusted(driver)
-    assert digest(driver) == '096ecce6e190a5bb2c1f7dd6ddbbf2ef25f16a480efc85624634338af4bc973c'
-    previous = Path('/usr/local/libexec/lurker-host-finish-20261128-guardian03/bin/lklfuse')
+    assert digest(driver) == 'faf953f516d30643ce21e4351413056781d22314419c56257f22e2a8d41ab45c'
+    previous = Path('/usr/local/libexec/lurker-host-finish-20261128-guardian04/bin/lklfuse')
+    if not previous.parent.parent.exists():
+        root(['/bin/mkdir', '-m', '0755', previous.parent.parent], 'preserve-driver04-prefix')
+        root(['/bin/mkdir', '-m', '0755', previous.parent], 'preserve-driver04-bin')
+        root(['/usr/bin/install', '-o', 'root', '-g', 'wheel', '-m', '0555', driver, previous], 'preserve-driver04-elf')
     trusted(previous)
     assert digest(previous) == digest(driver)
-    staged = driver.with_name('.lklfuse-host-guardian-host-finish-04')
+    staged = driver.with_name('.lklfuse-host-guardian-host-finish-05')
     assert not staged.exists()
     root(['/usr/bin/install', '-o', 'root', '-g', 'wheel', '-m', '0555', image / 'lklfuse', staged], 'stage-driver-elf')
     trusted(staged)
@@ -125,7 +130,7 @@ trusted(test)
 trusted(driver)
 assert digest(test) == report['test_sha256'] and digest(driver) == report['driver_sha256']
 case = 'recover_native_core_pilot02_by_saved_live_binding' if arguments.recover_retained else 'native_new_filesystem_owner_and_persisted_core_bootstrap'
-test_args = ['/usr/local/bin/sudo', '-n', str(test), '--ignored', '--exact',
+test_args = ['/usr/local/bin/sudo', '-n', '/usr/bin/env', 'LURKER_GUARDIAN_NATIVE_BACKEND=' + arguments.backend, str(test), '--ignored', '--exact',
              'bsd::freebsd::guardian::tests::' + case,
              '--nocapture', '--test-threads=1']
 with (output / 'native-test.stdout').open('xb') as out, (output / 'native-test.stderr').open('xb') as err:
@@ -155,7 +160,7 @@ native = json.loads(root(['/bin/cat', fixture / receipt_name], 'native-receipt')
 if arguments.recover_retained:
     assert native['status'] == 'closed' and native['original_failure_preserved'] and not native['new_parent_owned_guardian_wait']
 else:
-    assert native['status'] == 'passed' and len(native['rows']) == 2
+    assert native['status'] == 'passed' and native['backend'] == arguments.backend and len(native['rows']) == 2
     assert all(len(row['phases']) == 3 and row['status'] == 'passed' for row in native['rows'])
 assert not root(['/sbin/mdconfig', '-lv'], 'final-md').stdout.strip()
 assert not root(['/usr/bin/find', '/var/run/lurker-bsd', '-maxdepth', '1', '-type', 'f', '-name', '*.json'], 'final-sessions').stdout.strip()
