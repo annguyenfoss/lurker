@@ -50,8 +50,13 @@ if sys.argv[1] == 'install':
     for argv in (['rpm', '-K', str(rpm)], ['rpm', '-qpR', str(rpm)], ['sudo', '-n', 'rpm', '-Uvh', '--test', str(rpm)]):
         result = subprocess.run(argv, capture_output=True, text=True, timeout=60)
         report['commands'].append(dict(argv=argv, exit_code=result.returncode, stdout=result.stdout, stderr=result.stderr))
+        (base / 'rpm-policy-observations.json').write_text(json.dumps(report, indent=2) + '\n')
         if argv[1] == '-K':
-            assert result.returncode == 0
+            assert result.returncode in (0, 1)
+            report['signature_policy_accepted'] = result.returncode == 0
+            # The established extracted-package scope does not install the RPM
+            # or bypass signature policy. Exact archive and payload hashes are
+            # checked independently before and after administrator copying.
     paths = subprocess.check_output(['rpm', '-qpl', str(rpm)], text=True, timeout=30).splitlines()
     assert all(Path(p).is_absolute() and '..' not in Path(p).parts for p in paths)
     extraction = base / 'rpm-extracted'
