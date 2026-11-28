@@ -60,8 +60,8 @@
           "fixed_support": "5/5"
         }
       ],
-      "plan_commit": "f54c195b3bfa61e21d048df096f00b30d3612f16",
-      "plan_sha256": "3d4542002a12cad9752fd64f10842a9bacd4018d20e8544e0361ea5b27bbecac"
+      "plan_commit": "a2a397ffc174325feb425e0d92da6d52c516f452",
+      "plan_sha256": "59b2a4d7fc0f603fa77d61763c698d4ea4219ba6882b48eca166272da97f03df"
     },
     {
       "host": "debian",
@@ -126,8 +126,8 @@
           "fixed_support": "5/5"
         }
       ],
-      "plan_commit": "c619cce02133012601b458b38b589bae51bd90c1",
-      "plan_sha256": "9e87ea11d88374aa2ee462438fa8368b980ae428679e839d173a4149f1bbaf18"
+      "plan_commit": "d2502b02d26dd86e0a9361f5a751d1fc910c91de",
+      "plan_sha256": "b8337245af79c098e22c926c609bc2e3a1e59e33f222b1f263a56546630907c5"
     },
     {
       "host": "ubuntu",
@@ -188,8 +188,8 @@
           "fixed_support": "5/5"
         }
       ],
-      "plan_commit": "ba1f55e7f08ef16e12590636882c803c2343edf0",
-      "plan_sha256": "caf63540b6837fd5e8fd0db123dc24b5f7b01656620fe118167d1f686b24b34d"
+      "plan_commit": "8b51919a2e5118f3e7cbc92c1e75038467659cac",
+      "plan_sha256": "48aaa8c3a6102c8cf2e0554a42f50e6b969153fd1f755f0ef5ad1be03b970715"
     },
     {
       "host": "fedora",
@@ -250,8 +250,8 @@
           "fixed_support": "5/5"
         }
       ],
-      "plan_commit": "eaad6a5a35b0e84571653036269a3855cd551d7b",
-      "plan_sha256": "689ec2fdaa03d260566a86341002e6ae1971120f1a29a24eb51dd3e44cafb3f8"
+      "plan_commit": "cebb796074200deedd2d6e78a1d3a2f43a5e1ec4",
+      "plan_sha256": "989bf91d0cf812d7104c4c2d03c1a2c87e7f05992315b1c8ce77bf24b3a547ba"
     },
     {
       "host": "opensuse",
@@ -345,8 +345,8 @@
         }
       ],
       "closed_pairs": [],
-      "plan_commit": "b043b770b8dfd3ccc9e0aaaedd5607dfef4b8523",
-      "plan_sha256": "271ba4e644ca9d029d31ca63cb3ad6863470d32ae9d6c753056c9ef3321e9a77"
+      "plan_commit": "f9aa2b736ea5aac0ef197cbd20690c15691108d6",
+      "plan_sha256": "0d411569adcbbe21afa0c3ebfabb954aa9f2c478aa7742b56f27136a92f43ba7"
     },
     {
       "host": "gentoo",
@@ -401,8 +401,8 @@
           "fixed_support": "5/5"
         }
       ],
-      "plan_commit": "8f30e56fcd3444ef5dfc7fe5e7cb7600d52e8b8d",
-      "plan_sha256": "49f905d81691ad386e1364291272973541d0ddac685eec149f941788f525d85d"
+      "plan_commit": "a4fbf87820a24b813be300443eb079a3bed75e42",
+      "plan_sha256": "7cae5e5fb5326fc29c2bd9c8a6d26870c84ce3b958ad88e642fdd85f628479f7"
     },
     {
       "host": "freebsd",
@@ -508,8 +508,8 @@
           "fixed_support": "1/5"
         }
       ],
-      "plan_commit": "e282d2db64846366d7d5f5353712a3672218600d",
-      "plan_sha256": "846e76f6f6ef3531443361d163504c3e978a9164ec309b00fba90a61844afba2"
+      "plan_commit": "2fbec3ef5dd760197c07633774cdad6f7647cb10",
+      "plan_sha256": "63376b0b7da8fa498087041153c63a8ca0d43fe510d6960e1ed95c2ae4c18f14"
     },
     {
       "host": "netbsd",
@@ -594,8 +594,8 @@
           "fixed_support": "0/5"
         }
       ],
-      "plan_commit": "f734db2c5f9e05c6b580c0104b34a3947e1f9fa9",
-      "plan_sha256": "5aa8b035e3d6540e95c767c982bfffd1d85f5c5400840e7588f58e6724d9d44d"
+      "plan_commit": "8cf41f1c89dd50a05bf0dbaabe2f37067b49842a",
+      "plan_sha256": "2a29ba6787f489fd08c77ed7971f004f8386700d7fb7485ac2b96eea7f93a234"
     },
     {
       "host": "openbsd",
@@ -644,8 +644,8 @@
           "fixed_support": "0/5"
         }
       ],
-      "plan_commit": "bca6f97b44e1b90cda64e636a78db2efe3c28929",
-      "plan_sha256": "2d94295ba779a6d51d69a6431ca61ab404b9bf9dfedcdddfe9536def4fdcd7a1"
+      "plan_commit": "4b6ee659db1c95d0d82b5cb4b266d30cf7229480",
+      "plan_sha256": "6d1633fd27208b6efe355de1addd80c98b32d809b1cba4c980578b83277d4e66"
     },
     {
       "host": "dragonflybsd",
@@ -730,8 +730,8 @@
           "fixed_support": "0/5"
         }
       ],
-      "plan_commit": "09c511bd5bdf1f09e5c715557614eb80dd1d8086",
-      "plan_sha256": "42a1914c4755091889413e6b3181c1c935a24dc9d58b6cc094e9906611c87ab5"
+      "plan_commit": "eb3f5229ad5a02e43bf3cdca3a925e40d0d14bd9",
+      "plan_sha256": "0dc304907f1687137899214bb5d244845d81b7eb3b62c13152605fe7fb3e0f16"
     },
     {
       "host": "macos",
@@ -806,19 +806,33 @@
           "fixed_support": "4/5"
         }
       ],
-      "plan_commit": "2fd61a1c52a230c78525ba8eceb0b7d64a27139b",
-      "plan_sha256": "59eaf0a81cfc624072629557cd5aecfb63da383ea7b9010407a331a90546eea1"
+      "plan_commit": "ef1a03f602d2cb12dc03959ca6d8f7e6276fb845",
+      "plan_sha256": "671afc7c7732689ffae9bd4ee8e394c2040a7d47cbedd573dca9a58038107ab0"
     }
   ],
   "validation": {
     "standalone_host_plans": 11,
     "remaining_pairs": 45,
-    "protected_finished_pairs": 65,
     "remaining_tags": 108,
+    "protected_finished_pairs": 65,
     "support_matches_final_snapshot": true,
     "preexisting_work_preserved": true,
+    "four_goal_sections_and_special_notes_in_every_plan": true,
+    "standalone_access_worktree_evidence_and_resume_context": true,
     "engineering_tests_run": false,
     "remote_host_changes": false,
     "subagents_launched": false
-  }
+  },
+  "launch_mode": "one independent Codex instance per host; read its absolute goal-prompt path and carry it out",
+  "parent_session_required": false,
+  "worktree_policy": "mandatory dedicated sibling branch/worktree; preserve canonical checkout",
+  "coordination_root": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/coordination",
+  "prompt_structure": [
+    "context and goal",
+    "prerequisites, tools and host access",
+    "ordered retained work",
+    "benchmark and definition of done",
+    "special notes: minimal integration and kernel scope"
+  ],
+  "coordination_policy": "per-host status JSON and atomic host claim; no parent session or new service framework"
 }
