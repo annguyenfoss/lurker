@@ -100,14 +100,14 @@ def main():
             os.fsync(stream.fileno())
         temp.replace(receipt_path)
 
-    def run(argv, timeout=45, credential_input=None):
+    def run(argv, timeout=45, credential_input=None, expected=0):
         log = output / ("command-%02d.log" % len(result["commands"]))
         with log.open("wb") as stream:
             process = subprocess.run(list(map(str, argv)), input=credential_input, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
-        result["commands"].append({"argv": list(map(str, argv)), "exit": process.returncode,
+        result["commands"].append({"argv": list(map(str, argv)), "exit": process.returncode, "expected":expected,
                                     "log": str(log), "sha256": sha(log)})
         save()
-        if process.returncode:
+        if process.returncode != expected:
             raise RuntimeError("native pilot command failed: " + str(log))
         return log.read_text()
 
@@ -134,6 +134,10 @@ def main():
                 (parent/"a").mkdir(mode=0o711);(parent/"a/view").mkdir(mode=0o700)
                 self.mount=parent/"a/view"
             self.cached_mount = self.mount
+            self.underlay=None
+            if args.product_target_control:
+                metadata=self.mount.stat()
+                self.underlay=[metadata.st_dev,metadata.st_ino,metadata.st_uid,metadata.st_gid,stat.S_IMODE(metadata.st_mode)]
             self.label = self.state / "fuse"
             self.pending = b""
             self.stderr = (output / ("broker-%d.stderr" % len(active))).open("wb")
@@ -146,6 +150,9 @@ def main():
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr,
                 start_new_session=True, bufsize=0)
             self.record = {"launcher_pid": self.process.pid, "state": str(self.state), "events": []}
+            if self.underlay is not None:
+                self.record["target_underlay_before"]=self.underlay
+                self.record["accepted_target"]=str(self.mount)
             result["brokers"].append(self.record)
             active.append(self)
             save()
@@ -214,7 +221,15 @@ def main():
                 if args.engine in ["cryfs", "cryptomator"] and any(row.split()[1] in [str(self.state / "b"), str(self.state / "s")]
                         for row in subprocess.check_output(["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):
                     raise RuntimeError("Managed source/state alias remains after normal close")
+                self.check_underlay()
             save()
+
+        def check_underlay(self):
+            if self.underlay is None:return
+            metadata=self.mount.stat()
+            actual=[metadata.st_dev,metadata.st_ino,metadata.st_uid,metadata.st_gid,stat.S_IMODE(metadata.st_mode)]
+            if actual!=self.underlay:raise RuntimeError("caller target underlay identity/metadata changed")
+            self.record["target_underlay_after"]=actual
 
     try:
         payload = Path.home() / ".cache/lurker/native-fresh-20261127-dragonflybsd/evidence"
@@ -237,6 +252,23 @@ def main():
             run([args.prefix / args.engine, "-q", "-init", "-passfile", credential, source], 120)
         elif args.engine == "cryptomator":
             run([args.prefix / args.engine, "init", source], 120, password+b"\n")
+        if args.product_target_control:
+            negative=fixture/"target-refusals";negative.mkdir(mode=0o700)
+            nonempty=negative/"nonempty";nonempty.mkdir(mode=0o700)
+            (nonempty/"keep").write_bytes(b"caller-owned existing data\n")
+            alias=negative/"alias";alias.symlink_to(nonempty,target_is_directory=True)
+            result["target_admission_refusals"]=[]
+            for target in [nonempty,alias,source]:
+                state=Path("/var/run/ldf-"+secrets.token_hex(8))
+                command=["sudo","-n",args.prefix/"broker",source,state,args.prefix/args.engine]
+                if args.engine in ["cryfs","cryptomator"]:command.append(localstate)
+                command.append(target)
+                reply=[json.loads(line) for line in run(command,credential_input=b"dummy-never-read\n",expected=1).splitlines()]
+                if state.exists() or any(e["event"] not in ["target_not_empty","target_owner_or_underlay"] for e in reply) or not reply:
+                    raise RuntimeError("target refusal did not occur before session/native mount acquisition")
+                result["target_admission_refusals"].append({"target":str(target),"reply":reply,"state_absent":True})
+            if (nonempty/"keep").read_bytes()!=b"caller-owned existing data\n":raise RuntimeError("existing target data changed")
+            save()
         first = Broker()
         first.guard()
         if args.engine == "cryfs":
@@ -360,6 +392,7 @@ print(json.dumps({'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'egid'
             raise RuntimeError("reconnected supervisor did not exit zero")
         third.record["exit"] = third.process.returncode
         third.stderr.close()
+        third.check_underlay()
         if any(row.split()[1] == str(third.mount) for row in subprocess.check_output(
                 ["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):
             raise RuntimeError("reconnected close left a native mount")
