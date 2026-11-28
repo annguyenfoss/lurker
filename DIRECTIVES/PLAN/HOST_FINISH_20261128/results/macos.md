@@ -1,17 +1,71 @@
-# macOS host finish — CLI results and the strict ext4 comparator constraint
+# macOS host finish — native-only CLI policy implemented
 
 The current user instruction is: “testing the desktop app is OUT of scope.
 only need to test cli”. That instruction supersedes the earlier desktop
-qualification wording for this completion batch. Nine named tasks are complete
-within that CLI scope. EXT4-GOCRYPTFS-RMDIR has a passing configured CLI workflow
-and now an independent pristine native-upstream reproduction, but the literal
-pristine-upstream **FSKit** comparison remains unavailable at the original pins.
-Accepting the native comparison in its place is a scope decision under section 4
-of the host plan; this report does not silently count it as the requested FSKit
-result. No additional product repair is indicated by these controls. Actual
-release-desktop storage interaction was not performed and is not a pending gate.
+qualification wording for this completion batch. The user subsequently approved
+native macFUSE/kext for VeraCrypt and local FUSE-T/FSKit for the three directory
+methods, retaining network implementation code without selecting it for new
+product mounts. That policy is now implemented and CLI-qualified below. The
+pristine ext4 control retains its explicitly different native transport; no
+source-pristine FSKit result is claimed or required to deliver this policy.
+Actual release-desktop storage interaction was not performed and is not a gate.
 Earlier helper/callback results remain historical integration evidence.
 No capability rating was changed. Buran was never rebooted or shut down.
+
+
+## Native-only product policy implementation
+
+Product source: `52e62497647e238cb0cb52af97fa753c3e6e5c87`.
+Build/package run: `20261128T155539Z-8074a063`.
+CLI workload run: `20261128T155805Z-ca3c8ba3`.
+Final receipt/resource audit: `20261128T160129Z-5990c5f1`, harness `ff4320f8fd`
+(full identity in runner metadata). All source and harness commits are retained
+on `host-finish-20261128-macos`; no main merge or push was performed.
+
+- `a9c79dd`: normal VeraCrypt builds default to macFUSE; existing package
+  provenance validation rejects the historical network-based FUSE-T variant.
+  Network source/build code is preserved, not admitted to product packages.
+- `d62a5b1`: all new macOS directory-vault readiness checks require an actual
+  local FUSE-T FSKit mount. Unexpected mounts retain their existing authenticated
+  session identity for ordinary close. Legacy close is not blocked by this gate.
+- `c795a94`: missing macFUSE loader failures receive the native prerequisite
+  diagnostic; unrelated volume discovery can continue without that runtime.
+- Existing production gocryptfs pins FSKit at link time; CryFS requests FSKit;
+  Cryptomator already forces FSKit and refuses network/provider fallback.
+  No adapter expansion, new transport, new protocol or kernel change was added.
+- This branch already includes the tested CryFS chmod correction and disables
+  new legacy Btrfs VM/network selection. Their earlier qualification is retained;
+  no additional guardian/filesystem development was introduced in this batch.
+
+Buran workspace check and tests pass: **161 passed, 0 failed, 12 ignored**.
+Package/backend/native-builder policy checks pass, including rejection of a
+network VeraCrypt manifest. The new protected app has 24 audited Mach-O images,
+verified dependencies, administrator ownership and valid strict ad-hoc signatures.
+Its four Auto-detection CLI suites each pass **20 checks**, **80 total**, including
+wrong credentials, duplicate/alias/overwrite protection, application I/O, busy
+close and repeated five-payload persistence. The gocryptfs suite inherits an
+experimental SMB-selection variable; its fixed production FSKit choice still
+passes the new actual-mount gate. No desktop interaction test was run.
+
+The first aggregate CLI job remains **failed** solely because its final wrapper
+counted three archived wrong-password `failed-session-*` records as active
+sessions. All four workload receipts had passed. Commit `ff4320f` restricts the
+active-session audit to `session-*`, preserves the archived failures and supports
+hash-bound re-auditing. The successful continuation validates those exact four
+receipts and unchanged package bytes without rerunning successful workloads.
+Final audit confirms no owned mount, crypto view, active session, worker or runner;
+the six intentional negative guardians remain authenticated and preserved.
+Buran boot is unchanged; no host security settings or unrelated USB state changed.
+
+New developer DMG: `Lurker-0.1.0-macos-native-policy-52e62497647e.dmg`.
+SHA-256: `3c8c28a15af59add84dc492e7d0eb186bba66f7b095701a011b455575b365193`.
+Protected app:
+`/usr/local/libexec/lurker-qualification/host-finish-20261128-52e62497647e/Lurker.app`.
+Private `native-policy-evidence.tgz` contains 133 individually verified files;
+archive SHA-256 `40b1894c5711bee0940477b74d9b6ad3e93485834d4d44a2d298c6cc59988120`.
+`native-policy-cli.json`, `native-policy-resources.json` and
+`native-policy-frozen-package.json` are copied beside it. This is an ad-hoc
+qualification artifact, not a notarized public release.
 
 ## ext4 pristine upstream closing controls
 
@@ -88,13 +142,10 @@ published vendor source are retained; binaries, images and password files are
 excluded. No new Cargo run is needed for these Python harness/documentation
 changes; the exact frozen product's workspace check and 161/0/12 still apply.
 
-**Remaining decision:** whether the source-pristine native control, including
-its exact-ciphertext follow-up and the matching FSKit CLI configuration control,
-is accepted in place of the literal pristine same-FSKit comparison. Without that
-scope decision, the strict comparison subrequirement of EXT4-GOCRYPTFS-RMDIR is
-partial. No further existing upstream interface was identified that can execute
-it unchanged at the recorded pins. The functional configuration disposition and
-all executable controls described above are complete.
+The later native-only product policy resolves the earlier proposed approval
+gate: the pristine native comparison remains diagnostic evidence, with its
+transport difference explicit. The configured CLI workflow is qualified; no
+additional upstream transport implementation is assigned.
 
 ## CLI-only closing validation
 
@@ -186,7 +237,7 @@ No merge to main, push, public signing or publication was performed.
 
 | Filesystem | Already done (reused historical scope) | Work completed in this run | Still remaining |
 | --- | --- | --- | --- |
-| ext4 | Recorded encrypted image/directory payload and inner-filesystem namespace/deletion/reopen | **EXT4-GOCRYPTFS-RMDIR functional controls complete; strict comparator partial:** pristine original-dependency upstream reproduces default ENOTEMPTY independently and on the exact FSKit-created ciphertext; fresh `noapplexattr` passes CLI/pristine namespace and normal reopens | Decision on accepting native macFUSE plaintext control in place of unavailable pristine same-FSKit control. Existing sidecars are preserved; xattr/resource-fork workloads and immediate recursive ciphertext-fixture deletion remain outside the demonstrated boundary |
+| ext4 | Recorded encrypted image/directory payload and inner-filesystem namespace/deletion/reopen | **EXT4-GOCRYPTFS-RMDIR completed with the recorded native comparator boundary:** pristine original-dependency upstream reproduces default ENOTEMPTY independently and on the exact FSKit-created ciphertext; fresh `noapplexattr` passes CLI/pristine namespace and normal reopens | No assigned product work remains under the approved native-only policy. The pristine control uses native macFUSE rather than FSKit. Existing sidecars are preserved; xattr/resource-fork workloads and immediate recursive ciphertext-fixture deletion remain outside the demonstrated boundary |
 | Btrfs | Older native formatter/RW and compile/refusal controls under their original artifacts | **BTRFS-GUARDIAN, BTRFS-PRODUCT, BTRFS-QUALIFICATION done:** public native service/caller and terminal exit, released-library real mounts, sticky-error/custody controls, core/registry/fencing and actual encrypted VeraCrypt regular-file provider, exact installed CLI workflows, with prior helper/callback integration evidence | None assigned under the user’s CLI-only scope. Mapped/Apple/physical/read-only providers are refused by this route; no reboot result is claimed |
 | XFS | Older native formatter/RW and compile/refusal controls under their original artifacts | **MAC-XFS-SERVICE, MAC-XFS-NATIVE-PILOT, MAC-XFS-CORE-CREATE, MAC-XFS-INSTALLED done:** corresponding native service/real-library pilot/provider/core/owned-close and exact installed CLI/lifecycle/refusal/recovery qualification | None assigned under the user’s CLI-only scope. Same provider boundary; external administrator-controlled prerequisites remain required |
 | APFS | Six recorded native/directory payload lifecycles and deletion/reopen checks | **APFS-MOUNT-PRIVACY done:** native owners-on/off controls, narrow hdiutil/diskutil owners-on correction, actual foreign denial with public positive control, mounted deletion and exact installed three-cycle payload regression plus GUI callbacks | None assigned. Existing UID99 metadata is preserved rather than silently chowned |
