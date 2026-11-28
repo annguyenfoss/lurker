@@ -1,22 +1,60 @@
-# Fedora host finish — assigned scope complete
+# Fedora host finish — functional results and completion reassessment
 
 Branch: `host-finish-20261128-fedora`. Handoff and initial product source:
 `c8148ab2010aad831da7984e3ccf965fa08d32ae` (all ten host plans verified present).
 Canonical unrelated WIP is preserved; all editing and dispatch uses the dedicated
 Fedora worktree. No agents were spawned.
 
+## Post-closeout reassessment
+
+A subsequent requirement-by-requirement review confirms the implementation,
+native driver diagnosis/remedy, retained payload/namespace cases and host cleanup.
+It also identifies one small missing validation detail under section 4 of the
+Fedora plan: the permissions benchmark requires actual UID/EUID/GID, but the
+foreign-user worker records UID, EUID, supplementary groups and CapEff without
+recording its primary GID or effective GID. All twelve foreign-worker receipts
+have UID/EUID 65534, groups `[65534]`, zero effective capabilities, traversable
+ancestors and four actual denials. Those facts support the denial result; they
+do not directly measure primary GID/EGID. Filesystem metadata's `root_gid` is
+not the worker's process GID. See `fedora-ntfs-permissions.py:54–58`.
+
+**Remaining:** supplement NTFS-CANDIDATE's permission evidence with real/effective
+UID and GID, supplementary groups and capabilities measured in the same owner
+and foreign processes that perform the access checks, before and after normal
+reopen. Reuse the identified candidate and owned retained fixtures. No product
+repair, new backend/cipher/device campaign or workspace rebuild is indicated.
+This review ran no storage tests and did not manufacture the missing fields
+retroactively. The prior unconditional assertion that every benchmark detail was
+complete was too strong. No functional regression was found.
+
+The other four named tags remain supported by their decisive receipts. All 492
+previously indexed evidence files match their recorded sizes and hashes. Fresh
+read-only SSH also reverified all 1,117 installed manifest entries, exact
+CLI/helper/desktop/driver hashes, prerequisite RPM integrity, unchanged boot and
+original failed-image hash, and absence of vault mounts, loops, mappers, backend
+processes and runner lock.
+
+The desktop probe explicitly records `storage_operations: false`; it proves
+packaged-window launch. Direct installed-helper storage operations are proved
+separately. No fresh GUI encryption-callback matrix is claimed. The desktop
+sources are unchanged between the historical e927 qualification and this
+candidate. Likewise unsigned-system-RPM acceptance, a 7.3.6 kernel boot, new
+device/reboot matrices, cross-host integration and public release remain stated
+scope limits or later work, not newly discovered missing assigned campaigns.
+
 ## Final task disposition
 
-All five assigned tags are complete on Fedora within the retained file-container
-and prepared-host package scope. No source changes affect Rust since the frozen
-product below. No filesystem support score or capability rating was changed.
+The substantive functional work passed on Fedora within the retained file-container
+and prepared-host package scope. NTFS-CANDIDATE retains the identity-evidence
+supplement above; the other four tags are complete. No source changes affect Rust
+since the frozen product below. No capability rating was changed.
 
 | Tag | Decisive Fedora evidence |
 | --- | --- |
 | UFS2-UNLINK-CAUSE | Installed failure and valid unmodified-upstream control capture `unlinkat` EIO, the fragment-boundary panic and actual daemon exit 101; original failed source unchanged |
 | UFS2-ROUTE-RESOLUTION | Public-pin reconstruction, retained prerequisite patches and minimal fragment-unit correction; 28 driver unit tests, two mounted native regression cases, administrator-installed external driver |
 | UFS2-NAMESPACE-REQUALIFICATION | Three native LUKS2/LUKS1/VeraCrypt payload cycles, all three directory-engine payload cycles and four namespace scopes/44 actions; both-layer reopen, protected hashes, ordinary closes |
-| NTFS-CANDIDATE | Actual Fedora RPM payload installed in trusted private prefix; four fresh-create CLI/helper cases, 48 actual foreign denials, owner payload success/private-root persistence, independent deliberate old-metadata preservation, packaged desktop window |
+| NTFS-CANDIDATE | Functional checks passed: trusted Fedora RPM payload, four fresh-create CLI/helper cases, 48 foreign denials, private-root persistence, old-metadata preservation and packaged window. Explicit primary/effective GID evidence remains to supplement. |
 | NTFS-NAMESPACE | LUKS2/NTFS3 inner plus gocryptfs/CryFS/Cryptomator on NTFS3: four scopes/44 actions, worker exits zero, protected bytes, normal close/reopen of both layers |
 
 ### Per-filesystem handback
@@ -28,7 +66,8 @@ coverage remains at its original artifact identity; see
 access checks at write/append/final-verify mounts for all four retained fresh
 workflows, old-root preservation on two candidate opens, four namespace scopes,
 layered persistence, native packaged window and final package/resource audit.
-**Still remaining:** none in this assignment's retained scope.
+**Still remaining:** the explicit process-GID permission-evidence supplement
+described in the reassessment; no NTFS implementation failure was found.
 
 **UFS2 — Already done:** Earlier payload/device/reboot qualification and the
 failed original namespace/custody receipts retain their original identities;
@@ -134,7 +173,8 @@ but not boot-qualified; the retained 7.3.4 cohort was deliberately preserved.
 FUSE-UFS remains an experimental external userspace prerequisite with a
 documented local correction, not an upstream release or kernel patch. These
 bounded results do not certify every filesystem feature or another host.
-No user decision, peer approval or unresolved test remains for this assignment.
+No user decision or peer approval is needed for the identity-evidence supplement.
+The reassessment above supersedes the initial unconditional completion claim.
 Main merge, cross-host integration, signing/public release and any later kernel
 cohort migration are separate work.
 
