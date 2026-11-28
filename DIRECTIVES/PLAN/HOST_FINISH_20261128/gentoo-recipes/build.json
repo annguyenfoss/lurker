@@ -1,0 +1,25 @@
+{
+  "suite": "gentoo-ntfs-candidate",
+  "stages": [
+    {
+      "name": "source-gates",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/gentoo-recipes/build.py"
+        ]
+      ],
+      "timeout": 7200
+    },
+    {
+      "name": "package",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/gentoo-recipes/package.py"
+        ]
+      ],
+      "timeout": 3600
+    }
+  ]
+}
