@@ -438,11 +438,12 @@ static inline int lgs_terminal_exchange(int fd, const struct lfg_message *reques
     int n = kevent(queue, NULL, 0, &event, 1, &timeout);
     if (n < 0 && errno == EINTR)
       continue;
+    int exit_status = n == 1 ? (int)event.data : 0;
     if (n != 1 || event.ident != (uintptr_t)peer.pid ||
         event.filter != EVFILT_PROC || (event.flags & EV_ERROR) ||
         (event.fflags & (NOTE_EXIT | NOTE_EXITSTATUS)) !=
             (NOTE_EXIT | NOTE_EXITSTATUS) ||
-        !WIFEXITED((int)event.data) || WEXITSTATUS((int)event.data)) {
+        !WIFEXITED(exit_status) || WEXITSTATUS(exit_status)) {
       errno = n == 0 ? ETIMEDOUT : EIO;
       goto done;
     }
