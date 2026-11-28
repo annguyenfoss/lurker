@@ -259,6 +259,50 @@ func TestNativePaddedWriteProtocol(t *testing.T) {
 	}
 }
 
+type nativeWriteFailure struct {
+	fuse.RawFileSystem
+	vectored bool
+	status fuse.Status
+}
+
+func (f *nativeWriteFailure) Writev(context.Context, *fuse.WriteIn, [][]byte) (uint32, fuse.Status) {
+	if !f.vectored {
+		return 0, fuse.ENOSYS
+	}
+	return 0, f.status
+}
+
+func (f *nativeWriteFailure) Write(context.Context, *fuse.WriteIn, []byte) (uint32, fuse.Status) {
+	return 0, f.status
+}
+
+func TestNativeWriteErrorProtocol(t *testing.T) {
+	// Exercise actual request parsing, dispatch and reply serialization. An
+	// engine write failure must carry a native errno and no successful byte count.
+	// This proves the userspace boundary only, not kernel buffered-I/O reporting.
+	for _, vectored := range []bool{false, true} {
+		for _, errno := range []syscall.Errno{syscall.EIO, syscall.ENOSPC, syscall.EOPNOTSUPP} {
+			in := make([]byte, 80+4096)
+			binary.LittleEndian.PutUint32(in, uint32(len(in)))
+			binary.LittleEndian.PutUint32(in[4:], 16) // Native FUSE_WRITE.
+			binary.LittleEndian.PutUint64(in[8:], 123)
+			binary.LittleEndian.PutUint64(in[16:], 1)
+			binary.LittleEndian.PutUint32(in[56:], 4096)
+			failure := &nativeWriteFailure{RawFileSystem: fuse.NewDefaultRawFileSystem(),
+				vectored: vectored, status: fuse.Status(errno)}
+			server := fuse.NewProtocolServer(failure, &fuse.MountOptions{})
+			out := make([]byte, 24)
+			n, status := server.HandleRequest([][]byte{in}, [][]byte{out})
+			if status != fuse.OK || n != 16 || binary.LittleEndian.Uint32(out) != 16 ||
+				int32(binary.LittleEndian.Uint32(out[4:])) != -int32(errno) ||
+				binary.LittleEndian.Uint64(out[8:]) != 123 {
+				t.Fatalf("write error lost: vectored=%v errno=%v n=%d status=%v reply=%x",
+					vectored, errno, n, status, out)
+			}
+		}
+	}
+}
+
 
 func TestNativeTransportRefusesOrdinaryMountsAndUnrelatedDescriptors(t *testing.T) {
     file, err := os.Open(os.DevNull)

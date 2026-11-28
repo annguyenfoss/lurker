@@ -73,7 +73,8 @@ def root_pilot():
     os.umask(0o077)
     report = {'status': 'running', 'candidate': manifest, 'state': str(state),
               'source': str(source), 'target': str(mountpoint), 'uid': uid,
-              'commands': [], 'mounts': [], 'force': False, 'custom_allocator': False}
+              'commands': [], 'mounts': [], 'force': False, 'custom_allocator': False,
+              'preallocation': 'upstream -noprealloc; native KEEP_SIZE reservation unavailable'}
     receipt = state / 'receipt.json'
 
     def save():
@@ -118,7 +119,9 @@ def root_pilot():
             def enter_source():
                 os.fchdir(sourcefd)
                 os.close(sourcefd)
-            worker = subprocess.Popen([str(engine), '-fg', '-q', '-passfile', '/dev/stdin', '.',
+            # Use the upstream option for platforms without KEEP_SIZE allocation.
+            # This does not claim protection from partial blocks on ENOSPC.
+            worker = subprocess.Popen([str(engine), '-fg', '-q', '-noprealloc', '-passfile', '/dev/stdin', '.',
                                        '/dev/fd/' + str(fusefd)], stdin=subprocess.PIPE,
                                       stdout=log, stderr=subprocess.STDOUT, env=env,
                                       pass_fds=(fusefd, sourcefd), preexec_fn=enter_source, **caller)
