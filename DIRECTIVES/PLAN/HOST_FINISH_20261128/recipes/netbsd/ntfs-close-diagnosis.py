@@ -1,0 +1,204 @@
+"""Matched installed-Lurker/native NTFS+CryFS close diagnosis on two clones.
+
+Run serially after original ZFS qualification. Original NTFS images/receipts are
+untouched. Native case invokes the same installed NTFS/CryFS engines directly,
+with identical UID, policy, flags, payload and namespace workload. No force.
+"""
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import pwd
+import shutil
+import stat
+import subprocess
+import sys
+import time
+import uuid
+
+C = Path(__file__).parent
+BASE = Path('/srv/lurker-lkl-native-20261127')
+OLD = BASE / 'namespace-supplement-8e-20261127'
+D = BASE / 'ntfs-close-diagnosis-03'
+T = Path('/tmp/lurker-ntfs-close-03')
+P = Path('/opt/lurker-native-fresh-20261127-netbsd/installed-8e09ac8')
+B = P / 'bin/lurker'
+ENGINE = P / 'libexec/lurker/backends/cryfs'
+mode = sys.argv[1]
+assert mode in ['cli', 'native']
+r = dict(mode=mode, status='running', operations=[], cycles=[])
+
+
+def sha(p):
+    with p.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def save():
+    tmp = D / (mode + '.tmp')
+    with tmp.open('w') as f:
+        json.dump(r, f, indent=2)
+        f.write('\n')
+        f.flush()
+        os.fsync(f.fileno())
+    tmp.replace(D / (mode + '.json'))
+
+
+def cmd(argv, secret=None, check=True):
+    p = subprocess.run(list(map(str, argv)), input=secret, text=True,
+                       capture_output=True, timeout=90)
+    q = dict(argv=list(map(str, argv)), rc=p.returncode,
+             stdout=p.stdout, stderr=p.stderr, utc=time.time())
+    r['operations'].append(q)
+    save()
+    if check:
+        assert p.returncode == 0, q
+    return q
+
+
+def user(function):
+    def child():
+        who = pwd.getpwuid(1300)
+        os.setgroups([1300]); os.setgid(1300); os.setuid(1300)
+        os.environ.update(HOME=who.pw_dir, USER=who.pw_name, LOGNAME=who.pw_name,
+                          TMPDIR=str(U), LURKER_BACKEND_DIR=str(P / 'libexec/lurker/backends'),
+                          CRYFS_FRONTEND='noninteractive', CRYFS_NO_UPDATE_CHECK='1')
+        assert os.getuid() == os.geteuid() == 1300
+        return function()
+    return h.bounded_payload_call(child, 150)
+
+
+def cli(action, operands, inner=False, trace=False):
+    argv = [str(B), action, '--type', 'cryfs' if inner else 'cgd',
+            '--color=never', *map(str, operands)]
+    if trace:
+        argv = ['/usr/bin/ktrace', '-i', '-t', 'cn', '-f', str(case / 'close.ktrace'), *argv]
+    log = (U if inner else case) / ('cli-' + str(time.time_ns()) + '.log')
+    if inner:
+        q = user(lambda: h.terminal(argv, inner_secret, 120, log))
+    else:
+        os.environ['SUDO_UID'] = '1300'; os.environ['SUDO_GID'] = '1300'
+        try:
+            q = h.terminal(argv, secret, 120, log)
+        finally:
+            os.environ.pop('SUDO_UID', None); os.environ.pop('SUDO_GID', None)
+    r['operations'].append(dict(action=action, inner=inner, argv=argv, log=str(log), **q))
+    save()
+    assert not q['timed_out']
+    return q['exit_code']
+
+
+def identity(target):
+    return json.loads(cmd([C / 'mount-identity', target])['stdout'])
+
+
+def workload(target, protected, name, remove):
+    before = identity(target)
+    value = user(lambda: (ns.remove_unique if remove else ns.check)(target, name, protected))
+    assert identity(target) == before
+    return dict(native=before, result=value)
+
+
+def native_inner_mount():
+    # Create the actual direct child from root with child credential drop. Its
+    # stdin is a pipe, while argv contains only public paths/flags.
+    def drop():
+        os.setgroups([1300]); os.setgid(1300); os.setuid(1300)
+    env = dict(os.environ, HOME=pwd.getpwuid(1300).pw_dir, TMPDIR=str(U),
+               CRYFS_FRONTEND='noninteractive', CRYFS_NO_UPDATE_CHECK='1')
+    output = (U / ('native-' + str(time.time_ns()) + '.log')).open('wb')
+    p = subprocess.Popen([str(ENGINE), '--foreground', str(vault), str(inner)],
+                         stdin=subprocess.PIPE, stdout=output, stderr=output,
+                         env=env, preexec_fn=drop, start_new_session=True)
+    p.stdin.write((inner_secret + '\n').encode()); p.stdin.close()
+    deadline = time.monotonic() + 30
+    while not os.path.ismount(inner):
+        assert p.poll() is None, 'direct CryFS exited before mounting'
+        assert time.monotonic() < deadline, 'direct CryFS mount deadline'
+        time.sleep(.05)
+    return p, output
+
+
+def idle():
+    for argv in [['/sbin/cgdconfig', '-lv'], ['/usr/sbin/vndconfig', '-l']]:
+        assert all('not in use' in s for s in cmd(argv)['stdout'].splitlines())
+
+
+assert os.getuid() == 0 and sys.flags.optimize == 0
+os.umask(0o077)
+for p in [Path(__file__).absolute(), *Path(__file__).absolute().parents]:
+    s = p.lstat(); assert s.st_uid == 0 and not s.st_mode & 0o022 and not stat.S_ISLNK(s.st_mode)
+for name, want in [('test-filesystem-cli.py', '540a21224474a8be240a314bb4dae67eaf1011434a5eec446b586bad586a50a1'), ('namespace_ops.py', '52e75304efc3a1d47701e502a4d3b8972a1dc2419613bd6088babdc7ab070b36')]:
+    assert sha(C / name) == want
+    spec = importlib.util.spec_from_file_location(name, C / name)
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    globals()['h' if name.startswith('test-') else 'ns'] = m
+assert sha(B) == '29c16368727ff1d776c9d32d133af85142ff8288cb83808ccc86327209ab1ba7'
+assert sha(ENGINE) == 'e1b3f3c9663acdf3c933e0d40dbb352ccd279ac28b7b8cd135ee2413a8b5c7e8'
+assert json.loads((BASE / 'host-finish-20261128-zfs-03/reboot-finish.json').read_text())['status'] == 'passed-configured-encrypted-CGD-shutdown-reboot-no-force'
+assert json.loads(Path('/tmp/lurker-matrix-1300/active-job/owner.json').read_text())['session'] == 'netbsd-finish-20261128-03'
+if not D.exists():
+    D.mkdir(mode=0o711); D.chmod(0o711); T.mkdir(mode=0o711); T.chmod(0o711)
+case = D / mode; assert not case.exists(); case.mkdir(mode=0o700)
+mountdir = T / mode; mountdir.mkdir(mode=0o711); mountdir.chmod(0o711)
+outer = mountdir / 'outer'; inner = mountdir / 'inner'
+for p in [outer, inner]:
+    p.mkdir(mode=0o700); os.chown(p, 1300, 1300)
+U = D / (mode + '-user'); U.mkdir(mode=0o700); os.chown(U, 1300, 1300)
+old = json.loads((OLD / 'result.json').read_text()); row = next(x for x in old['cases'] if x['filesystem'] == 'ntfs')
+secret = (OLD / 'ntfs/fixture-password').read_text().strip()
+inner_secret = (OLD / 'ntfs/cryfs-password').read_text().strip()
+source = case / 'outer.img'; params = case / 'outer.img.cgdparams'
+assert sha(OLD / 'ntfs/outer.img') == row['closed_source_sha256']
+for src, dst in [(OLD / 'ntfs/outer.img', source), (OLD / 'ntfs/outer.img.cgdparams', params)]:
+    shutil.copyfile(src, dst); os.chown(dst, 1300, 1300); dst.chmod(0o600); assert sha(src) == sha(dst)
+r['seed_sha256'] = sha(source)
+protected = row['CGD_reopen_absence']['result']['protected_sha256']
+inner_protected = row['CryFS_reopen_absence']['result']['protected_sha256']
+vault = outer / '.namespace-cryfs-fd0a1108f0ec49b3ba19dc9f823ef696'
+node = Path('/dev/putter'); policy = dict(usermount=cmd(['/sbin/sysctl', '-n', 'vfs.generic.usermount'])['stdout'].strip(), uid=node.stat().st_uid, gid=node.stat().st_gid, mode=stat.S_IMODE(node.stat().st_mode), inode=node.stat().st_ino)
+r['policy_before'] = policy
+try:
+    idle(); os.chown(node, 0, 1300); node.chmod(0o660); cmd(['/sbin/sysctl', '-w', 'vfs.generic.usermount=1'])
+    if mode == 'cli':
+        assert cli('mount', [source, outer]) == 0
+    else:
+        cmd(['/usr/sbin/vndconfig', '-c', 'vnd0', source])
+        cmd(['/sbin/cgdconfig', '-p', '/dev/rcgd0d', '/dev/vnd0d', params], secret + '\n')
+        # Same installed native NTFS engine, options and privilege as Lurker.
+        p = subprocess.run(['/usr/pkg/bin/ntfs-3g', '-o', 'rw,uid=1300,gid=1300,umask=077', '/dev/cgd0a', str(outer)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, timeout=30)
+        assert p.returncode == 0
+    r['outer_identity'] = identity(outer)
+    assert r['outer_identity']['source'] == '/dev/cgd0a' and r['outer_identity']['type'] == 'puffs|perfuse|fuseblk'
+    name = '.diagnostic-delete-' + uuid.uuid4().hex
+    for i in range(3):
+        if mode == 'cli': assert cli('mount', [vault, inner], True) == 0
+        else: process, output = native_inner_mount()
+        proof = workload(inner, inner_protected, name, i == 1)
+        if mode == 'cli': assert cli('unmount', [inner], True) == 0
+        else:
+            assert user(lambda: dict(rc=subprocess.run(['/sbin/umount', str(inner)], capture_output=True, timeout=30).returncode))['rc'] == 0
+            assert process.wait(timeout=20) == 0; output.close()
+        r['cycles'].append(proof); save()
+    r['outer_protected'] = workload(outer, protected, row['CGD_reopen_absence']['result']['absent'], False)
+    if mode == 'cli': rc = cli('unmount', [outer], trace=True)
+    else: rc = cmd(['/usr/bin/ktrace', '-i', '-t', 'cn', '-f', case / 'close.ktrace', '/sbin/umount', outer], check=False)['rc']
+    r['first_close_rc'] = rc; save()
+    if rc:
+        r['busy_fstat'] = cmd(['/usr/bin/fstat', '-f', outer])
+        r['busy_processes'] = cmd(['/bin/ps', '-axww', '-o', 'pid,ppid,uid,lstart,args'])
+        r['busy_identity'] = identity(outer)
+        r['retry_rc'] = cli('unmount', [outer]) if mode == 'cli' else cmd(['/sbin/umount', outer], check=False)['rc']
+        assert r['retry_rc'] == 0, 'normal close retry failed; preserve fixture'
+    if mode == 'native':
+        cmd(['/sbin/cgdconfig', '-u', '/dev/rcgd0d']); cmd(['/usr/sbin/vndconfig', '-u', 'vnd0'])
+    idle(); r['status'] = 'completed-diagnosis'; r['closed_sha256'] = sha(source)
+except BaseException as e:
+    r.update(status='failed-preserved', error=repr(e)); raise
+finally:
+    assert node.stat().st_ino == policy['inode']
+    os.chown(node, policy['uid'], policy['gid']); node.chmod(policy['mode'])
+    cmd(['/sbin/sysctl', '-w', 'vfs.generic.usermount=' + policy['usermount']])
+    r['final_mounts'] = cmd(['/sbin/mount']); save()
+    print(json.dumps(dict(status=r['status'], mode=mode, first_close_rc=r.get('first_close_rc'), receipt=str(D / (mode + '.json')))))
