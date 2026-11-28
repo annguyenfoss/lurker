@@ -1,4 +1,4 @@
-# openSUSE host finish — recorded cases passed; completion audit still open
+# openSUSE host finish — all assigned work complete
 
 Branch: `host-finish-20261128-opensuse`.
 Worktree: `/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-opensuse`.
@@ -13,16 +13,16 @@ Historical evidence retains its original identities under canonical
 
 | Filesystem / assigned tags | Already done | Work completed in this run | Still remaining |
 |---|---|---|---|
-| NTFS / NTFS-RELEASE | Candidate first-four, six component permissions, old-root preservation, four namespace scopes | Native RPM delivered; installed four routes/28 operations/48 foreign denials; four namespace scopes/44 actions; old-open preservation; desktop window and package integrity passed | Final persistence/identity acceptance below |
-| ext4 / EXT4-NAMESPACE | Original lifecycle and representative permissions | Four installed namespace scopes/44 actions; normal reopen, absence and protected data checks passed | Final persistence/identity acceptance below |
-| Btrfs / BTRFS-NAMESPACE | Original lifecycle and representative permissions | Same four scopes/44 actions as UID 1300 passed | Final persistence/identity acceptance below |
-| XFS / XFS-NAMESPACE, XFS-PERMISSIONS | Original lifecycle | Four namespace scopes/44 actions; owner I/O and sixteen foreign denials passed | Final persistence/identity acceptance below |
-| APFS / APFS-NAMESPACE, APFS-PERMISSIONS | Original lifecycle and existing ACL limit | Four namespace scopes/44 actions; owner I/O and sixteen foreign denials passed | Final persistence/identity acceptance below |
-| UFS1 / UFS1-NAMESPACE, UFS1-PERMISSIONS | Original lifecycle | Four namespace scopes/44 actions; independent UFS VERSION=1; owner I/O and sixteen foreign denials passed | Final persistence/identity acceptance below |
-| UFS2 / UFS2-APPLICABILITY, UFS2-NAMESPACE, UFS2-PERMISSIONS | Twelve 678 container/device lifecycles; held deletion/permission supplements | Applicability resolved positively: local native sample reproduced unlink EIO and daemon assertion/exit 101 with exact retained driver | Consume the now-published remedy; native openSUSE build/control/install, four namespace scopes and representative LUKS1 permission case |
-| HAMMER2 / HAMMER2-SUPPLEMENT | Original lifecycle | Four namespace scopes/44 actions; owner I/O and sixteen foreign denials passed | Final persistence/identity acceptance below |
-| exFAT / EXFAT-NAMESPACE | Original lifecycle and representative permissions | Four namespace scopes/44 actions passed | Final persistence/identity acceptance below |
-| ZFS / ZFS-NAMESPACE | Original lifecycle | Four namespace scopes/44 actions; native pool/backing and caller/ownership observations; normal closes passed | Final persistence/identity acceptance below |
+| NTFS / NTFS-RELEASE | Candidate first-four, six component permissions, old-root preservation, four namespace scopes | Native RPM delivered; installed four routes/28 operations/48 foreign denials; four namespace scopes/44 actions; old-open preservation; desktop window and package integrity passed | None; final hierarchy/identity acceptance passed |
+| ext4 / EXT4-NAMESPACE | Original lifecycle and representative permissions | Four installed namespace scopes/44 actions; normal reopen, absence and protected data checks passed | None; final hierarchy/identity acceptance passed |
+| Btrfs / BTRFS-NAMESPACE | Original lifecycle and representative permissions | Same four scopes/44 actions as UID 1300 passed | None; final hierarchy/identity acceptance passed |
+| XFS / XFS-NAMESPACE, XFS-PERMISSIONS | Original lifecycle | Four namespace scopes/44 actions; owner I/O and sixteen foreign denials passed | None; final hierarchy/identity acceptance passed |
+| APFS / APFS-NAMESPACE, APFS-PERMISSIONS | Original lifecycle and existing ACL limit | Four namespace scopes/44 actions; owner I/O and sixteen foreign denials passed | None; final hierarchy/identity acceptance passed |
+| UFS1 / UFS1-NAMESPACE, UFS1-PERMISSIONS | Original lifecycle | Four namespace scopes/44 actions; independent UFS VERSION=1; owner I/O and sixteen foreign denials passed | None; final hierarchy/identity acceptance passed |
+| UFS2 / UFS2-APPLICABILITY, UFS2-NAMESPACE, UFS2-PERMISSIONS | Twelve 678 container/device lifecycles; held deletion/permission supplements | Local failure reproduced; published remedy built/tested/installed natively; two regression controls, four product namespace scopes/44 actions, original 128 MiB LUKS1 permission case and final hierarchy acceptance passed | None |
+| HAMMER2 / HAMMER2-SUPPLEMENT | Original lifecycle | Four namespace scopes/44 actions; owner I/O and sixteen foreign denials passed | None; final hierarchy/identity acceptance passed |
+| exFAT / EXFAT-NAMESPACE | Original lifecycle and representative permissions | Four namespace scopes/44 actions passed | None; final hierarchy/identity acceptance passed |
+| ZFS / ZFS-NAMESPACE | Original lifecycle | Four namespace scopes/44 actions; native pool/backing and caller/ownership observations; normal closes passed | None; final hierarchy/identity acceptance passed |
 
 ## Frozen artifact and source identity
 
@@ -106,9 +106,9 @@ Historical physical/frontend/reboot results keep their own source/artifact and
 boot identities. No force import, repair, forced unmount or shutdown hook
 supplied a normal-close pass.
 
-## UFS2 finding and precise remaining dependency
+## UFS2 initial failure and remedy publication — historical checkpoint
 
-The installed external driver remains SHA-256
+At that checkpoint the installed external driver was SHA-256
 `6ca60980b0963fe6f73b17098ba197f9fd77548e855d53fe571017812c9a0e63`:
 upstream `ee5c4a447da98220a11edb69a225d51379afc4fb` plus the retained no-replace,
 barrier and pagination patches. Local allocator source hashes match the retained
@@ -138,7 +138,7 @@ qualify the external driver natively, then run the held UFS2 scopes using the
 unchanged installed Lurker candidate. No donor pass is an openSUSE pass.
 No competing allocator patch, kernel development or support-score change was made.
 
-## Host checkpoint and custody
+## Earlier host checkpoint and custody
 
 Leap 16.1/x86_64, kernel `7.3.6-lp160.4.gf857b30-default`, boot
 `2bdca963-ae17-4459-90f5-1a9765f79d29`; qualified module/kernel cohort preserved.
@@ -167,9 +167,10 @@ checks are incomplete. No user scope decision or new owner permission is needed
 to consume the published correction. No main merge, push or public release occurred.
 
 
-## Requirement-by-requirement completion audit — 2026-11-28
+## Requirement-by-requirement audit — historical findings, now resolved
 
-**Conclusion: the host assignment is not complete.** The earlier case-level
+**Conclusion at the assessment checkpoint: incomplete.** All findings in this
+section are resolved by the continuation and final acceptance below. The earlier case-level
 passes stand, but the previous "only the peer remedy remains" description was
 too broad. The remedy is available and the following local work remains.
 
@@ -190,7 +191,7 @@ installed binaries still match the frozen candidate. `rpm -V lurker` passes.
 Evidence: `audit/ntfs-acceptance-audit.json` and `installed/desktop-window.json`.
 These are the retained candidate's installed paths, not a later whole-tree pass.
 
-### Open requirements and bounded follow-up
+### Requirements identified at that checkpoint
 
 | Requirement / gate | Evidence finding | Work still needed |
 |---|---|---|
@@ -229,7 +230,7 @@ published minimal patch establish remedy readiness; they do not establish an
 openSUSE installed pass. Evidence: `audit/shared-remedy-readiness.json` and the
 named committed Fedora result report `8aa2ba94bc8ff477078da4cc14570b627227d2b1`.
 
-### Current state and scope
+### Host state and scope at that checkpoint
 
 The current remote audit confirms the original boot and installed RPM, failing
 external driver still present, no active controller/backend, no runner lock,
@@ -242,3 +243,144 @@ novel kernel work or deep-memory/debugging stage is required by this audit.
 Earlier accepted product/device/reboot qualification is preserved under its
 original identities. Remaining work is the existing UFS2 assignment plus
 narrow final validation/reporting gaps above. Capability ratings are unchanged.
+
+
+## Completed continuation — 2026-11-28 14:21 UTC
+
+**All assigned tags and the seven audit findings are complete. Still remaining:
+none within this host plan.** The ledger at the top is the final disposition;
+intermediate open/held statements above describe preserved historical checkpoints.
+No scope reduction, capability-score change, additional filesystem/backend,
+device/cipher/reboot campaign or late kernel/debugging stage was needed.
+
+### Native UFS2 remedy and delivery
+
+Reviewed published commits `e737d049b9b258dff5d17e559d1d3807f6505938`,
+`79fb5a8f3ed8630587723c3237f4b7aafe7eab71` and
+`91a9de60b3d4394ec67b916f2a445b13bb23d81c` were cherry-picked as
+`ca4b0f6745a7bd7c95e735614cbc01f890cc49a0`,
+`a6de46d971e2c4d3ec2dcc801d0867bbd5e1be3f` and
+`ee1027c27fbc148feba1b6f48d12345211b02dc8`. The external BSD-2-Clause userspace driver
+was reconstructed from public upstream pin
+`ee5c4a447da98220a11edb69a225d51379afc4fb`, applying the published retained
+prerequisite and fragment-unit patches. Their SHA-256 values are respectively
+`77aa05e6e9f1cec64eb9e7338fbc4c5969a74a0bf296fd2ace0267a97bd3b22b`
+and `5692b2eb0e691e4615bb5ce8c091f163f525ad8369c744bf3aa01de803d5f887`.
+Upstream: https://github.com/realchonk/fuse-ufs
+
+Run `20261128T141355Z-3d1f57f7`, frozen harness
+`61044832f412724e0e68e671630a99b13e9bb799`, built on openSUSE with native
+Rust/cargo 1.100.0, one worker, locked/offline dependencies, explicit Cargo/output
+target binding and refreshed source mtimes. Native check, **28 unit tests passed,
+zero failed/ignored**, and release build passed. All 44 regular source-file
+hashes were checked again after building and in the final audit. Build output
+and source/patch/archive manifests are in `remedy/ufs2-candidate/`.
+
+The separately installed, root-controlled candidate passed empty and prefilled
+512 MiB native UFS2 controls at `bsize=32768,fsize=4096`: both eleven-action
+workers and both actual foreground daemons exited zero, protected prefill
+hashes stayed unchanged, and ordinary FUSE closes left no mount. These are
+native regression controls, separately counted from product qualification.
+Only then was `/usr/local/bin/fuse-ufs` atomically replaced, with its former
+`6ca60980…` executable retained at
+`/usr/local/libexec/lurker-ufs2-opensuse-20261128/driver-before`.
+The new native openSUSE driver SHA-256 is
+`dd5745c5b67b656492b028830a4dec0857bab5b4912c16ec94415cbb9fc11529`.
+The trusted candidate and upstream license remain beside that backup. The
+installed Lurker RPM and its Rust/engine binaries were not replaced by donor
+artifacts. Evidence: `remedy/ufs2-candidate-repro/`, `remedy/ufs2-install.json`.
+
+### Held UFS2 product and permission work
+
+Run `20261128T141452Z-b6860973`, harness
+`e9f78a32ba18c8e7786ce2a170128bfa3ac66e3e`, passed the four installed product
+scopes: a fresh native LUKS1/AES/binary-keyfile UFS2 container, then gocryptfs,
+CryFS and Cryptomator with ciphertext actually on that UFS2 backing. The native
+layout independently reports UFS VERSION=2, with actual root driver process,
+installed hash, decrypted mapper and mount arguments bound to the receipt.
+All four scopes passed pinned five-payload write/sync, normal close/reopen,
+append/new-file, close/reopen/verify, eleven real namespace actions, protected
+bytes/UID/GID/modes, namespace absence after reopen and normal final closes.
+This adds **4 scopes, 44 actions and 38 helper operations**. Product worker exits
+were zero; no forced close or daemon loss supplied a pass.
+
+The two missing historical permission inputs are now tracked/hash-pinned under
+`recipes/ufs2-permission-inputs/`; originals were preserved. Adapter commit
+`10411d8dff57693b4a36ade9265090677977ae60` uses these committed inputs and records the deterministic derived
+controller/plan hashes. The original prepared **128 MiB LUKS1/UFS2**
+binary-keyfile sample passed owner list/read/write/create before and after all
+four real unrelated-user denials, independently traversable ancestors/control,
+zero effective capabilities and explicit actual UID/EUID/GID/EGID. Owner identity
+is 1300 and foreign identity is 65534. The worker exited zero and helper closed
+normally. This establishes the assigned representative UFS2 privacy sample;
+FUSE admission refusal is not an assertion of selective ACL support.
+Evidence: `ufs2-completion/supplement-ufs2/` and
+`ufs2-completion/prepared-ufs2-permission/` including adaptation and raw logs.
+
+### Full hierarchy persistence and explicit GIDs
+
+Run `20261128T141733Z-3e25b657`, frozen harness
+`619478624544290dcb94da81772d4459b385f504`, passed the narrow retained-fixture
+acceptance. Every complete encrypted backing was previously closed, then
+reopened along with all three inner vaults for **all ten assigned filesystems**.
+It verified the actual native/FUSE mount and backing identity, all original
+protected payload bytes/UID/GID/modes, root metadata, and removed namespace
+absence. Native payload was also rechecked after the folder workload. All
+forty scope reopens closed normally; the four NTFS fresh-create fixtures also
+opened/closed through their original three CLI and one helper frontends.
+The 64 recorded observations used **88 lifecycle operations**, without repeating
+namespace actions, formatting, device tests or cipher permutations.
+
+For XFS/APFS/UFS1/HAMMER2's sixteen scopes and NTFS's four fresh-create fixtures,
+20 actual foreign workers explicitly recorded real/effective GID as well as
+UID/EUID, all 65534, supplementary groups and zero capabilities. They passed
+**80 list/read/write/create denials**, with owner I/O before/after as actual
+UID/EUID/GID/EGID 1300 and traversable ancestors/public controls. Existing ACL
+limits and FUSE admission distinctions remain unchanged. Eleven prior receipt
+hashes were unchanged; no historical receipt was rewritten.
+Evidence: `final-acceptance/final-hierarchy-identity/`.
+
+### Final audit, host inventory and custody
+
+Final read-only run `20261128T142053Z-ec76264d`, harness
+`d4fc3aada3067144f5494ccc8bfd14472624649d`, passed independent validation:
+**40 product namespace scopes / 440 actions**, **1,227 unique raw logs rehashed**,
+all final persistence/identity receipts, native source manifest/driver/control
+hashes, installed CLI/helper/desktop hashes, protocol-3 helper capabilities,
+CLI entry point, package identity and clean `rpm -V lurker`. The unchanged
+installed desktop retains its already passed real X11/winit/software-window
+receipt; no new UI behavior is claimed from the driver change.
+
+The original failed UFS2 image still hashes to
+`4e88d41d9cb4973d18f7626c4bdd420fa769a4781a1f7d04175176ccc5f96f63`.
+The separate historical NTFS failed original/key also match their prior hashes;
+old-open metadata preservation remains a preservation result, not a privacy
+pass. Original failed images, old driver, closed test images and private recovery
+factors are intentionally retained for review under the documented owned paths.
+Diagnose copies if later investigation is requested; there is no pending
+investigation needed to complete this assignment.
+
+The post-run independent inventory at **2026-11-28 14:21:45 UTC** confirms no
+runner lock, product/backend/namespace worker, plaintext mount, loop, mapper,
+ZFS pool or session. Boot/kernel remain the same qualified cohort. `/etc/fstab`
+SHA-256 is unchanged; existing utility-disk private binds remain as before.
+No authorization, shutdown hook, module/kernel or boot configuration was changed
+by this continuation. The preexisting sudo configuration is retained; configuration
+file hashes/mtimes and absence of modifications during the continuation are
+recorded. Utility disk serial remains `lkr-build-opensuse`; no raw writes to physical scratch
+or system devices occurred. Free space is approximately 7.8 GiB on root,
+1.6 GiB on `/tmp`, and 23.2 GiB on the fixture disk.
+
+Evidence: `closeout/final-audit.json` (SHA-256
+`c4c3d12f50cf3f655b752a7869bacf67c4260ad3572556be1c3b617006e947ba`),
+`closeout/post-run-inventory.json` and `closeout/runner/`.
+The owned openSUSE claim is released in the final coordination checkpoint after
+committing this report; all jobs are terminal and no further work is queued.
+No main merge, external push or public release was performed.
+
+Preserved harness-only attempts: `20261128T141712Z-532eb39f` rejected an uppercase
+stage name before commands; corrected by `6194786`. Read-only audit attempt
+`20261128T142029Z-005ead16` expected `outcome` in the older permission schema;
+that receipt uses `result`. Corrected by `d4fc3aa`; the final audit above passed.
+Neither attempt is a product failure or a passing validation claim. No filesystem
+workload needed repetition for these harness corrections.
