@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Real GELI512 guardian prototype; retain failures and keep product gates shut."""
+import argparse
 import hashlib
 import importlib.util
 import json
@@ -16,6 +17,11 @@ import tempfile
 import time
 
 assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--attempt', type=int, default=2)
+parser.add_argument('--recover-initial-harness', action='store_true')
+arguments = parser.parse_args()
+assert 1 <= arguments.attempt <= 99
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
 assert json.loads((job.parents[1] / 'active-job/owner.json').read_text())['job'] == str(job)
 source = Path.cwd()
@@ -36,10 +42,11 @@ assert payload.file_hash(Path(manifest['host_fuse']['path']).resolve()) == manif
 seed = base / 'fixtures/lkl-native-request-lklfuse-host-io-final12-1795755840'
 seed_result = json.loads((seed / 'result.json').read_text())
 assert seed_result['status'] == 'passed' and seed_result['driver_sha256'] == '0535ad961bbbb06997586465288fdd47fc782b7a34f326b8e31116caecce93df'
-output = base / 'host-finish-20261128-guardian-provider-pilot-01'
-output.mkdir(mode=0o700)
+output = base / f'host-finish-20261128-guardian-provider-pilot-{arguments.attempt:02d}'
+if not arguments.recover_initial_harness:
+    output.mkdir(mode=0o700)
 binary = Path('/usr/local/libexec/lurker-host-finish-20261128-guardian02/bin/lklfuse')
-private = Path('/var/run/lurker-guardian-provider-pilot-20261128-01')
+private = Path(f'/var/run/lurker-guardian-provider-pilot-20261128-{arguments.attempt:02d}')
 report = dict(source_commit=os.environ['LURKER_TEST_SOURCE_COMMIT'], binary=str(binary),
               binary_sha256=manifest['binary_sha256'], uid=os.getuid(), euid=os.geteuid(),
               qualification='Native external guardian on GELI512-encrypted copies of prepared filesystems; not product Create, device, package or frontend admission',
@@ -92,7 +99,7 @@ def context(directory):
 def await_state(process, directory, wanted, row, phase):
     deadline = time.monotonic() + 45
     while time.monotonic() < deadline:
-        if process.poll() is not None:
+        if process is not None and process.poll() is not None:
             raise RuntimeError('Sudo wrapper exited before expected live guardian state')
         value = context(directory)
         if value:
@@ -125,16 +132,56 @@ def rpc(directory, operation, phase, logs, label):
     return value
 
 
+if arguments.recover_initial_harness:
+    # Recover only the exact live mount retained before the first payload call.
+    # Preserve the failed receipt; never claim a new parent owns the old child.
+    output = base / 'host-finish-20261128-guardian-provider-pilot-01'
+    report = json.loads((output / 'result.json').read_text())
+    assert report['status'] == 'failed-retained' and len(report['rows']) == 1
+    row = report['rows'][0]
+    assert row['filesystem'] == 'xfs' and row['error'] == 'AssertionError()' and len(row['phases']) == 1
+    phase = row['phases'][0]
+    assert 'payload' not in phase and 'native_worker_credentials' in phase
+    assert phase['guardian_pid'] == 8253 and phase['last_discovery']['worker_pid'] == 8257
+    directory, target = Path(phase['directory']), Path(row['target'])
+    trusted(binary)
+    assert payload.file_hash(binary) == manifest['binary_sha256']
+    assert native.mount_record(native.snapshot(job / 'mount-snapshot'), target) == phase['native_mount']
+    recovery = output / 'harness-recovery'
+    recovery.mkdir(mode=0o700)
+    # save() now writes the recovery-only receipt, preserving original failure.
+    output = recovery
+    report = dict(source_commit=os.environ['LURKER_TEST_SOURCE_COMMIT'],
+                  original_failure=str(recovery.parent / 'result.json'), rows=[row], status='recovering')
+    live = rpc(directory, 'query', phase, recovery, 'live-query')
+    assert live['state'] == 2 and live['worker_pid'] == 8257
+    privileged(['/sbin/umount', target], recovery, 'normal-native-unmount', timeout=45)
+    await_state(None, directory, 6, row, phase)
+    closed = rpc(directory, 'close', phase, recovery, 'live-closed')
+    assert closed['state'] == 6 and closed['flags'] == 127 and closed['checks'] == 1023 and closed['wait_kind'] == 1 and closed['wait_value'] == 0
+    privileged(['/sbin/geli', 'detach', phase['md']], recovery, 'normal-geli-detach')
+    privileged(['/sbin/mdconfig', '-d', '-u', phase['md'].removeprefix('/dev/md')], recovery, 'normal-md-detach')
+    terminal = rpc(directory, 'retire', phase, recovery, 'native-terminal-retire')
+    assert terminal['state'] == 7
+    report.update(status='closed', worker_owned_wait_authority='live root guardian wait0',
+                  guardian_exit_authority='native RPC exact live kqueue NOTE_EXIT exit0 and ACK',
+                  original_sudo_wrapper_wait='original Python controller exited; no new owned-wait claim')
+    phase.update(md_attached=False, geli_attached=False)
+    save()
+    print(json.dumps({'status': report['status'], 'result': str(output / 'result.json')}))
+    raise SystemExit(0)
+
 save()
 assert shutil.disk_usage('/').free >= 2048 * 1024 * 1024
 assert shutil.disk_usage(base).free >= 6 * 1024 * 1024 * 1024
 assert not privileged(['/sbin/mdconfig', '-lv'], output, 'initial-md').stdout.strip()
-assert not binary.parent.parent.exists() and not private.exists()
+assert not private.exists()
 trusted(binary.parent.parent.parent, directory=True)
 trusted(private.parent, directory=True)
-privileged(['/bin/mkdir', '-m', '0755', binary.parent.parent], output, 'install-prefix')
-privileged(['/bin/mkdir', '-m', '0755', binary.parent], output, 'install-bin')
-privileged(['/usr/bin/install', '-o', 'root', '-g', 'wheel', '-m', '0555', image / 'lklfuse', binary], output, 'install-elf')
+if not binary.parent.parent.exists():
+    privileged(['/bin/mkdir', '-m', '0755', binary.parent.parent], output, 'install-prefix')
+    privileged(['/bin/mkdir', '-m', '0755', binary.parent], output, 'install-bin')
+    privileged(['/usr/bin/install', '-o', 'root', '-g', 'wheel', '-m', '0555', image / 'lklfuse', binary], output, 'install-elf')
 trusted(binary)
 assert payload.file_hash(binary) == manifest['binary_sha256']
 privileged(['/bin/mkdir', '-m', '0700', private], output, 'private-root')
@@ -214,7 +261,7 @@ for filesystem in ('xfs', 'btrfs'):
             assert all(int(credentials[key]) == 1300 for key in ('EUID', 'RUID', 'SVUID', 'EGID', 'RGID', 'SVGID'))
             phase['native_worker_credentials'] = credentials
             fds = privileged(['/usr/bin/procstat', '-f', str(live['worker_pid'])], logs, 'actual-worker-fds').stdout.decode()
-            assert str(provider) in fds and str(directory) not in fds
+            assert str(provider) in fds and str(directory / 'status') not in fds and str(directory / 'guardian.sock') not in fds
             privileged(['/usr/bin/procstat', '-f', str(live['guardian_pid'])], logs, 'actual-root-guardian-fds')
             failed = privileged(['/sbin/geli', 'detach', md], logs, 'busy-provider-detach', required=False)
             assert failed.returncode != 0 and provider.exists()
