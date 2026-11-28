@@ -139,6 +139,14 @@ def main():
         if records() or any(row['target'] == str(outer) for row in mounts()):
             raise RuntimeError('Native outer close left a session or mount; retained')
 
+    def export_conformance(suite, name):
+        destination = fixture / name
+        destination.mkdir(mode=0o700)
+        for log in suite.logs.iterdir():
+            if log.is_file():
+                private_file(destination / log.name, log.read_bytes())
+        private_file(destination / 'result.json', (json.dumps(suite.result, indent=2) + '\n').encode())
+
     save()
     try:
         if os.statvfs(fixture).f_bavail * os.statvfs(fixture).f_frsize < 1536 * 1024 * 1024:
@@ -160,12 +168,14 @@ def main():
         result = suite.run()
         if result['status'] != 'passed':
             raise RuntimeError('Shared Go backing conformance failed; outer and inner state retained')
+        export_conformance(suite, 'initial-conformance')
         close_outer()
         open_outer()
         for name, function in [('inner-after-outer-reopen', suite.mount), ('application-after-outer-reopen', suite.verify),
                 ('payload-after-outer-reopen', lambda: suite.payload_phase('verify')), ('close-after-outer-reopen', suite.close)]:
             suite.case(name, function)
         suite.finish()
+        export_conformance(suite, 'outer-reopen-conformance')
         close_outer()
         with image.open('rb') as stream:
             image_hash = hashlib.file_digest(stream, 'sha256').hexdigest()
