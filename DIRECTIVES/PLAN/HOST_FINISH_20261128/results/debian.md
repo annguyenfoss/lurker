@@ -1,5 +1,12 @@
 # Debian host finish — six assigned tasks complete after frontend closeout
 
+Current scope clarification and independent plan reread:
+`debian-plan-reread.md`. The user excludes GUI testing and accepts helper/native
+mounted-filesystem evidence without requiring every operation through `lurker`.
+The reread checks all six tags against raw receipts/logs and fresh host identities;
+no assigned work remains under that clarified scope. The GUI follow-up below is
+preserved as supplemental work, not a current completion requirement.
+
 The desktop/frontend gap identified at 13:53 UTC is now closed by fresh Debian
 validation and a strengthened final audit. The earlier unconditional completion
 claim was premature; the current completion rests on the additional receipts,
