@@ -1,0 +1,17 @@
+{
+  "suite": "freebsd-owned-host-finish-device-preparation",
+  "privilege_route": "root base utilities against only new serial-bound 24GiB VM disk; no existing disk is expendable",
+  "stages": [
+    {
+      "name": "new-owned-device-gpt",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/device-prepare.py"
+        ]
+      ],
+      "timeout": 300
+    }
+  ],
+  "artifacts": []
+}
