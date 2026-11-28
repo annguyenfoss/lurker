@@ -215,7 +215,7 @@ impl VolumeType {
             Self::Geli | Self::Pefs => os == "freebsd",
             Self::Cgd => os == "netbsd",
             Self::Softraid | Self::Raid1c => os == "openbsd",
-            Self::Gocryptfs => matches!(os, "linux" | "macos" | "freebsd"),
+            Self::Gocryptfs => matches!(os, "linux" | "macos" | "freebsd" | "dragonfly"),
             Self::Cryfs => matches!(os, "linux" | "macos" | "freebsd" | "netbsd" | "openbsd"),
             Self::Cryptomator => matches!(os, "linux" | "macos"),
         }
@@ -255,7 +255,7 @@ mod scope_tests {
             (VolumeType::Pefs, [false, false, true, false, false, false]),
             (
                 VolumeType::Gocryptfs,
-                [true, true, true, false, false, false],
+                [true, true, true, true, false, false],
             ),
             (VolumeType::Cryfs, [true, true, true, false, true, true]),
             (

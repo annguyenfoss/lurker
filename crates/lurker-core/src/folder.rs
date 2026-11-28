@@ -127,7 +127,8 @@ fn supported(kind: VolumeType) -> bool {
         VolumeType::Gocryptfs => cfg!(any(
             target_os = "linux",
             target_os = "macos",
-            target_os = "freebsd"
+            target_os = "freebsd",
+            target_os = "dragonfly"
         )),
         VolumeType::Cryfs => cfg!(any(
             target_os = "linux",
