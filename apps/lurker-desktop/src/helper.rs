@@ -1043,7 +1043,7 @@ fi
             std::env::temp_dir().join(format!("lurker-helper-credentials-{}", std::process::id()));
         fs::create_dir(&directory).unwrap();
         let helper = directory.join("helper");
-        fs::write(&helper, "#!/bin/sh\nif [ \"$1\" = capabilities ]; then printf '%s\\n' '{\"protocol_version\":2,\"unprivileged_veracrypt\":true}'; else : > \"${0}.ran\"; fi\n").unwrap();
+        fs::write(&helper, "#!/bin/sh\nif [ \"$1\" = capabilities ]; then printf '%s\\n' '{\"protocol_version\":3,\"macos_native_guardian_protocol\":1,\"unprivileged_veracrypt\":true}'; else : > \"${0}.ran\"; fi\n").unwrap();
         fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
         let keyfile = CommandAction::Mount(lurker_core::MountCommand {
             privilege_mode: PrivilegeMode::Privileged,

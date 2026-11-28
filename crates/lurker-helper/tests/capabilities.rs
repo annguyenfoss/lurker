@@ -18,4 +18,8 @@ fn cryptomator_fencing_is_a_numeric_macos_helper_contract() {
             None
         }
     );
+    assert_eq!(
+        capabilities["macos_native_guardian_protocol"].as_u64(),
+        if cfg!(target_os = "macos") { Some(1) } else { None }
+    );
 }
