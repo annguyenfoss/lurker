@@ -16,6 +16,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--binary", type=Path, required=True)
 parser.add_argument("--sha256", required=True)
 parser.add_argument("--product-commit", required=True)
+parser.add_argument("--payload-dir", type=Path, required=True)
 args = parser.parse_args()
 assert sys.platform == "darwin" and os.getuid() == os.geteuid() == 501
 assert hashlib.file_digest(args.binary.open("rb"), "sha256").hexdigest() == args.sha256
@@ -28,6 +29,7 @@ root.chmod(0o711)
 point, source = root / "mount", root / "encrypted.dmg"
 point.mkdir(mode=0o700)
 password = "Lurker9!" + secrets.token_urlsafe(24)
+expected = common.load_payload(args.payload_dir)
 result = {"status": "running", "harness_commit": os.environ["LURKER_TEST_SOURCE_COMMIT"],
           "product_commit": args.product_commit, "cli_sha256": args.sha256, "root": str(root),
           "source": str(source), "point": str(point), "cases": [], "cycles": []}
@@ -66,7 +68,7 @@ def durable(path, data, mode):
 
 try:
     cli("create", [source, "0.25"])
-    for index in range(2):
+    for index, phase in enumerate(["write", "append", "verify"]):
         cli("mount", [source, point])
         p = subprocess.run(["/usr/sbin/diskutil", "info", "-plist", str(point)], capture_output=True, timeout=15)
         assert p.returncode == 0
@@ -75,6 +77,10 @@ try:
         assert info["WritableVolume"] and info["WritableMedia"] and info["MountPoint"] == str(point)
         root_before = point.stat()
         assert root_before.st_mode & 0o001 and all(path.stat().st_mode & 0o001 for path in point.parents)
+        result.update(common.bounded_payload_call(lambda: common.payload_phase(point, expected, phase), 45))
+        if phase == "append":
+            expected["page.txt"] += common.APPEND
+            expected["second.txt"] = common.SECOND
         if index == 0:
             durable(point / "public", b"public ancestry control\n", 0o644)
             durable(point / "protected", b"private APFS product canary\n", 0o600)

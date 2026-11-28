@@ -44,6 +44,8 @@ def main():
     parser.add_argument("--cli-sha256")
     parser.add_argument("--packaged-engine-sha256")
     parser.add_argument("--product-commit")
+    parser.add_argument("--desktop-test", type=Path, help="Same-source protected callback test executable")
+    parser.add_argument("--payload-dir", type=Path)
     args = parser.parse_args()
     assert sys.platform == "darwin" and os.getuid() == os.geteuid() == 501
     assert os.environ.get("LURKER_TEST_JOB_DIR"), "requires serialized runner"
@@ -56,6 +58,7 @@ def main():
     backend = "gocryptfs" if args.filesystem == "ext4" else "cryfs"
     candidate = args.app or APP
     assert bool(args.app) == bool(args.cli_sha256) == bool(args.packaged_engine_sha256) == bool(args.product_commit)
+    assert not args.desktop_test or (args.app and args.payload_dir)
     binary = candidate / "Contents/MacOS/lurker"
     engine = candidate / "Contents/Helpers/backends" / backend
     # Package layout is resolved explicitly, never by PATH/developer overrides.
@@ -94,9 +97,9 @@ def main():
         temporary.write_text(json.dumps(result, indent=2) + "\n")
         temporary.replace(receipt)
 
-    def run(argv, data=None, expected=0):
+    def run(argv, data=None, expected=0, timeout=100, env=None):
         argv = list(map(str, argv))
-        value = subprocess.run(argv, input=data, capture_output=True, timeout=100)
+        value = subprocess.run(argv, input=data, capture_output=True, timeout=timeout, env=env)
         result["commands"].append({"argv": argv, "exit": value.returncode,
                                    "stdout": value.stdout.decode(errors="replace"),
                                    "stderr": value.stderr.decode(errors="replace")})
@@ -257,6 +260,28 @@ def main():
                     assert process.returncode == 0
                 assert not os.path.ismount(point)
             case["ciphertext_names"] = sorted(str(p.relative_to(vault)) for p in vault.rglob("*"))
+            save()
+        if args.desktop_test:
+            test = args.desktop_test.resolve(strict=True)
+            for path in [test, *test.parents]:
+                st = path.stat()
+                assert st.st_uid == 0 and not st.st_mode & 0o022
+            env = dict(os.environ, LURKER_DESKTOP_NATIVE_TEST="1", LURKER_DESKTOP_NATIVE_ROOT=str(backing),
+                LURKER_DESKTOP_NATIVE_HELPER=str(candidate / "Contents/MacOS/lurker-helper"),
+                LURKER_DESKTOP_NATIVE_FORMAT=backend, LURKER_DESKTOP_NATIVE_EXPECT_UID="501",
+                LURKER_DESKTOP_NATIVE_PAYLOAD_DIR=str(args.payload_dir))
+            env.pop("LURKER_DESKTOP_NATIVE_FILESYSTEM", None)
+            value = run([test, "--ignored", "--exact", "tests::native_gui_callbacks_create_mount_reopen_and_unmount",
+                         "--nocapture", "--test-threads=1"], timeout=600, env=env)
+            assert b"1 passed; 0 failed" in value.stdout
+            hashes = {name: digest(args.payload_dir / name) for name in ["bitcoin.pdf", "ethereum.pdf", "transformer.pdf"]}
+            hashes["page.txt"] = hashlib.sha256((args.payload_dir / "page.txt").read_bytes() + harness.APPEND).hexdigest()
+            hashes["second.txt"] = hashlib.sha256(harness.SECOND).hexdigest()
+            lines = value.stderr.decode(errors="replace").splitlines()
+            for name, wanted in hashes.items():
+                assert any(line.startswith(wanted + "  ") and line.endswith("/" + name) for line in lines)
+            result["desktop_callback"] = {"status": "passed", "test_binary": str(test), "sha256": digest(test),
+                "five_payload_sha256": hashes, "ciphertext_backing": result["backing_native"]}
             save()
         run(["/sbin/umount", backing])
         result["backing_worker_exit"] = driver_process.wait(timeout=25)

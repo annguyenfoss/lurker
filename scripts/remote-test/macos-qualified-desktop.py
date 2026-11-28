@@ -116,14 +116,18 @@ payload = Path.home() / ".cache/lurker/host-finish-20261128/payload"
 expected = {name: sha(payload / name) for name in ["bitcoin.pdf", "ethereum.pdf", "transformer.pdf"]}
 expected["page.txt"] = hashlib.sha256((payload / "page.txt").read_bytes() + b"\nAppended after a normal encrypted-container reopen.\n").hexdigest()
 expected["second.txt"] = hashlib.sha256(b"Created during the second mount.\n").hexdigest()
-for filesystem in ["xfs", "btrfs"]:
+for filesystem, backend, selection in [("xfs", "veracrypt", "xfs"), ("btrfs", "veracrypt", "btrfs"),
+                                       ("apfs", "apple", None), ("refreshed-cryptomator", "cryptomator", None)]:
     parent = root / filesystem
     parent.mkdir(mode=0o700)
     env = {key: value for key, value in os.environ.items() if not key.startswith(("DYLD_", "LURKER_BACKEND_"))}
     env.update(LURKER_DESKTOP_NATIVE_TEST="1", LURKER_DESKTOP_NATIVE_ROOT=str(parent),
         LURKER_DESKTOP_NATIVE_HELPER=str(app / "Contents/MacOS/lurker-helper"),
-        LURKER_DESKTOP_NATIVE_FORMAT="veracrypt", LURKER_DESKTOP_NATIVE_FILESYSTEM=filesystem,
+        LURKER_DESKTOP_NATIVE_FORMAT=backend,
         LURKER_DESKTOP_NATIVE_EXPECT_UID="501", LURKER_DESKTOP_NATIVE_PAYLOAD_DIR=str(payload))
+    env.pop("LURKER_DESKTOP_NATIVE_FILESYSTEM", None)
+    if selection:
+        env["LURKER_DESKTOP_NATIVE_FILESYSTEM"] = selection
     stdout, stderr = run([test_binary, "--ignored", "--exact", "tests::native_gui_callbacks_create_mount_reopen_and_unmount",
                          "--nocapture", "--test-threads=1"], timeout=900, env=env)
     assert "1 passed; 0 failed" in stdout
