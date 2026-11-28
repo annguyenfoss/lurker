@@ -15,7 +15,7 @@ BASE = Path('/srv/lurker-fresh-20261127')
 IMAGE = BASE / 'cryptomator-real-pilot-image-v1/image'
 BINARY = BASE / 'cryptomator-real-compile-freeze2-v2/native-core-tests'
 LAUNCHER = BASE / 'cryptomator-real-runtime-review-1/lurker-cryptomator-pilot'
-OUTPUT = BASE / 'host-finish-20261128-real-pilot-02'
+OUTPUT = BASE / 'host-finish-20261128-real-pilot-03'
 
 
 def sha(path):
@@ -31,6 +31,7 @@ def command(argv):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--rebuild-controller', action='store_true')
+    parser.add_argument('--recover-retained', action='store_true')
     args = parser.parse_args()
     binary = BINARY
     assert platform.system() == 'FreeBSD' and platform.machine() == 'amd64'
@@ -104,6 +105,21 @@ def main():
                 subprocess.run([str(binary), 'folder::managed::', '--test-threads=1'],
                                stdout=stream, stderr=subprocess.STDOUT, timeout=120, check=True)
             save()
+        if args.recover_retained:
+            assert args.rebuild_controller
+            recovery_env = dict(os.environ,
+                LURKER_TEST_REAL_EVIDENCE=str(BASE / 'host-finish-20261128-real-pilot-02/evidence'))
+            with (OUTPUT / 'recovery.stdout').open('xb') as out, (OUTPUT / 'recovery.stderr').open('xb') as err:
+                recovery = subprocess.Popen([str(binary), '--exact',
+                    'folder::managed::real::native_cryptomator_real_recover', '--ignored',
+                    '--nocapture', '--test-threads=1'], env=recovery_env, stdin=subprocess.DEVNULL,
+                    stdout=out, stderr=err, start_new_session=True)
+                report['recovery_pid'] = recovery.pid
+                save()
+                recovery_code = recovery.wait(timeout=60)
+            report['recovery_exit'] = recovery_code
+            save()
+            assert recovery_code == 0, 'Original retained session requires further recovery review'
         evidence = OUTPUT / 'evidence'
         assert not evidence.exists()
         env = {'HOME': '/home/adjutant', 'PATH': '/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin',
