@@ -1082,3 +1082,90 @@ Go-FUSE pin/patch, the without_openssl profile and the existing dependency-notic
 workflow (e04bc98). This new delivery build has not yet been executed. The native
 Cryptomator directory-sync/provider build is the next dispatched validation;
 there is no Cryptomator mounted repair pass at this checkpoint.
+
+### Shared Go builder, caller-chosen targets and Cryptomator lifecycle
+
+Shared Go build source `1d26850af9df18f4ac42d84defc5989f2168f522`, native run
+`20261128T143754Z-f28e4907`, passed19 builder regression tests and produced
+engine SHA256 `7ef5fbcaf0213e9c83f7866cd4eb4c136fd031dcda5bc6bb4036afb70e0fd072`
+through scripts/build-folder-backends.py. Its manifest records the same exact
+upstream engine/Go-FUSE pins and reviewed patches, native Go1.26.11 target,
+module identities, Go-runtime and dependency notices. Output is under native
+cache `b5de0a2bb8681c35dddd/shared-folder-output`. This is shared delivery-build
+proof; the full Lurker package remains unbuilt.
+
+Caller-target broker source938754b compiled all three engine variants in native
+run `20261128T144316Z-2dc29333`. The Go broker SHA256 is
+`fc08088a32e24daf961ca8b2835c6088b3e1889f948f1ed63fc42bc511f375c4`,
+staged with that shared-builder engine as immutable `gocproducttarget01`.
+It accepts an existing private caller-owned empty directory, holds its exact
+parent/underlay without metadata changes, rejects a distinct underlying mount,
+uses held-cwd native publication and held-parent normal close, and supplies no
+pathname fallback. Managed variants also compile with busy-cancel behavior,
+but their caller-target mounted qualification is still pending.
+
+First run `20261128T144704Z-92efbbac` passed actual target refusal controls and
+payload on `/tmp/ldfp-qsca5cyd/a/view`, then the namespace guard refused its new
+path outside the old protected pilot namespace (exit77; zero namespace actions).
+That harness failure is preserved in fixture11cad8c6ac4211f7. Correction ca44a73
+admits only the additional owned `/tmp/ldfp-*` target family to the caller-only
+native guard, retaining all held-root, native FSID/source/type checks. Run
+`20261128T144949Z-8d082735` separately verified its original payload, normally
+closed the exact old broker/worker13255 wait0, and proved its original target
+underlay metadata unchanged. The original failed receipt remains unchanged.
+The same run then passed full new fixturee46f802225aabf23: three caller-chosen
+mounts, three pre-acquisition nonempty/symlink/source-as-target refusals, eleven
+namespace actions, foreign denial through all traversable ancestors, busy/signal,
+actual target/ancestor replacement, both reopens/append/final hashes, reconnect,
+three held-parent normal closes and unchanged underlay identity/UID/GID/mode
+for every mount. There was no fallback. This proves a caller-chosen native
+broker target route; installed core/helper/CLI/Slint integration remains open.
+
+Cryptomator native build `20261128T143618Z-a521d396` compiled its actual provider
+and private runtime, then failed only compilation of the new named-module test
+because of javac module flags. Fix0e78e6b supplies its compile-time annotation
+module and explicit cryptolib read edge. Native build
+`20261128T143925Z-5ec1a4c2` passed actual CryptoFS/native directory-force,
+held-across-rename, invalid/released handle and live-handle-close controls.
+Mounted run `20261128T144151Z-77f84b10` then passed actual payload+directory sync
+and all eleven namespace actions, but **failed unrelated-user list denial**.
+Fixturec9047958ccec3eb6/state750abcdec21a27b7 was retained. Recovery
+`20261128T144631Z-f97ee804` proved the original four hashes, repeated directory
+sync0, normal unmount/explicit commit/CryptoFS close and worker13035 wait0,
+with plaintext/source/state aliases absent. Its privacy failure remains failed.
+The first recovery dispatch144518 stopped at the unchanged256MiB `/tmp` floor;
+no recovery action ran. Eight terminal snapshots were restore-verified and
+archived in operation009, recovering537767936 bytes;75 source snapshots are
+now archived, with logs/artifacts/fixtures retained.
+
+Repair22ae06e uses libFUSE3's documented `umask=077` mount option. This masks
+only group/other bits in served attributes, preserving stored metadata and owner
+bits; there is no harness chmod of a vault or mounted root. Native build
+`20261128T144756Z-4bec290b`, source2cb3706, passed. Full mounted run
+`20261128T145043Z-f0ff2884`, source
+`955a4cb1510a199a5273a445d8e51429168c979b`, passed immutable `cryptomator03`,
+fixture0d75be9e7c890526: real directory sync, payload, eleven namespace mutations,
+actual caller/foreign controls, busy/cancel, SIGTERM serving, normal close,
+reopen/append, final five hashes, reconnect and all three exits0. Original
+ciphertext entry UID/GID/modes were compared before/after and remain unchanged.
+No fsync/privacy requirement was waived. Platform source is
+`2cb3706a6ac32c2876e342acd820bc5b008ced1a`; broker SHA256
+`027194d5811769cef6acd11cd733fa4c6cc5b7422f5309e3783a79446f5a115a`,
+launcher SHA256
+`1503c92dfb9f4670019cfecb2980aeae9feffcb6424908897b73975d24083bdc`,
+unchanged native bridge SHA256
+`4912b187150acae82354c4389e425c2281d39c9cc2f053fc979e6308f77195e8`.
+
+All three shared engines now have passing full representative pilots. Frozen
+source b7be5ca dispatches run `20261128T145357Z-662c23fb` for new encrypted
+ext4/UFS1/HAMMER2/NTFS/exFAT backing containers, all three engines and outer
+close/reopen. It explicitly accounts for both old retained backing sessions
+without closing or modifying them. This run is in progress; no backing batch
+pass is claimed yet. Devices, affected reboot, shared Rust/helper integration,
+complete private package/notices, installed CLI/Slint and remaining failure/
+recovery coverage are still open.
+
+Collected resumed-repair receipts are indexed under canonical ignored evidence
+`validation/resumed-native-repairs/manifest.json` (33 files at this checkpoint),
+with exact native paths and per-file hashes. No kernel change or queued deep
+inspection/debugger operation was introduced.
