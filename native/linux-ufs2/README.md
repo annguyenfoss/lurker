@@ -11,7 +11,9 @@ Base upstream pin: `ee5c4a447da98220a11edb69a225d51379afc4fb`.
 The Ubuntu retained prerequisite source is
 `51f0f3cc5c1c68b2b1e93d23cfdd6e0d720c841f`, with the already reviewed
 NOREPLACE, file/directory barriers and readdir continuation patches. The
-correction applies to either source because `rufs/src/ufs/balloc.rs` is identical
+retained-prerequisites.patch is the exact seven-file source diff from the public
+upstream pin to that local prerequisite pin; it makes the build reproducible
+without fetching an unpublished commit. The correction applies to either source because `rufs/src/ufs/balloc.rs` is identical
 (SHA256 `917fc29e0abb2c761e90877978c06e65b1f6c46671bee13f95a4f3a084e89c53`).
 
 `blk_alloc_full` and inode block pointers count fragments. `blk_free`'s old
@@ -26,7 +28,8 @@ modulo. It retains the bound and does not alter bitmap/counter writes.
 Reproducible source build, using existing Rust and FUSE3 development prerequisites:
 
 ```sh
-git checkout 51f0f3cc5c1c68b2b1e93d23cfdd6e0d720c841f
+git checkout ee5c4a447da98220a11edb69a225d51379afc4fb
+patch --batch --fuzz=0 -p1 < /path/to/lurker/native/linux-ufs2/retained-prerequisites.patch
 patch --batch --fuzz=0 -p1 < /path/to/lurker/native/linux-ufs2/fragment-boundary.patch
 cargo check -p rufs -p fuse-ufs --no-default-features -F Linux --locked --offline
 cargo test -p rufs --lib --locked --offline

@@ -67,6 +67,35 @@ if sys.argv[1] == 'build':
              'rustc':subprocess.check_output([str(Path.home()/'.cargo/bin/rustc'),'-V'],text=True).strip()}
     (ROOT/'candidate-build.json').write_text(json.dumps(receipt,indent=2)+'\n')
     print(json.dumps({k:receipt[k] for k in ['status','binary','binary_sha256','unit_counts']}))
+elif sys.argv[1]=='verify-reconstruction':
+    build=json.loads((ROOT/'candidate-build.json').read_text())
+    source=ROOT/'reconstructed-source'
+    source.mkdir(mode=0o700)
+    upstream='ee5c4a447da98220a11edb69a225d51379afc4fb'
+    archive=subprocess.check_output(['git','-C',str(WORK.parent/'fuse-ufs'),'archive',upstream],timeout=25)
+    with tarfile.open(fileobj=io.BytesIO(archive)) as tree:
+        for item in tree.getmembers():
+            if item.isfile() or item.isdir():tree.extract(item,source,filter='data')
+    patches=Path.cwd()/'native/linux-ufs2'
+    run(['patch','--batch','--fuzz=0','-p1','-i',patches/'retained-prerequisites.patch'],cwd=source)
+    before={str(p.relative_to(source)):sha(p) for p in source.rglob('*') if p.is_file()}
+    assert before==build['source_files_before']
+    run(['patch','--batch','--fuzz=0','-p1','-i',patches/'fragment-boundary.patch'],cwd=source)
+    after={str(p.relative_to(source)):sha(p) for p in source.rglob('*') if p.is_file()}
+    assert after==build['source_files_after']
+    old=WORK/'mounted-namespace-0071bd8-fresh'
+    originals={}
+    for name,value in [('ufs2-failure-before-close-v2.tar','57bb7179fa819a861700b91f15e70d4234b57f7198d9925ccb0ac0c5e35c72ef'),('fixtures/ufs2/vault.img','d45dc18df873d53f0e33e20d428fa4f11ca88d20693e83f389fa1c625921836c')]:
+        assert sha(old/name)==value
+        originals[str(old/name)]=value
+    receipt={'status':'passed','upstream_pin':upstream,'compiled_base_pin':PIN,
+             'regular_source_files_verified_before_and_after':len(after),
+             'retained_prerequisites_patch_sha256':sha(patches/'retained-prerequisites.patch'),
+             'fragment_patch_sha256':sha(patches/'fragment-boundary.patch'),
+             'compiled_binary_sha256':build['binary_sha256'],'originals_unchanged':originals,
+             'harness_source':os.environ['LURKER_TEST_SOURCE_COMMIT']}
+    (ROOT/'reconstruction-custody.json').write_text(json.dumps(receipt,indent=2)+'\n')
+    print(json.dumps(receipt))
 elif sys.argv[1]=='install':
     build=json.loads((ROOT/'candidate-build.json').read_text())
     control=json.loads((ROOT/'diagnosis-candidate-v2/result.json').read_text())
