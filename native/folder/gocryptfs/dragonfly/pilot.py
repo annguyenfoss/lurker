@@ -178,7 +178,7 @@ def main():
 
         def guard(self):
             rows = [line.split() for line in subprocess.check_output(["/sbin/mount", "-p"], text=True, timeout=10).splitlines()]
-            rows = [row for row in rows if len(row) >= 4 and row[1] == str(self.cached_mount)]
+            rows = [row for row in rows if len(row) >= 4 and row[1] == str(self.mount)]
             identity = (os.stat(self.mount).st_dev, os.stat(self.mount).st_ino, os.statvfs(self.mount).f_fsid)
             if len(rows) != 1 or rows[0][0] != str(self.label) or rows[0][2] != "fuse" or identity != self.identity:
                 raise RuntimeError("native mount/source/root identity changed")

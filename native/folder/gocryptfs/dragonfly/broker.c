@@ -181,6 +181,15 @@ static int child_done(void)
 /* Absence from NOWAIT is never accepted as completed unmount authority. */
 static int mount_identity(int capture)
 {
+#ifdef BROKER_PARENT_CLOSE_CONTROL
+    struct statfs held;
+    if (fchdir(held_parent)) return 0;
+    int observed = statfs("m", &held);
+    int error = errno;
+    if (fchdir(statefd)) die("identity_cwd_restore");
+    errno = error;
+    if (observed) return 0;
+#endif
     int count = getfsstat(NULL, 0, MNT_NOWAIT), found = 0;
     if (count < 0 || count > 65536) return 0;
     size_t size = (size_t)(count + 16) * sizeof(struct statfs);
@@ -190,8 +199,14 @@ static int mount_identity(int capture)
     if (count < 0 || (size_t)count > size / sizeof(*rows)) { free(rows); return 0; }
     for (int i = 0; i < count; i++) {
         struct statfs *s = rows + i;
-        if (strncmp(s->f_mntonname, target, sizeof(s->f_mntonname)) ||
-            strncmp(s->f_mntfromname, label, sizeof(s->f_mntfromname)) ||
+#ifdef BROKER_PARENT_CLOSE_CONTROL
+        // Native cached mount names follow ancestor renames. Bind the cached
+        // entry to the original held parent's actual mount, rather than a name.
+        if (memcmp(&s->f_fsid, &held.f_fsid, sizeof(fsid_t))) continue;
+#else
+        if (strncmp(s->f_mntonname, target, sizeof(s->f_mntonname))) continue;
+#endif
+        if (strncmp(s->f_mntfromname, label, sizeof(s->f_mntfromname)) ||
             strncmp(s->f_fstypename, "fuse", sizeof(s->f_fstypename)) ||
             (s->f_flags & MNT_RDONLY)) continue;
         if (capture) mounted_fsid = s->f_fsid;
