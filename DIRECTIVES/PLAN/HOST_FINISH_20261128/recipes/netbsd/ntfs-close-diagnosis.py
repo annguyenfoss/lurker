@@ -27,6 +27,8 @@ B = P / 'bin/lurker'
 ENGINE = P / 'libexec/lurker/backends/cryfs'
 mode = sys.argv[1]
 assert mode in ['cli', 'native']
+resume = sys.argv[2:] == ['--resume-mounted']
+assert not sys.argv[2:] or (resume and mode == 'cli')
 r = dict(mode=mode, status='running', operations=[], cycles=[])
 
 
@@ -140,28 +142,43 @@ assert json.loads((BASE / 'host-finish-20261128-zfs-03/reboot-finish.json').read
 assert json.loads(Path('/tmp/lurker-matrix-1300/active-job/owner.json').read_text())['session'] == 'netbsd-finish-20261128-03'
 if not D.exists():
     D.mkdir(mode=0o711); D.chmod(0o711); T.mkdir(mode=0o711); T.chmod(0o711)
-case = D / mode; assert not case.exists(); case.mkdir(mode=0o700)
-mountdir = T / mode; mountdir.mkdir(mode=0o711); mountdir.chmod(0o711)
-outer = mountdir / 'outer'; inner = mountdir / 'inner'
-for p in [outer, inner]:
-    p.mkdir(mode=0o700); os.chown(p, 1300, 1300)
-U = D / (mode + '-user'); U.mkdir(mode=0o700); os.chown(U, 1300, 1300)
+case = D / mode; mountdir = T / mode
+outer = mountdir / 'outer'; inner = mountdir / 'inner'; U = D / (mode + '-user')
+if resume:
+    prior = D / 'cli-first-attempt.json'; assert not prior.exists()
+    prior.write_bytes((D / 'cli.json').read_bytes()); r = json.loads(prior.read_text())
+    assert r['status'] == 'failed-preserved' and not r['cycles'] and r['error'] == "PayloadWorkerError('')"
+    r['previous_attempt'] = dict(path=str(prior), sha256=sha(prior), error=r.pop('error'))
+    r['status'] = 'resuming-after-namespace-prefix-guard'
+else:
+    assert not case.exists(); case.mkdir(mode=0o700)
+    mountdir.mkdir(mode=0o711); mountdir.chmod(0o711)
+    for p in [outer, inner]:
+        p.mkdir(mode=0o700); os.chown(p, 1300, 1300)
+    U.mkdir(mode=0o700); os.chown(U, 1300, 1300)
 old = json.loads((OLD / 'result.json').read_text()); row = next(x for x in old['cases'] if x['filesystem'] == 'ntfs')
 secret = (OLD / 'ntfs/fixture-password').read_text().strip()
 inner_secret = (OLD / 'ntfs/cryfs-password').read_text().strip()
 source = case / 'outer.img'; params = case / 'outer.img.cgdparams'
 assert sha(OLD / 'ntfs/outer.img') == row['closed_source_sha256']
-for src, dst in [(OLD / 'ntfs/outer.img', source), (OLD / 'ntfs/outer.img.cgdparams', params)]:
-    shutil.copyfile(src, dst); os.chown(dst, 1300, 1300); dst.chmod(0o600); assert sha(src) == sha(dst)
-r['seed_sha256'] = sha(source)
+if not resume:
+    for src, dst in [(OLD / 'ntfs/outer.img', source), (OLD / 'ntfs/outer.img.cgdparams', params)]:
+        shutil.copyfile(src, dst); os.chown(dst, 1300, 1300); dst.chmod(0o600); assert sha(src) == sha(dst)
+    r['seed_sha256'] = sha(source)
 protected = row['CGD_reopen_absence']['result']['protected_sha256']
 inner_protected = row['CryFS_reopen_absence']['result']['protected_sha256']
 vault = outer / '.namespace-cryfs-fd0a1108f0ec49b3ba19dc9f823ef696'
 node = Path('/dev/putter'); policy = dict(usermount=cmd(['/sbin/sysctl', '-n', 'vfs.generic.usermount'])['stdout'].strip(), uid=node.stat().st_uid, gid=node.stat().st_gid, mode=stat.S_IMODE(node.stat().st_mode), inode=node.stat().st_ino)
 r['policy_before'] = policy
 try:
-    idle(); os.chown(node, 0, 1300); node.chmod(0o660); cmd(['/sbin/sysctl', '-w', 'vfs.generic.usermount=1'])
-    if mode == 'cli':
+    if not resume: idle()
+    else:
+        assert identity(outer) == r['outer_identity'] and os.path.ismount(inner)
+        chain = json.loads(cmd([C / 'cgd-chain-probe', '0', '0'])['stdout'])
+        assert chain['vnd_source_inode'] == source.stat().st_ino and sha(params) == row['params_sha256']
+    os.chown(node, 0, 1300); node.chmod(0o660); cmd(['/sbin/sysctl', '-w', 'vfs.generic.usermount=1'])
+    if resume: pass
+    elif mode == 'cli':
         assert cli('mount', [source, outer]) == 0
     else:
         cmd(['/usr/sbin/vndconfig', '-c', 'vnd0', source])
@@ -171,9 +188,10 @@ try:
         assert p.returncode == 0
     r['outer_identity'] = identity(outer)
     assert r['outer_identity']['source'] == '/dev/cgd0a' and r['outer_identity']['type'] == 'puffs|perfuse|fuseblk'
-    name = '.diagnostic-delete-' + uuid.uuid4().hex
+    name = '.namespace-delete-' + uuid.uuid4().hex
     for i in range(3):
-        if mode == 'cli': assert cli('mount', [vault, inner], True) == 0
+        if resume and i == 0: pass
+        elif mode == 'cli': assert cli('mount', [vault, inner], True) == 0
         else: process, output = native_inner_mount()
         proof = workload(inner, inner_protected, name, i == 1)
         if mode == 'cli': assert cli('unmount', [inner], True) == 0
