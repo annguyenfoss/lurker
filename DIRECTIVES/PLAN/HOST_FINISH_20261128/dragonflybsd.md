@@ -31,12 +31,14 @@ not completion or capability scoring.
 
 - Canonical repository and historical evidence: `/home/adjutant/workspace/engineering/adjutant/lurker`.
 - Your SSH target: `adjutant@dragonflybsd-core-01`; expected DragonFly/x86_64.
-  Resolve the actual inventory in scripts/remote-test/hosts.json. Use existing SSH
-  configuration/agent/authorized keys. Buran permits scoped passwordless sudo;
-  VM sudo credentials were supplied separately by the user, not in this tracked
-  plan. Discover existing authorized root-key/sudo -n access before asking for
-  credentials. If access actually fails for missing credentials, request secure
-  user input in THIS instance; never put secrets in argv, commits or logs.
+  Connect with `ssh adjutant@dragonflybsd-core-01` using the existing SSH configuration/keys.
+  This is a test/build host for development. The user authorizes sudo freely to
+  root whenever needed for the assigned work, without a password, on all ten VMs
+  and Buran. Use `sudo -n` (or `sudo -n -i` for a root shell); no sudo password or
+  separate credential handoff is needed. This current instruction supersedes older
+  notes that say the VMs need a sudo password. Resolve host details through
+  scripts/remote-test/hosts.json. Report an actual access/configuration failure
+  if observed; do not ask for a password based on historical notes.
 - Your dedicated local editing worktree:
   `/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-dragonflybsd`;
   branch `host-finish-20261128-dragonflybsd`. Inspect canonical HEAD/status/index first.
