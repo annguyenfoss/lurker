@@ -37,7 +37,13 @@ def private_file(path, data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('filesystem', choices=['hammer2', 'ext4', 'ufs1', 'ntfs', 'exfat'])
+    parser.add_argument('--full-storage', action='store_true',
+                        help='Run the shared bounded ENOSPC/SQLite recovery workload on UFS1')
+    parser.add_argument('--product-prefix', type=Path, default=PRODUCT)
     args = parser.parse_args()
+    if args.full_storage and args.filesystem != 'ufs1':
+        parser.error('The bounded directory full-storage control uses native UFS1 backing')
+    product = args.product_prefix
     if os.geteuid() == 0 or os.getuid() != os.geteuid():
         raise RuntimeError('Run the backing controller as the login user')
     checkout = Path(__file__).resolve().parents[4]
@@ -45,12 +51,12 @@ def main():
     controlled(DISK)
     if sha(DISK) != DISK_SHA:
         raise RuntimeError('Previously qualified native disk candidate changed')
-    controlled(PRODUCT / 'manifest.json')
-    manifest = json.loads((PRODUCT / 'manifest.json').read_text())
+    controlled(product / 'manifest.json')
+    manifest = json.loads((product / 'manifest.json').read_text())
     for name in ['bin/lurker', 'bin/lurker-helper', 'libexec/lurker/backends/gocryptfs',
                  'libexec/lurker/backends/lurker-dragonfly-native']:
-        controlled(PRODUCT / name)
-        if sha(PRODUCT / name) != manifest['sha256'][name]:
+        controlled(product / name)
+        if sha(product / name) != manifest['sha256'][name]:
             raise RuntimeError('Verified Go product changed: ' + name)
     controlled(Path('/usr/local/bin/python3.12'))
     fixture = Path.home() / '.cache/lurker/host-finish-20261128-dragonflybsd' / (
@@ -60,11 +66,12 @@ def main():
     outer.mkdir(mode=0o700)
     image, key = fixture / 'backing.img', fixture / 'backing.key'
     private_file(key, os.urandom(64))
-    native = PRODUCT / 'libexec/lurker/backends/lurker-dragonfly-native'
+    native = product / 'libexec/lurker/backends/lurker-dragonfly-native'
     report = {'status': 'running', 'filesystem': args.filesystem, 'role': 'encrypted directory backing',
               'fixture': str(fixture), 'outer_image': str(image), 'outer_target': str(outer),
               'outer_keyfile': str(key), 'uid': os.getuid(), 'commands': [], 'outer_mounts': [],
               'product_source': manifest['source'], 'harness_source': os.environ['LURKER_TEST_SOURCE_COMMIT'],
+              'workload': 'bounded-full-storage' if args.full_storage else 'normal-lifecycle',
               'native_disk_source': '8ca1a4e26d5f3701c379bb256382a72b388e2078', 'native_disk_sha256': DISK_SHA,
               'boot': subprocess.check_output(['sysctl', 'kern.boottime'], text=True).strip(),
               'force': False, 'created': time.time()}
@@ -156,23 +163,33 @@ def main():
         spec = importlib.util.spec_from_file_location('conformance', checkout / 'scripts/test-backends.py')
         conformance = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(conformance)
-        options = conformance.parse_args(['--binary', str(PRODUCT / 'bin/lurker'), '--backend', 'gocryptfs',
+        options = conformance.parse_args(['--binary', str(product / 'bin/lurker'), '--backend', 'gocryptfs',
             '--native-folder-authorization', '--root', str(outer), '--mount-root', '/tmp', '--commit', manifest['source'],
-            '--payload', str(Path.home() / '.cache/lurker/native-fresh-20261127-dragonflybsd/evidence'), '--timeout', '120'])
+            '--timeout', '120'] + ([] if args.full_storage else
+            ['--payload', str(Path.home() / '.cache/lurker/native-fresh-20261127-dragonflybsd/evidence')]))
         suite = conformance.Suite(options)
         private_file(fixture / 'inner-password', suite.password.encode())
         private_file(fixture / 'expected-application-payload', suite.payload)
         report.update(inner_source=str(suite.source), inner_mountpoint=str(suite.mountpoint),
                       conformance_result=str(suite.root / 'result.json'))
         save()
-        result = suite.run()
+        result = suite.run_full_storage() if args.full_storage else suite.run()
+        if args.full_storage:
+            result['suite'] = 'encrypted-backing-directory-full-storage'
+            suite.save()
         if result['status'] != 'passed':
             raise RuntimeError('Shared Go backing conformance failed; outer and inner state retained')
         export_conformance(suite, 'initial-conformance')
         close_outer()
         open_outer()
-        for name, function in [('inner-after-outer-reopen', suite.mount), ('application-after-outer-reopen', suite.verify),
-                ('payload-after-outer-reopen', lambda: suite.payload_phase('verify')), ('close-after-outer-reopen', suite.close)]:
+        checks = [('inner-after-outer-reopen', suite.mount)]
+        if args.full_storage:
+            checks.append(('full-storage-recovery-after-outer-reopen', suite.verify_storage_recovery))
+        else:
+            checks.extend([('application-after-outer-reopen', suite.verify),
+                           ('payload-after-outer-reopen', lambda: suite.payload_phase('verify'))])
+        checks.append(('close-after-outer-reopen', suite.close))
+        for name, function in checks:
             suite.case(name, function)
         suite.finish()
         export_conformance(suite, 'outer-reopen-conformance')
