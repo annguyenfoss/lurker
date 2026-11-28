@@ -41,24 +41,31 @@ exit 1 came from an optional absent `/tmp` listing after successful reads.
 ## Filesystem checkpoint
 
 - **APFS — Already done:** historical six payload lifecycles and native deletion.
-  **Work completed in this run:** artifact verification and native manual review;
-  hdiutil supports `-owners on`, diskutil supports `-mountOptions owners`.
-  **Still remaining:** native control, any correction and installed regression.
+  **Work completed in this run:** five native policy controls, both mount-policy
+  corrections and affected workspace check/tests. **Still remaining:** exact
+  frozen-package CLI/helper/desktop denial, deletion and payload/reopen regression.
 - **ext4 — Already done:** historical image/directory payload and inner namespace.
-  **Work completed in this run:** verified installed baseline; identified missing
-  historical remote fixtures after external boot. **Still remaining:** named
-  upstream attribution and affected regression using fresh disposable images.
+  **Work completed in this run:** direct pinned-engine/product reproduction,
+  documented backing xattr configuration control, namespace and normal reopen.
+  **Still remaining:** final candidate regression and bounded configuration
+  disposition in the delivered package; existing sidecars remain untouched.
 - **exFAT — Already done:** historical payload/frontend/inner namespace flows.
-  **Work completed in this run:** verified installed baseline and preserved USB
-  state. **Still remaining:** exact CryFS mkdir/chmod boundary attribution and
-  affected regression using fresh disposable images.
-- **Btrfs — Already done:** older formatter/RW controls and current compile/refusal
-  controls. **Work completed in this run:** reviewed guardian contracts and
-  requested common-owner agreement through `coordination/macos.json`.
-  **Still remaining:** all three named guardian/product/qualification tags.
-- **XFS — Already done:** older formatter/RW and current compile/refusal controls.
-  **Work completed in this run:** reviewed native launch, worker and mount-identity
-  contracts. **Still remaining:** all four named service/pilot/core/installed tags.
+  **Work completed in this run:** attributed chmod EIO, matched pinned comparator,
+  adapter correction, fifteen corrected namespace operations and normal reopen.
+  **Still remaining:** final packaged CLI/helper/desktop regression and delivery.
+- **Btrfs — Already done:** older formatter/RW and compile/refusal controls.
+  **Work completed in this run:** public bootstrap/terminal policy, real released-
+  library regular-file RW/drain/reopen pilot, fresh root ownership with checked
+  retained native metadata, and new-session VM fencing. **Still remaining:**
+  real-worker faults, administrator-controlled execution, core/helper/session and
+  actual VeraCrypt provider integration, then installed qualification. All three
+  named tags remain outstanding. No common `native/lkl` files were edited.
+- **XFS — Already done:** older formatter/RW and compile/refusal controls.
+  **Work completed in this run:** public bootstrap, checked RETIRE/exit policy,
+  real released-library mount/RW/deletion/drain/reopen and fresh root ownership.
+  **Still remaining:** administrator-controlled component policy, real-worker
+  faults, core/helper/session/provider integration and final installed workflows.
+  All four named tags retain product/package work.
 
 No task is complete yet. No support rating is changed. All engineering execution
 is remote. Native controls are separate from installed-product qualification.
@@ -120,3 +127,142 @@ The pinned upstream gocryptfs Rmdir implementation is independently available at
 https://raw.githubusercontent.com/rfjakob/gocryptfs/756cd453d7afe69fd2a00a7592fd2d9869a6f756/internal/fusefrontend/node_dir_ops.go
 Direct packaged-engine controls retain their transport/storage patches and are
 not relabeled as an unmodified CryFS upstream comparison.
+
+## Validated milestones and exact identities
+
+APFS correction is `0003a940774b9a194950a483bcb96b01e13812ee`.
+Native policy source is `56506f980f41ea34058c8fe6c68c18a7c39eaa66`.
+Workspace run `20261128T073936Z-8758bb78` checked source
+`49976fbdf234836110db95d2e0195d7137f14c1d`: `cargo check --workspace` and
+`cargo test --workspace` passed **159 passed, 0 failed, 12 ignored**. Later Rust
+Btrfs fencing needs a new workspace pass. That run's subsequent comparator
+staging failed on a missing imported `macos_backend` module. The compiled cache
+was preserved and reused after correcting the import path.
+
+The CryFS correction is also in `49976fbdf234836110db95d2e0195d7137f14c1d`.
+Run `20261128T074615Z-8c4de1b8`, source
+`7388c8da88ebcfee760a505b590ac990c4ff864a`, built these exact artifacts:
+
+- Comparator `c86ffaa2e216adf070f602d4833c37ef2ccd78a8250546d5aa8c40718558b4fa`:
+  pinned CryFS with existing Darwin compiler/FUSE-T compatibility only. No
+  Lurker durability, exclusive-publication or chmod repair. This is not a
+  pristine all-files-unmodified build; the necessary compatibility is explicit.
+- Corrected engine
+  `1c79a33b3dc4774f9cef22ce600284799ddd0ebd42caf7a22981678aee736ffd`:
+  normal product patches plus FSKit chmod normalization. Only CryFS was rebuilt.
+
+Matched run `20261128T074945Z-f9ce688a` reproduces chmod EIO with the comparator
+at `/private/tmp/lurker-boundary-exfat-4v80l8jk`. The corrected engine at
+`/private/tmp/lurker-boundary-exfat-7s0tagyv` passes fifteen recorded operations,
+protected-byte verification and deleted-name absence after normal reopen.
+All four direct engine processes and both backing drivers exit 0. The
+comparator's reopened directory enumeration is not promoted to a product pass.
+Manifests are `upstream-cryfs-manifest.json` and `fixed-cryfs-manifest.json`;
+raw receipts are the corresponding `lurker-boundary-exfat-*.json` files.
+
+ext4's default failure is independently reproduced through both product and
+direct routes in `lurker-boundary-ext4-kh50u0eh.json`. The fresh backing
+`noapplexattr` configuration passes the same thirteen namespace operations
+through both routes in `lurker-boundary-ext4-6to4y42b-result.json`, with unchanged
+protected hashes on normal reopen and direct workers/backing exit 0. Pinned
+gocryptfs application code is unchanged; its qualified Go-FUSE FSKit transport
+patch remains. The default backing configuration still fails this workload;
+the mount option does not repair stored sidecars.
+
+### Guardian/service and real released-library pilots
+
+Common wire/runtime bytes are unchanged. Darwin terminal policy was introduced
+in `37289ca` and corrected/tested at
+`7388c8da88ebcfee760a505b590ac990c4ff864a`. Native run
+`20261128T074615Z-8c4de1b8` reports **570 assertions across thirteen cases**,
+including bound terminal reply plus native service exit0 for parent and sibling
+callers, and withheld success after an error from an actually closed status FD.
+Six original faults use labeled fixture recovery; the additional terminal-close
+failure happens after storage release and is not successful retirement. The
+first strict compile attempt (`20261128T074544Z-8c3df05e`) required the recorded
+Darwin wait-macro lvalue correction. Raw output: `guardian-service-control.log`.
+
+The released library remains exactly
+`393adeda69a338c8085c68c5178337c27f67c6ba99d0f8db454be0b3827314cd`.
+It was restored with 128 matching headers, released profile and provenance
+`38b810250fa3c97aff35c9314fa5280c461ac5a545603baf9c1ad7466b9ecc2f`,
+rather than rebuilt or patched. The 370-file restore archive is
+`85dd23c07fd8c67ed1cc14735b1ac9c9a52209a9fc3b1a9057031c40f65d0046`;
+see `released-library-inputs.manifest.json`, `released-library-restore.txt` and
+`formatter-restore.json` for the exact native prerequisite restore.
+
+- **XFS pilot:** run `20261128T075920Z-6a208008`, source
+  `944c45b52e4078eb4f0e37f36ec3bae798105ccd`, fixture
+  `/private/tmp/lgp-xfs-pzolet1q`. Two actual native macFUSE opens pass valid
+  BIND, library initialization, FSID/source/component binding, UID501 root
+  initialization, write/fsync/rename/rmdir, normal native unmount, live checked
+  release with actual worker exit0, terminal reply/service exit0 and reopen.
+- **Btrfs pilot:** run `20261128T080315Z-75763e5e`, source
+  `13c0a4db76c008f0a21719c91a7180b186e8864d`, fixture
+  `/private/tmp/lgp-btrfs-jtq2kbk9`, driver
+  `97f5c390d012356fcf59615d21cfcbd9de80c8e1173cae82f02c2c4a804d6caa`.
+  The same two-cycle regular-file control passes. Fresh initialization preserves
+  the native converter's exact read-only `image/ntfs.img` shape and checked
+  extent, then changes only the new root's owner/group/mode. Existing upstream
+  open/stat/getdents syscalls establish the shape and actual EROFS. No ioctl,
+  kernel ABI or filesystem implementation was added.
+
+Both preserve canary SHA-256
+`0f7d16d0b149843f5acd61821163b8cb93071a9923744636955b0d90011cda81`
+and deleted-name absence. CLOSE while mounted withholds release; this is not a
+consumer-busy native-unmount test. Full logs/receipts are in
+`passed-native-pilot-logs.tgz` and the two `lgp-*.json` receipts. These are native
+regular-file canary controls, not five-payload encrypted Create, installed
+product, mapped-provider, permission-matrix or final fault qualification. LKL's
+checked halt emits its own internal reboot message; Buran's boot is unchanged.
+
+New Btrfs sessions refuse the legacy VM/network path in
+`586055f94da4727edb8900b57e47e2039cdce6a2`; existing owned legacy close code is
+preserved. Native core integration remains pending.
+
+### Retained failures and resource custody
+
+XFS attempts 1/2 refused new-root group assumptions. Offline inode decoding
+confirmed the formatter's actual stored group; new-root initialization now sets
+the caller group explicitly. Btrfs attempt 1 refused the converter's retained
+metadata; attempt 2 refused an overstrict metadata-length assumption. The exact
+shape/extent checks subsequently passed without changing or deleting any prior
+fixture. Failed source revisions and all logs remain under their own run IDs.
+
+Fresh `native-pilot-inventory.json` verifies these live negative guardians, each
+with its exact worker actually reaped at exit1 and no mounted filesystem:
+
+| Fixture under `/private/tmp` | Guardian PID | Birth seconds:microseconds | Live error |
+| --- | ---: | --- | ---: |
+| `lgp-xfs-fuiky95g` | 13974 | 1795852518:261646 | EPERM1 |
+| `lgp-xfs-87hl4q8z` | 14103 | 1795852660:358631 | EPERM1 |
+| `lgp-btrfs-0n3mp5hq` | 14274 | 1795852767:99302 | ENOTEMPTY66 |
+| `lgp-btrfs-c7ba41ky` | 14421 | 1795852956:523027 | ESTALE70 |
+
+They intentionally retain source/status custody as negative discovery services,
+with no outer crypto. Owner: this macOS host-finish session. Preserve their raw
+source/status/logs. Any later explicit fixture recovery must stay separate from
+normal-close success and revalidate PID/birth/boot. Successful pilot services and
+workers were normally reaped, with no remaining mounts/sockets. The runner lock
+is absent and no build job remains. Unrelated physical/developer mounts are
+preserved. Buran boot remains `1795846978.652740`; softwareupdate reports no new
+software. No Buran reboot/shutdown, USB write, boot-policy change, kernel
+injection or deep-memory inspection occurred.
+
+## Next exact work
+
+1. Admit administrator-controlled components safely. The prototype self check
+   still requires login-user executable ownership; it needs a narrow protected-
+   prefix policy and an exact administrator-owned prerequisite test.
+2. Complete the public driver/core caller contract, native Session/Registry,
+   source/component/status/native identities, helper capability fencing and owned
+   recovery with actual VeraCrypt decrypted-file providers. Keep Apple/mapped/
+   physical scopes refused pending their independent proofs. Add actual busy,
+   fault and failure-custody controls using the released library and provider.
+3. Re-run workspace checks for final Rust changes and stage one frozen DMG using
+   unchanged verified engines plus corrected CryFS. Validate extracted exact
+   CLI/helper/desktop hashes, dependencies, signing/escalation/callbacks, all three
+   bounded regressions and encrypted Btrfs/XFS workflows with five payload hashes.
+4. Reconcile owned resources and commit the final report. No late-stage operation
+   is queued. The goal remains active; required product/package work remains for
+   every named task group. No support score or established historical scope changes.
