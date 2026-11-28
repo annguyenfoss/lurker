@@ -1,8 +1,264 @@
-# macOS host finish checkpoint
+# macOS host finish — completed
 
-Branch: `host-finish-20261128-macos`. Handoff revision:
-`c8148ab2010aad831da7984e3ccf965fa08d32ae`, verified to contain all eleven host
-plans and this assignment. No main integration or public release is requested.
+All ten assigned task tags are done within the scopes below. The exact installed
+CLI/helper/native desktop package and affected regressions passed on Buran.
+There is no pending assigned test, dependency or late debugging operation.
+No capability rating was changed. Buran was never rebooted or shut down.
+
+Branch: `host-finish-20261128-macos`.
+Handoff: `c8148ab2010aad831da7984e3ccf965fa08d32ae`.
+Frozen product source: `b1219d28fd90bbc26c0c20378fe27fc66efd34df`.
+Final audit source: `12e7e3a720c2d0060f498ef6cac162e6c26ac2c8`.
+The final report commit is the commit introducing this completed report; all
+product changes are ancestors of the frozen product source. Later Rust edits
+are confined to the ignored native GUI test's optional artifact retention.
+No merge to main, push, public signing or publication was performed.
+
+## Filesystem handback
+
+| Filesystem | Already done (reused historical scope) | Work completed in this run | Still remaining |
+| --- | --- | --- | --- |
+| ext4 | Recorded encrypted image/directory payload and inner-filesystem namespace/deletion/reopen | **EXT4-GOCRYPTFS-RMDIR done:** reproduced product/direct pinned-engine Rmdir ENOTEMPTY; attributed the upstream directory-IV/AppleDouble boundary; qualified fresh ciphertext backing with documented `noapplexattr`, actual CLI/direct namespace and exact-helper GUI payload/reopens | None assigned. Existing sidecars are preserved; xattr/resource-fork workloads and immediate recursive deletion of the disposable ciphertext fixture are outside the demonstrated boundary |
+| Btrfs | Older native formatter/RW and compile/refusal controls under their original artifacts | **BTRFS-GUARDIAN, BTRFS-PRODUCT, BTRFS-QUALIFICATION done:** public native service/caller and terminal exit, released-library real mounts, sticky-error/custody controls, core/registry/fencing and actual encrypted VeraCrypt regular-file provider, exact installed CLI and GUI/helper workflows | None assigned. Mapped/Apple/physical/read-only providers are refused by this route; no reboot result is claimed |
+| XFS | Older native formatter/RW and compile/refusal controls under their original artifacts | **MAC-XFS-SERVICE, MAC-XFS-NATIVE-PILOT, MAC-XFS-CORE-CREATE, MAC-XFS-INSTALLED done:** corresponding native service/real-library pilot/provider/core/owned-close and exact installed frontend/lifecycle/refusal/recovery qualification | None assigned. Same provider boundary; external administrator-controlled prerequisites remain required |
+| APFS | Six recorded native/directory payload lifecycles and deletion/reopen checks | **APFS-MOUNT-PRIVACY done:** native owners-on/off controls, narrow hdiutil/diskutil owners-on correction, actual foreign denial with public positive control, mounted deletion and exact installed three-cycle payload regression plus GUI callbacks | None assigned. Existing UID99 metadata is preserved rather than silently chowned |
+| exFAT | Recorded encrypted image/directory/frontend payload and reopen workflows | **CRYFS-EXFAT-EIO done:** independently separated mkdir success from chmod EIO, matched pinned transport/compiler comparator, Darwin adapter mode-type normalization, corrected exact packaged CLI/direct namespace and GUI/helper five-payload regression | None assigned. Claim is the recorded macFUSE ciphertext backing + local FUSE-T FSKit plaintext route |
+
+## Exact delivery and changes
+
+The one frozen DMG is retained privately as
+`Lurker-0.1.0-macos-arm64-b1219d28fd90.dmg` under the evidence root below.
+SHA-256: `bcad35034a8040eb149b12c4a6d41cbff21948920556f375f614acadff63ecba`.
+Its exact app was extracted/copied and installed at
+`/usr/local/libexec/lurker-qualification/host-finish-20261128-b1219d28fd90/Lurker.app`.
+Every file and symlink was compared before/after installation; all ancestors and
+installed executables are administrator protected. All 24 Mach-O images have a
+resolved audited dependency closure. Deep strict ad-hoc signatures passed before
+and after installed tests. This is a developer qualification artifact, not a
+notarized/public release.
+
+| Shipped component | SHA-256 |
+| --- | --- |
+| CLI | `bbd09481b3522b8965accb11f513c33e44ec83a35839ca2b435e17de35a00997` |
+| helper | `87020b993612cea8352f33a44ed70b4757b2d41d7ec3008952b16343dcf8a40c` |
+| desktop | `3663765767ae936a12fc6e1d800e777fdde0b86c4c10181c4ffe5b4514ce4aa0` |
+| VeraCrypt | `e0646095fd9b45d1066b811f5962ddde217aac2c3d71ab635f2b325a49bfa6aa` |
+| gocryptfs | `9ca51dcf238cb7da7c78f4a6843852a398f9ea16d21879f2dac8da9df4607fb4` |
+| CryFS | `d124a2e0f02221fb2da9d356f29e27064e19a7cb6b91936c8b80ffdfd9551a61` |
+| Cryptomator launcher | `f86d46481e24acc90ad40dddd42d72a6fee637c73bc08f15f105412bc47a7665` |
+
+`frozen-package.json` contains the complete bundle inventory, runtime/library
+hashes, external dependency hashes, Rust/UI source inputs, helper capabilities
+and native prerequisite identities. Raw pre-packaging engine hashes differ from
+relocated/signed shipped hashes; they are recorded separately in the earlier
+execution record and the collected provenance manifests.
+
+The separately installed native prerequisite is
+`/usr/local/libexec/lurker-filesystems/host-finish-20261128-a0c2b7e5e5e8`,
+selected through the root-protected `native-guardian-v2` symlink.
+Driver SHA-256:
+`30da7fe3252270ee6c8d7c89cd08dd4eb5a9b80c7b1a1253bdcd0c5d58fe16f8`.
+Unchanged released eligible LKL archive SHA-256:
+`393adeda69a338c8085c68c5178337c27f67c6ba99d0f8db454be0b3827314cd`.
+The frozen audit matched every driver header/patch input to its build manifest.
+Formatters, drivers and FUSE remain external; no new encryption engine or
+filesystem implementation was bundled. No common `native/lkl` file was edited.
+
+Ready source commits are cumulative on this branch; inspect the specific named
+changes and their required predecessor contracts before integration:
+
+| Change / tags | Full commit | Decisive validation |
+| --- | --- | --- |
+| APFS owners-on integration / APFS-MOUNT-PRIVACY | `0003a940774b9a194950a483bcb96b01e13812ee` | Native five-policy controls and final installed APFS regression |
+| CryFS Darwin chmod type normalization / CRYFS-EXFAT-EIO | `49976fbdf234836110db95d2e0195d7137f14c1d` | Matched comparator/fixed controls and final exFAT cells |
+| Native service and new-root integration / guardian and service tags | `13c0a4db76c008f0a21719c91a7180b186e8864d` | Real native XFS/Btrfs pilot, 576 checks/13 cases, protected final driver |
+| Public component-bound native caller | `22af470971a656112e308b092dd0960c1dadaa75` | Protected caller/driver contract and owned worker/service waits |
+| Core native VeraCrypt provider/session integration | `179bd2577d92a371efbe3b1b48e29074bee3711d` | Supporting correction 856e00e; workspace and installed four-open controls |
+| Darwin opaque FSID / native dispatch correction | `856e00e77123a90ceced610d0a8a8a806cf09e8b` | Actual encrypted product/Create/lifecycle controls |
+| Native desktop file-container selection | `e786d6eb563da8359881985355cfd9a5acf7b4b3` | Rendered material form and actual helper callbacks |
+| Darwin helper/caller capability fence | `34c3389a547289c01650ecd6ff783cc295615bfc` | FreeBSD owner agreement, supporting ef580d3, workspace 161/0/12 |
+| Optional normally closed GUI evidence retention (test only) | `33173750909cc1beb15290acd24f9f74c6847a02` | Desktop 44/0/1, source-equivalence patch and final backing cells |
+| Final installed receipt/resource audit | `a3daeef84d90b3850526ecf8c0ab5f27d3c02cbf` | Final audit job 20261128T094804Z-2a6b6754 |
+| Reconcile native-route policy documentation | `12e7e3a720c2d0060f498ef6cac162e6c26ac2c8` | Documentation diff/reference review |
+
+The shared FreeBSD behavior owner approved the exact Darwin-only additive
+core/helper/desktop fence hunks at `2026-11-28T08:46:21.767359+00:00` in its
+coordination record. No BSD/Linux admission behavior was changed.
+
+## Final validation and evidence
+
+All engineering execution was remote on `adjutant@buran`, UID/EUID501/GID20:
+Darwin 27.2.0 arm64, macOS 27.2.1/26B131, Xcode 27.2, Rust/Cargo 1.100.0 and
+managed uv Python 3.15.2. macFUSE 5.5.0 provides native backing/inner mounts;
+directory plaintext uses local FUSE-T FSKit 1.2.9, not its SMB transport.
+OpenJDK 27.0.1.1/Maven 3.10.2 refreshed only the already-required Java wrapper and
+private runtime. Toolchain, engine pins, patch hashes and invocation argv are in
+the collected manifests/logs. At most two Cargo workers were used. Existing
+qualified released-library/tool caches were reused. Softwareupdate reported no
+new update; no reboot-dependent maintenance was performed or remains queued.
+
+| Run | Exact outcome |
+| --- | --- |
+| `20261128T090317Z-340785cf` | Verified package inputs restored; current Java wrapper **16 tests, 0 failures/errors/skipped**, with reports preserved |
+| `20261128T090535Z-d18d74db` | Frozen source workspace check; **161 passed, 0 failed, 12 ignored**; Python package/backend/native-builder policy suites **18+1+11 passed**; release DMG build and protected installation/dependency/signature audit |
+| `20261128T091436Z-f657ddd0` | XFS, Btrfs, APFS installed cells and four native desktop callback cases passed. Whole run remains **failed** at later ext4 disposable recursive teardown; no relabeling |
+| `20261128T094559Z-2c5355ed` | Native-observed normal close of third retained backing; desktop **44 passed, 0 failed, 1 ignored**; separate protected test artifact prepared from source-verified inputs |
+| `20261128T094655Z-dbc9c48c` | Final ext4/noapplexattr and exFAT/CryFS cells both passed: **15/15 errno0 operations through each of CLI/direct routes**, protected hashes/deleted absence after reopen, actual direct workers and backing daemons exit 0, real GUI callbacks and five payload hashes |
+| `20261128T094804Z-2a6b6754` | **Passed installed receipt and resource audit**; validates every namespace errno rather than treating diagnostic completion as success; frozen app unchanged/signatures valid; six intentional negative guardians accounted |
+
+XFS and Btrfs each passed actual encrypted Create, write/sync, four normal opens
+(write, append/new fifth file, verify, extra reopen), reviewed 11-action namespace
+and protected data/metadata, wrong credentials/no-overwrite/duplicate/hardlink
+alias refusal, actual encrypted-provider competing flock refusal, old-helper
+session refusal, busy cwd consumer close failure/recovery, component-identity
+failure/recovery, and missing external prerequisite refusal before password or
+allocation. Existing sessions close using their recorded protected versioned
+component after the discovery alias is temporarily unavailable; the alias was
+restored. Real native identities were checked throughout. Fresh roots are caller
+owned 0700; no test chmod manufactured a pass. Foreign-user public-ancestor read
+succeeded and mount admission was denied with actual Darwin nobody credentials;
+this is mount admission privacy, not a selective inner-file ACL claim.
+
+APFS passed owners enabled, actual private 0600 read / 0700 write denial with
+searchable ancestors and foreign public positive controls, deletion absence and
+three normal payload cycles. The exact shipped release desktop displayed a native
+winit window confirmed by WindowServer child PID. Separate same-source test
+executables invoked actual UI callbacks through the shipped helper/engines for
+XFS, Btrfs, Apple/APFS and refreshed Cryptomator. Final backing GUI cases added
+ext4/gocryptfs and exFAT/CryFS. The app never invokes the CLI for those callbacks.
+Four native material-form snapshots at 100%/120%, top/bottom scroll positions,
+were visually reviewed: controls/hints fit, no horizontal overflow, full
+credentials/Create reachable. See `ui-snapshots/review.json` and its four PNGs.
+
+Five final payload SHA-256 values:
+
+| File | SHA-256 |
+| --- | --- |
+| bitcoin.pdf | `b1674191a88ec5cdd733e4240a81803105dc412d6c6708d53ab94fc248f4f553` |
+| ethereum.pdf | `d67c009c5d5a0542c8288aee3c4d470b3e2dbe6e664f72f00011543608477fa9` |
+| transformer.pdf | `bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697` |
+| page.txt | `2598be762cc3763d5f1b2d2ae944f3a5a30712b4878beacb365c5b903074490a` |
+| second.txt | `86439bc0761646c5ed65902279dd551d892c1f038a76974783fd66b814e0f677` |
+
+Private evidence root on the shared workstation:
+`/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/macos/`.
+
+- `frozen-package.json`, the one DMG, `installed-audit.json`,
+  `retained-gui-test-harness.json`, final recipes and `final-post-run-inventory.json`.
+- `final-installed-evidence.tgz`: **220 individually SHA-verified files**,
+  archive SHA-256 `5c7135087baf73bd9d4806f165ee71b5a77e03c57b54abddf86d29de4ca722b4`;
+  index `final-installed-evidence-manifest.json`. Includes final CLI/direct/GUI
+  receipts/logs, original teardown failures and actual native exit proofs,
+  source/job/toolchain/bundle/backend manifests and Java reports. Ciphertext/raw
+  images and synthetic-password files were excluded from this archive.
+- `native-core-and-signal-evidence.tgz`: 107 files, SHA-256
+  `6889fea3015e6ed2343b357f8539f4cef7d7cc7df230be6d4df1ada72d7f42d2`,
+  with its manifest; real provider/lifecycle/signal controls and retained faults.
+- Earlier `installed-and-encrypted-pilot-logs.tgz`, native pilot/policy/comparator
+  receipts and manifests retain their original identities. Earlier evidence is
+  not silently upgraded to the frozen package.
+
+Remote runner metadata/logs remain under
+`/var/folders/v4/ygpb7xgn3vd_p18mtk1ggmfr0000gn/T/lurker-matrix-501/runs/RUN_ID-macos/`.
+Decisive final receipt paths and their hashes are enumerated in
+`installed-audit.json`; its final product fixtures are
+`lurker-native-product-x3nm41oa` (XFS), `lurker-native-product-6pk0eeje` (Btrfs),
+`lurker-apfs-product-8h19_ni3`, `lurker-boundary-ext4-96c9d_1l` and
+`lurker-boundary-exfat-5sdl7u79`, all beneath `/private/tmp` and normally closed.
+The completed backing GUI encrypted artifacts remain inside those last two raw
+images as explicitly recorded evidence.
+
+## Bounded findings and retained failures
+
+ext4: the direct pinned gocryptfs application code reproduces the original
+empty plaintext Rmdir failure on the same default macFUSE ciphertext backing.
+Raw enumeration identifies `._gocryptfs.diriv`, violating upstream Rmdir's
+only-IV-directory expectation. Fresh backing `noapplexattr` is a documented
+configuration disposition and passes byte/namespace workloads; it is not a
+migration, resource-fork/xattr certification, hidden-AppleDouble workaround or
+blanket deletion policy. Existing sidecars are never removed. Source controls
+and the native mount-option reference are recorded below and in
+`native/macos/fuse-ext2-macfuse.md`.
+
+CryFS: the comparator retains necessary pinned Darwin compiler/FUSE-T transport
+compatibility, explicitly excluding the Lurker chmod/durability/publication
+repairs; it is not called an all-files-pristine build. It establishes mkdir 0 and
+chmod EIO when FSKit passes permissions-only mode bits into the pinned upstream
+type assertion. The narrow Darwin adapter restores missing type bits from lstat;
+matched fixed and final packaged cases pass. No crypto profile changed.
+
+Three final GUI attempts passed all payload/normal-close checks but failed
+immediate recursive deletion of the disposable ciphertext fixture:
+`20261128T091436Z-f657ddd0` / `lurker-boundary-ext4-x61hjymq`,
+`20261128T093556Z-8c367dbd` / `lurker-boundary-ext4-dxdvl8zd`, and
+`20261128T094421Z-cf050430` / `lurker-boundary-ext4-g1v822k1`.
+Both Rust recursive removal (including three 100ms attempts) and immediate native
+`rm -r` can leave an empty parent with ENOTEMPTY. Later ordinary empty removal
+succeeded; FD-relative/absolute empty-rmdir controls all returned 0. The exact
+native recursive-removal mechanism is **not attributed**, and no immediate
+recursive ciphertext-tree deletion capability is claimed. This is separate
+from the assigned plaintext Rmdir operation, which passes first try in the
+final 15-operation workloads. No repair, hidden-sidecar option or forced unmount
+was used. All three backing closes have bound PID/birth/native-event actual
+exit 0 proofs, not disappearance inference; originals remain failed.
+
+Final test commit 3317375 adds an explicit optional retention flag, consistent
+with the CLI harness's normally closed evidence policy. All frozen Rust/UI inputs
+were compared: only the cfg(test) teardown hunk differs, proven by applying the
+committed patch to the hash-verified frozen original. Patch SHA-256:
+`681e1ac57fb6d59255a0123b8627c43a19c8e8e8ca3514a67e65f65cbb26d0ba`.
+Final separate callback test binary SHA-256:
+`6c1e37d2ec3e0fd4d8bf0e3af65fd5c5ebf797b08240582314e4eee899f1987b`.
+Shipped release binaries and DMG were not rebuilt or modified for these tests.
+Earlier source/UI test failures, Java preparation failures and native negative
+fixtures remain in the historical record and original receipts.
+
+## Final resource disposition and limits
+
+The post-run inventory confirms no active runner/controller/build job, owned
+mount, mapped crypto view, hdiutil image, core/folder session or held prerequisite
+alias. Only the six intentional negative raw guardian services remain. Each has
+an authenticated live state 5/sticky error, actual owned worker exit 1, no mount,
+no outer crypto and retained source/status/flock custody:
+
+| Fixture under `/private/tmp` | Service PID / birth | Reaped worker | Sticky errno |
+| --- | --- | --- | --- |
+| `lgp-xfs-fuiky95g` | 13974 / 1795852518:261646 | 13976, exit1 | 1 |
+| `lgp-xfs-87hl4q8z` | 14103 / 1795852660:358631 | 14105, exit1 | 1 |
+| `lgp-btrfs-0n3mp5hq` | 14274 / 1795852767:99302 | 14276, exit1 | 66 |
+| `lgp-btrfs-c7ba41ky` | 14421 / 1795852956:523027 | 14423, exit1 | 70 |
+| `lgp-xfs-3d66bhoy` | 20250 / 1795855633:560778 | 20252, exit1 | 5 |
+| `lgp-btrfs-es7y18cl` | 20281 / 1795855635:436490 | 20283, exit1 | 5 |
+
+Owner remains `macos-host-finish-20261128-root`. Next action for these intentional
+failures is preservation; any later explicitly requested recovery must revalidate
+boot/PID birth/source/status identities and must never be called normal-close
+success. Closed successful/failed fixtures, exact protected app/test prefixes,
+raw evidence and valid build caches are retained and inventoried. No forceful
+cleanup is pending. Only this instance's coordination claim is released after
+the report commit; native runner locks were already absent.
+
+Final APFS free space is 455314936 KiB (about 434 GiB); system memory reports 79%
+free/reclaimable, 16 GiB total, no allocated swap. Unrelated `/Volumes/LFBACKING`
+USB and developer resources are preserved. No authorization/hook/sudoers or boot
+policy was added. Buran boot remains `1795846978.652740`.
+
+XFS/Btrfs admission remains regular writable VeraCrypt file containers only,
+with minimum 513 MiB/2049 MiB respectively and the documented fixed create profiles.
+Apple/mapped/physical/read-only providers are refused rather than silently routed
+to a VM/SSHFS transport. Ordinary opens preserve existing metadata; only explicit
+fresh roots are initialized, including the native Btrfs converter's protected
+read-only `image/ntfs.img` shape. No general filesystem/ACL/xattr certification,
+USB/device campaign, broader backend matrix or public release is claimed.
+No assigned operation needed deep-memory inspection or kernel injection/debugging;
+there is no queued final-stage work. Extra normal reopens were used; Buran reboot
+remains deliberately unexercised and prohibited.
+
+## Earlier execution record (historical checkpoints)
+
+The following checkpoints preserve original failures, intermediate artifacts and
+then-pending work. Their pending statements are superseded by the completed
+handback above; they are not current outstanding tasks.
 
 ## Initial inventory
 
@@ -406,18 +662,3 @@ uses a short owned test temporary directory and explicit Maven/Surefire
 properties, without changing Java protocols or product behavior. Failed unit
 children have existing actual-wait cleanup; these are no-mount test fixtures.
 No stale jar was relabeled as current. The final package is not yet built.
-
-## Next exact work
-
-1. Freeze the source, build the one native DMG from verified inputs and audit its
-   exact extracted CLI/helper/desktop/backend/library bytes, dependency closure,
-   protected installation, native launch and helper capability contract.
-2. Run final installed XFS/Btrfs lifecycle/refusal/recovery/namespace/five-hash
-   controls, exact-helper desktop callbacks, APFS ownership/privacy/reopen and
-   ext4/noapplexattr + corrected CryFS/exFAT namespace/frontend regressions.
-   Run the refreshed Java wrapper's single packaged smoke; do not restart a
-   broader completed filesystem/backend matrix.
-3. Inspect the rendered macOS selection snapshots, reconcile final resources,
-   collect decisive logs and commit the final report. Six intentionally negative
-   guardians remain owned. No deep-memory/kernel-debugging stage is queued.
-   The goal is active and final delivery/validation remains required.
