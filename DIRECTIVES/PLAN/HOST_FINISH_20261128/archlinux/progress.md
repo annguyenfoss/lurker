@@ -38,3 +38,8 @@ original cache intact. Candidate builds use one Cargo worker and this disk cache
 Private coordination and evidence root:
 /home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/.
 Only archlinux.json and claims/archlinux are owned by this execution.
+
+Final checkpoint: both assigned tags completed. See results.md for installed
+identities, exact scope, pass counts, original packaging failures and closeout.
+Product682c8fa; acceptanceaa351b3; installedrun20261128T072755Z-4b74c321.
+No running work remains. Work disk normally unmounted after evidence collection.
