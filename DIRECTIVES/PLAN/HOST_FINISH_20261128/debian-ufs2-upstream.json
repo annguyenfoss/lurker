@@ -1,0 +1,9 @@
+{
+  "suite": "debian-host-finish-unmodified-ufs2-comparison",
+  "privilege_route": "login-user-native-diagnostic",
+  "inner_filesystem": "ufs2",
+  "stages": [
+    {"name": "upstream-comparison", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-ufs2-upstream.py"]], "timeout": 1200}
+  ],
+  "artifacts": []
+}
