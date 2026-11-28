@@ -92,8 +92,8 @@ def main():
 
     def run(argv, timeout=45, credential_input=None):
         log = output / ("command-%02d.log" % len(result["commands"]))
-        with log.open("wb") as output:
-            process = subprocess.run(list(map(str, argv)), input=credential_input, stdout=output, stderr=subprocess.STDOUT, timeout=timeout)
+        with log.open("wb") as stream:
+            process = subprocess.run(list(map(str, argv)), input=credential_input, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
         result["commands"].append({"argv": list(map(str, argv)), "exit": process.returncode,
                                     "log": str(log), "sha256": sha(log)})
         save()
