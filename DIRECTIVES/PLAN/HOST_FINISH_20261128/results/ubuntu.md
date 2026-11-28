@@ -1,4 +1,4 @@
-# Ubuntu host finish — functional qualification passed; NTFS identity evidence follow-up
+# Ubuntu host finish — complete
 
 Branch: `host-finish-20261128-ubuntu`. Latest complete handoff revision:
 `222dab60fbf81788ef0eef709a8af50df583e4ef`. Ubuntu's independent-authority change
@@ -18,16 +18,16 @@ Ubuntu product `33b45aa2f7967027f245da9bbeb7e2b74498c06a`, qualified the exact
 retained first-four scope and completed all four NTFS namespace scopes. The
 independent UFS2 continuation verified unchanged package/product identities and
 rechecked all 1,117 installed manifest entries; these NTFS results are carried
-forward under their actual source/harness identities, without repeating them.
+forward under their actual source/harness identities. The bounded permission
+rerun below closes the subsequent process-identity evidence gap.
 
 | Assigned tag | Decisive result |
 | --- | --- |
 | NTFS-CANDIDATE | Done. Ubuntu-native package built and installed through dpkg. Workspace check/test/build passed: 199 tests passed, zero failed, 15 ignored. CLI/helper/desktop, public launchers, private engines, notices, native dependencies, trusted ownership and `dpkg -V` passed. |
-| NTFS-VERIFY | Functional checks passed; explicit primary/effective-GID evidence remains to be captured (see reassessment below). Fresh AES binary-keyfile file containers: installed CLI LUKS1, LUKS2 and privileged VeraCrypt, plus LUKS2 helper. Four cases × seven normal operations. Each of three payload phases proved UID/GID1300 root0700, owner list/read/write/create and actual UID/EUID65534 denials with zero capabilities and traversable ancestors: 48 denials. No fresh-root chmod. A separate disposable old-root clone preserved root0755/directory0750/file0640, UID/GID, ACL observations, recorded data and five payload hashes over two reopens; original unchanged. That is preservation, not old-root privacy. |
+| NTFS-VERIFY | Done. The bounded rerun records and asserts actual owner and foreign UID/EUID/GID/EGID, with zero effective capabilities (see identity evidence closure below). Fresh AES binary-keyfile file containers: installed CLI LUKS1, LUKS2 and privileged VeraCrypt, plus LUKS2 helper. Four cases × seven normal operations. Each of three payload phases proved UID/GID1300 root0700, owner list/read/write/create and actual UID/EUID/GID/EGID65534 denials with zero capabilities and traversable ancestors: 48 denials. No fresh-root chmod. A separate disposable old-root clone preserved root0755/directory0750/file0640, UID/GID, ACL observations, recorded data and five payload hashes over two reopens; original unchanged. That is preservation, not old-root privacy. |
 | NTFS-NAMESPACE | Done. Native NTFS3 and actual gocryptfs/CryFS/Cryptomator plaintext over NTFS3: four scopes, 44 actions, worker exit0, protected bytes and deletion absence after normal reopen. Folder payloads were also reverified after reopening the outer backing. |
 
-**Still remaining:** A bounded NTFS permission-proof follow-up must explicitly
-record the caller/foreign worker primary/effective GIDs. The exact installed
+**Still remaining:** None. The exact installed
 desktop passed a real winit/X11 software-rendered window probe as UID1300:
 1280×860, 1,125 sampled colors, owned display processes/auth/locks/sockets removed.
 The affected helper path performed strict JSON storage requests. No interactive
@@ -215,8 +215,9 @@ plaintext/backing mounts, crypto mappings, loops, folder sessions or privileged/
 login backend workers. Installed package integrity and all1,117 file entries
 passed. Only the accounted driver installation/backup, encrypted fixtures,
 private factors, logs and source/build caches remain. The worktree is committed
-and no canonical tracked WIP was edited. The reassessment below identifies one remaining identity-evidence item. No
-user decision or deferred debugging stage is required for that follow-up.
+and no canonical tracked WIP was edited. The reassessment below identified one
+identity-evidence gap, now closed by the bounded rerun. No user decision or
+deferred debugging stage remains.
 
 
 ## Completion reassessment — 2026-11-28
@@ -226,8 +227,8 @@ canonical Ubuntu plan is byte-identical to this worktree's plan. All five named
 tasks were compared with raw receipts and the current installed host state.
 The earlier unconditional completion statement was too strong in one respect.
 
-**Remaining verification evidence: NTFS-VERIFY.** The benchmark explicitly asks
-for actual UID/EUID/GID. All twelve foreign permission phases record
+**Gap identified at reassessment, now resolved: NTFS-VERIFY.** The benchmark
+explicitly asks for actual UID/EUID/GID. All twelve original foreign permission phases record
 UID/EUID65534, supplementary groups `[65534]`, zero effective capabilities,
 traversable ancestors and four actual denials. However, neither the controller
 nor those twelve receipts records `os.getgid()`/`os.getegid()` for that worker.
@@ -235,7 +236,8 @@ The owner probe records effective UID and mounted-root GID, rather than the
 complete caller identity. Supplementary groups and filesystem metadata do not
 supply the missing primary/effective-process-GID observation.
 
-The bounded follow-up is to add explicit real/effective UID/GID capture and
+The bounded follow-up identified at this point was to add explicit real/effective
+UID/GID capture and
 assertions to the owner and foreign permission workers, then repeat only the
 four affected permission routes with the same installed candidate. Preserve
 existing receipts and use new run identities. No package rebuild, full namespace
@@ -260,3 +262,47 @@ entries, unchanged CLI/helper/desktop and repaired-driver hashes, clean
 test mounts, loops, mappers, folder sessions or backend/root workers. Raw review
 receipt: `review-20261128T135338Z/current-host.json` beneath the canonical private
 Ubuntu evidence root. No encrypted workflow was rerun during this assessment.
+
+
+## NTFS identity evidence closure — 2026-11-28
+
+Harness commit `76f5c3628a1007f22e9c9f4391f2112b0b0f2a75` adds actual
+real/effective UID/GID capture and assertions in both owner and foreign workers.
+Ubuntu run `20261128T140054Z-cb392f92` passed all four fresh AES binary-keyfile
+NTFS permission routes: installed CLI LUKS1, LUKS2 and privileged VeraCrypt,
+plus installed LUKS2 helper. Each case completed seven normal operations and
+three write/append/verify phases, with all five final payload hashes matching.
+The installed product remains `33b45aa2f7967027f245da9bbeb7e2b74498c06a`;
+no package rebuild or UFS2 change/rerun was required.
+
+The collected receipts contain **24 owner identity proofs** with
+UID/EUID/GID/EGID all 1300, **12 foreign identity proofs** with all four IDs 65534,
+and **48 actual list/read/write/create denials**. Both workers have zero effective
+capabilities; the foreign worker has no supplementary group 1300. Ancestors
+remain traversable and the fresh mounted root is UID/GID1300 mode0700. No
+root chmod was used to manufacture the result. Owner I/O and foreign denials
+were checked on every payload phase, before and after normal reopen.
+
+The final audit passed all 1,117 installed manifest entries and clean `dpkg -V`,
+with zero test mounts, loops, crypto mappings or backend processes. The final
+runner lock is absent and the repaired UFS2 driver hash is unchanged, recorded in
+`ntfs-identity-20261128T135904Z/final-runner-inventory.json`. Original
+receipts and the historical read-only reassessment remain preserved. New closed
+encrypted fixtures and factors remain private under the unique remote test root;
+owner: Ubuntu host-finish work, next action: retention for review.
+
+Private local evidence beneath the canonical Ubuntu evidence root:
+`ntfs-identity-20261128T135904Z/summary.json` and
+`ntfs-identity-20261128T135904Z/evidence/{audit.json,cases/result.json}`.
+The evidence archive has 131 members, 21,470 bytes, SHA256
+`01180ef9e1bb9eb9fda81d7425649b7d0a09ed796fe71914fcf46ae68b14670b`.
+Audit SHA256: `c0859e963983f4fe712c89393e824505413251b2b05e36a95c70ed6e6cb4f3c1`.
+Case-result SHA256: `2f2be65f8c9c525538ef2fb3f02732ea269c24c815c541e7638ea031975a9848`.
+
+Remote runner: `/tmp/lurker-matrix-1300/runs/20261128T140054Z-cb392f92-ubuntu`.
+Remote test root:
+`/home/adjutant/.cache/lurker/native-fresh-20261127-ubuntu/e927-build-storage/host-finish-20261128/33b45aa2f7967027f245da9bbeb7e2b74498c06a/identity-permissions-20261128T140054Z-cb392f92-ubuntu`.
+
+**Still remaining:** None for the five assigned Ubuntu tags. The identity gap
+required a test-harness change and actual native testing; both are now complete.
+Capability ratings and the previously documented scope/limits remain unchanged.
