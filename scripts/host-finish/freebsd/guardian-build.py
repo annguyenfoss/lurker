@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build one userspace guardian image with the audited unchanged Ports kernel."""
-import hashlib
+import argparse
 import json
 import os
 from pathlib import Path
@@ -10,11 +10,15 @@ import subprocess
 import sys
 
 assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--attempt', type=int, default=2)
+args = parser.parse_args()
+assert 1 <= args.attempt <= 99
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
 assert json.loads((job.parents[1] / 'active-job/owner.json').read_text())['job'] == str(job)
 base = Path('/srv/lurker-fresh-20261127')
-work = base / 'host-finish-20261128-guardian-build-01'
-output = base / 'host-finish-20261128-guardian-image-01'
+work = base / f'host-finish-20261128-guardian-build-{args.attempt:02d}'
+output = base / f'host-finish-20261128-guardian-image-{args.attempt:02d}'
 kernel = base / 'host-lkl-kernel-v6-audited'
 assert not work.exists() and not output.exists()
 assert shutil.disk_usage('/').free >= 2048 * 1024 * 1024
@@ -26,7 +30,7 @@ for original in (base / 'host-lkl-final-build/downloads').iterdir():
         shutil.copyfile(original, work / 'downloads' / original.name)
 report = dict(source_commit=os.environ['LURKER_TEST_SOURCE_COMMIT'], work=str(work),
               output=str(output), kernel_cache=str(kernel), status='running',
-              qualification='Userspace guardian build only; no runtime/provider/product admission',
+              qualification='Userspace guardian build only; root/provider runtime and product admission require separate evidence',
               root_free_before=shutil.disk_usage('/').free,
               pool_free_before=shutil.disk_usage(base).free)
 argv = ['/usr/local/bin/python3.14', 'scripts/build-freebsd-lkl.py', '--guardian',
@@ -44,7 +48,7 @@ with (work / 'controller.stdout').open('xb') as out, (work / 'controller.stderr'
         report.update(status='observation-timeout-retained', no_signals_sent=True)
 if code == 0:
     manifest = json.loads((output / 'host-tool.json').read_text())
-    assert manifest['guardian_protocol'] == 'freebsd-lkl-guardian-1'
+    assert manifest['guardian_protocol'] == 'freebsd-lkl-guardian-2'
     assert manifest['common_guardian_version'] == 2
     assert manifest['kernel_reuse']['configuration_sha256'] == '2251866a011d7ad4ed9924e2fba26d0bc8f090766e24e14742faccff555fea0f'
     report.update(binary_sha256=manifest['binary_sha256'], kernel_reuse=manifest['kernel_reuse'],
