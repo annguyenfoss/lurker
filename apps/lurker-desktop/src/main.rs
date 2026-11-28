@@ -991,7 +991,11 @@ mod tests {
             eprintln!("retained native GUI fixture: {}", fixture.display());
             std::panic::resume_unwind(failure);
         }
-        std::fs::remove_dir_all(&fixture).unwrap();
+        if std::env::var("LURKER_DESKTOP_NATIVE_KEEP_FIXTURE").as_deref() == Ok("1") {
+            eprintln!("retained successfully verified native GUI fixture: {}", fixture.display());
+        } else {
+            std::fs::remove_dir_all(&fixture).unwrap();
+        }
     }
 
     #[test]

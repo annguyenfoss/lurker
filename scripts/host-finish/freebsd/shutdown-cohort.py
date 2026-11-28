@@ -196,7 +196,7 @@ def new_row(label, backend, filesystem, source, password_file, login, target=Non
 save()
 candidate = json.loads((base / 'host-finish-20261128-canonical-package-02/result.json').read_text())
 assert candidate['status'] == 'passed'
-assert json.loads((base / 'host-finish-20261128-package-desktop-03/result.json').read_text())['status'] == 'passed'
+assert json.loads((base / 'host-finish-20261128-package-desktop-04/result.json').read_text())['status'] == 'passed'
 for name, value in candidate['products'].items():
     path = Path('/usr/local/bin') / name
     trusted(path)

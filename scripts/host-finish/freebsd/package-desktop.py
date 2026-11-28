@@ -17,7 +17,7 @@ assert json.loads((job.parents[1] / 'active-job/owner.json').read_text())['job']
 base = Path('/srv/lurker-fresh-20261127')
 qualified_job = Path('/tmp/lurker-matrix-1300/runs/20261128T124320Z-ee9b6778-freebsd')
 source = qualified_job / 'source'
-output = base / 'host-finish-20261128-package-desktop-03'
+output = base / 'host-finish-20261128-package-desktop-04'
 output.mkdir(mode=0o700)
 candidate = json.loads((base / 'host-finish-20261128-canonical-package-02/result.json').read_text())
 assert candidate['status'] == 'passed'
@@ -35,8 +35,8 @@ def save():
     suite.atomic_json(output / 'result.json', report)
 
 
-def run(argv, name, timeout=180, input=None, environment=None):
-    r = subprocess.run(list(map(str, argv)), cwd=source, input=input, capture_output=True,
+def run(argv, name, timeout=180, input=None, environment=None, working_directory=None):
+    r = subprocess.run(list(map(str, argv)), cwd=working_directory or source, input=input, capture_output=True,
                        env=environment, timeout=timeout)
     (output / (name + '.stdout')).write_bytes(r.stdout)
     (output / (name + '.stderr')).write_bytes(r.stderr)
@@ -94,33 +94,41 @@ assert root(['/usr/sbin/diskinfo', plan['disk']], 'owned-disk-geometry').stdout.
 target = base / 'cache/cargo/2cdf04fe079cd0fda5b5/target'
 environment = dict(os.environ, CARGO_HOME=str(base / 'cargo-home'), CARGO_TARGET_DIR=str(target),
                    CARGO_PROFILE_DEV_DEBUG='0', CARGO_INCREMENTAL='0', CARGO_BUILD_JOBS='2')
+test_source = Path.cwd()
+old_inputs = json.loads((qualified_job / 'source-manifest.json').read_text())['files']
+new_inputs = json.loads((job / 'source-manifest.json').read_text())['files']
+for name, original in old_inputs.items():
+    if name == 'apps/lurker-desktop/src/main.rs':
+        def production(text):
+            start = text.index('#[cfg(test)]\nmod tests {')
+            end = text.index('\nfn set_create_formats(', start)
+            return text[:start] + text[end:]
+        assert production((source / name).read_text()) == production((test_source / name).read_text())
+    elif name in ('Cargo.toml', 'Cargo.lock') or name.startswith(('crates/', 'apps/')):
+        assert new_inputs[name] == original, name
+report['desktop_test_source'] = os.environ['LURKER_TEST_SOURCE_COMMIT']
+report['production_inputs_identical_to_package'] = True
+run(['cargo', 'test', '-p', 'lurker-desktop', '--locked', '--offline'], 'desktop-tests',
+    timeout=1200, environment=environment, working_directory=test_source)
 build = run(['cargo', 'test', '-p', 'lurker-desktop', '--no-run', '--locked', '--offline', '--message-format=json'],
-            'desktop-test-build', timeout=1200, environment=environment)
+            'desktop-test-build', timeout=1200, environment=environment, working_directory=test_source)
 artifacts = [Path(v['executable']) for line in build.stdout.decode().splitlines()
              if (v := json.loads(line)).get('reason') == 'compiler-artifact'
              and v.get('target', {}).get('name') == 'lurker-desktop' and v.get('profile', {}).get('test') and v.get('executable')]
 assert len(artifacts) == 1
 test = artifacts[0]
 report.update(desktop_test=str(test), desktop_test_sha256=suite.file_hash(test), products=candidate['products'])
-prior = json.loads((base / 'host-finish-20261128-package-desktop-02/result.json').read_text())
+prior = json.loads((base / 'host-finish-20261128-package-desktop-03/result.json').read_text())
 assert prior['products'] == candidate['products']
 carried = [row for row in prior['rows'] if row['status'] == 'passed']
-assert [(row['backend'], row['filesystem'], row['partition']) for row in carried] == [('geli', 'xfs', None), ('geli', 'btrfs', None), ('veracrypt', 'xfs', None)]
-report.update(rows=carried, carried_receipt=str(base / 'host-finish-20261128-package-desktop-02/result.json'))
-storage = Path('/tmp/lurker-host-finish-desktop-storage-20261128')
-dataset = 'lurkerfresh20261127/host-finish-desktop-fixtures-20261128'
-assert not storage.exists()
-root(['/sbin/zfs', 'create', '-o', 'mountpoint=' + str(storage), '-o', 'exec=off', '-o', 'setuid=off', '-o', 'devices=off', dataset], 'provision-owned-desktop-data-storage')
-assert storage.resolve() == storage and storage.stat().st_uid == 0 and not storage.stat().st_mode & 0o022
-assert native.mount_record(native.snapshot(job / 'mount-snapshot'), storage)['source'] == dataset
-# Only this private data subdirectory changes owner; no mounted product root is changed.
-fixture = storage / 'fixtures03'
-root(['/bin/mkdir', '-m', '0700', fixture], 'private-data-workspace')
-root(['/usr/sbin/chown', '1300:1300', fixture], 'private-data-workspace-owner')
-assert shutil.disk_usage(fixture).free >= 8 * 1024**3
-report['fixture_storage'] = dict(dataset=dataset, mountpoint=str(storage), private_workspace=str(fixture))
+assert len(carried) == 12
+assert [r['backing_filesystem'] for r in carried if r['backend'] == 'cryptomator'] == ['ext4', 'ufs1', 'ufs2', 'hammer2']
+report.update(rows=carried, carried_receipt=str(base / 'host-finish-20261128-package-desktop-03/result.json'))
+report['fixture_storage'] = prior['fixture_storage']
+fixture = Path(prior['fixture_storage']['private_workspace'])
+assert fixture.is_dir() and shutil.disk_usage(fixture).free >= 8 * 1024**3
 save()
-parent = Path('/mnt/lurker-host-finish-desktop-20261128-03')
+parent = Path('/mnt/lurker-host-finish-desktop-20261128-04')
 trusted(parent.parent)
 root(['/bin/mkdir', '-m', '0711', parent], 'native-mount-parent')
 trusted(parent)
@@ -129,7 +137,7 @@ trusted(parent)
 def gui(backend, root_path, label, filesystem=None, partition=None):
     env = dict(environment, LURKER_DESKTOP_NATIVE_TEST='1', LURKER_DESKTOP_NATIVE_EXPECT_UID='1300',
                LURKER_DESKTOP_NATIVE_ROOT=str(root_path), LURKER_DESKTOP_NATIVE_HELPER='/usr/local/bin/lurker-helper',
-               LURKER_DESKTOP_NATIVE_FORMAT=backend)
+               LURKER_DESKTOP_NATIVE_FORMAT=backend, LURKER_DESKTOP_NATIVE_KEEP_FIXTURE='1')
     if filesystem:
         env['LURKER_DESKTOP_NATIVE_FILESYSTEM'] = filesystem
         leaf = parent / label
@@ -149,17 +157,7 @@ def gui(backend, root_path, label, filesystem=None, partition=None):
     save()
 
 
-for kind in ('file', 'device'):
-    for backend in ('geli', 'veracrypt'):
-        for filesystem in ('xfs', 'btrfs'):
-            if kind == 'file' and (backend, filesystem) in {('geli', 'xfs'), ('geli', 'btrfs'), ('veracrypt', 'xfs')}:
-                continue
-            label = f'{kind}-{backend}-{filesystem}'
-            gui(backend, fixture, label, filesystem,
-                Path(plan[backend][filesystem]) if kind == 'device' else None)
-            idle(label + '-final')
-
-for filesystem in ('ext4', 'ufs1', 'ufs2', 'hammer2', 'ntfs', 'exfat', 'zfs'):
+for filesystem in ('ntfs', 'exfat', 'zfs'):
     prior = json.loads((base / f'host-finish-20261128-cryptomator-backing-{filesystem}-01-device/result.json').read_text())
     assert prior['status'] == 'passed' and prior['outer'] == plan['cryptomator'][filesystem]
     backing = Path(prior['outer_mount'])
