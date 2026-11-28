@@ -262,6 +262,10 @@ Version needs section '.gnu.version_r' contains 2 entries:
                 stager.verify_platform({"target": {"GOOS": "freebsd", "GOARCH": "amd64"}, "build_platform": "Linux"})
         with mock.patch.object(stager.platform, "system", return_value="FreeBSD"), mock.patch.object(stager.platform, "machine", return_value="amd64"):
             stager.verify_platform({"target": {"GOOS": "freebsd", "GOARCH": "amd64"}, "build_platform": "Linux"})
+            with self.assertRaisesRegex(ValueError, "OS/architecture"):
+                stager.verify_platform({"target": {"GOOS": "dragonfly", "GOARCH": "amd64"}})
+        with mock.patch.object(stager.platform, "system", return_value="DragonFly"), mock.patch.object(stager.platform, "machine", return_value="x86_64"):
+            stager.verify_platform({"target": {"GOOS": "dragonfly", "GOARCH": "amd64"}})
 
     def test_folder_durability_patch_provenance_rejects_stale_or_missing_patch(self):
         import hashlib

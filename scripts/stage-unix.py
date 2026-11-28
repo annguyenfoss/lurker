@@ -234,7 +234,7 @@ def verify_platform(manifest):
         if not isinstance(target, dict):
             fail("native artifact target metadata is invalid")
         if "GOOS" in target:
-            system = {"linux": "Linux", "freebsd": "FreeBSD", "darwin": "Darwin"}.get(target["GOOS"])
+            system = {"linux": "Linux", "freebsd": "FreeBSD", "dragonfly": "DragonFly", "darwin": "Darwin"}.get(target["GOOS"])
             machine = target.get("GOARCH")
         else:
             system, machine = target.get("os"), target.get("machine")
