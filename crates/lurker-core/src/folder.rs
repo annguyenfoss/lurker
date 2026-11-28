@@ -28,6 +28,8 @@ mod netbsd_process;
 #[cfg(target_os = "dragonfly")]
 mod dragonfly_process;
 #[cfg(target_os = "dragonfly")]
+mod dragonfly;
+#[cfg(target_os = "dragonfly")]
 mod dragonfly_broker;
 #[cfg(target_os = "dragonfly")]
 mod dragonfly_files;
@@ -236,6 +238,9 @@ struct Session {
     #[cfg(target_os = "openbsd")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     openbsd_underlay: Option<Identity>,
+    #[cfg(target_os = "dragonfly")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    dragonfly: Option<dragonfly::Lease>,
     #[cfg(target_os = "freebsd")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     boot_id: Option<[u8; 16]>,
@@ -370,8 +375,10 @@ fn session_snapshot(path: &Path) -> AppResult<Vec<(PathBuf, Session)>> {
         let session: Session = serde_json::from_slice(&bytes).map_err(|_| {
             AppError::new("Malformed folder session; preserve it for manual recovery.")
         })?;
-        #[cfg(not(target_os = "freebsd"))]
+        #[cfg(not(any(target_os = "freebsd", target_os = "dragonfly")))]
         let expected_schema = SCHEMA;
+        #[cfg(target_os = "dragonfly")]
+        let expected_schema = dragonfly::schema(&session)?;
         #[cfg(target_os = "freebsd")]
         let expected_schema = {
             if let Some(lease) = &session.managed {
@@ -1218,6 +1225,8 @@ fn mount_inner(
         source_identity,
         #[cfg(target_os = "openbsd")]
         openbsd_underlay: Some(openbsd::held_mountpoint(&mountpoint)?),
+        #[cfg(target_os = "dragonfly")]
+        dragonfly: None,
         #[cfg(target_os = "freebsd")]
         boot_id,
         mountpoint,
@@ -1746,6 +1755,8 @@ mod tests {
             },
             #[cfg(target_os = "openbsd")]
             openbsd_underlay: None,
+            #[cfg(target_os = "dragonfly")]
+            dragonfly: None,
             #[cfg(target_os = "freebsd")]
             boot_id: None,
             mountpoint: "mountpoint".into(),
@@ -1935,6 +1946,8 @@ mod tests {
             },
             #[cfg(target_os = "openbsd")]
             openbsd_underlay: None,
+            #[cfg(target_os = "dragonfly")]
+            dragonfly: None,
             #[cfg(target_os = "freebsd")]
             boot_id: None,
             mountpoint: "mountpoint".into(),

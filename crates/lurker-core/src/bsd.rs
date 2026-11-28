@@ -1959,7 +1959,7 @@ fn sync_directory(path: &Path) -> AppResult<()> {
         .map_err(|e| AppError::io("Sync directory", e))
 }
 
-#[cfg(any(target_os = "netbsd", target_os = "openbsd", target_os = "freebsd"))]
+#[cfg(any(target_os = "netbsd", target_os = "openbsd", target_os = "freebsd", target_os = "dragonfly"))]
 pub(crate) fn folder_mount_identity(path: &Path) -> AppResult<Option<String>> {
     let mut matches = mounts()?.into_iter().filter(|entry| entry.target == path);
     let Some(mount) = matches.next() else {
