@@ -2,7 +2,7 @@ diff --git a/tools/lkl/lklfuse-darwin.c b/tools/lkl/lklfuse-darwin.c
 new file mode 100644
 --- /dev/null
 +++ b/tools/lkl/lklfuse-darwin.c
-@@ -0,0 +1,1651 @@
+@@ -0,0 +1,1703 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/* Native Darwin adapter derived from tools/lkl/lklfuse.c (LKL project).
 + * macFUSE 3 official vanilla callback ABI; no callback casts or bundled driver.
@@ -1297,6 +1297,53 @@ new file mode 100644
 +  return rc;
 +}
 +
++/* Explicit freshly formatted regular-file route only. Ordinary open never
++ * calls this. Inspect every root entry before changing only the empty root's
++ * owner/mode through existing upstream syscalls; no recursive repair/chown.
++ */
++static int initialize_empty_root(void) {
++  struct lkl_stat before, after;
++  int rc = lkl_sys_fstat(mounted_root_fd, &before);
++  if (rc < 0)
++    return rc;
++  if ((before.st_mode & LKL_S_IFMT) != LKL_S_IFDIR ||
++      before.st_uid || before.st_gid)
++    return -LKL_EPERM;
++  char block[4096];
++  for (;;) {
++    long n = lkl_sys_getdents64(mounted_root_fd,
++                                (struct lkl_linux_dirent64 *)block, sizeof block);
++    if (n < 0)
++      return (int)n;
++    if (!n)
++      break;
++    for (long pos = 0; pos < n;) {
++      struct lkl_linux_dirent64 *de = (void *)(block + pos);
++      if (de->d_reclen < offsetof(struct lkl_linux_dirent64, d_name) + 1 ||
++          de->d_reclen > n - pos ||
++          !memchr(de->d_name, 0,
++                  de->d_reclen - offsetof(struct lkl_linux_dirent64, d_name)))
++        return -LKL_EIO;
++      if (strcmp(de->d_name, ".") && strcmp(de->d_name, ".."))
++        return -LKL_ENOTEMPTY;
++      pos += de->d_reclen;
++    }
++  }
++  rc = lkl_sys_fchown(mounted_root_fd, getuid(), getgid());
++  if (!rc)
++    rc = lkl_sys_fchmod(mounted_root_fd, 0700);
++  if (!rc)
++    rc = lkl_sys_fsync(mounted_root_fd);
++  if (!rc)
++    rc = lkl_sys_fstat(mounted_root_fd, &after);
++  if (!rc && (after.st_uid != getuid() || after.st_gid != getgid() ||
++              (after.st_mode & 07777) != 0700))
++    rc = -LKL_EIO;
++  fprintf(stderr, "FRESH_ROOT_INITIALIZED uid=%u gid=%u mode=0700 raw=%d\n",
++          getuid(), getgid(), rc);
++  return rc;
++}
++
 +/* Snapshot the native mount table without triggering filesystem requests. INIT
 + * must be served on the main thread before asynchronous mount completion. The
 + * observer makes no LKL calls and joins within one 10ms polling interval. */
@@ -1401,7 +1448,10 @@ new file mode 100644
 +    return lgd_main(argc, argv);
 +  int worker_v2 = argc > 1 && !strcmp(argv[1], "--worker-v2");
 +  /* Private spawn-self entry only, never a source-path fallback. */
-+  if (worker_v2 && (argc != 4 || lgw_bind(argv[3], argv[2]))) {
++  int initialize_root = worker_v2 && argc == 5 &&
++                        !strcmp(argv[4], "--initialize-empty-root");
++  if (worker_v2 && ((argc != 4 && !initialize_root) ||
++                    lgw_bind(argv[3], argv[2]))) {
 +    fprintf(stderr, "GUARDED_WORKER_BIND refused errno=%d\n", errno);
 +    return 77;
 +  }
@@ -1501,6 +1551,8 @@ new file mode 100644
 +  memcpy(watch.source, "native-lkl-", 11);
 +  memcpy(watch.source + 11, type, strlen(type) + 1);
 +  int rc = setup_mount(type, readonly);
++  if (!rc && initialize_root)
++    rc = initialize_empty_root();
 +  if (rc < 0) {
 +    lgw_fail(host_errno(-rc));
 +    fprintf(stderr, "native LKL setup failed raw=%d host=%d\n", rc,

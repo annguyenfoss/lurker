@@ -27,7 +27,7 @@ struct lgd_session {
  */
 static inline int lgd_start(struct lgd_session *session, int source_fd,
                             int status_fd, const char *point, const char *type,
-                            const char *private_directory) {
+                            const char *private_directory, int initialize_root) {
   if (!session || !point || !type || !private_directory) {
     errno = EINVAL;
     return LGS_SPAWN_FAILED;
@@ -65,7 +65,8 @@ static inline int lgd_start(struct lgd_session *session, int source_fd,
       lgs_listen(&session->service, private_directory, "s"))
     return LGS_SPAWN_FAILED;
   char *argv[] = {session->executable.path, "--worker-v2", session->point,
-                  (char *)type, NULL};
+                  (char *)type,
+                  initialize_root ? "--initialize-empty-root" : NULL, NULL};
   int spawned = lgs_spawn_worker(&session->executable, argv, source_fd,
                                  &session->owned_child, &session->progress_fd);
   if (spawned == LGS_SPAWN_FAILED)
@@ -147,7 +148,8 @@ static inline int lgd_step(struct lgd_session *session, unsigned wait_ms) {
  * No source or status path is ever passed to the spawned worker.
  */
 static inline int lgd_main(int argc, char **argv) {
-  if (argc != 6 || !getuid() || getuid() != geteuid() ||
+  int initialize_root = argc == 7 && !strcmp(argv[6], "--initialize-empty-root");
+  if ((argc != 6 && !initialize_root) || !getuid() || getuid() != geteuid() ||
       getgid() != getegid() || fcntl(0, F_GETFD) < 0 ||
       fcntl(1, F_GETFD) < 0 || fcntl(2, F_GETFD) < 0) {
     fprintf(stderr, "guardian requires SOURCE POINT TYPE NEW_PRIVATE_SESSION\n");
@@ -167,7 +169,8 @@ static inline int lgd_main(int argc, char **argv) {
   if (source < 3 || status < 3 || fsync(dir) || close(dir))
     return 77;
   struct lgd_session session;
-  int result = lgd_start(&session, source, status, argv[3], argv[4], directory);
+  int result = lgd_start(&session, source, status, argv[3], argv[4], directory,
+                         initialize_root);
   if (result == LGS_SPAWN_FAILED) {
     fprintf(stderr, "GUARDIAN_START refused errno=%d no_worker=1\n", errno);
     return 77;
