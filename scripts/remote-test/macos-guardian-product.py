@@ -204,7 +204,7 @@ try:
             assert not Path(result["namespace"]["test_directory"]).exists()
         cli("unmount", [source])
         assert not os.path.ismount(point) and not Path(row["image"]).exists()
-        assert not Path("/private/tmp/lurker-macos-filesystems-501").join(
+        assert not Path("/private/tmp/lurker-macos-filesystems-501").joinpath(
             "session-" + str(source.stat().st_dev) + "-" + str(source.stat().st_ino)).exists()
     result["status"] = "passed-native-encrypted-product-controls"
 except Exception as error:
