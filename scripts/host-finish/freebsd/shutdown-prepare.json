@@ -1,0 +1,28 @@
+{
+  "suite": "freebsd-configured-broader-shutdown-prepare",
+  "privilege_route": "canonical package/helper and opt-in native rc.d service; newly owned disk only; original ext4 failure preserved",
+  "stages": [
+    {
+      "name": "snapshot-tool",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/snapshot-controls.py"
+        ]
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "broader-shutdown-prepare",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/shutdown-cohort.py",
+          "prepare"
+        ]
+      ],
+      "timeout": 10800
+    }
+  ],
+  "artifacts": []
+}
