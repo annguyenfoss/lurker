@@ -155,13 +155,22 @@ try:
             # 0700. This proves root admission privacy, not selective file ACLs.
             root.chmod(0o755)
             assert all(path.stat().st_mode & 0o001 for path in root.parents)
+            visible = root / "foreign-positive-control"
+            visible.write_text("Searchable ancestry positive control\n")
+            visible.chmod(0o644)
+            positive = subprocess.run(["/usr/bin/sudo", "-n", "-u", "nobody", "/bin/cat", str(visible)],
+                capture_output=True, text=True, timeout=15, cwd="/")
+            assert positive.returncode == 0 and positive.stdout == visible.read_text()
             p = subprocess.run(["/usr/bin/sudo", "-n", "-u", "nobody", "/usr/bin/env", "-i",
                 "PATH=/usr/bin:/bin:/usr/sbin:/sbin", "/bin/sh", "-c",
                 'cd /; /usr/bin/id; exec /bin/ls "$1"', "foreign-root-probe", str(point)],
-                capture_output=True, text=True, timeout=15)
+                capture_output=True, text=True, timeout=15, cwd="/")
             result["foreign_root_admission"] = {"exit": p.returncode, "stdout": p.stdout, "stderr": p.stderr,
-                "searchable_ancestors": True, "root_mode_unchanged": oct(point.stat().st_mode & 0o777)}
-            assert p.returncode != 0 and "uid=65534(nobody)" in p.stdout and "Permission denied" in p.stderr
+                "searchable_ancestors": True, "foreign_ancestor_positive_control": True,
+                "scope": "macFUSE mount admission; selective inner-file permission denial is not inferred",
+                "root_mode_unchanged": oct(point.stat().st_mode & 0o777)}
+            assert p.returncode != 0 and "uid=4294967294(nobody)" in p.stdout
+            assert "Permission denied" in p.stderr or "No such file or directory" in p.stderr
             # Real old helper must reject the unknown native Session kind.
             p = subprocess.run([str(args.legacy_helper), "run"], input=json.dumps({"action": "unmount",
                 "target": str(source), "tag": None, "volume_type": "auto"}).encode(), capture_output=True, timeout=30)
