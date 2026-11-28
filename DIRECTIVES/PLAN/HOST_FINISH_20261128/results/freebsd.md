@@ -2,13 +2,22 @@
 
 Branch: `host-finish-20261128-freebsd`. Handoff: `c8148ab2010aad831da7984e3ccf965fa08d32ae`; all eleven host plans and manifest verified in that tree. Only the three explicitly authorized guardian WIP files were adopted after exact retained-manifest comparison and source review; canonical originals remain unchanged.
 
-All 29 assigned tasks are complete within the requested native/configured scope.
+Fresh audit correction: the functional implementation and native/configured
+qualification are supported, but delivery/documentation is not fully complete.
+The frozen package omits the later measured shutdown-watchdog instructions (F1),
+and CODEBASE.md still describes physical guardian admission as pending (F2).
+See `../AUDIT_FREEBSD_20261128.md` for the independently checked evidence,
+per-filesystem disposition and concrete remaining actions. Its assessment
+supersedes the unqualified completion claims in the earlier ledger/checkpoints
+below. No new engineering tests or host mutation ran during that audit.
+
 Frozen product `7c919a7ea6f3641449c204e33f4c5baabc08cbaf`, canonical package
 `661d30f5b82d1046b66116144ebca6cd176068c01645326120fd7dee96843103`,
 installed CLI/helper, actual desktop callbacks/window, and both configured
-ordinary-reboot cohorts pass. The final ledger and final inventory below are
-authoritative; chronological checkpoints retain their original failed/partial
-results and earlier next actions. Historical installed d601bc5 results retain
+ordinary-reboot cohorts pass. The ledger and final inventory below retain their
+artifact/result evidence; the fresh audit above defines remaining delivery work.
+Chronological checkpoints retain their original failed/partial results and
+earlier next actions. Historical installed d601bc5 results retain
 their original scope. No capability score or support-matrix rating changed.
 The historical damaged ext4 image and both diagnostic copies were deleted after
 qualification at the user's explicit request. Their diagnosis, recorded hashes
