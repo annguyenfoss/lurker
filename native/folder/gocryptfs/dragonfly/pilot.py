@@ -31,6 +31,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prefix", type=Path, required=True)
     parser.add_argument("--engine", choices=["gocryptfs", "cryfs", "cryptomator"], default="gocryptfs")
+    parser.add_argument("--fixture-parent",type=Path)
+    parser.add_argument("--backing-fs",choices=["ext4","ufs1","hammer2","ntfs","exfat"],default="hammer2")
+    parser.add_argument("--namespace",action="store_true")
+    parser.add_argument("--existing-fixture",type=Path,help="Only verify the final five hashes after backing-storage reopen")
     args = parser.parse_args()
     if platform.system() != "DragonFly" or os.getuid() != os.geteuid() or os.getuid() != 1300:
         raise RuntimeError("native login UID 1300 required")
@@ -42,35 +46,52 @@ def main():
             raise RuntimeError("staged candidate differs: " + name)
     base = Path.home() / ".cache/lurker/host-finish-20261128-dragonflybsd"
     base.mkdir(mode=0o700, exist_ok=True)
-    fixture = base / (args.engine + "-pilot-" + secrets.token_hex(8))
-    fixture.mkdir(mode=0o700)
+    fixture = args.existing_fixture or (args.fixture_parent or base) / (args.engine + "-pilot-" + secrets.token_hex(8))
+    if not args.existing_fixture:
+        fixture.mkdir(mode=0o700)
     source = fixture / "vault"
-    source.mkdir(mode=0o700)
+    if not args.existing_fixture:
+        source.mkdir(mode=0o700)
     localstate = fixture / "localstate"
-    if args.engine in ["cryfs", "cryptomator"]:
+    if args.engine in ["cryfs", "cryptomator"] and not args.existing_fixture:
         localstate.mkdir(mode=0o700)
     credential = fixture / "credential"
-    password = secrets.token_urlsafe(32).encode()
-    credential.write_bytes(password + b"\n")
-    credential.chmod(0o600)
+    previous=None
+    output=fixture
+    receipt_path=fixture/"receipt.json"
+    if args.existing_fixture:
+        previous=json.loads(receipt_path.read_text())
+        if previous["status"]!="passed-staged-native-pilot" or previous["candidate"]!=manifest:
+            raise RuntimeError("original passed fixture/candidate differs")
+        password=credential.read_bytes()
+        if not password.endswith(b"\n") or b"\n" in password[:-1]:
+            raise RuntimeError("private fixture credential framing differs")
+        password=password[:-1]
+        output=fixture/("backing-reopen-"+Path(os.environ["LURKER_TEST_JOB_DIR"]).name)
+        output.mkdir(mode=0o700)
+        receipt_path=output/"receipt.json"
+    else:
+        password = secrets.token_urlsafe(32).encode()
+        credential.write_bytes(password + b"\n")
+        credential.chmod(0o600)
     result = {"status": "running", "fixture": str(fixture), "started": time.time(),
               "source": manifest["source"], "harness": os.environ["LURKER_TEST_SOURCE_COMMIT"],
               "candidate": manifest, "commands": [], "brokers": [],
-              "filesystem": "hammer2", "filesystem_role": "directory-backing",
+              "filesystem": args.backing_fs, "filesystem_role": "directory-backing",
               "route": "staged native engine/broker; no installed product admission",
               "uid": os.getuid(), "euid": os.geteuid(), "gid": os.getgid(), "groups": os.getgroups()}
     active = []
 
     def save():
-        temp = fixture / "receipt.json.tmp"
+        temp = receipt_path.with_suffix(".json.tmp")
         with temp.open("w") as stream:
             json.dump(result, stream, indent=2)
             stream.flush()
             os.fsync(stream.fileno())
-        temp.replace(fixture / "receipt.json")
+        temp.replace(receipt_path)
 
     def run(argv, timeout=45, credential_input=None):
-        log = fixture / ("command-%02d.log" % len(result["commands"]))
+        log = output / ("command-%02d.log" % len(result["commands"]))
         with log.open("wb") as output:
             process = subprocess.run(list(map(str, argv)), input=credential_input, stdout=output, stderr=subprocess.STDOUT, timeout=timeout)
         result["commands"].append({"argv": list(map(str, argv)), "exit": process.returncode,
@@ -100,7 +121,7 @@ def main():
             self.mount = self.state / "m"
             self.label = self.state / "fuse"
             self.pending = b""
-            self.stderr = (fixture / ("broker-%d.stderr" % len(active))).open("wb")
+            self.stderr = (output / ("broker-%d.stderr" % len(active))).open("wb")
             command = ["sudo", "-n", str(args.prefix / "broker"),
                        str(source), str(self.state), str(args.prefix / args.engine)]
             if args.engine in ["cryfs", "cryptomator"]:
@@ -181,8 +202,19 @@ def main():
 
     try:
         payload = Path.home() / ".cache/lurker/native-fresh-20261127-dragonflybsd/evidence"
+        harness = Path(__file__).resolve().parents[4] / "scripts/test-mounted-payload.py"
         names = ["bitcoin.pdf", "ethereum.pdf", "transformer.pdf", "page.txt"]
         result["payload_sha256"] = {name: sha(payload / name) for name in names}
+        if args.existing_fixture:
+            result["original_receipt_sha256"]=sha(fixture/"receipt.json")
+            current=Broker();current.guard()
+            result["verify"]=json.loads(run([sys.executable,harness,"verify",current.mount,payload]))
+            if "namespace" in previous:
+                deleted=Path(previous["namespace"]["test_directory"]).name
+                if (current.mount/deleted).exists():raise RuntimeError("deleted namespace returned after backing reopen")
+            current.close()
+            result["status"]="passed-staged-native-backing-reopen"
+            return 0
         if not Path("/dev/fuse").exists():
             run(["sudo", "-n", "/sbin/kldload", "fuse"])
         if args.engine == "gocryptfs":
@@ -193,8 +225,15 @@ def main():
         first.guard()
         if args.engine == "cryfs":
             result["cryfs_source_identity_initial"] = cryfs_identity()
-        harness = Path(__file__).resolve().parents[4] / "scripts/test-mounted-payload.py"
         result["write"] = json.loads(run([sys.executable, harness, "write", first.mount, payload]))
+        if args.namespace:
+            published=next(row for row in first.record["events"] if row["event"]=="mounted")
+            receipt=fixture/"namespace.json"
+            wrapper=Path(__file__).with_name("namespace.py")
+            run([sys.executable,wrapper,first.mount,"--expect-mount-id",str(published["fsid0"])+":"+str(published["fsid1"]),
+                 "--expect-source",first.label,"--expect-fstype","fuse","--expect-euid","1300",
+                 "--receipt",receipt,"--protect-tree","Lurker test payload"],120)
+            result["namespace"]=json.loads(receipt.read_text())
         if (first.mount / "foreign-created").exists():
             raise RuntimeError("foreign-create control name already exists")
         foreign = '''import errno,json,os,pathlib,socket,sys
@@ -255,11 +294,15 @@ print(json.dumps({'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'egid'
         signal_file.unlink()
         first.close()
         second = Broker()
+        if "namespace" in result and (second.mount/Path(result["namespace"]["test_directory"]).name).exists():
+            raise RuntimeError("deleted namespace returned after first reopen")
         if args.engine == "cryfs" and cryfs_identity() != result["cryfs_source_identity_initial"]:
             raise RuntimeError("CryFS source identity history differs after reopen")
         result["append"] = json.loads(run([sys.executable, harness, "append", second.mount, payload]))
         second.close()
         third = Broker()
+        if "namespace" in result and (third.mount/Path(result["namespace"]["test_directory"]).name).exists():
+            raise RuntimeError("deleted namespace returned after second reopen")
         if args.engine == "cryfs" and cryfs_identity() != result["cryfs_source_identity_initial"]:
             raise RuntimeError("CryFS source identity history differs after second reopen")
         result["verify"] = json.loads(run([sys.executable, harness, "verify", third.mount, payload]))
@@ -293,7 +336,7 @@ print(json.dumps({'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'egid'
         result["live_or_unknown_brokers"] = [{"state": str(b.state), "launcher_pid": b.process.pid,
             "launcher_exit": b.process.poll()} for b in active if b.process.poll() is None]
         save()
-    print(json.dumps({"status": result["status"], "receipt": str(fixture / "receipt.json")}))
+        print(json.dumps({"status": result["status"], "receipt": str(receipt_path)}))
     return result["status"] != "passed-staged-native-pilot"
 
 
