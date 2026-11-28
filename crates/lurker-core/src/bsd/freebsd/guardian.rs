@@ -13,6 +13,38 @@ use std::time::{Duration, Instant};
 const COMPONENT: &str = "/usr/local/sbin/lklfuse-host-guardian";
 const MARKER: &str = "freebsd-lkl-guardian-4";
 const FRAME: usize = 512;
+pub(in crate::bsd) const INITIALIZATION_PARENT: &str = "/var/run/lurker-init";
+
+pub(in crate::bsd) fn initialization_target(session_id: &str) -> AppResult<PathBuf> {
+    if session_id.is_empty()
+        || session_id.len() > 128
+        || !session_id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    {
+        return Err(retained());
+    }
+    let parent = Path::new(INITIALIZATION_PARENT);
+    match fs::DirBuilder::new().mode(0o711).create(parent) {
+        Ok(()) => sync_directory(parent.parent().ok_or_else(retained)?)?,
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (),
+        Err(e) => return Err(AppError::io("Create native initialization parent", e)),
+    }
+    crate::trust::trusted_runtime_directory(parent)?;
+    if fs::symlink_metadata(parent)
+        .map_err(|e| AppError::io("Inspect initialization parent", e))?
+        .mode()
+        & 0o7777
+        != 0o711
+    {
+        return Err(retained());
+    }
+    Ok(parent.join(format!("init-{session_id}")))
+}
+
+pub(in crate::bsd) fn filesystem_type(mapped: &str) -> AppResult<Option<&'static str>> {
+    super::filesystems::guardian_type(mapped)
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 struct Process {
@@ -846,24 +878,32 @@ mod tests {
                 if operation == "write" {
                     super::super::make_selected_filesystem(&mapped, Some(selected)).unwrap();
                 }
-                mount(&registry, &mut session, &target, filesystem).unwrap();
-                let mounted: Mounted = super::super::super::mounts()
-                    .unwrap()
-                    .into_iter()
-                    .find(|m| m.target == target)
+                if operation == "write" {
+                    super::super::super::initialize_new_filesystem_owner(
+                        &registry,
+                        &mut session,
+                        owner,
+                    )
                     .unwrap();
-                session.mounted = Some(mounted);
-                registry.save(&session).unwrap();
+                } else {
+                    mount(&registry, &mut session, &target, filesystem).unwrap();
+                    let mounted: Mounted = super::super::super::mounts()
+                        .unwrap()
+                        .into_iter()
+                        .find(|m| m.target == target)
+                        .unwrap();
+                    session.mounted = Some(mounted);
+                    registry.save(&session).unwrap();
+                }
+                let active_target = session.mounted.as_ref().unwrap().target.clone();
                 let root_fd = OpenOptions::new()
                     .read(true)
                     .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
-                    .open(&target)
+                    .open(&active_target)
                     .unwrap();
-                let initial_uid = root_fd.metadata().unwrap().uid();
-                if operation == "write" {
-                    assert_eq!(initial_uid, 0);
-                    crate::new_filesystem::assign_root(&root_fd, owner).unwrap();
-                }
+                // Create has already initialized the new root through production
+                // code; only ordinary reopen observes preexisting ownership.
+                let initial_uid = (operation != "write").then(|| root_fd.metadata().unwrap().uid());
                 let root_metadata = root_fd.metadata().unwrap();
                 assert_eq!(
                     (
@@ -910,7 +950,7 @@ mod tests {
                         "/usr/local/bin/python3.14".into(),
                         payload_script.as_os_str().into(),
                         operation.into(),
-                        target.as_os_str().into(),
+                        active_target.as_os_str().into(),
                         "/srv/lurker-fresh-20261127/payload".into(),
                     ],
                     None,
@@ -941,7 +981,7 @@ mod tests {
                 );
                 if operation == "write" {
                     let mut consumer = Command::new("/bin/cat")
-                        .current_dir(&target)
+                        .current_dir(&active_target)
                         .uid(owner.uid)
                         .gid(owner.gid)
                         .stdin(Stdio::piped())
@@ -974,9 +1014,13 @@ mod tests {
                 } else {
                     // Simulate a completed native unmount whose journal update
                     // was interrupted. Live guardian drain still authorizes close.
-                    exec("/sbin/umount", &[target.as_os_str().into()], None).unwrap();
+                    exec("/sbin/umount", &[active_target.as_os_str().into()], None).unwrap();
                 }
                 super::super::super::cleanup(&registry, &mut saved).unwrap();
+                assert!(saved.initialization_directory.is_none());
+                if operation == "write" {
+                    assert!(!active_target.exists());
+                }
                 let mut status = -1;
                 assert_eq!(
                     unsafe { libc::waitpid(pid as i32, &mut status, 0) },
@@ -993,6 +1037,8 @@ mod tests {
                     .unwrap()
                     .push(serde_json::json!({
                     "operation": operation, "initial_filesystem_uid": initial_uid,
+                    "mountpoint": active_target, "production_create_initialization": operation == "write",
+                    "initialization_record_and_leaf_removed": operation == "write",
                     "uid": root_metadata.uid(), "gid": root_metadata.gid(), "mode": "0700",
                     "guardian_pid": pid, "guardian_owned_wait": status,
                     "persisted_lease_reloaded": true, "public_cleanup_path": true,

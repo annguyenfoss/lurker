@@ -125,6 +125,9 @@ struct Mounted {
 struct InitializationDirectory {
     path: PathBuf,
     identity: Option<Identity>,
+    #[cfg(target_os = "freebsd")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    owner: Option<u32>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -806,25 +809,68 @@ fn initialize_new_filesystem_owner(
     owner: crate::new_filesystem::Owner,
 ) -> AppResult<()> {
     // The OS mount-name limit must not constrain encrypted-image parent paths.
+    let mapped = session
+        .mapped
+        .clone()
+        .ok_or_else(|| AppError::new("New filesystem has no recorded crypto mapping."))?;
+    #[cfg(target_os = "freebsd")]
+    let guarded = freebsd::guardian::filesystem_type(&mapped)?;
     let target = registry.directory.join(format!("init-{}", session.id));
+    #[cfg(target_os = "freebsd")]
+    let target = if guarded.is_some() {
+        if owner.uid == 0 {
+            return Err(AppError::new(
+                "Native XFS/Btrfs creation requires an invoking login user.",
+            ));
+        }
+        freebsd::guardian::initialization_target(&session.id)?
+    } else {
+        target
+    };
     session.initialization_directory = Some(InitializationDirectory {
         path: target.clone(),
         identity: None,
+        #[cfg(target_os = "freebsd")]
+        owner: guarded.map(|_| owner.uid),
     });
     registry.save(session)?;
     fs::create_dir(&target)
         .map_err(|e| AppError::io("Create new filesystem initialization mountpoint", e))?;
     fs::set_permissions(&target, fs::Permissions::from_mode(0o700))
         .map_err(|e| AppError::io("Protect new filesystem mountpoint", e))?;
+    #[cfg(target_os = "freebsd")]
+    if guarded.is_some() {
+        // This exclusively created, unmounted leaf has no existing data. Its
+        // root-controlled parent prevents replacement after ownership transfer.
+        let leaf = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+            .open(&target)
+            .map_err(|e| AppError::io("Open new initialization leaf", e))?;
+        if unsafe { libc::fchown(leaf.as_raw_fd(), owner.uid, owner.gid) } != 0 {
+            return Err(AppError::io(
+                "Assign private initialization leaf",
+                std::io::Error::last_os_error(),
+            ));
+        }
+        leaf.sync_all()
+            .map_err(|e| AppError::io("Sync initialization leaf", e))?;
+    }
     session.initialization_directory.as_mut().unwrap().identity = Some(Identity::read(&target)?);
     session.intended_mountpoint = Some(target.to_owned());
     registry.save(session)?;
     sync_directory(&registry.directory)?;
+    if target.parent() != Some(registry.directory.as_path()) {
+        sync_directory(target.parent().unwrap())?;
+    }
     verify_session(session)?;
-    let mapped = session
-        .mapped
-        .clone()
-        .ok_or_else(|| AppError::new("New filesystem has no recorded crypto mapping."))?;
+    #[cfg(target_os = "freebsd")]
+    if let Some(kind) = guarded {
+        freebsd::guardian::mount(registry, session, &target, kind)?;
+    } else {
+        mount_filesystem(&mapped, &target, false)?;
+    }
+    #[cfg(not(target_os = "freebsd"))]
     match session.backend {
         #[cfg(target_os = "dragonfly")]
         VolumeType::Veracrypt => dragonfly_vc::mount(registry, session, &target, owner)?,
@@ -869,7 +915,20 @@ fn remove_initialization_directory(registry: &Registry, session: &mut Session) -
     let Some(record) = &session.initialization_directory else {
         return Ok(());
     };
-    if record.path != registry.directory.join(format!("init-{}", session.id)) {
+    let expected = registry.directory.join(format!("init-{}", session.id));
+    #[cfg(target_os = "freebsd")]
+    let expected = if let Some(owner) = record.owner {
+        if owner == 0 {
+            return Err(AppError::new("Invalid initialization leaf owner."));
+        }
+        let expected = Path::new(freebsd::guardian::INITIALIZATION_PARENT)
+            .join(format!("init-{}", session.id));
+        crate::trust::trusted_runtime_directory(expected.parent().unwrap())?;
+        expected
+    } else {
+        expected
+    };
+    if record.path != expected {
         return Err(AppError::new(
             "Initialization directory is outside its reserved journal path.",
         ));
@@ -893,11 +952,22 @@ fn remove_initialization_directory(registry: &Registry, session: &mut Session) -
                     "Initialization directory identity changed; preserve its journal.",
                 ));
             }
+            #[cfg(target_os = "freebsd")]
+            if let Some(owner) = record.owner {
+                if metadata.uid() != owner || metadata.mode() & 0o7777 != 0o700 {
+                    return Err(AppError::new(
+                        "Initialization leaf ownership changed; preserve its journal.",
+                    ));
+                }
+            } else {
+                private_owned(&record.path, true)?;
+            }
+            #[cfg(not(target_os = "freebsd"))]
             private_owned(&record.path, true)?;
             // remove_dir refuses any unexpected entry; never traverse/recurse.
             fs::remove_dir(&record.path)
                 .map_err(|e| AppError::io("Remove empty initialization directory", e))?;
-            sync_directory(&registry.directory)?;
+            sync_directory(record.path.parent().unwrap())?;
         }
     }
     session.initialization_directory = None;
@@ -2174,6 +2244,8 @@ mod tests {
         session.initialization_directory = Some(InitializationDirectory {
             path: target.clone(),
             identity: Some(Identity::read(&target).unwrap()),
+            #[cfg(target_os = "freebsd")]
+            owner: None,
         });
         registry.save(&session).unwrap();
         let held = directory.join("held");

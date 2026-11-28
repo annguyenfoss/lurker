@@ -12,7 +12,7 @@ import subprocess
 
 assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--attempt', type=int, default=5)
+parser.add_argument('--attempt', type=int, default=6)
 parser.add_argument('--recover-retained', action='store_true')
 arguments = parser.parse_args()
 assert 1 <= arguments.attempt <= 99

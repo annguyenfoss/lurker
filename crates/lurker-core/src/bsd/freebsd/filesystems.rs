@@ -193,6 +193,14 @@ fn probe(mapped: &str) -> AppResult<String> {
     }
 }
 
+pub(super) fn guardian_type(mapped: &str) -> AppResult<Option<&'static str>> {
+    Ok(match probe(mapped)?.as_str() {
+        "xfs" => Some("xfs"),
+        "btrfs" => Some("btrfs"),
+        _ => None,
+    })
+}
+
 fn pool_name(mapped: &str) -> AppResult<String> {
     let labels = exec("/usr/sbin/zdb", &args(&["-l", mapped]), None)?;
     if !single_device_labels(&labels) {
