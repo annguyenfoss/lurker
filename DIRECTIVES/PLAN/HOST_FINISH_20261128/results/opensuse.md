@@ -43,7 +43,7 @@ acceptance passes. No new product code is presently required.
 | UFS2 / UFS2-APPLICABILITY, UFS2-NAMESPACE, UFS2-PERMISSIONS | Twelve original container/device lifecycles | Installed driver hash matches retained cohort `6ca60980b0963fe6f73b17098ba197f9fd77548e855d53fe571017812c9a0e63` | Fedora shared gate/input comparison, bounded disposable sample; then 4 namespace scopes and prepared LUKS1 permission case |
 | HAMMER2 / HAMMER2-SUPPLEMENT | Original lifecycle | Four installed namespace scopes/44 actions; owner I/O and 16 foreign denials; normal reopen and final closes passed | None; final host inventory pending |
 | exFAT / EXFAT-NAMESPACE | Original lifecycle and representative permissions | Four installed namespace scopes/44 actions, normal reopen/absence/protected payload and final closes passed | None; final host inventory pending |
-| ZFS / ZFS-NAMESPACE | Original lifecycle | Scope reconciled | 4 namespace scopes with ownership observations |
+| ZFS / ZFS-NAMESPACE | Original lifecycle | Four installed namespace scopes/44 actions, caller/ownership observations, normal reopen/absence/protected payload and final closes passed | None; final host inventory pending |
 
 Supplement batch uses retained container sources, installed helper, UID 1300,
 existing pinned payload and shared namespace harness
@@ -183,3 +183,27 @@ exit zero, actual native backing and plaintext identities, five-file payload
 persistence, protected metadata unchanged and removed namespace absent after
 normal reopen. All final closes were normal. Existing representative permission
 coverage remains credited. Decisive receipts/raw logs: `opensuse/supplements/exfat/`.
+
+
+## Eight-filesystem supplement batch passed
+
+Run `20261128T073414Z-d35e18e5` is terminal passed: 32 scopes, 352 namespace
+actions, 304 successful installed-helper operations, and 64 foreign denials for
+the four assigned permission supplements. These custom case counts are distinct
+from Rust unit counts (the runner correctly records zero unit tests for this
+runtime-only recipe). ZFS passed its final four scopes with native pool/provider
+and directory-backing identity, caller/root ownership observations, normal
+close/reopen and protected bytes/metadata preservation. No force import, repair,
+forced unmount or shutdown hook supplied a pass.
+
+All eight filesystem result files are copied under
+`opensuse/supplements/FILESYSTEM/result.json`, with raw commands and namespace
+receipts. The terminal runner manifest/result/source manifest are copied under
+`opensuse/supplements/20261128T073414Z-d35e18e5/`. Every final case records no
+remaining mount; an independent final host inventory will follow UFS2 work.
+
+The native UFS2 applicability job is now `20261128T074855Z-fd412dfc`, with the
+reviewed Fedora reproduction adapted only for this host, source depth and exact
+retained driver hash. It first refreshes maintenance metadata in its exclusive
+runner window. Product UFS2 namespace and permission work remain held pending
+applicability and the agreed shared remedy.
