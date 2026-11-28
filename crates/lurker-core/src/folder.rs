@@ -687,6 +687,13 @@ fn alive(process: &Process) -> AppResult<bool> {
     Ok(process_snapshot(process.pid)?.is_some_and(|p| p.birth == process.birth))
 }
 
+fn exit_pending(process: &Process) -> AppResult<bool> {
+    #[cfg(target_os = "netbsd")]
+    return netbsd_process::exit_pending(process);
+    #[cfg(not(target_os = "netbsd"))]
+    alive(process)
+}
+
 fn validate_directory_identity(
     expected: &Identity,
     observed: std::io::Result<Identity>,
@@ -1483,7 +1490,7 @@ fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bo
             }
         }
         let start = Instant::now();
-        while alive(process)? {
+        while exit_pending(process)? {
             if start.elapsed() > Duration::from_secs(15) {
                 return Err(AppError::new(
                     "Filesystem detached but backend has not exited; session retained for retry.",
@@ -1499,7 +1506,7 @@ fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bo
     }
     if let Some(monitor) = &session.supervisor {
         let started = Instant::now();
-        while alive(monitor)? {
+        while exit_pending(monitor)? {
             if started.elapsed() > Duration::from_secs(15) {
                 return Err(AppError::new("Backend monitor has not completed; session retained."));
             }
