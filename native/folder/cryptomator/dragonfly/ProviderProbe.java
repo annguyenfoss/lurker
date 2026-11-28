@@ -18,7 +18,7 @@ public final class ProviderProbe {
             .map(ServiceLoader.Provider::get).findFirst().orElseThrow();
         if(!service.isSupported()) throw new AssertionError("Native prerequisite/provider unavailable");
         var flags=service.getDefaultMountFlags();
-        if(!flags.contains("-s ") || !flags.contains("-odefault_permissions") || flags.contains("allow_other"))
+        if(!flags.contains("-s ") || !flags.contains("-odefault_permissions") || !flags.contains("-oumask=077") || flags.contains("allow_other"))
             throw new AssertionError("Unexpected native profile");
         Path directory=Path.of(args[0]);
         var attempt=service.forFileSystem(directory);

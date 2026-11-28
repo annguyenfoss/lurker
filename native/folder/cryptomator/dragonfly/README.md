@@ -33,3 +33,10 @@ of live handles. Mounted lifecycle and backing persistence remain separate gates
 
 API source: https://github.com/cryptomator/cryptofs/blob/2.8.0/src/main/java/org/cryptomator/cryptofs/CryptoFileSystem.java
 Implementation: https://github.com/cryptomator/cryptofs/blob/2.8.0/src/main/java/org/cryptomator/cryptofs/CryptoFileSystemImpl.java
+
+The private native mount profile uses libFUSE's documented `umask=077` to mask
+group/other permission bits in the served attributes. It preserves stored vault
+metadata and owner permission bits. This is required because the privileged
+native mount broker must admit the login user's requests, while ordinary
+CryptoFS directory attributes may otherwise allow unrelated users to traverse.
+No test harness chmod of an existing vault or mounted root supplies this policy.

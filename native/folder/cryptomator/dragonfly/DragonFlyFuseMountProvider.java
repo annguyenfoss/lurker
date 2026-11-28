@@ -32,7 +32,7 @@ public final class DragonFlyFuseMountProvider implements MountService {
     }
     @Override public String getDefaultMountFlags() {
         DragonFlyNative.requireLoginUser();
-        return "-s -odefault_permissions -ouid="+Integer.toUnsignedString(DragonFlyNative.uid())
+        return "-s -odefault_permissions -oumask=077 -ouid="+Integer.toUnsignedString(DragonFlyNative.uid())
                 +" -ogid="+Integer.toUnsignedString(DragonFlyNative.gid())
                 +" -oattr_timeout=0 -oentry_timeout=0 -onegative_timeout=0";
     }

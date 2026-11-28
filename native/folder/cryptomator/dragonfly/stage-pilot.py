@@ -42,7 +42,7 @@ def main():
         raise RuntimeError("frozen platform build differs")
     current={str(p.relative_to(image)):sha(p) for p in image.rglob("*") if p.is_file()}
     if current!=previous["image_files"]:raise RuntimeError("frozen image changed")
-    prefix=Path("/usr/local/libexec/lurker-dfly-pilot/cryptomator02")
+    prefix=Path("/usr/local/libexec/lurker-dfly-pilot/cryptomator03")
     trusted(prefix.parent)
     if prefix.exists():raise RuntimeError("fresh immutable pilot prefix required; reconcile before reuse")
     for program in ["/usr/bin/install","/usr/bin/tar","/bin/mkdir"]:trusted(Path(program))
@@ -100,7 +100,7 @@ def main():
         with tarfile.open(archive,"w",dereference=False) as output:
             for path in sorted(payload.iterdir()):output.add(path,arcname=path.name,filter=metadata)
         record["archive_sha256"]=sha(archive);record["archive_bytes"]=archive.stat().st_size;save()
-        inbox=Path("/usr/local/libexec/lurker-dfly-pilot")/("cryptomator02-"+record["archive_sha256"]+".tar")
+        inbox=Path("/usr/local/libexec/lurker-dfly-pilot")/("cryptomator03-"+record["archive_sha256"]+".tar")
         if inbox.exists():raise RuntimeError("root archive already exists; reconcile before reuse")
         run(["/usr/bin/install","-o","root","-g","wheel","-m","0444",archive,inbox],root=True)
         trusted(inbox)
