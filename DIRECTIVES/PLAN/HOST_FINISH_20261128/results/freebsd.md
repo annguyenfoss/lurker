@@ -353,6 +353,72 @@ No kernel change, permission-mask fiction or ownership change on an existing
 filesystem is authorized by this finding. New-format caller ownership, actual
 core close/recovery hooks and public admission/fencing still require proof.
 
+### Root native mount helper and fresh-filesystem core pilot
+
+Native commits `34ed7ed3c50c6011ccc6aae8eb7a663c67ec8575`,
+`6ed95d509955156140b8ceecd49d19d0ce262e4e`,
+`9947ac9efb7c6241bd97a946f4a0d1d8bdf1ad84` and
+`2386b422b6ec16a6582d5d25a9a1b0ae832ddedd` implement the root mount bootstrap.
+Root opens only a native RW FUSE connection as optional FUSE5 alongside private3/
+source4. The worker seals it, drops all host IDs before BIND/LKL, then requests
+the fixed mount operation after constructors/LKL startup. Existing common-v2
+HELLO(request)/REPLY(STARTING) travel only on the authenticated private channel;
+full binding/nonce/sequence checks fence the acknowledgement. No worker wait
+flags stand in for the native helper. Root owns `/sbin/mount_fusefs -S`, verifies
+its actual wait0 and native mount before acknowledging; both watchers then
+independently require owner0/nosuid and exact native FSID/source. The original
+payload/underlay UID stays1300. The worker's libfuse allow_root filter and root's
+native allow_other operation use the documented upstream mechanism. Checked
+FUSE-custody close precedes crypto-source close; uncertainty stays sticky.
+
+Privileged pathname mounting requires root-controlled nonwritable ancestors and
+an empty caller-owned0700 leaf, preventing caller replacement of the mount path.
+A direct caller-owned leaf in writable `/tmp` is refused for this role. The core
+pilot provisions a root0711 parent under `/var/run` with caller0700 leaves. Old
+regular/root-v2 prototype defaults remain unchanged. No common native/lkl or
+kernel source/ABI/hook changes occur. Native controls
+`20261128T102907Z-c72b9ee0`, `20261128T103355Z-afd4e08c`,
+`20261128T103728Z-b598e28b` and `20261128T104421Z-4a61ec69` pass the affected
+native descriptor, bootstrap, source/status/IPC/service/terminal/default-role
+regressions and builder policy checks.
+
+One-worker userspace build `20261128T104650Z-0757e1fc` freezes marker4/image04
+from2386b42, reusing the same audited kernel98681326/config2251866 bytes.
+ELF SHA256 `faf953f516d30643ce21e4351413056781d22314419c56257f22e2a8d41ab45c`;
+manifest `bd825b9974d8c8be7ff3f3601831b4ba2f1ce89ab1ec5aed5045fae6a7d07f7d`.
+With no active session/MD/worker, the controller preserves protected image03,
+stages/verifies image04 in administrator ancestry and atomically publishes it at
+`/usr/local/sbin/lklfuse-host-guardian`. No user-owned executable is elevated.
+
+Core pilot `20261128T105208Z-731f3b13`, source
+`4af8a0d4b51160d57db063cb20f8c65e0650fde5`, installs a verified root test ELF
+(SHA256 `5e8ba2959c333e703a198349319cbf8c6a1c0871de83892800f1d632f9a1f456`)
+and passes its actual native test1/0 in93.53s. It freshly formats approved native
+GELI512/XFS512MiB and GELI512/Btrfs2GiB; root directory open now succeeds. Only
+the first new-format phase calls the normal `new_filesystem::assign_root` API:
+UID0 becomes1300/GID1300/mode0700. Append/verify reopen starts UID1300 and makes
+no mounted-root permission changes. The actual root Registry lease is discarded
+from memory and reloaded for every phase, and all caller PDF/page/append/second
+hashes pass through actual UID/EUID1300 payload processes.
+
+All six closes obtain live bound all127 flags/all1023 checks/owned worker exit0,
+then nonforced GELI/MD detach, authenticated terminal native guardian exit0 and
+the test's independently owned guardian wait0. Native helper PIDs with owned
+wait0:12210,12250,12285,12357,12392,12432. Guardian PIDs:
+12208,12243,12283,12340,12390,12425. No MD, native JSON session or live mount/
+guardian/worker remains. Source fixture
+`/srv/lurker-fresh-20261127/core-guardian-new-fs-UytPAy` and closed root-private
+metadata/logs remain for evidence. Root free2,613,248,000 bytes; buildpool
+36,242,810,368. Archive `validation/native-root-helper-core-receipts.tar`:87
+files, SHA256 `8e38d8e1863e59ffafa38ba44e17f8c7cae2d52e80bfc9a3c103574743cf7026`;
+raw status nonces/keyfiles/images are excluded and per-file hashes are indexed.
+
+This passes native new-format ownership and saved-lease/core RPC primitives.
+Actual public Session cleanup/recovery hooks, create-init target publication,
+helper fencing/admission, new-role namespace/foreign/busy and final encrypted
+GELI/VeraCrypt/device/package/CLI/helper/desktop/shutdown qualification remain.
+Public Btrfs/XFS guards remain enabled.
+
 ### Product helper capability fence
 
 Commit `4adf933995aa1185f8a8e017b9ac37c92ed729a0` adds additive `cryptomator_managed_close_protocol: 1` to the FreeBSD helper and requires the strict numeric capability before desktop explicit Cryptomator or Auto requests. Auto is fenced before format/session detection. Missing, boolean, string, float,0 and unsupported2 values refuse before sending the request/password; exact1 succeeds. Other OSes do not request this new contract, and the independent macOS fence remains unchanged. At that commit, core/model/backend admission was still disabled; the subsequent admission and actual CLI validation are recorded below.
