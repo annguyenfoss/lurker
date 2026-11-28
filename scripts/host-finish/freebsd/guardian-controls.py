@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Native phase-A composition and changed platform regressions; no real storage."""
+import argparse
 import hashlib
 import json
 import os
@@ -8,6 +9,10 @@ import platform
 import subprocess
 import tempfile
 
+controls = ['platform', 'spawn', 'ipc', 'status', 'public', 'endpoint', 'service']
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--only', choices=controls)
+args = parser.parse_args()
 assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
 source = Path.cwd()
 output = Path(tempfile.mkdtemp(prefix='guardian-phase-a-', dir='/srv/lurker-fresh-20261127'))
@@ -30,11 +35,11 @@ def run(name, argv):
 
 
 failed = False
-for name in ['platform', 'spawn', 'ipc', 'status', 'public', 'endpoint', 'service']:
+for name in [args.only] if args.only else controls:
     binary = output / ('guardian-' + name + '-control')
     unit = source / ('native/freebsd/lkl/tests/guardian-' + name + '-control.c')
     if not run(name + '-compile', ['/usr/bin/cc', '-std=c11', '-O2', '-Wall', '-Wextra',
-                                  '-Werror', '-o', binary, unit, '-lmd']):
+                                  '-Werror', '-pthread', '-o', binary, unit, '-lmd']):
         failed = True
         continue
     fixture = short / name
