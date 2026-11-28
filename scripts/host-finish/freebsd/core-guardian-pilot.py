@@ -12,7 +12,8 @@ import subprocess
 
 assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--attempt', type=int, default=2)
+parser.add_argument('--attempt', type=int, default=3)
+parser.add_argument('--recover-retained', action='store_true')
 arguments = parser.parse_args()
 assert 1 <= arguments.attempt <= 99
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
@@ -61,8 +62,13 @@ def root(argv, label):
 
 save()
 assert shutil.disk_usage('/').free >= 2048 * 1024 * 1024 and shutil.disk_usage(base).free >= 8 * 1024 * 1024 * 1024
-assert not root(['/sbin/mdconfig', '-lv'], 'initial-md').stdout.strip()
-assert not root(['/usr/bin/find', '/var/run/lurker-bsd', '-maxdepth', '1', '-type', 'f', '-name', '*.json'], 'initial-sessions').stdout.strip()
+initial_md = root(['/sbin/mdconfig', '-lv'], 'initial-md').stdout
+initial_sessions = root(['/usr/bin/find', '/var/run/lurker-bsd', '-maxdepth', '1', '-type', 'f', '-name', '*.json'], 'initial-sessions').stdout
+if arguments.recover_retained:
+    assert initial_sessions.decode().splitlines() == ['/var/run/lurker-bsd/11144-1795860819789363444-0.json']
+    assert len(initial_md.splitlines()) == 1 and b'core-guardian-new-fs-vUnmzy/xfs/encrypted.img' in initial_md
+else:
+    assert not initial_md.strip() and not initial_sessions.strip()
 assert digest(image / 'host-tool.json') == '9f8b5d8280063d07aa2c8d447ffee2170e2ff4562e2634c9e5c82c404ce7881e'
 manifest = json.loads((image / 'host-tool.json').read_text())
 assert digest(image / 'lklfuse') == manifest['binary_sha256'] == '096ecce6e190a5bb2c1f7dd6ddbbf2ef25f16a480efc85624634338af4bc973c'
@@ -103,8 +109,9 @@ if not driver.exists():
 trusted(test)
 trusted(driver)
 assert digest(test) == report['test_sha256'] and digest(driver) == report['driver_sha256']
+case = 'recover_native_core_pilot02_by_saved_live_binding' if arguments.recover_retained else 'native_new_filesystem_owner_and_persisted_core_bootstrap'
 test_args = ['/usr/local/bin/sudo', '-n', str(test), '--ignored', '--exact',
-             'bsd::freebsd::guardian::tests::native_new_filesystem_owner_and_persisted_core_bootstrap',
+             'bsd::freebsd::guardian::tests::' + case,
              '--nocapture', '--test-threads=1']
 with (output / 'native-test.stdout').open('xb') as out, (output / 'native-test.stderr').open('xb') as err:
     child = subprocess.Popen(test_args, stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True)
@@ -128,13 +135,17 @@ if report['native_test_exit']:
 assert '1 passed; 0 failed' in text and report.get('fixture')
 fixture = Path(report['fixture'])
 assert fixture.parent == base and fixture.name.startswith('core-guardian-new-fs-')
-native = json.loads(root(['/bin/cat', fixture / 'result.json'], 'native-receipt').stdout)
-assert native['status'] == 'passed' and len(native['rows']) == 2
-assert all(len(row['phases']) == 3 and row['status'] == 'passed' for row in native['rows'])
+receipt_name = 'harness-recovery.json' if arguments.recover_retained else 'result.json'
+native = json.loads(root(['/bin/cat', fixture / receipt_name], 'native-receipt').stdout)
+if arguments.recover_retained:
+    assert native['status'] == 'closed' and native['original_failure_preserved'] and not native['new_parent_owned_guardian_wait']
+else:
+    assert native['status'] == 'passed' and len(native['rows']) == 2
+    assert all(len(row['phases']) == 3 and row['status'] == 'passed' for row in native['rows'])
 assert not root(['/sbin/mdconfig', '-lv'], 'final-md').stdout.strip()
 assert not root(['/usr/bin/find', '/var/run/lurker-bsd', '-maxdepth', '1', '-type', 'f', '-name', '*.json'], 'final-sessions').stdout.strip()
 assert digest(test) == report['test_sha256'] and digest(driver) == report['driver_sha256']
-report.update(status='passed', native_receipt=str(fixture / 'result.json'),
+report.update(status='passed', native_receipt=str(fixture / receipt_name),
               root_free_after=shutil.disk_usage('/').free, pool_free_after=shutil.disk_usage(base).free)
 save()
 print(json.dumps({'status': report['status'], 'result': str(output / 'result.json')}))

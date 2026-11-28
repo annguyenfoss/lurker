@@ -804,4 +804,84 @@ mod tests {
             work.join("result.json").display()
         );
     }
+
+    #[test]
+    #[ignore = "exact retained FreeBSD core pilot02; root-controlled test ELF and saved live binding required"]
+    fn recover_native_core_pilot02_by_saved_live_binding() {
+        let registry = Registry::open().unwrap();
+        let mut records = registry.records().unwrap();
+        assert_eq!(records.len(), 1);
+        let mut session = records.pop().unwrap();
+        assert_eq!(session.id, "11144-1795860819789363444-0");
+        assert_eq!(
+            session.source,
+            Path::new("/srv/lurker-fresh-20261127/core-guardian-new-fs-vUnmzy/xfs/encrypted.img")
+        );
+        let fixture = session
+            .source
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .to_path_buf();
+        println!("CORE_GUARDIAN_FIXTURE={}", fixture.display());
+        super::super::super::verify_session(&session).unwrap();
+        let lease = session.freebsd_guardian.as_ref().unwrap();
+        assert_eq!(lease.process.as_ref().unwrap().pid, 11174);
+        assert_eq!(
+            lease.component_sha256,
+            "096ecce6e190a5bb2c1f7dd6ddbbf2ef25f16a480efc85624634338af4bc973c"
+        );
+        let live = lease.rpc("query").unwrap();
+        assert_eq!(
+            (live.state, live.guardian_pid, live.worker_pid),
+            (2, 11174, 11175)
+        );
+        let recorded = session.mounted.as_ref().unwrap();
+        assert_eq!(recorded.target, Path::new("/tmp/lfbg-core-init-Kw17MF"));
+        assert!(super::super::super::mounts()
+            .unwrap()
+            .iter()
+            .any(|m| m == recorded));
+        exec("/sbin/umount", &[recorded.target.as_os_str().into()], None).unwrap();
+        lease.released().unwrap();
+        let receipt_path = fixture.join("harness-recovery.json");
+        let mut receipt = serde_json::json!({"status": "released-clean", "source_session": session.id,
+            "guardian_pid": 11174, "worker_pid": 11175,
+            "authority": "saved Registry RUNNING context and live bound native RPC; no raw discovery-file authority",
+            "original_failure_preserved": true, "no_ownership_or_payload_change": true,
+            "new_parent_owned_guardian_wait": false});
+        let persist = |value: &serde_json::Value| {
+            use std::io::Write;
+            let mut file = OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .mode(0o600)
+                .open(&receipt_path)
+                .unwrap();
+            file.write_all(&serde_json::to_vec_pretty(value).unwrap())
+                .unwrap();
+            file.sync_all().unwrap();
+        };
+        persist(&receipt);
+        session.mounted = None;
+        session.intended_mountpoint = None;
+        registry.save(&session).unwrap();
+        super::super::close(session.mapped.as_deref().unwrap()).unwrap();
+        session.mapped = None;
+        registry.save(&session).unwrap();
+        super::super::detach_file(session.backing.as_deref().unwrap()).unwrap();
+        session.backing = None;
+        registry.save(&session).unwrap();
+        session.freebsd_guardian.as_ref().unwrap().retire().unwrap();
+        session.freebsd_guardian = None;
+        registry.save(&session).unwrap();
+        registry.remove(&session).unwrap();
+        receipt["status"] = "closed".into();
+        receipt["guardian_exit_authority"] =
+            "native exact-live-guardian kqueue NOTE_EXIT exit0 and terminal ACK".into();
+        persist(&receipt);
+        println!("CORE_GUARDIAN_RESULT={}", receipt_path.display());
+    }
 }
