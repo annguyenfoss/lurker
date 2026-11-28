@@ -1,0 +1,66 @@
+# macOS host finish checkpoint
+
+Branch: `host-finish-20261128-macos`. Handoff revision:
+`c8148ab2010aad831da7984e3ccf965fa08d32ae`, verified to contain all eleven host
+plans and this assignment. No main integration or public release is requested.
+
+## Current inventory
+
+Read-only SSH on 2026-11-28 confirms Darwin 27.2.0 arm64, macOS 27.2.1/26B131,
+16 GiB RAM, no allocated swap, approximately 458 GiB free on the shared APFS
+root/data/tmp/cache storage. Rust 1.100.0, managed uv Python 3.15 and Xcode 27.2
+are present. Boot epoch is now `1795846978`, different from historical receipts;
+the previous `/tmp` jobs and fixtures are absent. No Lurker/guardian/engine/Cargo
+worker was observed. This run did not reboot Buran and will never do so.
+
+All 240 files of the root-owned installed `025f558499695a9962ff9754ee9663c0ba7bc95e`
+qualification app match the recorded manifest. Historical storage results retain
+their original source, artifact and boot identities. The unrelated physical
+`LFBACKING` exFAT mount at `/Volumes/LFBACKING` is preserved; no USB writes are
+assigned. The shared host claim is `coordination/claims/macos`; remote operations
+will also use the existing runner's host lock.
+
+Private evidence root:
+`/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/macos/`.
+Initial read-only observations are `preflight/initial-ssh.txt`, `paths.txt`,
+`artifact-inventory.txt` and `native-mount-policy.txt`. The first observation's
+exit 1 came from an optional absent `/tmp` listing after successful reads.
+
+## Task-to-case ledger
+
+| Tag | Backend / filesystem role / source | Frontend, caller, prerequisite | Required next evidence |
+| --- | --- | --- | --- |
+| APFS-MOUNT-PRIVACY | Apple image and native APFS encryption, inner APFS, disposable container | CLI/helper, UID501 vs nobody, native hdiutil/diskutil | Native owners-off/on control; narrow policy fix if confirmed; packaged denial, deletion and normal reopens |
+| EXT4-GOCRYPTFS-RMDIR | gocryptfs, ext4 ciphertext backing, regular image | CLI and equivalent pinned direct upstream, UID501, ext4/macFUSE and plaintext FUSE-T FSKit 1.2.9 | Attribute exact rmdir; supported namespace/normal close/reopen/absence; no blanket sidecar deletion |
+| CRYFS-EXFAT-EIO | CryFS, exFAT ciphertext backing, regular image | CLI and equivalent pinned direct upstream, UID501, Free exFAT/macFUSE and plaintext FUSE-T FSKit | Separate mkdir/chmod calls and exact errno; disposition and namespace/normal reopens |
+| BTRFS-GUARDIAN / MAC-XFS-SERVICE | Native guardian, Btrfs/XFS inner regular-file pilot | Login-user service/caller, released eligible LKL and macFUSE | Bootstrap, valid BIND, owned-worker wait, checked RETIRE reply and service exit; common owner agreement requested |
+| MAC-XFS-NATIVE-PILOT | Native XFS inner regular-file pilot | Exact guardian/library, UID501, native mount identity | Real initialization, RW/drain/sticky fault and custody controls |
+| BTRFS-PRODUCT / MAC-XFS-CORE-CREATE | VeraCrypt decrypted-file provider, Btrfs/XFS inner container | Core Session/Registry/helper fencing, trusted tools | Actual encrypted Create/open/close/recovery, fresh root ownership; mapped providers remain unadmitted without separate proof; remove reachable VM fallback |
+| BTRFS-QUALIFICATION / MAC-XFS-INSTALLED | Same encrypted product routes | Exact frozen CLI/helper/desktop from DMG and external tools | Payload five hashes, namespace/permissions/refusals/recovery and extra reopen, package hashes/dependencies/trust/callbacks |
+
+## Filesystem checkpoint
+
+- **APFS — Already done:** historical six payload lifecycles and native deletion.
+  **Work completed in this run:** artifact verification and native manual review;
+  hdiutil supports `-owners on`, diskutil supports `-mountOptions owners`.
+  **Still remaining:** native control, any correction and installed regression.
+- **ext4 — Already done:** historical image/directory payload and inner namespace.
+  **Work completed in this run:** verified installed baseline; identified missing
+  historical remote fixtures after external boot. **Still remaining:** named
+  upstream attribution and affected regression using fresh disposable images.
+- **exFAT — Already done:** historical payload/frontend/inner namespace flows.
+  **Work completed in this run:** verified installed baseline and preserved USB
+  state. **Still remaining:** exact CryFS mkdir/chmod boundary attribution and
+  affected regression using fresh disposable images.
+- **Btrfs — Already done:** older formatter/RW controls and current compile/refusal
+  controls. **Work completed in this run:** reviewed guardian contracts and
+  requested common-owner agreement through `coordination/macos.json`.
+  **Still remaining:** all three named guardian/product/qualification tags.
+- **XFS — Already done:** older formatter/RW and current compile/refusal controls.
+  **Work completed in this run:** reviewed native launch, worker and mount-identity
+  contracts. **Still remaining:** all four named service/pilot/core/installed tags.
+
+No task is complete yet. No support rating is changed. All engineering execution
+is remote. Native controls are separate from installed-product qualification.
+Deep-memory inspection and kernel injection/debugging are not currently needed;
+ordinary service/fault/namespace checks remain in the normal sequence.
