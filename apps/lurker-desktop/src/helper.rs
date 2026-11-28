@@ -101,13 +101,15 @@ fn list_native_from_helper(helper_path: &Path) -> Result<Vec<ActiveVolume>, Stri
 pub fn run_helper(helper_path: &Path, command: CommandAction) -> Result<OperationResponse, String> {
     let cryptomator_fence =
         lurker_core::request_requires_cryptomator_fence(&command).map_err(|error| error.message)?;
-    run_helper_checked(helper_path, command, cryptomator_fence)
+    let macos_guardian = lurker_core::request_requires_macos_native_guardian(&command);
+    run_helper_checked(helper_path, command, cryptomator_fence, macos_guardian)
 }
 
 fn run_helper_checked(
     helper_path: &Path,
     command: CommandAction,
     cryptomator_fence: bool,
+    macos_guardian: bool,
 ) -> Result<OperationResponse, String> {
     let directory_backend =
         lurker_core::request_requires_user_session(&command).map_err(|e| e.message)?;
@@ -128,7 +130,8 @@ fn run_helper_checked(
         CommandAction::Unmount(_) => false,
     };
     let keyslots = matches!(&command, CommandAction::Keyslots(_));
-    let filesystem = matches!(&command, CommandAction::Create(c) if c.filesystem.is_some());
+    let filesystem = cfg!(target_os = "dragonfly")
+        && matches!(&command, CommandAction::Create(c) if c.filesystem.is_some());
     // OpenBSD Auto unmounts can refer to mirrored sessions by mountpoint alone.
     // Require the member-aware helper there before sending any native request.
     let raid1c = (cfg!(target_os = "openbsd") && !directory_backend)
@@ -151,6 +154,7 @@ fn run_helper_checked(
         || filesystem
         || raid1c
         || cryptomator_fence
+        || macos_guardian
     {
         let mut query = Command::new(helper_path);
         query.arg("capabilities");
@@ -180,6 +184,12 @@ fn run_helper_checked(
                 || capabilities["cryptomator_fence_protocol"].as_u64() != Some(1))
         {
             return Err("Installed lurker-helper does not support fail-closed Cryptomator mountpoints on macOS. Update it together with the desktop app.".into());
+        }
+        if macos_guardian
+            && (capabilities["protocol_version"] != 3
+                || capabilities["macos_native_guardian_protocol"].as_u64() != Some(1))
+        {
+            return Err("Installed lurker-helper does not support native macOS filesystem guardian sessions. Update it together with the desktop app.".into());
         }
         if unprivileged && capabilities["unprivileged_veracrypt"] != true {
             return Err("Installed lurker-helper does not support unprivileged operation. Update it together with the desktop app.".into());
@@ -357,7 +367,7 @@ mod tests {
             fs::write(&helper, format!("#!/bin/sh\nif [ \"$1\" = capabilities ]; then printf '%s\\n' '{}'; else : > \"${{0}}.ran\"; fi\n", capabilities)).unwrap();
             fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
             for command in &commands {
-                let error = run_helper_checked(&helper, command.clone(), true).unwrap_err();
+                let error = run_helper_checked(&helper, command.clone(), true, false).unwrap_err();
                 assert!(error.contains("fail-closed Cryptomator"), "{error}");
                 assert!(!directory.join("helper.ran").exists());
             }
@@ -371,8 +381,60 @@ else
 fi
 "#).unwrap();
         for command in commands {
-            assert!(run_helper_checked(&helper, command, true).unwrap().ok);
+            assert!(run_helper_checked(&helper, command, true, false).unwrap().ok);
         }
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn native_macos_sessions_require_guardian_capability_before_stdin() {
+        let _guard = HELPER_TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let directory = std::env::temp_dir().join(format!("lurker-native-guardian-helper-{}", std::process::id()));
+        fs::create_dir(&directory).unwrap();
+        let helper = directory.join("helper");
+        let commands = [
+            CommandAction::Create(lurker_core::CreateCommand {
+                privilege_mode: PrivilegeMode::Privileged,
+                target: directory.join("native.hc"), peer_sources: Vec::new(),
+                size_gb: Some("2.1".into()), force: false,
+                source_kind: lurker_core::SourceKind::File, volume_type: VolumeType::Veracrypt,
+                cipher: lurker_core::CreateCipher::Aes,
+                filesystem: Some(lurker_core::CreateFilesystem::Btrfs),
+                passphrase: Some("synthetic test password".into()), keyfile: None,
+            }),
+            CommandAction::Mount(lurker_core::MountCommand {
+                privilege_mode: PrivilegeMode::Privileged,
+                source: directory.join("native.hc"), peer_sources: Vec::new(), allow_degraded: false,
+                mountpoint: directory.join("mount"), tag: None, volume_type: VolumeType::Auto,
+                passphrase: Some("synthetic test password".into()), keyfile: None, readonly: false,
+            }),
+            CommandAction::Unmount(lurker_core::UnmountCommand {
+                privilege_mode: PrivilegeMode::Privileged,
+                target: directory.join("mount"), tag: None, volume_type: VolumeType::Auto,
+            }),
+        ];
+        let write_helper = |capability: serde_json::Value| {
+            let caps = serde_json::json!({"protocol_version":3,"cryptomator_fence_protocol":1,
+                "macos_native_guardian_protocol":capability});
+            fs::write(&helper, format!("#!/bin/sh\nif [ \"$1\" = capabilities ]; then printf '%s\\n' '{}'; else : > \"${{0}}.ran\"; cat >/dev/null; printf '%s\\n' '{{\"ok\":true,\"logs\":[],\"error\":null}}'; fi\n", caps)).unwrap();
+            fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
+        };
+        for capability in [serde_json::Value::Null, serde_json::json!(true), serde_json::json!("1"),
+            serde_json::json!(1.0), serde_json::json!(0), serde_json::json!(2)] {
+            write_helper(capability);
+            for command in &commands {
+                assert!(lurker_core::request_requires_macos_native_guardian(command));
+                let error = run_helper(&helper, command.clone()).unwrap_err();
+                assert!(error.contains("native macOS filesystem guardian"), "{error}");
+                assert!(!directory.join("helper.ran").exists());
+            }
+        }
+        write_helper(serde_json::json!(1));
+        for command in commands {
+            assert!(run_helper(&helper, command).unwrap().ok);
+        }
+        assert!(directory.join("helper.ran").exists());
         fs::remove_dir_all(directory).unwrap();
     }
 
