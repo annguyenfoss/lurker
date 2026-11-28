@@ -238,10 +238,26 @@ def caller_pilot():
     if os.getuid() == 0 or os.getuid() != os.geteuid():
         raise RuntimeError('Native login-user staging required')
     job = Path(os.environ['LURKER_TEST_JOB_DIR'])
-    build = Path(os.environ['LURKER_NATIVE_CACHE_DIR']) / ('native-go-' + job.name)
-    result = json.loads((build / 'result.json').read_text())
-    if result['source'] != os.environ['LURKER_TEST_SOURCE_COMMIT'] or result['status'] != 'compiled-native-controls-passed-no-live-mount':
-        raise RuntimeError('Native build gate differs')
+    shared = os.environ.get('LURKER_DFLY_GO_SHARED_OUTPUT')
+    if shared:
+        build = Path(shared)
+        manifest = json.loads((build / 'gocryptfs.json').read_text())
+        root = Path(__file__).resolve().parents[4]
+        patches = ['native/folder/gocryptfs/dragonfly/gocryptfs.patch',
+                   'native/folder/gocryptfs/dragonfly/go-fuse.patch']
+        if manifest['target'] != {'GOOS': 'dragonfly', 'GOARCH': 'amd64'} or manifest['patches'] != {
+                name: sha(root / name) for name in patches}:
+            raise RuntimeError('Shared builder target/patch provenance differs')
+        adapter = manifest['native_mount_adapter']
+        if adapter['name'] != 'lurker-dragonfly-native' or adapter['source_sha256'] != sha(Path(__file__).with_name('native.c')):
+            raise RuntimeError('Shared builder native tool differs')
+        result = {'source': os.environ['LURKER_TEST_SOURCE_COMMIT'],
+                  'binary_sha256': manifest['sha256'], 'native_helper_sha256': adapter['sha256']}
+    else:
+        build = Path(os.environ['LURKER_NATIVE_CACHE_DIR']) / ('native-go-' + job.name)
+        result = json.loads((build / 'result.json').read_text())
+        if result['source'] != os.environ['LURKER_TEST_SOURCE_COMMIT'] or result['status'] != 'compiled-native-controls-passed-no-live-mount':
+            raise RuntimeError('Native build gate differs')
     parent = Path('/usr/local/libexec')
     controlled(parent)
     prefix = parent / ('lurker-go-pilot-' + result['source'][:12])
@@ -257,7 +273,7 @@ def caller_pilot():
             raise RuntimeError('Native artifact changed before staging')
         subprocess.run(['sudo', '-n', '/usr/bin/install', '-o', 'root', '-g', 'wheel', '-m', '0555', str(path), str(prefix / name)], check=True)
     manifest = {'source': result['source'], 'phase': 'native-pilot-only', 'installed_product': False,
-                'sha256': expected}
+                'sha256': expected, 'shared_builder': bool(shared)}
     for name, digest in expected.items():
         if sha(prefix / name) != digest:
             raise RuntimeError('Installed artifact differs from verified build/source: ' + name)
