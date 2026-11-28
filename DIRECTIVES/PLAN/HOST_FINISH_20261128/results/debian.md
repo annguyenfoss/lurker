@@ -141,6 +141,39 @@ GRUB read used the wrong absolute `grub-editenv` path and failed; preceding copi
 comparisons and hashes completed, and the correct installed command was then used.
 The failed invocation remains in `preflight/pre-hammer2-retention.txt`.
 
-Next: the exclusive retained 7.3.4 HAMMER2 window, then Fedora's agreed UFS2
-diagnosis/remedy and Debian validation. Those three task tags remain incomplete.
-No deep-memory/kernel-debug operation is currently queued.
+## HAMMER2 installed milestone
+
+HAMMER2-NAMESPACE passes. Run `20261128T073914Z-741aea2b`, harness
+`24658df7787528ab954d6cf2272b0faa8892dbff`, used the same installed product bytes
+above on official `7.3.4+deb13-cloud-amd64`, boot
+`3856be6f-ac5c-4ed5-9040-a800297388af`. Matching retained upstream module SHA-256
+is `73ecf4e8f34870e3a6254256a0d6fd79a6c1b88ba64b8487df5190b4d18621ba`;
+source archive SHA-256 is
+`a6364d373bf297d58d0dfc51fd1b85f676d7f68e60618f7c35ae286118e2cba4`,
+upstream linux_hammer2 `09c130bf8bac021b0bb6a8ed9c9685a5bd9bbbd0`.
+Both were freshly rehashed. No new driver/kernel build or patch was performed.
+Native writable mount identity plus its eight-byte HAMMER2 volume magic was
+verified; Debian's libblkid has no HAMMER2 probe.
+
+Four fresh valid file-backed scopes (native LUKS2 inner, then real installed
+gocryptfs/CryFS/Cryptomator over that HAMMER2 backing) each passed all eleven
+namespace actions, protected PDF/text hashes and metadata, actual caller 1300,
+zero worker exit and normal closes. Each ran the payload write/append/verify
+cycle to provide protected data for its namespace scope. Both-layer normal
+reopens then preserved all five payload hashes and namespace deletion/absence
+for all four scopes. These supplement the previously completed payload matrix;
+they do not repeat or relabel the full historical matrix.
+
+`validation/hammer2-closeout.json` holds the complete current receipts and final
+native inventory. Remote `hammer2-installed-1/result.json` SHA-256:
+`41c66666ef622cb87433218782ba7d7726eec4cd99f5dfec56ef1143bfcd2b46`;
+`hammer2-installed-1-reopen/result.json`:
+`fb330c90e203cb43838b31e4284916b7f5c1bb4ba6ae0b35432de8110b3517f2`.
+All test mounts, mappings, loops and backend workers are closed. The 6.12 default
+and its modules were preserved; restoration to the default boot follows this
+committed checkpoint.
+
+Next: restore 6.12, run the bounded ordinary Debian UFS2 daemon reproduction,
+then consume Fedora's agreed remedy and requalify only the assigned UFS2 scopes.
+UFS2-UNLINK-DIAGNOSIS and UFS2-REQUALIFICATION remain incomplete. No deep-memory
+inspection or kernel injection/debugging is needed by the queued reproduction.
