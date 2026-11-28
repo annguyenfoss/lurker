@@ -2,7 +2,7 @@ diff --git a/tools/lkl/lklfuse-darwin.c b/tools/lkl/lklfuse-darwin.c
 new file mode 100644
 --- /dev/null
 +++ b/tools/lkl/lklfuse-darwin.c
-@@ -0,0 +1,1778 @@
+@@ -0,0 +1,1787 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/* Native Darwin adapter derived from tools/lkl/lklfuse.c (LKL project).
 + * macFUSE 3 official vanilla callback ABI; no callback casts or bundled driver.
@@ -1340,9 +1340,18 @@ new file mode 100644
 +  if (!error)
 +    error = lkl_sys_newfstatat((int)dir, "ntfs.img", &image,
 +                               LKL_AT_SYMLINK_NOFOLLOW);
++  if (!error)
++    fprintf(stderr, "FRESH_BTRFS_IMAGE files=%d mode=%o uid=%u gid=%u links=%u "
++                    "size=%llu source=%llu\n", files, image.st_mode,
++            image.st_uid, image.st_gid, image.st_nlink,
++            (unsigned long long)image.st_size,
++            (unsigned long long)guarded_worker.identity.source_size);
++  /* The pinned mkntfs boot TotalSectors excludes its final 512-byte sector;
++   * ntfs2btrfs preserves that exact NTFS length in image/ntfs.img. */
 +  if (!error && (files != 1 || (image.st_mode & LKL_S_IFMT) != LKL_S_IFREG ||
 +                 image.st_uid || image.st_gid || image.st_nlink != 1 ||
-+                 (uint64_t)image.st_size != guarded_worker.identity.source_size))
++                 guarded_worker.identity.source_size < 512 ||
++                 (uint64_t)image.st_size != guarded_worker.identity.source_size - 512))
 +    error = -LKL_ESTALE;
 +  if (!error) {
 +    long write_fd = lkl_sys_openat((int)dir, "ntfs.img",
