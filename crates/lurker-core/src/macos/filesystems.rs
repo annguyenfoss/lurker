@@ -698,9 +698,6 @@ pub(super) fn format(
     if kind.native_guardian() {
         return guardian::format(source, pass, keyfile, kind);
     }
-    if kind == Kind::Btrfs {
-        return format_btrfs(source, pass, keyfile);
-    }
     if kind == Kind::Ufs2 {
         return format_ufs2(source, pass, keyfile);
     }

@@ -156,7 +156,10 @@ fn remember_mount(path: &Path, session: &mut Session, frame: &[u8]) -> AppResult
     }
     // SAFETY: successful statfs initialized the structure.
     let native = unsafe { native.assume_init() };
-    if [native.f_fsid.val[0] as u32 as u64, native.f_fsid.val[1] as u32 as u64]
+    // SAFETY: Darwin fsid_t is two native-endian int32 words. libc keeps its
+    // members private; transmute checks the ABI size at compile time.
+    let fsid: [i32; 2] = unsafe { std::mem::transmute(native.f_fsid) };
+    if [fsid[0] as u32 as u64, fsid[1] as u32 as u64]
         != [u64_at(frame, 216), u64_at(frame, 224)]
     {
         return Err(refused());
