@@ -280,6 +280,79 @@ root2,644,960KiB, buildpool36,546,940KiB. Product Btrfs/XFS guards stay enabled;
 independent persisted session binding, core/Registry/recovery, new ownership,
 VeraCrypt/physical-device and final package/frontend/shutdown gates remain.
 
+### Independently saved native RPC binding and core bootstrap preparation
+
+Native commit `7ba0b04e377d6847b7e795b569562625f889eef4` adds
+`--rpc-root-bound-v2`: one independently saved512-byte RUNNING frame plus EOF on
+stdin, with a5-second deadline. The full session/source/status/component/process/
+boot binding and all four native identity words must match current status before
+any request reaches the guardian. Partial, oversized, malformed, completed or
+foreign contexts refuse without output. Live peer/request authentication and
+terminal ACK/native exit0 remain mandatory. Common v2 and kernel inputs do not
+change. Native adapter controls140 and builder tests14 (11 pass/3 skip) pass in
+`20261128T095435Z-10651fa4`. Build `20261128T095458Z-bef41085` produces native
+marker3/image03, ELF SHA256
+`096ecce6e190a5bb2c1f7dd6ddbbf2ef25f16a480efc85624634338af4bc973c`,
+manifest `9f8b5d8280063d07aa2c8d447ffee2170e2ff4562e2634c9e5c82c404ce7881e`.
+
+Pilot `20261128T095707Z-a412380e`, source
+`b400ad44cf93e88818ffcccd3110651357c7c103`, installs image03 in a new protected
+administrator prefix and reopens the prior encrypted XFS/Btrfs controls. Each of
+19 malformed/stale contexts refuses both CLOSE and RETIRE, without changing the
+actual native FSID or correlated live RUNNING state:76 refusals across both
+filesystems. All five caller payload hashes pass. Valid independently supplied
+bindings then obtain live all127 flags/all1023 checks/worker exit0, ordinary outer
+detach, terminal ACK/native guardian exit0 and owned sudo-wrapper wait0. Guardian/
+worker pairs10147/10153 and10440/10444 are closed. Root native `stat` succeeds;
+this is metadata access only, and does not establish directory-open permission.
+Archive `validation/guardian-bound-rpc-receipts.tar`:316 files, SHA256
+`09e901809b658f1f0ad504beaabbaa0573f446d76c7fc61a0cb515bbe3100174`.
+
+Core preparation `a9866f9619b17a48ecc86f71c52c65f2378c2743` journals a private
+lease, actual launched guardian birth/boot, independently captured native provider
+geometry, target underlay and component hash, then the checked RUNNING context.
+Root Registry data retains the nonce; public API/output does not expose it.
+The native client verifies the saved binding for every operation. Existing
+sessions deserialize without the optional new field. Guardian-owned sessions
+cannot fall through legacy mapping-only cleanup while actual core close/recovery
+hooks remain pending. Remote workspace check/test
+`20261128T100400Z-d76b43d0`:178 pass/0 fail/17 ignored, including the actual native
+process ABI and schema/retention tests. Public Btrfs/XFS guards remain unchanged.
+
+Privileged core pilot `20261128T101205Z-b1ce888f` installs a verified test ELF
+before execution and stops before MD/session acquisition because Rust tempfile's
+unmounted target is0755. `44af6ace3bc2d3c4abf180a543fb5492e43135eb` explicitly
+protects fresh, unmounted directories0700; it changes no mounted filesystem root.
+Run `20261128T101330Z-25572494` then natively creates fresh GELI512/XFS, passes
+actual core bootstrap/READY and journal publication, but root directory open
+returns EPERM before ownership assignment or payload. The failed new filesystem
+remains UID0/mode0755: no harness ownership repair manufactures a product pass.
+The caller worker mounted with strict native FUSE policy. The previous successful
+root-stat observation cannot stand in for this failed root-open operation.
+
+Recovery `20261128T102058Z-7c4f5232`, source
+`f6e8d8bf81c189c27d7dc72e0dda6783e9f23d5b`, installs a new root-controlled test
+ELF (SHA256 `63d08e4a5491631a9c369d5f246a8deb572937e772e74d48160cbb5b2e84d8b4`),
+loads the exact root journal and its saved RUNNING context, verifies source/mount
+and live guardian11174/worker11175, normally unmounts, obtains all release proofs,
+detaches GELI/MD, and completes terminal native exit0 before removing only that
+session record. The new parent makes no owned-wait claim for the old guardian.
+Original failure reports/files remain unchanged. No MD, mount, worker, guardian
+or native JSON session remains. Root free2,622,836,736 bytes; buildpool36,826,705,920.
+Archive `validation/core-guardian-bootstrap-receipts.tar`:75 files, SHA256
+`80bff08091794c427c273a5b1b2065fab1f3e6e7b83a940ea684061b023fd557`.
+
+Next native fix is the documented root mount-helper operation while the real
+filesystem worker remains unprivileged. FreeBSD's installed mount_fusefs(8)
+requires root for allow_other; upstream FUSE2 implements allow_root by combining
+the native allow_other permission with its owner/root userspace filter. Relevant
+primary source:
+https://raw.githubusercontent.com/freebsd/freebsd-src/releng/15.1/sys/fs/fuse/fuse_vfsops.c
+and https://raw.githubusercontent.com/libfuse/libfuse/fuse-2.9.9/lib/mount_bsd.c.
+No kernel change, permission-mask fiction or ownership change on an existing
+filesystem is authorized by this finding. New-format caller ownership, actual
+core close/recovery hooks and public admission/fencing still require proof.
+
 ### Product helper capability fence
 
 Commit `4adf933995aa1185f8a8e017b9ac37c92ed729a0` adds additive `cryptomator_managed_close_protocol: 1` to the FreeBSD helper and requires the strict numeric capability before desktop explicit Cryptomator or Auto requests. Auto is fenced before format/session detection. Missing, boolean, string, float,0 and unsupported2 values refuse before sending the request/password; exact1 succeeds. Other OSes do not request this new contract, and the independent macOS fence remains unchanged. At that commit, core/model/backend admission was still disabled; the subsequent admission and actual CLI validation are recorded below.
