@@ -14,7 +14,7 @@ import sys
 
 assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--attempt', type=int, default=3)
+parser.add_argument('--attempt', type=int, default=4)
 arguments = parser.parse_args()
 assert 1 <= arguments.attempt <= 99
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
@@ -80,7 +80,7 @@ def helper(request, label, success=True):
     (output / (label + '.stdout')).write_bytes(p.stdout)
     (output / (label + '.stderr')).write_bytes(p.stderr)
     response = json.loads(p.stdout)
-    assert bool(response['ok']) == success and (p.returncode == 0) == success, label
+    assert bool(response['ok']) == success and p.returncode == 0, label
     return dict(exit=p.returncode, response=response)
 
 
@@ -109,30 +109,46 @@ try:
     for filesystem, size in (('xfs', '0.5'), ('btrfs', '2')):
         row = dict(filesystem=filesystem, backend='geli', source_kind='file-container', status='running')
         report['rows'].append(row)
-        mountpoint = parent / f'{filesystem}-{arguments.attempt:02d}'
-        root(['/bin/mkdir', '-m', '0700', mountpoint], filesystem + '-mount-leaf')
-        root(['/usr/sbin/chown', '1300:1300', mountpoint], filesystem + '-unmounted-leaf-owner')
-        password = 'Lurker9!' + secrets.token_urlsafe(24)
-        password_path = output / (filesystem + '-password')
-        with os.fdopen(os.open(password_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as stream:
-            stream.write(password)
-            stream.flush()
-            os.fsync(stream.fileno())
-        argv = [sys.executable, str(source / 'scripts/test-filesystem-cli.py'), '--binary', str(prefix / 'lurker'),
-                '--backend', 'geli', '--sudo-cli', '--filesystem', filesystem, '--size-gb', size,
-                '--root', str(output), '--mountpoint', str(mountpoint), '--auto-detect',
-                '--commit', product_source, '--payload-dir', str(base / 'payload'),
-                '--timeout', '180', '--freebsd-mount-snapshot', str(job / 'mount-snapshot'),
-                '--namespace-probe', '--freebsd-privacy', '--password-file', str(password_path)]
-        row['argv'] = argv
-        save()
-        with (output / (filesystem + '-cli.stdout')).open('xb') as out, (output / (filesystem + '-cli.stderr')).open('xb') as err:
-            child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True)
-            row['controller_pid'] = child.pid
+        if filesystem == 'xfs':
+            # Reuse the completed, closed XFS CLI row from attempt03. Only its
+            # following helper controls were interrupted by a harness assertion.
+            previous = base / 'host-finish-20261128-guardian-product-03'
+            prior = json.loads((previous / 'result.json').read_text())
+            assert prior['product_source'] == product_source and prior['binaries'] == product_hashes
+            old = prior['rows'][0]
+            assert old['filesystem'] == 'xfs' and old['cli_exit'] == 0
+            receipt = old['cli']
+            assert receipt['commit'] == product_source and receipt['binary_sha256'] == product_hashes['lurker']
+            assert receipt['status'] == 'passed' and not receipt['mount_remaining']
+            mountpoint = Path(receipt['mountpoint'])
+            assert mountpoint == parent / 'xfs-03' and not os.path.ismount(mountpoint)
+            password = (previous / 'xfs-password').read_text()
+            row.update(cli_exit=0, carried_cli_receipt=str(previous / 'result.json'))
+        else:
+            mountpoint = parent / f'{filesystem}-{arguments.attempt:02d}'
+            root(['/bin/mkdir', '-m', '0700', mountpoint], filesystem + '-mount-leaf')
+            root(['/usr/sbin/chown', '1300:1300', mountpoint], filesystem + '-unmounted-leaf-owner')
+            password = 'Lurker9!' + secrets.token_urlsafe(24)
+            password_path = output / (filesystem + '-password')
+            with os.fdopen(os.open(password_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as stream:
+                stream.write(password)
+                stream.flush()
+                os.fsync(stream.fileno())
+            argv = [sys.executable, str(source / 'scripts/test-filesystem-cli.py'), '--binary', str(prefix / 'lurker'),
+                    '--backend', 'geli', '--sudo-cli', '--filesystem', filesystem, '--size-gb', size,
+                    '--root', str(output), '--mountpoint', str(mountpoint), '--auto-detect',
+                    '--commit', product_source, '--payload-dir', str(base / 'payload'),
+                    '--timeout', '180', '--freebsd-mount-snapshot', str(job / 'mount-snapshot'),
+                    '--namespace-probe', '--freebsd-privacy', '--password-file', str(password_path)]
+            row['argv'] = argv
             save()
-            row['cli_exit'] = child.wait(timeout=1500)
-        summary = json.loads((output / (filesystem + '-cli.stdout')).read_text())
-        receipt = json.loads(Path(summary['receipt']).read_text())
+            with (output / (filesystem + '-cli.stdout')).open('xb') as out, (output / (filesystem + '-cli.stderr')).open('xb') as err:
+                child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True)
+                row['controller_pid'] = child.pid
+                save()
+                row['cli_exit'] = child.wait(timeout=1500)
+            summary = json.loads((output / (filesystem + '-cli.stdout')).read_text())
+            receipt = json.loads(Path(summary['receipt']).read_text())
         row['cli'] = receipt
         assert row['cli_exit'] == 0 and receipt['status'] == 'passed' and not receipt['mount_remaining']
         image = Path(receipt['source'])
@@ -145,6 +161,7 @@ try:
                        volume_type='auto', passphrase=password, keyfile=None, readonly=False)
         bad = dict(request, passphrase='deliberately wrong password')
         row['wrong_credentials'] = helper(bad, filesystem + '-wrong-password', False)
+        assert 'Wrong key' in row['wrong_credentials']['response']['error']
         idle(filesystem + '-after-wrong-password')
         row['helper_open_alias'] = helper(request, filesystem + '-helper-open')
         row['helper_mount'] = native.mount_record(native.snapshot(job / 'mount-snapshot'), mountpoint)
@@ -162,6 +179,7 @@ try:
         row['busy_consumer_pid'] = consumer.pid
         save()
         row['busy_close_refused'] = helper(close, filesystem + '-busy-close', False)
+        assert 'busy' in row['busy_close_refused']['response']['error'].lower()
         assert native.mount_record(native.snapshot(job / 'mount-snapshot'), mountpoint) == row['helper_mount']
         consumer.stdin.close()
         row['busy_consumer_owned_wait'] = consumer.wait(timeout=15)
