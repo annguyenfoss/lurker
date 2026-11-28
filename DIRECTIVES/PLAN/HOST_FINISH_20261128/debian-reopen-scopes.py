@@ -66,7 +66,8 @@ def verify(row):
     if row["directory"]:
         assert rec["filesystem"].startswith("fuse")
         backing = h.linux_mount_record(Path("/proc/self/mountinfo").read_text(), Path(row["source"]))
-        assert backing["filesystem"] in ({"ntfs3", "ntfs"} if prior["filesystem"] == "ntfs" else {"hammer2"})
+        native_types = {"ntfs": {"ntfs3", "ntfs"}, "hammer2": {"hammer2"}, "ufs2": {"fuse.ufs"}}
+        assert backing["filesystem"] in native_types[prior["filesystem"]]
     hashes = h.bounded_payload_call(lambda: h.verify_payload(m, expected), 45)
     assert not Path(row["namespace"]["test_directory"]).exists()
     report["cases"].append({"name": row["name"], "native": rec, "payload_sha256": hashes,

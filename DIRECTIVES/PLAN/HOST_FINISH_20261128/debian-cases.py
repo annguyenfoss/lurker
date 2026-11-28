@@ -14,10 +14,12 @@ import time
 import traceback
 
 parser = argparse.ArgumentParser(__doc__)
-parser.add_argument("filesystem", choices=("ntfs", "hammer2"))
+parser.add_argument("filesystem", choices=("ntfs", "hammer2", "ufs2"))
 parser.add_argument("--run", required=True)
+parser.add_argument("--ufs2-driver-sha256")
 args = parser.parse_args()
 assert os.getuid() == os.geteuid() == 1300 and os.uname().nodename == "debian-core-01"
+assert args.filesystem != "ufs2" or args.ufs2_driver_sha256
 os.umask(0o077)
 source = Path(__file__).resolve().parents[3]
 storage = Path("/var/tmp/lurker-native-fresh-20261127-debian-storage")
@@ -32,6 +34,9 @@ prefix = Path("/usr/lib/lurker")
 package = json.loads((base / "package-6b58e2cb2f0e/result.json").read_text())
 assert package["status"] == "passed"
 sha = lambda p: hashlib.file_digest(open(p, "rb"), "sha256").hexdigest()
+native_types = {"ntfs": {"ntfs3", "ntfs"}, "hammer2": {"hammer2"}, "ufs2": {"fuse.ufs"}}
+if args.filesystem == "ufs2":
+    assert sha("/usr/local/bin/fuse-ufs") == args.ufs2_driver_sha256
 for name, wanted in package["products"].items():
     path = prefix / "bin" / name
     assert sha(path) == wanted
@@ -145,10 +150,26 @@ def native(row):
     st = m.stat()
     proof = {"mount": rec, "uid": st.st_uid, "gid": st.st_gid, "mode": oct(st.st_mode & 0o777)}
     if not row.get("directory"):
-        assert rec["fstype"] in ({"ntfs3", "ntfs"} if args.filesystem == "ntfs" else {"hammer2"})
-        if args.filesystem == "ntfs":
+        assert rec["fstype"] in native_types[args.filesystem]
+        if args.filesystem in ("ntfs", "ufs2"):
             proof["blkid"] = run(["sudo", "-n", "/usr/sbin/blkid", "-p", "-o", "export", rec["source"]], "blkid").decode()
-            assert "TYPE=ntfs" in proof["blkid"].splitlines()
+            assert ("TYPE=ntfs" if args.filesystem == "ntfs" else "TYPE=ufs") in proof["blkid"].splitlines()
+            if args.filesystem == "ufs2":
+                assert "VERSION=2" in proof["blkid"].splitlines()
+                cfg = {"source": rec["source"], "mount": str(m), "sha256": args.ufs2_driver_sha256}
+                code = '''import os,json,pathlib,hashlib
+cfg=json.loads(CFG);rows=[]
+for p in pathlib.Path('/proc').iterdir():
+ if not p.name.isdecimal():continue
+ try:
+  exe=os.readlink(p/'exe');cmd=(p/'cmdline').read_bytes().replace(b'\\0',b' ').decode(errors='replace')
+  if exe=='/usr/local/bin/fuse-ufs' and cfg['source'] in cmd and cfg['mount'] in cmd:
+   with open(exe,'rb') as f:digest=hashlib.file_digest(f,'sha256').hexdigest()
+   assert digest==cfg['sha256'];rows.append({'pid':int(p.name),'uid':p.stat().st_uid,'exe':exe,'sha256':digest,'birth':(p/'stat').read_text()})
+ except (FileNotFoundError,PermissionError):continue
+assert len(rows)==1;print(json.dumps(rows))
+'''.replace("CFG", repr(json.dumps(cfg)))
+                proof["actual_native_driver"] = json.loads(run(["sudo", "-n", "/usr/bin/python3", "-"], "ufs2-driver-identity", code.encode(), 30))
         else:
             # Debian libblkid has no HAMMER2 probe; inspect only the owned
             # mapper's eight-byte volume magic, as the native product does.
@@ -158,7 +179,7 @@ def native(row):
     else:
         assert rec["fstype"].startswith("fuse")
         proof["backing"] = h.linux_mount_record(Path("/proc/self/mountinfo").read_text(), Path(row["source"]))
-        assert proof["backing"]["filesystem"] in ({"ntfs3", "ntfs"} if args.filesystem == "ntfs" else {"hammer2"})
+        assert proof["backing"]["filesystem"] in native_types[args.filesystem]
         engine = prefix / "libexec/lurker/backends" / row["backend"]
         if row["backend"] == "cryptomator":
             engine = engine / "runtime/bin/java"
