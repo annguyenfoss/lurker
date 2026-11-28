@@ -74,7 +74,8 @@ for row in permission_workers:
     assert f['actual_uid'] == f['effective_uid'] == f['actual_gid'] == f['effective_gid'] == 65534
     assert int(f['cap_effective'].split()[1], 16) == 0
     assert f['public_control_read'] and len(f['operations']) == 4
-    assert all(x['outcome'] == 'denied' and x['errno'] in (1, 13) for x in f['operations'])
+    assert [x['operation'] for x in f['operations']] == ['list', 'read', 'write', 'create']
+    assert all(x['result'] == 'denied' and x['errno'] in (1, 13) for x in f['operations'])
 for path, expected in final['previous_receipts'].items():
     assert sha(path) == expected
 J['final_acceptance'] = dict(scopes=40, full_backing_filesystems=10, observations=64,
