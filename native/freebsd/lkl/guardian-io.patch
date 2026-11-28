@@ -50,7 +50,45 @@
 +	int tail;
 -	size_t length;
 +	size_t length;
-@@ -1634,6 +1645,7 @@
+@@ -1411,9 +1422,28 @@
+-        fuse_session_exit(signal_session);
++        fuse_session_exit(signal_session);
+-}
++}
+-
++
++static int native_delegate_polling;
+-static void poll_mount_helper(void)
++static void poll_mount_helper(void)
+-{
++{
+-    int status;
++    int status;
++    if (lfbw.active && lfbw.native_mount) {
++        int claim = 0;
++        pthread_mutex_lock(&ready_lock);
++        if (helper_launched && !helper_complete && !native_delegate_polling) {
++            native_delegate_polling = 1;
++            claim = 1;
++        }
++        pthread_mutex_unlock(&ready_lock);
++        if (!claim)
++            return;
++        int acknowledged = lfbw_await_native_mount();
++        pthread_mutex_lock(&ready_lock);
++        helper_complete = 1;
++        helper_result = acknowledged ? -1 : 0;
++        pthread_mutex_unlock(&ready_lock);
++        fprintf(stderr, "guardian native helper ACK result=%d; no helper child wait in worker\n", acknowledged);
++        return;
++    }
+-    pthread_mutex_lock(&ready_lock);
++    pthread_mutex_lock(&ready_lock);
+-    if (helper_launched && !helper_complete) {
++    if (helper_launched && !helper_complete) {
+-        pid_t result = waitpid(mount_helper, &status, WNOHANG);
++        pid_t result = waitpid(mount_helper, &status, WNOHANG);
+@@ -1634,6 +1664,7 @@
 -	int ret = reset_request_credentials();
 +	int ret = reset_request_credentials();
 -	if (ret < 0)
@@ -64,7 +102,7 @@
 +	if (ret < 0)
 -		goto out;
 +		goto out;
-@@ -1643,9 +1655,14 @@
+@@ -1643,9 +1674,14 @@
 -	ret = lkl_sys_chdir("/");
 +	ret = lkl_sys_chdir("/");
 -	if (ret < 0)
@@ -88,7 +126,7 @@
 +		LKL_MS_REMOUNT | LKL_MS_RDONLY, NULL);
 -	if (ret < 0)
 +	if (ret < 0)
-@@ -1653,8 +1670,13 @@
+@@ -1653,8 +1689,13 @@
 -	ret = lkl_umount_dev(lklfuse.disk_id, lklfuse.part, 0, 10000);
 +	ret = lkl_umount_dev(lklfuse.disk_id, lklfuse.part, 0, 10000);
 -	if (ret < 0)
@@ -110,7 +148,7 @@
 +	if (halt_error || credential_poison || lkl_disk_io_failed(&lklfuse.disk))
 -		ret = -LKL_EIO;
 +		ret = -LKL_EIO;
-@@ -1663,15 +1685,26 @@
+@@ -1663,15 +1704,26 @@
 -	await_owned_halt();
 +	await_owned_halt();
 -	if (halt_error || credential_poison || lkl_disk_io_failed(&lklfuse.disk))
@@ -152,7 +190,28 @@
 +    int i, count = getmntinfo(&entries, MNT_NOWAIT);
 -    if (count <= 0)
 +    if (count <= 0)
-@@ -1730,6 +1763,38 @@
+@@ -1686,6 +1738,14 @@
+-
++
+-static int start_native_mount(struct fuse_chan *channel, const char *target)
++static int start_native_mount(struct fuse_chan *channel, const char *target)
+-{
++{
++    if (lfbw.active && lfbw.native_mount) {
++        if (lfbw_request_native_mount() < 0)
++            return -1;
++        pthread_mutex_lock(&ready_lock);
++        helper_launched = 1;
++        pthread_mutex_unlock(&ready_lock);
++        return 0;
++    }
+-    char options[PATH_MAX + 96];
++    char options[PATH_MAX + 96];
+-    char *environment[] = { "PATH=/usr/bin:/bin:/usr/sbin:/sbin", "LANG=C", NULL };
++    char *environment[] = { "PATH=/usr/bin:/bin:/usr/sbin:/sbin", "LANG=C", NULL };
+-    char *arguments[] = { "/sbin/mount_fusefs", "-S", "-o", options, "3", (char *)target, NULL };
++    char *arguments[] = { "/sbin/mount_fusefs", "-S", "-o", options, "3", (char *)target, NULL };
+@@ -1730,6 +1790,48 @@
 -
 +
 -int main(int argc, char **argv)
@@ -160,19 +219,28 @@
 -{
 +{
 +    if (argc == 2 && !strcmp(argv[1], "--freebsd-guardian-version")) {
-+        puts("freebsd-lkl-guardian-3");
++        puts("freebsd-lkl-guardian-4");
 +        return 0;
 +    }
 +    if (argc == 6 && !strcmp(argv[1], "--guardian-v2"))
 +        return lfbd_main(argv[2], argv[3], argv[4], argv[5]);
 +    if (argc == 4 && !strcmp(argv[1], "--rpc-v2"))
 +        return lfbd_rpc(argv[2], argv[3]);
++    if (argc == 7 && !strcmp(argv[1], "--guardian-root-v3"))
++        return lfbd_main_native(argv[2], argv[3], argv[4], argv[5], argv[6]);
 +    if (argc == 7 && !strcmp(argv[1], "--guardian-root-v2"))
 +        return lfbd_main_provider(argv[2], argv[3], argv[4], argv[5], argv[6]);
 +    if (argc == 4 && !strcmp(argv[1], "--rpc-root-v2"))
 +        return lfbd_rpc_owned(argv[2], argv[3], 1);
 +    if (argc == 4 && !strcmp(argv[1], "--rpc-root-bound-v2"))
 +        return lfbd_rpc_persisted(argv[2], argv[3]);
++    if (argc == 6 && !strcmp(argv[1], "--worker-root-v3")) {
++        if (lfbw_drop_native(argv[5], 1) < 0)
++            return 1;
++        lfbw.native_mount = 1;
++        argv[1] = "--worker-v2";
++        argc = 5;
++    }
 +    if (argc == 6 && !strcmp(argv[1], "--worker-root-v2")) {
 +        if (lfbw_drop(argv[5]) < 0)
 +            return 1;
@@ -185,7 +253,8 @@
 +         * the parent's BIND before any FUSE/LKL/thread initialization. */
 +        if (lfbw_bind(argv[2], argv[3], argv[4]) < 0)
 +            return 1;
-+        snprintf(guarded_options, sizeof(guarded_options), "direct_io,type=%s", argv[4]);
++        snprintf(guarded_options, sizeof(guarded_options), "direct_io,%stype=%s",
++                 lfbw.native_mount ? "allow_root," : "", argv[4]);
 +        guarded_argv[0] = argv[0]; guarded_argv[1] = argv[2]; guarded_argv[2] = argv[3];
 +        guarded_argv[3] = "-s"; guarded_argv[4] = "-f"; guarded_argv[5] = "-o";
 +        guarded_argv[6] = guarded_options; guarded_argv[7] = NULL;
@@ -197,7 +266,7 @@
 +    struct fuse_chan *channel = NULL;
 -    struct fuse *filesystem = NULL;
 +    struct fuse *filesystem = NULL;
-@@ -1777,7 +1842,10 @@
+@@ -1777,13 +1879,16 @@
 -        fprintf(stderr, "native source or target is already mounted\n");
 +        fprintf(stderr, "native source or target is already mounted\n");
 -        goto finish;
@@ -215,7 +284,19 @@
 +        goto finish;
 -    lklfuse.disk_id = lkl_disk_add(&lklfuse.disk);
 +    lklfuse.disk_id = lkl_disk_add(&lklfuse.disk);
-@@ -1906,7 +1974,10 @@
+-    if (lklfuse.disk_id < 0)
++    if (lklfuse.disk_id < 0)
+-        goto finish;
++        goto finish;
+-    int native_descriptor = open("/dev/fuse", O_RDWR | O_CLOEXEC);
++    int native_descriptor = lfbw.native_mount ? 5 : open("/dev/fuse", O_RDWR | O_CLOEXEC);
+-    if (native_descriptor < 0)
++    if (native_descriptor < 0)
+-        goto finish;
++        goto finish;
+-    channel = fuse_kern_chan_new(native_descriptor);
++    channel = fuse_kern_chan_new(native_descriptor);
+@@ -1906,7 +2011,10 @@
 -    if (filesystem)
 +    if (filesystem)
 -        fuse_destroy(filesystem);
@@ -233,7 +314,7 @@
 +    }
 -    if (drain_fd >= 0) {
 +    if (drain_fd >= 0) {
-@@ -1914,7 +1985,17 @@
+@@ -1914,7 +2022,17 @@
 -        if (report_drain(final) < 0)
 +        if (report_drain(final) < 0)
 -            result = -1;

@@ -483,3 +483,26 @@ the FUSE descriptor before the crypto source; an uncertain close is not retried.
 Terminal retirement rejects any remaining native FUSE custody. Root-mount
 watchers independently require native owner0 and nosuid while their original
 underlay/payload owner stays the caller.
+
+Native marker4 adds `--guardian-root-v3 DIRECTORY PROVIDER TARGET TYPE CALLER_UID`
+and its private `--worker-root-v3` entry. Root opens the native FUSE connection
+and inherits it as FUSE5 alongside channel3/source4. Every actual worker host ID
+drops to its caller before BIND/LKL. After LKL startup the authenticated private
+HELLO triggers only `/sbin/mount_fusefs -S` with fixed rw/nosuid/emptydir/
+allow_other and exact source-name options. Target ancestors must be root-owned,
+non-writable and non-symlinked; only the empty leaf belongs to the caller. A
+user-writable ancestor, including a direct leaf in `/tmp`, is refused for this
+privileged pathname operation. Administrator-provisioned traversable parents
+with caller-owned0700 leaves provide the supported native bootstrap target.
+
+The guardian owns the native helper, requires its actual wait0 and its own
+native mount capture before acknowledging the private request. The worker serves
+INIT while its monitor awaits that acknowledgement, then independently captures
+the mount before READY. The FUSE userspace `allow_root` filter admits its caller
+and root; only the root native helper uses kernel allow_other. Mount owner0 and
+nosuid are independently checked by both watchers, distinct from payload and
+underlay UID. A helper error, missing acknowledgement, wrong identity or later
+native error remains sticky and retains custody. The original regular and
+root-v2 prototypes stay available with their previous default roles. Real
+marker4 root-access/ownership/lifecycle evidence is required before product
+admission; adding this entry alone does not qualify it.

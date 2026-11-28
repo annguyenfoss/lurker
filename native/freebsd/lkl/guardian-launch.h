@@ -31,10 +31,94 @@ static inline int lfbd_md_geli(const char *path) {
     if(p==start || strcmp(p,".eli")){errno=EPERM;return -1;}
     return 0;
 }
+/* A privileged pathname mount needs stable, non-user-writable ancestry. The
+ * caller owns only the empty leaf; it cannot rename that leaf through its
+ * root-controlled parent while the native helper resolves the pathname. */
+static inline int lfbd_target_parent(const char *path) {
+    char canonical[PATH_MAX],parent[PATH_MAX];
+    if(!realpath(path,canonical) || strcmp(path,canonical)){errno=EPERM;return -1;}
+    memcpy(parent,canonical,strlen(canonical)+1);
+    char *slash=strrchr(parent,'/');if(!slash){errno=EINVAL;return -1;}
+    if(slash==parent)parent[1]=0;else *slash=0;
+    return lfbd_root_directory(parent);
+}
+struct lfbd_native_mount {
+    struct lfbs_service *service;
+    struct lfbn_watch *watch;
+    pid_t helper;
+    int requested,wait_valid,wait_status,acknowledged;
+    struct lfg_message request;
+};
+static inline int lfbd_mount_bootstrap(void *opaque,const struct lfg_message *request) {
+    struct lfbd_native_mount *mount=opaque;
+    struct lfbs_service *s=mount->service;struct lfgr_guardian *g=&s->guardian;
+    struct lfg_message ack=*request;ack.kind=LFG_REPLY;ack.state=LFG_STARTING;
+    if(getuid()!=0 || geteuid()!=0 || !s->binding.root_provider ||
+        mount->requested || g->ready || g->drained || g->wait_valid || g->sticky_error ||
+        lfbw_mount_match(request,&ack)<0 || !lfg_same_binding(&g->identity,request) ||
+        memcmp(g->identity.native_id,request->native_id,sizeof(request->native_id)) ||
+        lfbg_native_fuse_fd(s->binding.native_fuse_fd)<0 ||
+        lfbd_target_parent(mount->watch->target)<0 ||
+        lfbg_root_executable("/sbin/mount_fusefs")<0) {errno=EPERM;return -1;}
+    char options[MNAMELEN+64];
+    if(snprintf(options,sizeof(options),"rw,nosuid,emptydir,allow_other,fsname=%s",mount->watch->source)>=(int)sizeof(options)) {
+        errno=ENAMETOOLONG;return -1;
+    }
+    char *argv[]={"/sbin/mount_fusefs","-S","-o",options,"3",mount->watch->target,NULL};
+    char *environment[]={"PATH=/sbin:/bin:/usr/sbin:/usr/bin","LANG=C","LC_ALL=C",NULL};
+    posix_spawn_file_actions_t actions;
+    int rc=posix_spawn_file_actions_init(&actions),error=rc;
+    if(rc){errno=rc;return -1;}
+    mount->requested=1;mount->request=*request;mount->helper=-1;
+    if(!(error=posix_spawn_file_actions_adddup2(&actions,s->binding.native_fuse_fd,3)) &&
+        !(error=posix_spawn_file_actions_addclosefrom_np(&actions,4)))
+        error=posix_spawn(&mount->helper,argv[0],&actions,NULL,argv,environment);
+    rc=posix_spawn_file_actions_destroy(&actions);if(rc && !error)error=rc;
+    if(error){errno=error;return -1;}
+    fprintf(stderr,"root native mount helper pid=%ld; worker remains uid=%u\n",(long)mount->helper,s->worker.real_uid);
+    return 0;
+}
+static inline void lfbd_mount_poll(struct lfbd_native_mount *mount) {
+    if(!mount->requested || mount->acknowledged || mount->helper<=0)return;
+    struct lfbs_service *s=mount->service;struct lfgr_guardian *g=&s->guardian;
+    if(!mount->wait_valid) {
+        pid_t result=waitpid(mount->helper,&mount->wait_status,WNOHANG);
+        if(!result || (result<0 && errno==EINTR))return;
+        if(result!=mount->helper){lfgr_fail(g,errno?errno:ECHILD,LFGR_S_READY);return;}
+        mount->wait_valid=1;
+        fprintf(stderr,"root native mount helper pid=%ld owned wait=%d\n",(long)mount->helper,mount->wait_status);
+    }
+    if(!WIFEXITED(mount->wait_status) || WEXITSTATUS(mount->wait_status)) {
+        lfgr_fail(g,EIO,LFGR_S_READY);return;
+    }
+    if(g->sticky_error)return;
+    int ready=lfbn_capture(mount->watch);
+    if(ready==LFGR_BUSY)return;
+    if(ready<0){lfgr_fail(g,errno?errno:EIO,LFGR_S_READY);return;}
+    struct lfg_message ack=mount->request;ack.kind=LFG_REPLY;ack.state=LFG_STARTING;
+    int64_t deadline;
+    if(lfbg_deadline(2000,&deadline)<0 || lfbg_send_until(&s->progress,&ack,deadline)<0) {
+        lfgr_fail(g,errno?errno:EIO,LFGR_S_READY);return;
+    }
+    mount->acknowledged=1;
+}
+static inline int lfbd_mount_ready(void *opaque,const struct lfg_message *expected,
+                                  const struct lfg_message *observed) {
+    struct lfbd_native_mount *mount=opaque;
+    if(!mount->requested || !mount->wait_valid || !mount->acknowledged ||
+        !WIFEXITED(mount->wait_status) || WEXITSTATUS(mount->wait_status)) {errno=EPROTO;return -1;}
+    return lfbn_ready(mount->watch,expected,observed);
+}
+static inline int lfbd_mount_absent(void *opaque,const struct lfg_message *identity) {
+    struct lfbd_native_mount *mount=opaque;
+    if(!mount->wait_valid || !mount->acknowledged || !WIFEXITED(mount->wait_status) ||
+        WEXITSTATUS(mount->wait_status)) {errno=EPROTO;return -1;}
+    return lfbn_absent(mount->watch,identity);
+}
 static inline int lfbd_main_owned(const char *directory,const char *source_path,
-                           const char *target,const char *type,uid_t caller,int provider) {
+                           const char *target,const char *type,uid_t caller,int provider,int native_mount) {
     if(getuid()!=geteuid() || getgid()!=getegid() || !caller || !lfbw_filesystem(type) ||
-        (provider ? getuid()!=0 : getuid()==0 || caller!=getuid())) {
+        (native_mount && !provider) || (provider ? getuid()!=0 : getuid()==0 || caller!=getuid())) {
         errno=EPERM;return 1;
     }
     struct sigaction action={0};action.sa_handler=lfbd_signal;sigemptyset(&action.sa_mask);
@@ -46,6 +130,7 @@ static inline int lfbd_main_owned(const char *directory,const char *source_path,
     if(!realpath(source_path,canonical) || strcmp(canonical,source_path) ||
         !realpath(directory,private_path) || strcmp(directory,private_path))return 1;
     if(provider && (lfbd_md_geli(source_path)<0 || lfbd_root_directory(directory)<0))return 1;
+    if(native_mount && lfbd_target_parent(target)<0)return 1;
     int dir=open(directory,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     struct stat private_stat;
     if(dir<0 || fstat(dir,&private_stat)<0 || private_stat.st_uid!=getuid() ||
@@ -62,15 +147,21 @@ static inline int lfbd_main_owned(const char *directory,const char *source_path,
         fsync(dir)<0 || close(dir)<0)return 1;
     struct lfbn_watch watch;
     if(lfbn_init_owner(&watch,target,source_path,caller)<0 || lfbn_before(&watch)!=0)return 1;
+    int native_fuse=-1;
+    if(native_mount) {
+        native_fuse=open("/dev/fuse",O_RDWR|O_CLOEXEC|O_NOFOLLOW);
+        if(native_fuse<3 || lfbg_native_fuse_fd(native_fuse)<0)return 1;
+        watch.mount_owner=0;watch.require_nosuid=1;
+    }
     int pair[2];
     if(socketpair(AF_LOCAL,SOCK_STREAM|SOCK_CLOEXEC,0,pair)<0 ||
         lfbg_enable_credentials(pair[0])<0 || lfbg_enable_credentials(pair[1])<0)return 1;
     char caller_text[32];snprintf(caller_text,sizeof(caller_text),"%u",(unsigned)caller);
-    char *argv[]={executable.path,provider?"--worker-root-v2":"--worker-v2",canonical,
+    char *argv[]={executable.path,native_mount?"--worker-root-v3":provider?"--worker-root-v2":"--worker-v2",canonical,
                   (char *)target,(char *)type,provider?caller_text:NULL,NULL};
     char *environment[]={"PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin","LANG=C","LC_ALL=C",NULL};
     struct lfbg_spawn_inputs input={executable.path,argv,environment,pair[1],source,status,log};
-    pid_t child;int spawned=lfbg_spawn_worker(&input,&child);
+    pid_t child;int spawned=lfbg_spawn_worker_native(&input,native_fuse,&child);
     if(spawned==LFBG_SPAWN_FAILED)return 1;
     if(spawned!=LFBG_SPAWN_STARTED || close(pair[1])<0 || close(log)<0)return lfbd_hold("spawn");
     struct lfbg_process owner,worker;struct lfbg_source held;struct lfbg_status_identity lease;
@@ -98,24 +189,39 @@ static inline int lfbd_main_owned(const char *directory,const char *source_path,
     bind.source_physical_sector=held.physical_sector;
     bind.status_dev=lease.device;bind.status_ino=lease.inode;
     bind.native_id[2]=watch.underlay.st_dev;bind.native_id[3]=watch.underlay.st_ino;
-    struct lfbs_native native={&watch,watch.underlay.st_dev,watch.underlay.st_ino,lfbn_ready,lfbn_absent};
     struct lfbs_service service;
+    struct lfbd_native_mount mount_state={.service=&service,.watch=&watch,.helper=-1};
+    struct lfbs_native native={native_mount?(void *)&mount_state:(void *)&watch,
+        watch.underlay.st_dev,watch.underlay.st_ino,
+        native_mount?lfbd_mount_ready:lfbn_ready,native_mount?lfbd_mount_absent:lfbn_absent};
     int begin=lfbs_begin_owned(&service,&bind,child,&source,&status,&pair[0],directory,&native,provider);
     if(begin==LFBS_NOT_TRANSFERRED)return lfbd_hold("service-transfer");
+    if(native_mount) {
+        service.binding.native_fuse_fd=native_fuse;native_fuse=-1;
+        service.native_bootstrap=lfbd_mount_bootstrap;service.native_bootstrap_context=&mount_state;
+    }
     service.terminal_executable_fd=executable.fd;executable.fd=-1;service.terminal_retire=1;
     fprintf(stderr,"guardian native bootstrap pid=%ld worker=%ld retained=%d\n",(long)getpid(),(long)child,begin==LFBS_RETAINED);
-    while(!service.terminal_done)(void)lfbs_step(&service,50);
+    while(!service.terminal_done) {
+        if(native_mount)lfbd_mount_poll(&mount_state);
+        (void)lfbs_step(&service,50);
+    }
     int error=service.terminal_error;
     if(lfbn_close(&watch)<0 && !error)error=errno?errno:EIO;
     return error?1:0;
 }
 static inline int lfbd_main(const char *directory,const char *source_path,const char *target,const char *type) {
-    return lfbd_main_owned(directory,source_path,target,type,getuid(),0);
+    return lfbd_main_owned(directory,source_path,target,type,getuid(),0,0);
 }
 static inline int lfbd_main_provider(const char *directory,const char *source_path,
                                      const char *target,const char *type,const char *uid_text) {
     uid_t caller;if(lfbw_uid(uid_text,&caller)<0)return 1;
-    return lfbd_main_owned(directory,source_path,target,type,caller,1);
+    return lfbd_main_owned(directory,source_path,target,type,caller,1,0);
+}
+static inline int lfbd_main_native(const char *directory,const char *source_path,
+                                   const char *target,const char *type,const char *uid_text) {
+    uid_t caller;if(lfbw_uid(uid_text,&caller)<0)return 1;
+    return lfbd_main_owned(directory,source_path,target,type,caller,1,1);
 }
 
 /* The regular pilot reads a private status record only as discovery context.

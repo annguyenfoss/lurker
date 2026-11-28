@@ -114,6 +114,16 @@ int main(int argc,char **argv) {
     CHECK(snprintf(source,sizeof(source),"%s/unused-source",argv[1])>0);
     struct lfbn_watch watch;
     CHECK(!lfbn_init(&watch,target,source) && watch.underlay_fd>=3);
+    CHECK(lfbd_target_parent(target)<0); /* writable /tmp ancestry cannot authorize a root mount */
+    CHECK(!lfbd_target_parent("/usr/local"));
+    struct lfbd_native_mount mounting={.watch=&watch,.helper=-1};
+    struct lfg_message incomplete={0};
+    CHECK(lfbd_mount_ready(&mounting,&incomplete,&incomplete)<0 && errno==EPROTO);
+    CHECK(lfbd_mount_absent(&mounting,&incomplete)<0 && errno==EPROTO);
+    mounting.requested=mounting.wait_valid=1;
+    CHECK(lfbd_mount_ready(&mounting,&incomplete,&incomplete)<0 && errno==EPROTO);
+    mounting.acknowledged=1;mounting.wait_status=1<<8;
+    CHECK(lfbd_mount_ready(&mounting,&incomplete,&incomplete)<0 && errno==EPROTO);
     CHECK(!lfbn_before(&watch));
     CHECK(lfbn_capture(&watch)==LFGR_BUSY && !watch.captured);
     CHECK(lfbn_gone(&watch)==LFGR_BUSY);
