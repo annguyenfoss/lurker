@@ -99,7 +99,7 @@ def main():
             if event.get("Test") and event.get("Action") in counts:
                 counts[event["Action"]] += 1
         result["native_test_counts"] = counts
-        if counts != {"pass": 4, "fail": 0, "skip": 0}:
+        if counts != {"pass": 5, "fail": 0, "skip": 0}:
             raise RuntimeError("required native adapter tests did not all execute")
         result["status"] = "compiled-native-controls-passed-no-transport"
     except Exception as error:

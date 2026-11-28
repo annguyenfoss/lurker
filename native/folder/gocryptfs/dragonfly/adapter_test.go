@@ -161,3 +161,33 @@ func TestUnsupportedOperationsRemainErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestNativeInitProtocol(t *testing.T) {
+	// Native fuse_init_in has only four uint32 fields after its 40-byte header.
+	// Exercise the real request parser and INIT reply with no FUSE descriptor.
+	in := make([]byte, 56)
+	binary.LittleEndian.PutUint32(in[0:], uint32(len(in)))
+	binary.LittleEndian.PutUint32(in[4:], 26) // FUSE_INIT in frozen native header.
+	binary.LittleEndian.PutUint64(in[8:], 1234)
+	binary.LittleEndian.PutUint32(in[40:], 7)
+	binary.LittleEndian.PutUint32(in[44:], 28)
+	binary.LittleEndian.PutUint32(in[48:], 128*1024)
+	flags := uint32(fuse.CAP_ASYNC_READ | fuse.CAP_BIG_WRITES)
+	binary.LittleEndian.PutUint32(in[52:], flags)
+	out := make([]byte, 80) // Native 16-byte reply header + 64-byte INIT.
+	server := fuse.NewProtocolServer(fuse.NewDefaultRawFileSystem(), &fuse.MountOptions{})
+	n, status := server.HandleRequest([][]byte{in}, [][]byte{out})
+	if status != fuse.OK || n != 80 || binary.LittleEndian.Uint32(out) != 80 ||
+		binary.LittleEndian.Uint32(out[4:]) != 0 || binary.LittleEndian.Uint64(out[8:]) != 1234 {
+		t.Fatalf("INIT header: n=%d status=%v bytes=%x", n, status, out)
+	}
+	if binary.LittleEndian.Uint32(out[16:]) != 7 || binary.LittleEndian.Uint32(out[20:]) != 28 ||
+		binary.LittleEndian.Uint32(out[28:]) & ^flags != 0 {
+		t.Fatalf("INIT version/flags: %x", out[16:])
+	}
+	for _, b := range out[48:] { // Native unused[8], not newer Linux fields.
+		if b != 0 {
+			t.Fatalf("nonzero native INIT reserved bytes: %x", out[48:])
+		}
+	}
+}

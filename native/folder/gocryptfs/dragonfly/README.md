@@ -16,8 +16,9 @@ not delivered product support. Dispatch the committed build recipe with
 native/folder/gocryptfs/dragonfly/build-recipe.json` after resource/host-lock
 reconciliation. The persistent native-cache `adapters-JOB/result.json` binds
 patch, pristine manifest, log and executable hashes. The recipe repeats the C
-ABI probe and runs four native controls for syscall/stat/timestamp conversion,
-directory cookies, malformed dirents/wire sizes and unsupported operations.
+ABI probe and runs five native controls for syscall/stat/timestamp conversion,
+directory cookies, malformed dirents/wire sizes, unsupported operations and the
+actual request parser's native 16-byte INIT request/64-byte reply.
 The timestamp control compares native libc on the same backing filesystem.
 No mounted tests run in this recipe.
 
