@@ -36,5 +36,7 @@ without the historical private archive cache, records source/header/submodule
 identities and gathers package/static-vendor notices. The matching stock kernel
 source `sys` directory is a build input supplied with
 `LURKER_DRAGONFLY_KERNEL_HEADERS`; no kernel is built or changed. FUSE remains an
-external prerequisite. This new shared build still requires native validation,
-private dependency staging and an identified trusted broker before installed use.
+external prerequisite. It stages eligible DPorts libraries privately and verifies their loader resolution;
+the native FUSE library and base-system runtime remain external. This shared build
+and its private closure still require native validation and an identified trusted
+broker before installed use.

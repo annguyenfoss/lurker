@@ -810,7 +810,7 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
         elif build_system == "FreeBSD":
             native_dependencies, dependencies = freebsd_runtime_packages(output / name, src, license_dir / "native")
         elif build_system == "DragonFly":
-            native_dependencies, dependencies = freebsd_runtime_packages(output / name, src, license_dir / "native", system="DragonFly")
+            native_dependencies, dependencies = freebsd_runtime_packages(binary, src, license_dir / "native", system="DragonFly")
             native_manifest.update(stage_dragonfly_cryfs(binary, output, src))
             for relative, expected in native_manifest["native_port_sources"].items():
                 source_file = ROOT / relative
