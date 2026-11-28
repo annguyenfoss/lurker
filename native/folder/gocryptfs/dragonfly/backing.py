@@ -35,7 +35,7 @@ def trusted(path):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--filesystem",choices=["ext4","ufs1","hammer2","ntfs","exfat"],action="append")
-    parser.add_argument("--resume-backing-receipt",type=Path,help="Resume the exact single retained first backing before any engine passed")
+    parser.add_argument("--resume-backing-receipt",type=Path,help="Resume the selected exact retained backing before any engine passed on that backing")
     parser.add_argument("--accounted-backing-receipt",type=Path,action="append",default=[],help="Leave each exact failed backing session untouched while testing separate containers")
     parser.add_argument("--engine",choices=list(ENGINES),action="append",help="Engines with completed representative pilots; defaults to Go and CryFS")
     args=parser.parse_args()
@@ -45,7 +45,6 @@ def main():
     resumed=None
     baseline={}
     if args.accounted_backing_receipt:
-        if args.resume_backing_receipt:raise RuntimeError("resume and retained baseline are mutually exclusive")
         for receipt in args.accounted_backing_receipt:
             original=json.loads(receipt.read_text())
             if original["status"]!="failed-retained" or len(original["cases"])!=1:
@@ -56,10 +55,13 @@ def main():
             baseline[name]=session
     if args.resume_backing_receipt:
         original=json.loads(args.resume_backing_receipt.read_text())
-        if original["status"]!="failed-retained" or len(original["cases"])!=1 or original["cases"][0]["engines"]:
-            raise RuntimeError("resume requires one accounted retained backing before engine qualification")
-        resumed=original["cases"][0]
-        if resumed["filesystem"]!=selected[0]:raise RuntimeError("retained backing must be the first selected case")
+        candidates=[cell for cell in original["cases"] if cell["filesystem"]==selected[0]]
+        if (original["status"]!="failed-retained" or len(candidates)!=1 or candidates[0]["engines"]
+                or "initial_identity" not in candidates[0] or candidates[0].get("first_outer_close")
+                or any(cell is not candidates[0] and cell["status"]!="passed-staged-directory-backing-container"
+                       for cell in original["cases"])):
+            raise RuntimeError("resume requires one exact retained backing before its engine qualification; other batch cases must be closed passes")
+        resumed=candidates[0]
     if len(set(selected))!=len(selected):raise RuntimeError("duplicate backing cases refused")
     if platform.system()!="DragonFly" or os.getuid()!=1300 or os.geteuid()!=1300:
         raise RuntimeError("native caller1300 required")
@@ -137,8 +139,10 @@ def main():
         record["space_before"]={p:shutil.disk_usage(p).free for p in ["/","/tmp",str(root)]}
         existing=sessions()
         if resumed:
-            if list(existing.values())!=[resumed["initial_identity"]["session"]]:
-                raise RuntimeError("retained outer session changed; reconcile before reuse")
+            session=resumed["initial_identity"]["session"]
+            expected={**baseline,session["id"]+".json":session}
+            if existing!=expected or session["id"]+".json" in baseline:
+                raise RuntimeError("retained outer session or accounted baseline changed; reconcile before reuse")
             record["resumed_receipt"]={"path":str(args.resume_backing_receipt),"sha256":sha(args.resume_backing_receipt)}
         elif existing!=baseline:raise RuntimeError("existing disk sessions differ from the accounted baseline")
         if args.accounted_backing_receipt:

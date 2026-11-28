@@ -285,7 +285,11 @@ def main():
             negative=fixture/"target-refusals";negative.mkdir(mode=0o700)
             nonempty=negative/"nonempty";nonempty.mkdir(mode=0o700)
             (nonempty/"keep").write_bytes(b"caller-owned existing data\n")
-            alias=negative/"alias";alias.symlink_to(nonempty,target_is_directory=True)
+            # The backing may be exFAT, whose native provider has no symlinks.
+            # Exercise broker alias refusal on the native /tmp control tree.
+            alias_parent=Path(tempfile.mkdtemp(prefix="ldfn-",dir="/tmp"))
+            alias=alias_parent/"alias";alias.symlink_to(nonempty,target_is_directory=True)
+            result["target_alias_control_tree"]=str(alias_parent)
             result["target_admission_refusals"]=[]
             for target in [nonempty,alias,source]:
                 state=Path("/var/run/ldf-"+secrets.token_hex(8))
