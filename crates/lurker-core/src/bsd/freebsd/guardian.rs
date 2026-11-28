@@ -871,6 +871,18 @@ mod tests {
             Ok("veracrypt") => crate::VolumeType::Veracrypt,
             _ => panic!("Unsupported native test transport"),
         };
+        let device_plan: Option<serde_json::Value> =
+            std::env::var_os("LURKER_GUARDIAN_NATIVE_DEVICE_PLAN").map(|path| {
+                let bytes =
+                    crate::trust::trusted_runtime_file(Path::new(&path), 64 * 1024).unwrap();
+                let plan: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+                assert_eq!(plan["serial"], "lurker-hf28-freebsd");
+                let disk = Path::new(plan["disk"].as_str().unwrap());
+                let info = super::super::physical_device(disk).unwrap();
+                assert_eq!(info.bytes, 24 * 1024 * 1024 * 1024);
+                assert!(info.metadata_id.unwrap().contains("lurker-hf28-freebsd"));
+                plan
+            });
         let owner = crate::new_filesystem::invoking_owner().unwrap();
         assert_eq!(owner.uid, 1300);
         let registry = Registry::open().unwrap();
@@ -893,11 +905,11 @@ mod tests {
         println!("CORE_GUARDIAN_FIXTURE={}", work.display());
         let payload_script = Path::new("/usr/local/libexec/lurker-native-fresh-20261127-final-scripts/native-caller-payload.py");
         let payload_helper = payload_script.with_file_name("test-mounted-payload.py");
-        let mut receipt = serde_json::json!({"scope": "new native format, normal root assignment, caller payload, core saved-context bootstrap and live close primitives; public product admission remains guarded", "fixture": work,
+        let mut receipt = serde_json::json!({"scope": "native core new-format/owner/persistence/recovery control; installed product and device admission qualification are separate", "fixture": work,
             "component_sha256": component_hash(Path::new(COMPONENT)).unwrap(),
             "payload_script_sha256": crate::sha256::hex_digest(&crate::trust::trusted_runtime_file(payload_script, 1024 * 1024).unwrap()),
             "payload_helper_sha256": crate::sha256::hex_digest(&crate::trust::trusted_runtime_file(&payload_helper, 1024 * 1024).unwrap()),
-            "backend": backend, "rows": [], "status": "running"});
+            "backend": backend, "device_plan": device_plan, "rows": [], "status": "running"});
         let write_receipt = |value: &serde_json::Value| {
             let bytes = serde_json::to_vec_pretty(value).unwrap();
             let mut file = OpenOptions::new()
@@ -915,25 +927,44 @@ mod tests {
             let filesystem = selected.as_str();
             let root = work.join(filesystem);
             fs::create_dir(&root).unwrap();
-            let image = root.join("encrypted.img");
-            let file = OpenOptions::new()
-                .read(true)
-                .write(true)
-                .create_new(true)
-                .mode(0o600)
-                .open(&image)
-                .unwrap();
-            file.set_len(
-                (if selected == CreateFilesystem::Xfs {
-                    512u64
+            let planned = device_plan.as_ref().map(|plan| {
+                let name = if backend == crate::VolumeType::Geli {
+                    "geli"
                 } else {
-                    2048
-                }) * 1024
-                    * 1024
-                    + 512,
-            )
-            .unwrap();
-            file.sync_all().unwrap();
+                    "veracrypt"
+                };
+                let path = PathBuf::from(plan[name][filesystem].as_str().unwrap());
+                let stem = format!("{}p", plan["disk"].as_str().unwrap());
+                let unit = path.to_str().unwrap().strip_prefix(&stem).unwrap();
+                assert!(!unit.is_empty() && unit.bytes().all(|b| b.is_ascii_digit()));
+                path
+            });
+            let image = planned
+                .clone()
+                .unwrap_or_else(|| root.join("encrypted.img"));
+            let file = if planned.is_none() {
+                let file = OpenOptions::new()
+                    .read(true)
+                    .write(true)
+                    .create_new(true)
+                    .mode(0o600)
+                    .open(&image)
+                    .unwrap();
+                file.set_len(
+                    (if selected == CreateFilesystem::Xfs {
+                        512u64
+                    } else {
+                        2048
+                    }) * 1024
+                        * 1024
+                        + 512,
+                )
+                .unwrap();
+                file.sync_all().unwrap();
+                Some(file)
+            } else {
+                None
+            };
             let keyfile = root.join("test.key");
             let mut secret = [0u8; 64];
             std::fs::File::open("/dev/urandom")
@@ -974,7 +1005,18 @@ mod tests {
             receipt["rows"].as_array_mut().unwrap().push(serde_json::json!({"filesystem": filesystem, "image": image, "target": target, "phases": [], "status": "running"}));
             write_receipt(&receipt);
             for operation in ["write", "append", "verify"] {
-                let backing = if backend == crate::VolumeType::Geli {
+                let captured = if planned.is_some() {
+                    let info = super::super::physical_device(&image).unwrap();
+                    let metadata = info.metadata_id.as_ref().unwrap();
+                    assert!(metadata.contains("gpt:") && metadata.contains("lurker-hf28-freebsd"));
+                    super::super::super::physical::ensure_idle(&image).unwrap();
+                    Some(super::super::super::physical::capture(&image).unwrap())
+                } else {
+                    None
+                };
+                let backing = if backend == crate::VolumeType::Geli && planned.is_some() {
+                    Some(image.to_str().unwrap().to_owned())
+                } else if backend == crate::VolumeType::Geli {
                     Some(super::super::attach_file(&image, false).unwrap())
                 } else {
                     None
@@ -983,7 +1025,12 @@ mod tests {
                 session.backend = backend;
                 session.id = super::super::super::unique_id();
                 session.source = image.clone();
-                session.identity = Identity::read(&image).unwrap();
+                if let Some((identity, proof)) = captured {
+                    session.identity = identity;
+                    session.physical = Some(proof);
+                } else {
+                    session.identity = Identity::read(&image).unwrap();
+                }
                 session.backing = backing.clone();
                 session.mapped = None;
                 session.intended_mountpoint = Some(target.clone());
@@ -997,10 +1044,18 @@ mod tests {
                             Some(selected),
                         )
                         .unwrap();
+                    } else if planned.is_some() {
+                        super::super::super::veracrypt::format_physical_with_managed(
+                            &image,
+                            crate::CreateCipher::Aes,
+                            &credential,
+                            &super::super::super::managed_veracrypt(&registry).unwrap(),
+                        )
+                        .unwrap();
                     } else {
                         super::super::super::veracrypt::format_with_managed(
                             &image,
-                            file.metadata().unwrap().len() / (1024 * 1024),
+                            file.as_ref().unwrap().metadata().unwrap().len() / (1024 * 1024),
                             crate::CreateCipher::Aes,
                             &credential,
                             &super::super::super::managed_veracrypt(&registry).unwrap(),
@@ -1129,6 +1184,26 @@ mod tests {
                         .state,
                     2
                 );
+                if planned.is_some() {
+                    let mut wrong_physical = saved.clone();
+                    wrong_physical
+                        .freebsd_guardian
+                        .as_mut()
+                        .unwrap()
+                        .physical_binding = Some("0".repeat(64));
+                    assert!(super::super::super::cleanup(&registry, &mut wrong_physical).is_err());
+                    assert_eq!(fs::read(registry.path(&saved)).unwrap(), original_record);
+                    assert_eq!(
+                        saved
+                            .freebsd_guardian
+                            .as_ref()
+                            .unwrap()
+                            .rpc("query")
+                            .unwrap()
+                            .state,
+                        2
+                    );
+                }
                 if backend == crate::VolumeType::Veracrypt {
                     let mut wrong_proof = saved.clone();
                     wrong_proof
@@ -1215,6 +1290,7 @@ mod tests {
                     .unwrap()
                     .push(serde_json::json!({
                     "operation": operation, "backend": backend, "initial_filesystem_uid": initial_uid,
+                    "physical_device": planned.is_some(), "wrong_physical_binding_refused": planned.is_some(),
                     "recover_outer_vc_close_before_journal_update": backend == crate::VolumeType::Veracrypt && operation == "verify",
                     "mountpoint": active_target, "production_create_initialization": operation == "write",
                     "initialization_record_and_leaf_removed": operation == "write",
