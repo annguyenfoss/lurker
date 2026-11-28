@@ -1,0 +1,60 @@
+{
+  "suite": "ubuntu-installed-ntfs-acceptance",
+  "stages": [
+    {
+      "name": "install",
+      "commands": [
+        [
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/acceptance.py",
+          "install"
+        ]
+      ],
+      "timeout": 2000
+    },
+    {
+      "name": "permissions",
+      "commands": [
+        [
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/acceptance.py",
+          "permissions"
+        ]
+      ],
+      "timeout": 2000
+    },
+    {
+      "name": "old-metadata",
+      "commands": [
+        [
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/acceptance.py",
+          "old-metadata"
+        ]
+      ],
+      "timeout": 2000
+    },
+    {
+      "name": "namespace",
+      "commands": [
+        [
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/acceptance.py",
+          "namespace"
+        ]
+      ],
+      "timeout": 2000
+    },
+    {
+      "name": "desktop",
+      "commands": [
+        [
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/acceptance.py",
+          "desktop"
+        ]
+      ],
+      "timeout": 2000
+    }
+  ]
+}
