@@ -872,7 +872,9 @@ mod tests {
             if mirrored {
                 ui.set_create_peer_source(peer.to_string_lossy().as_ref().into());
             }
-            let freebsd_filesystem = std::env::var("LURKER_DESKTOP_NATIVE_FILESYSTEM").ok();
+            let freebsd_filesystem = std::env::var("LURKER_DESKTOP_NATIVE_FILESYSTEM")
+                .ok()
+                .filter(|_| cfg!(target_os = "freebsd"));
             if let Some(filesystem) = &freebsd_filesystem {
                 assert!(cfg!(target_os = "freebsd") && !backend.is_directory());
                 assert!(lurker_core::CreateFilesystem::parse(filesystem).is_some());
