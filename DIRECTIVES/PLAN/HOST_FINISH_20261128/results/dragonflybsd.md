@@ -594,3 +594,85 @@ all five backing/product qualifications, private closure/notices, CLI/helper/
 desktop, relevant failure and persistence gates remain incomplete. The protected
 product-target user decision is still pending; no filesystem task or score is
 marked complete.
+
+## Actual native Cryptomator platform and first mounted result
+
+The caller-only public FUSE3 bridge at source
+`6616a78fa261020c2656a18b3c4480c36e0cc3e8`, run
+`20261128T104334Z-1f6f119a`, passed actual native socket callbacks and ten real
+pipe/thread authority cases. It verifies native INIT unique0/full64 delivery
+before readiness, rejects duplicate/short/bad frames and malformed replies, and
+refuses disposal on raw EOF, unexpected errors, missing/early/invalid authority
+and premature destroy. Busy cancel/reprepare/commit passed. Bridge SHA-256:
+`4912b187150acae82354c4389e425c2281d39c9cc2f053fc979e6308f77195e8`.
+An earlier collector stopped after the successful callbacks because it counted
+the native endpoint diagnostic as a second result; correction retains that event
+separately. Its retry stopped at the /tmp floor before execution. Operation004
+archived ten terminal snapshots with verified restore inventories and restored
+/tmp free space to576991232 bytes. The successful retry reused the source;
+all artifacts/logs/fixtures remain. Thirty-seven terminal snapshots are archived
+across operations001–004; exact historical9e source is still retained.
+
+Source `3ce7eb5693987179907557aeb42da7ea5b905a6d`, run
+`20261128T104608Z-fa4cdbf8`, passed eleven native Java/Maven/jlink stages. It builds
+a genuine DragonFly jFUSE module from verified0.7.3 wrappers and native generated
+layouts, registers the native FUSE-NIO5.1.0 provider, and reuses unchanged locked
+CryptoFS2.8.0/dependency jars. Native builder selection, actual plain-filesystem
+FileStore factory, unmounted callback-arena close and private runtime/version
+controls passed. FSYNC is registered; upstream FSYNCDIR is absent. The provider
+retains startup attempts, FUSE handles and callback arenas; ordinary adapter
+DESTROY merely records notification. Actual adapter/CryptoFS disposal follows
+explicit native broker close proof and natural loop completion. There is no
+fuse_exit, native unmount call, finally-close on failure or JVM shutdown hook in
+the DragonFly pilot. Original platform-independent product entry points have
+not been admitted or changed by this source.
+
+Staging source `d5c28210f217d9dd4d739a9797329a29667313d5`, run
+`20261128T104927Z-7c986325`, compiled all three DragonFly broker variants and
+staged the exact Java image under
+`/usr/local/libexec/lurker-dfly-pilot/cryptomator01`. The Cryptomator variant
+permanently drops real/effective/saved credentials and supplementary groups
+before executing the JVM launcher. It shares the checked native null aliases,
+FD ownership, native INIT/FSID readiness and prepare/cancel/post-unmount commit
+with the CryFS broker. Existing qualified Go/CryFS images were not replaced.
+The63068160-byte image archive is root-controlled before extraction; all
+installed member bytes, ownership and ancestry were verified. Archive SHA-256:
+`ec04b0886e018d5f54434d989fa62cc0382b6649ac572a3e4e95887f47eb17b2`.
+Broker SHA-256:
+`5e84cebe26b8a9c6aade8e230597bbb56c66464b259c1455632ab25066e2f946`;
+launcher SHA-256:
+`e0b6b382ec338456c1c5d29a3e449c6a8e13c8fb491278d02c2233a0d2440766`.
+The complete Java/runtime/source inventories remain in the platform receipt and
+installed manifest; no host FUSE library is bundled in the image.
+
+**The strict mounted pilot failed and remains failed.** Harness
+`90a2b91e14f9b6d53aeeb9623c668bb21d3eeec9`, run `20261128T105105Z-859e1d93`, created an
+actual CryptoFS vault and mounted through the native broker. Worker7869 had
+captured birth1795863069.253813, parent7868, actual UID1300; native FSID was
+[480116622,12], with nonce source
+`/var/run/ldf-1fcf1e3a72c3a0d9/fuse`. The four original payload files were written
+and file-fsynced, then the reviewed harness failed directory fsync with native
+ENOSYS78. The original failed fixture/receipt is preserved at
+`/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/cryptomator-pilot-7ff5c61af9314cee/`.
+
+Separate diagnosis source `bc978f80352a87892aa082d4f6478c37791af863`, run
+`20261128T105418Z-c0db6fa1`, proved all four original hashes intact and repeated
+file fsync0 as UID1300. Plaintext payload/root directory fsync both return78;
+the actual native HAMMER2 source directory fsync returns0. The ordinary unchanged
+ReadWriteAdapter/ReadOnlyAdapter sources and registered-operation probe identify
+the missing upstream FSYNCDIR callback; no success stub was added. Pinned source:
+https://github.com/cryptomator/fuse-nio-adapter/blob/5.1.0/src/main/java/org/cryptomator/frontend/fuse/ReadWriteAdapter.java
+
+The diagnosis then authenticated a reconnected close to the same original broker.
+Its normal native unmount returned0; engine log records native ENOTCONN57 with
+prepare1, then explicit close-authority commit, then CryptoFS closed. Durable
+`worker-exit.json` records PID7869/wait_status0. Plaintext mount and both native
+aliases are absent. Original failed receipt hash was verified unchanged. This
+is a partial file-payload and normal-close control, not the required complete
+reopen/append pilot, installed Lurker product pass or directory-durability pass.
+
+A second async user decision is pending: retain the mandatory directory-fsync
+gate, or allow this documented upstream limitation. No requirement has been
+relaxed while awaiting an answer. The earlier protected product-target decision
+also remains pending. Independent gocryptfs/CryFS backing qualification continues;
+all filesystem tasks and Cryptomator full qualification remain incomplete.
