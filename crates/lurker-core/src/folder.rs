@@ -33,6 +33,8 @@ mod dragonfly;
 mod dragonfly_broker;
 #[cfg(target_os = "dragonfly")]
 mod dragonfly_files;
+#[cfg(target_os = "dragonfly")]
+mod dragonfly_user;
 #[cfg(target_os = "openbsd")]
 mod openbsd_process;
 #[cfg(target_os = "openbsd")]
