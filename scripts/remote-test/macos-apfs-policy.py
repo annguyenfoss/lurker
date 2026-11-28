@@ -53,7 +53,7 @@ def main():
     def foreign(tool, path):
         # Only administrator-controlled OS tools run via sudo. The Python
         # controller never runs elevated, and UID/EUID/groups are captured.
-        script = '/usr/bin/id; printf "DATA\\n"; exec "$@"'
+        script = 'cd /; /usr/bin/id; printf "DATA\\n"; exec "$@"'
         return run(["/usr/bin/sudo", "-n", "-u", "nobody", "/usr/bin/env", "-i",
                     "PATH=/usr/bin:/bin:/usr/sbin:/sbin", "LC_ALL=C", "/bin/sh", "-c",
                     script, "apfs-policy-foreign", tool, path], expected=None)
@@ -125,11 +125,14 @@ def main():
         password = secrets.token_urlsafe(30).encode() + b"\0"
         run(["/usr/bin/hdiutil", "create", "-size", "256m", "-fs", "APFS", "-volname",
              "LurkerPolicy", "-encryption", "AES-256", "-stdinpass", image], password)
-        for policy in ["off", "on", "on"]:
+        # Create caller-owned files with owners enabled. Objects first created
+        # under noowners may persist Darwin's UID99 "current user" sentinel;
+        # remounting must preserve that existing metadata, not silently chown it.
+        for index, policy in enumerate(["on", "off", "on", "on"]):
             run(["/usr/bin/hdiutil", "attach", "-plist", "-stdinpass", "-nobrowse",
                  "-owners", policy, "-mountpoint", point, image], password)
-            native = probe(policy, create=policy == "off")
-            if policy == "on" and len(result["cases"]) == 2:
+            native = probe(policy, create=index == 0)
+            if index == 2:
                 # Same APFS filesystem through the separately used diskutil
                 # mount interface; ownership policy is passed directly to mount.
                 run(["/usr/sbin/diskutil", "unmount", native["disk"]])

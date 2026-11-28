@@ -65,7 +65,7 @@ is remote. Native controls are separate from installed-product qualification.
 Deep-memory inspection and kernel injection/debugging are not currently needed;
 ordinary service/fault/namespace checks remain in the normal sequence.
 
-Native policy attempt 1: source `d68d05b183d` (see runner manifest for full SHA),
+Native policy attempt 1: source `d68d05b183b9ab339f85622dc0284fe7ddf03947`,
 run `20261128T072822Z-2eef2895`. Maintenance query completed. The control created
 and attached its encrypted disposable APFS image, then stopped at a harness
 `KeyError('ReadOnlyVolume')`: this diskutil plist reports `WritableVolume` and
@@ -73,3 +73,14 @@ and attached its encrypted disposable APFS image, then stopped at a harness
 `apfs-policy-attempt1.json`; retained fixture:
 `/private/tmp/lurker-apfs-policy-zoa9yw2u`. Next serialized run will normally
 detach that exact known fixture before the corrected control; no force cleanup.
+
+Attempt 2 (`20261128T072931Z-e71e804d`) normally detached attempt 1 and
+reproduced owners-off foreign read/write. Reattaching with owners enabled changed
+the mount flags and `GlobalPermissionsEnabled`, but files created under noowners
+still appeared owned by each querying UID (foreign stat reports nobody; caller
+stat reports 501). This is consistent with Darwin's documented UID99 semantics;
+changing a mount policy must not rewrite existing ownership. The next control
+creates files with owners enabled before comparing off/on and diskutil mounts.
+Attempt 2's fixture remains `/private/tmp/lurker-apfs-policy-qavgpmx9` pending
+normal detach. Raw receipt and inspection are `apfs-policy-attempt2.json` and
+`preflight/apfs-owners-inspection.txt`. Neither attempt is a product pass.
