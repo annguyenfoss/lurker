@@ -12,23 +12,21 @@ Branch: `host-finish-20261128-dragonflybsd`. Handoff:
 Worktree: `/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-dragonflybsd`.
 This is an active execution checkpoint, not a completion claim.
 
-Current assessment is against source `a2b144bc727f53cbd2309b64cccb6c71009c5221`.
-The two tags limited to the native Go port/build (`DFLY-GOCRYPTFS-PORT` and
-`GOC-PORT`) are done. Broader broker/provider tasks are partially done; installed
-product delivery and NTFS/exFAT directory backing qualification remain undone.
-No filesystem's full retained directory assignment is complete. The exact task
-ledger below supersedes earlier blanket statements that every tag was incomplete.
+Current assessment: product code remains at the restored handoff baseline;
+control source is `f8a718372f23b52120071622bdaa2f3e5e7d4059`. The three directory
+engines are unselected on DragonFly. Historical Go build/close, CryFS full-engine
+and Cryptomator directory-sync/lifecycle successes belong to the withdrawn
+experiment; none is current release delivery. No filesystem's full retained
+directory assignment is complete. The latest task-to-code ledger and native
+prerequisite controls at the end supersede the earlier chronological checkpoints.
 
-Gocryptfs and CryFS passed representative staged HAMMER2 pilots and eleven-mutation
-namespace workloads. Gocryptfs also passed pilots on actual encrypted ext4 and
-UFS1 backing, but outer-backing reopen and product entry points remain unqualified.
-CryFS failed on ext4 publication and UFS1 startup; Cryptomator failed mandatory
-directory fsync. The latest actual blockstore comparison passed its expected
-positive/negative controls, but the corrected blockstore is not yet integrated
-into a complete CryFS engine. The latest FUSE target identity fix is committed
-but not compiled/retested. The last native runner is terminal passed; no runner
-lock remains. Failed fixtures, workers and mounts remain retained and accounted
-in the shared DragonFly status. No kernel patch was installed.
+The native disk assignment remains complete for all five filesystems. The
+baseline native workspace check and tests passed (134 passed, zero failed,
+five ignored), as did 19 shared builder tests. New unmodified upstream-provider
+controls passed by reproducing the actual prerequisite constraints; these are
+negative feasibility controls, not mounted-product passes. Old CryFS failures,
+two outer backing mounts, mappings and aliases remain retained and accounted.
+No kernel patch was installed and no archived mechanism was reactivated.
 
 ## Already done
 
@@ -1314,3 +1312,102 @@ not assumed to grant FUSE access: stock fuse_mount separately calls the root-onl
 SYSCAP_NOMOUNT_FUSE check. No sysctl, package, kernel, mount or worker was changed
 by this source/manual review. Archived inventions remain inactive. A provider gap
 is an incomplete requirement, not permission to abandon the goal.
+
+
+### Native upstream prerequisites and present resource accounting
+
+Control commit `f8a718372f23b52120071622bdaa2f3e5e7d4059`, native run
+`20261128T164954Z-24954952`, **passed** its expected prerequisite observations.
+This is a small independent test harness, not a replacement mount/lifecycle
+implementation. It executes no archived code, mounts no filesystem, supplies no
+password, changes no credentials/configuration and leaves the mount table equal
+before/after. It does not repeat the completed disk matrix or claim directory
+qualification. The runner reports zero Rust unit tests because this is a custom
+native control, not a Cargo test stage.
+
+- The actual UID/EUID1300 caller's public `mlock` call for one 4096-byte page
+  returns `-1/EPERM`. The unchanged pinned CryFS allocator uses this facility.
+  Earlier equivalent root-only CryFS controls remain historical root controls;
+  they do not supply the required caller route. Stock `vm_mmap.c:1011` checks
+  `SYSCAP_RESTRICTEDROOT` on this build's path. Altering a resource limit or
+  restricting syscaps does not grant this privilege. No alternative allocator,
+  disabled locking or root encryption/data-I/O route is selected.
+- Seven jars were verified against the current dependency lock, including all
+  four original jFUSE0.7.3 platform providers. The actual native JDK25 reports
+  `os.name=DragonFlyBSD`. ServiceLoader discovers the original Windows, macOS,
+  Linux-amd64 and Linux-aarch64 builders; unchanged `Fuse.builder()` throws
+  `UnsupportedOperationException: No implementation of FuseBuilder found for
+  the current platform.` This is an upstream API control, independent of Lurker's
+  own platform rejection. A native JVM installation does not resolve that gap.
+- Base `/sbin/mount_fusefs` is an ordinary documented mounting tool. Its source
+  accepts an inherited FUSE descriptor and invokes native mount; its usage is
+  `mount_fusefs [-o options] fd mountpoint`. Stock `fuse_vfsops.c` independently
+  checks `SYSCAP_NOMOUNT_FUSE`, and `kern_caps.c:328` rejects a nonroot account
+  without the explicit bypass flags. Generic `vfs.usermount` cannot be assumed
+  to override that FUSE check. The helper itself does not implement the engine
+  readiness, caller privilege separation or checked normal-close lifecycle.
+- The existing BSD libFUSE2 path ultimately calls `unmount(..., MNT_FORCE)` and
+  discards its result. The reviewed libFUSE3 BSD helper also uses MNT_FORCE.
+  Neither default disposal path qualifies normal-close acceptance. Merely
+  substituting the base mount command for the archived broker would leave
+  these independent requirements unresolved. No new close-authority framework
+  was introduced during this review.
+
+The stock source cohort is still
+`e17b9176356e3afb3427d71c21108a8a849cd4d5`; boot remains
+`1795847076.868399450`. The control records hashes for the actual kernel,
+mount helper, decisive OS sources and upstream CryFS memory source. Primary
+source/procedure references reviewed:
+
+https://github.com/DragonFlyBSD/DragonFlyBSD/blob/e17b9176356e3afb3427d71c21108a8a849cd4d5/sbin/mount_fuse/mount_fusefs.c
+
+https://github.com/DragonFlyBSD/DragonFlyBSD/blob/e17b9176356e3afb3427d71c21108a8a849cd4d5/sys/vfs/fuse/fuse_vfsops.c
+
+https://github.com/DragonFlyBSD/DragonFlyBSD/blob/e17b9176356e3afb3427d71c21108a8a849cd4d5/sys/vm/vm_mmap.c
+
+https://github.com/cryptomator/jfuse#supported-platforms
+
+https://github.com/hanwen/go-fuse
+
+The current upstream documentation reviewed did not establish a released
+DragonFly jFUSE or Go-FUSE provider. This is a bounded finding about the selected
+inputs and sources reviewed, not a claim that future support is impossible.
+CryFS2.0 alpha remains excluded; no new backend/provider campaign is assumed.
+
+Collected native control:
+`target/goal-validation/host-finish-20261128/dragonflybsd/validation/upstream-prerequisites/result.json`
+(relative to the canonical checkout). SHA-256:
+`3c28ac1e293e7618819243740378a41fe84ff8b2c4082a632a996506d127b780`.
+Runner manifest/result are alongside it. Native raw receipt:
+`/tmp/lurker-matrix-1300/runs/20261128T164954Z-24954952-dragonflybsd/directory-prerequisites/result.json`.
+
+A new read-only inventory reconciled 25 ordinary queries: native mount/process
+rows, vnode configuration, device-mapper names, both exact root-owned outer
+session journals and explicit terminal-receipt paths. It did not recursively
+inspect the stuck unmount target or execute any archived broker.
+
+| Resource | Current observation | Disposition |
+| --- | --- | --- |
+| Two old outer encrypted sessions | ext4 `8803-1795864399985867254-0`, UFS1 `9849-1795866965134123248-0`; vn4/5 and vn6/7 match journal backing paths/inodes; four linear/crypto mappings | Retained while failed inner ownership remains unresolved; no outer detach |
+| Six old native states | Twelve b/s null aliases still mounted; no new plaintext mount row | Accounted, not a clean close; no force cleanup |
+| CryFS9026 / broker9025 | Caller worker alive; root broker remains in `vinvalbu`; original probe9277/9283 remain in `vfs_busy` | Preserve original failure; do not repeat path probes |
+| CryFS10057 / broker10056 and11428 / broker11427 | Caller workers alive; root brokers paused after historical authentication deadlines | No verified normal-close authority; preserve |
+| Old worker5519 | Durable wait_status22016 decodes as normal exit86; broker5518/sudo5517 still present | Failed worker exit, not normal close; parentheses are not zombie evidence |
+| Other old terminal receipts | No worker-exit/unmount/closed receipt found at the explicit paths checked; no normal-unmount or closed receipt in any of the six states | Unknown completion remains unknown; do not infer success from absence |
+| exFAT outer and failed Go/Cryptomator sessions | Previously separately normally closed, original failed receipts retained; exFAT target absent from current mount table | Closed cleanup only, not installed directory qualification |
+| Native runner | Completed; host runner lock absent | No background build/test campaign |
+
+Current inventory:
+`target/goal-validation/host-finish-20261128/dragonflybsd/preflight/resumed-resource-inventory-002.json`.
+SHA-256: `236b6abad75bc915b7380f455ff55bce1c00b71016baca4a125dbf6200de2d6e`.
+`RECOVERY.md` in the dormant archive keeps the full original fixture association.
+Ordinary LKLWORK build storage is unchanged and is not an encryption route.
+
+The original goal remains incomplete. The selected released dependencies do not
+currently supply the required three-engine DragonFly route under the clarified
+first-release policy. A user decision was requested before treating an unavailable
+first-release route as the disposition of an assigned implementation requirement,
+as explicitly required by the host plan's definition of done. No decision or
+waiver is assumed. The named engine, backing, device, reboot and product-delivery
+tasks remain open; existing native disk work stays closed. The archive side work
+is complete and continues to have no activation in product workflows.
