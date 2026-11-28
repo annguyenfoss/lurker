@@ -203,8 +203,9 @@ Maintenance refreshed apt metadata and found no pending upgrades. Qualified
 kernel/module cohort and old driver backup were preserved. No reboot, physical
 scratch use, system-disk formatting, hook or authorization change. Existing
 build/evidence ext4 mounts remain intentionally mounted with `nosuid,nodev`.
-Measured available RAM stayed above2GiB during the observed CryFS startup;
-sequential builds used one Cargo worker and reused owned caches. Final free
+Available RAM was2,091,048KiB at the recorded CryFS startup observation; this
+is a sample, not a continuous peak measurement. Sequential builds used one
+Cargo worker and reused owned caches. Final free
 space: root5,228,994,560 bytes, temporary1,673,019,392, build6,575,513,600,
 evidence3,409,244,160; guest4GiB RAM/no swap.
 
