@@ -22,6 +22,16 @@ static int native_query(struct statfs *rows,long bytes,int mode) {
 #include "../guardian-launch.h"
 static unsigned checks;
 #define CHECK(x) do{++checks;if(!(x)){fprintf(stderr,"check%u line%u %s errno=%d\n",checks,__LINE__,#x,errno);exit(90);}}while(0)
+static void provider_path_controls(void) {
+    const char *valid[]={"/dev/md0","/dev/md42","/dev/md2147483647",
+        "/dev/md0.eli","/dev/da1p1.eli","/dev/vtbd2p1.eli","/dev/ada1.eli"};
+    const char *invalid[]={"/dev/md","/dev/md00","/dev/md01","/dev/md-1",
+        "/dev/md2147483648","/dev/md9999999999999999999999999",
+        "/dev/md0/volume","/dev/md0x","/dev/da1p1","/tmp/md0",
+        "/dev/.eli","/dev/../md0.eli","/dev/gpt/data.eli","/dev/-disk.eli"};
+    for(size_t i=0;i<sizeof(valid)/sizeof(valid[0]);++i)CHECK(!lfbd_provider_path(valid[i]));
+    for(size_t i=0;i<sizeof(invalid)/sizeof(invalid[0]);++i)CHECK(lfbd_provider_path(invalid[i])<0 && errno==EPERM);
+}
 static void persisted_binding_controls(void) {
     struct lfg_message expected={.kind=LFG_REPLY,.state=LFG_RUNNING,
         .required_checks=LFG_C_ALL,.uid=1300,.guardian_pid=123,.guardian_birth_sec=1234,
@@ -85,6 +95,7 @@ static void persisted_binding_controls(void) {
 }
 int main(int argc,char **argv) {
     CHECK(argc==2 && getuid()!=0 && getuid()==geteuid() && getgid()==getegid());
+    provider_path_controls();
     persisted_binding_controls();
     struct lfbw_executable self;
     CHECK(!lfbw_self(&self) && self.fd>=3);

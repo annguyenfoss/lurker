@@ -35,7 +35,7 @@ PORT_PATCHES = {
 HOST_PATCH_SHA256 = "4fd6e10bbd70b132c0c0742acd574eec458d2f16725406c65a4f738e32ec10f6"
 HOST_PATCH = "native/freebsd/lkl/host-io.patch"
 GUARDIAN_PATCH = "native/freebsd/lkl/guardian-io.patch"
-GUARDIAN_PATCH_SHA256 = "d8d32d893f8d44539e9ade5425f8cf1f1b37d712ce5190336e32c927551f37f0"
+GUARDIAN_PATCH_SHA256 = "19552a495f841b3f0b86ec8ef5e16f0ecf1a1c0419a96f3f59c413a336cfeacb"
 GUARDIAN_FILES = (
     "native/lkl/guardian-protocol.h", "native/lkl/guardian-runtime.h",
     "native/freebsd/lkl/guardian-platform.h", "native/freebsd/lkl/guardian-service.h",
@@ -404,7 +404,7 @@ def main():
         raise RuntimeError("Built host tool lacks the qualified I/O protocol")
     if args.guardian:
         guardian_version = subprocess.check_output([str(binary), "--freebsd-guardian-version"], text=True).strip()
-        if guardian_version != "freebsd-lkl-guardian-4":
+        if guardian_version != "freebsd-lkl-guardian-5":
             raise RuntimeError("Built host tool lacks its native guardian protocol")
         identity.update(guardian_protocol=guardian_version, common_guardian_version=2,
                         guardian_scope="regular/GELI512 prototypes and root native mount bootstrap; saved binding RPC; product guards remain")

@@ -25,10 +25,31 @@ static inline int lfbd_root_directory(const char *path) {
         if(slash==current)current[1]=0;else *slash=0;
     }
 }
-static inline int lfbd_md_geli(const char *path) {
-    if(strncmp(path,"/dev/md",7)){errno=EPERM;return -1;}
-    const char *p=path+7,*start=p;while(*p>='0' && *p<='9')++p;
-    if(p==start || strcmp(p,".eli")){errno=EPERM;return -1;}
+/* Syntax is only the first fence. Realpath, root-owned native character-node
+ * identity, exact 512-byte geometry and held descriptor checks still follow.
+ * Raw md providers are the documented private VeraCrypt vnode transport;
+ * .eli providers include the core's separately inspected physical GEOM path. */
+static inline int lfbd_provider_path(const char *path) {
+    if(strncmp(path,"/dev/",5)){errno=EPERM;return -1;}
+    const char *name=path+5;size_t length=strlen(name);
+    if(length>4 && length<=255 && !strcmp(name+length-4,".eli") &&
+        name[0]!='.' && name[0]!='-') {
+        for(size_t i=0;i<length-4;++i) {
+            unsigned char c=(unsigned char)name[i];
+            if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||
+                c=='_'||c=='-'||c=='.')){errno=EPERM;return -1;}
+        }
+        return 0;
+    }
+    if(strncmp(name,"md",2)){errno=EPERM;return -1;}
+    const char *unit=name+2,*p=unit;
+    if(!*p || (*p=='0' && p[1])){errno=EPERM;return -1;}
+    unsigned long number=0;
+    while(*p>='0' && *p<='9') {
+        number=number*10+(unsigned)(*p++-'0');
+        if(number>INT_MAX){errno=EPERM;return -1;}
+    }
+    if(*p){errno=EPERM;return -1;}
     return 0;
 }
 /* A privileged pathname mount needs stable, non-user-writable ancestry. The
@@ -129,7 +150,7 @@ static inline int lfbd_main_owned(const char *directory,const char *source_path,
     char canonical[PATH_MAX],private_path[PATH_MAX];
     if(!realpath(source_path,canonical) || strcmp(canonical,source_path) ||
         !realpath(directory,private_path) || strcmp(directory,private_path))return 1;
-    if(provider && (lfbd_md_geli(source_path)<0 || lfbd_root_directory(directory)<0))return 1;
+    if(provider && (lfbd_provider_path(source_path)<0 || lfbd_root_directory(directory)<0))return 1;
     if(native_mount && lfbd_target_parent(target)<0)return 1;
     int dir=open(directory,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     struct stat private_stat;

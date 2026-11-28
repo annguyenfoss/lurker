@@ -542,3 +542,15 @@ new-format initialization uses its own journaled `/var/run/lurker-init` parent;
 ordinary open uses the requested preprovisioned target and preserves filesystem
 metadata. The helper advertises `freebsd_native_guardian_protocol=1`; desktop
 checks it before sending native/Auto requests or credentials.
+
+Native marker5 prepares the additional documented character-provider transports:
+canonical `/dev/mdN` for the private VeraCrypt vnode mapping, and single-component
+GEOM `.eli` names for separately inspected physical GELI providers. This is a
+pathname syntax gate only. Every provider still requires realpath equality,
+root-controlled character-device identity, exact native512 geometry, held source
+custody and the same checked native flush/close sequence. Raw unrelated disks,
+noncanonical md numbers, nested device aliases and paths outside `/dev` are
+rejected. The shared v2 protocol and audited embedded kernel are unchanged.
+Marker5 component preparation does not change the core's marker4 product route
+or admit VeraCrypt/physical XFS/Btrfs; those require actual native transport and
+persisted core evidence before integration.

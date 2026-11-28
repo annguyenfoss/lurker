@@ -219,7 +219,7 @@
 -{
 +{
 +    if (argc == 2 && !strcmp(argv[1], "--freebsd-guardian-version")) {
-+        puts("freebsd-lkl-guardian-4");
++        puts("freebsd-lkl-guardian-5");
 +        return 0;
 +    }
 +    if (argc == 6 && !strcmp(argv[1], "--guardian-v2"))
