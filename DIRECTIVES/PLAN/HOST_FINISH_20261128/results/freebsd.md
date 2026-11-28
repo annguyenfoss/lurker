@@ -2,11 +2,11 @@
 
 Branch: `host-finish-20261128-freebsd`. Handoff: `c8148ab2010aad831da7984e3ccf965fa08d32ae`; all eleven host plans and manifest verified in that tree. Only the three explicitly authorized guardian WIP files were adopted after exact retained-manifest comparison and source review; canonical originals remain unchanged.
 
-The assignment remains active. Existing installed `d601bc5c4d2af95ecf24145829d7c282a8284791` results keep their original scope; no new product admission or qualification is claimed.
+The assignment remains active. Existing installed `d601bc5c4d2af95ecf24145829d7c282a8284791` results keep their original scope; ordinary FreeBSD Cryptomator source admission and a development CLI smoke now pass as described below. No new canonical installed-package qualification is claimed.
 
 ## Fresh inventory
 
-SSH and `sudo -n` succeed. Host: FreeBSD/amd64 15.1-RELEASE-p7 GENERIC; boot `1795847045.698451`; physical RAM 8,541,143,040 bytes, swap 1 GiB. Root/tmp free at first observation: 2,176,905,216 bytes. Buildpool is mounted. Base pools only; no MD or native sessions and no engineering worker observed. The existing runner active-job directory is absent. Historical failed fixtures and shutdown target files remain untouched; shutdown activation is absent. The Rustup-managed Rust1.100.0 toolchain is reused. Maintenance inventory and live pilot preflight are still required before freezing a product.
+SSH and `sudo -n` succeed. Host: FreeBSD/amd64 15.1-RELEASE-p7 GENERIC; boot `1795847045.698451`; physical RAM 8,541,143,040 bytes, swap 1 GiB. Root/tmp free at first observation: 2,176,905,216 bytes. Buildpool is mounted. Base pools only; no MD or native sessions and no engineering worker observed. The existing runner active-job directory is absent. Historical failed fixtures and shutdown target files remain untouched; shutdown activation is absent. The Rustup-managed Rust1.100.0 toolchain is reused. A later refreshed maintenance check found no pending dependency/OS upgrades; the local product/package-name collision and its scoped lock restoration are recorded below.
 
 Evidence root (absolute): `/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/freebsd/`. Initial read-only collector stopped at an incorrect `/usr/local/bin/pkg` path; corrected tool collector uses discovered `/usr/sbin/pkg`. Both observations are retained under `preflight/`.
 
@@ -16,7 +16,7 @@ Cryptomator rows share one native ZFS pilot, followed by individual encrypted ba
 
 | Filesystem | Assigned tag | Current evidence / next gate |
 | --- | --- | --- |
-| ext4 | FREEBSD-CRYPTOMATOR-EXT4 | Shared genuine pilot03 passed; ordinary admission and actual ext4 backing/package qualification remain |
+| ext4 | FREEBSD-CRYPTOMATOR-EXT4 | Core/build admission and base-ZFS CLI smoke pass; actual encrypted ext4 backing, privacy/namespace and package qualification remain |
 | ext4 | EXT4-SHUTDOWN | Failed ciphertext preserved unchanged (hash below); diagnose separate copy, writable-reopen and broader shutdown remain |
 | ext4 | EXT4-DELIVERY | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-SERVICE-COMPOSITION | Done: reviewed three-file adoption, native composition11 + six primitive regressions; receipts below |
@@ -29,21 +29,21 @@ Cryptomator rows share one native ZFS pilot, followed by individual encrypted ba
 | xfs | XFS-ENCRYPTED-QUALIFICATION | Pending implementation/qualification; historical inputs retained |
 | xfs | XFS-PACKAGE-FRONTENDS | Pending implementation/qualification; historical inputs retained |
 | ufs1 | FREEBSD-CRYPTOMATOR-REAL | Done: refreshed resources and genuine shared pilot03, normal close/persistence/busy retry; UFS1 backing remains the separate product tag |
-| ufs1 | UFS1-CRYPTOMATOR-PRODUCT | Pending implementation/qualification; historical inputs retained |
+| ufs1 | UFS1-CRYPTOMATOR-PRODUCT | Core/build admission passes; actual UFS1 backing, privacy/namespace and delivery remain |
 | ufs1 | FREEBSD-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| ufs2 | UFS2-CRYPTOMATOR | Shared genuine pilot03 passed; ordinary admission and actual ufs2 backing/package qualification remain |
+| ufs2 | UFS2-CRYPTOMATOR | Core/build admission and base-ZFS CLI smoke pass; actual encrypted ufs2 backing, privacy/namespace and package qualification remain |
 | ufs2 | UFS2-PRODUCT | Pending implementation/qualification; historical inputs retained |
 | ufs2 | UFS2-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| hammer2 | HAMMER2-CRYPTOMATOR | Shared genuine pilot03 passed; ordinary admission and actual hammer2 backing/package qualification remain |
+| hammer2 | HAMMER2-CRYPTOMATOR | Core/build admission and base-ZFS CLI smoke pass; actual encrypted hammer2 backing, privacy/namespace and package qualification remain |
 | hammer2 | HAMMER2-CANDIDATE | Pending implementation/qualification; historical inputs retained |
 | hammer2 | HAMMER2-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| ntfs | NTFS-CRYPTOMATOR | Shared genuine pilot03 passed; ordinary admission and actual ntfs backing/package qualification remain |
+| ntfs | NTFS-CRYPTOMATOR | Core/build admission and base-ZFS CLI smoke pass; actual encrypted ntfs backing, privacy/namespace and package qualification remain |
 | ntfs | NTFS-DELIVERY | Pending implementation/qualification; historical inputs retained |
 | ntfs | NTFS-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| exfat | EXFAT-CRYPTOMATOR | Shared genuine pilot03 passed; ordinary admission and actual exfat backing/package qualification remain |
+| exfat | EXFAT-CRYPTOMATOR | Core/build admission and base-ZFS CLI smoke pass; actual encrypted exfat backing, privacy/namespace and package qualification remain |
 | exfat | EXFAT-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
 | exfat | EXFAT-CANDIDATE | Pending implementation/qualification; historical inputs retained |
-| zfs | ZFS-CRYPTOMATOR | Shared genuine pilot03 passed; ordinary admission and actual zfs backing/package qualification remain |
+| zfs | ZFS-CRYPTOMATOR | Core/build admission and base-ZFS CLI smoke pass; actual encrypted zfs backing, privacy/namespace and package qualification remain |
 | zfs | ZFS-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
 
 ## Work completed in this run
@@ -52,13 +52,13 @@ Cryptomator rows share one native ZFS pilot, followed by individual encrypted ba
 
 First two runner snapshots exhausted the narrow root margin; guardian dispatch `20261128T072908Z-8c05e962` refused at 2,141,360,128 bytes, before tests. The two owned terminal source trees were copied and every hash/type/mode/UID/GID compared before relinking/reclaiming their original copies. The first copy attempt refused a GID mismatch before original mutation; the corrected copy preserves GIDs. No historical source/fixture was reclaimed.
 
-Future runner jobs now use `/srv/lurker-fresh-20261127/host-finish-20261128-run-storage`, reached through the original `/tmp/lurker-matrix-1300/runs` path. All 47 pre-existing job directories remain under `/tmp/lurker-matrix-1300/runs-root-preserved-host-finish-20261128`, with per-job links from the new run storage. The host-wide `active-job` lock namespace is unchanged. Current job paths resolve on the buildpool. Exact receipts: `preflight/source-relocation.json` and `preflight/run-storage.json` under the evidence root. No resource floor was lowered.
+Future runner jobs now use `/srv/lurker-fresh-20261127/host-finish-20261128-run-storage`, reached through the original `/tmp/lurker-matrix-1300/runs` path. All 47 pre-existing job directories remain under `/tmp/lurker-matrix-1300/runs-root-preserved-host-finish-20261128`, with per-job links from the new run storage. These early job paths resolved on the buildpool, which also relocated the runner's resolved lock. The later native-dataset correction below restores the original logical and resolved lock namespace. Exact receipts: `preflight/source-relocation.json` and `preflight/run-storage.json` under the evidence root. No resource floor was lowered.
 
 `EXT4-SHUTDOWN`: `3d3b651cc29f25fb7e035c7664158a0a4a8cd6d5`, run `20261128T073344Z-6f5f3fff`, preserved the actual failed encrypted provider `/dev/vtbd3p1` (start2048/count786432, parent serial `lurker-fb-final-data`, 8GiB parent; libvirt UUID `04179a0f-f945-4351-bb07-c4235a9e60c7` and current vdd qcow verified). Copy is `/srv/lurker-fresh-20261127/host-finish-20261128-ext4-preserved/failed-geli-ext4-original.img`, 402,653,184 bytes, mode0400, SHA256 `5fd8501bddb4c4e52c0f9812326beba77c82e10663ce67012b67f05ab1c2b9a7`. Original-before, copy and original-after match. No attach, mount, fsck or repair ran. The original writable-reopen failure and three directory backings remain unresolved technical work.
 
 ### Genuine native Cryptomator pilot
 
-Source changes are test-only; ordinary model/core/builder/stager admission remains disabled. The existing pinned Java/provider/runtime was reused without rebuilding it: image manifest `2bd353c5cdac7e83002e620bee9b0b78d48ce4f8216d508025591e11c9271f92` (291 entries,21 links); helper JAR `216831ca8a3b8abadf2d5118056768423e20779ea3e788c9c68e3698dde2d65f`; launcher `a13692eba8f3bf576e2fefe65bf6da7b7085d842fd4ebd6f5737fc9d1a664381`. Administrator-owned FUSE3 provider `/usr/local/lib/libfuse3.so.3.18.3` hashes to `2c308940715c493cf2c646f2f76534cf3144062030c9b6bf02d3cfb0876781dd`; automatic module/device/user-mount prerequisites pass.
+The initial pilot source changes were test-only; later ordinary model/core/builder/stager admission is recorded below. The existing pinned Java/provider/runtime was reused without rebuilding it: image manifest `2bd353c5cdac7e83002e620bee9b0b78d48ce4f8216d508025591e11c9271f92` (291 entries,21 links); helper JAR `216831ca8a3b8abadf2d5118056768423e20779ea3e788c9c68e3698dde2d65f`; launcher `a13692eba8f3bf576e2fefe65bf6da7b7085d842fd4ebd6f5737fc9d1a664381`. Administrator-owned FUSE3 provider `/usr/local/lib/libfuse3.so.3.18.3` hashes to `2c308940715c493cf2c646f2f76534cf3144062030c9b6bf02d3cfb0876781dd`; automatic module/device/user-mount prerequisites pass.
 
 - Attempt01, source `067a2c802446c4ced9f3e50f0c7d6450ab21c727`, run `20261128T072701Z-89ad43bb`: old pinned controller preparation fails because tempfile creates the mount parent as0755 under the host umask. No Java/mount. Fix `8ab0011f77faa76649f8223d325dffa1bc879498` requests0700 at directory creation.
 - Attempt02, source `3d3b651cc29f25fb7e035c7664158a0a4a8cd6d5`, run `20261128T073417Z-35155b0a`: remote rebuild and 12 managed tests pass (3 ignored). Real init, first native mount, caller write/file+directory fsync/close and hash, live authenticated CLOSED, native worker0 and JVM wait0 pass. Second startup observation fails; JVM2130 and its actual native mount were retained without signal/unmount fallback. Controller source requested STATUS before observing whether its socket had been published, so a bind between those operations could convert pre-publication absence into failure. Exact timing of the old failure is not proven; it is retained as failed.
@@ -81,28 +81,73 @@ These are regular-file/dummy-worker controls, with explicit test-owner finalizat
 
 ### Product helper capability fence
 
-Commit `4adf933995aa1185f8a8e017b9ac37c92ed729a0` adds additive `cryptomator_managed_close_protocol: 1` to the FreeBSD helper and requires the strict numeric capability before desktop explicit Cryptomator or Auto requests. Auto is fenced before format/session detection. Missing, boolean, string, float,0 and unsupported2 values refuse before sending the request/password; exact1 succeeds. Other OSes do not request this new contract, and the independent macOS fence remains unchanged. Core/model/backend allowlists remain disabled pending the next integration step.
+Commit `4adf933995aa1185f8a8e017b9ac37c92ed729a0` adds additive `cryptomator_managed_close_protocol: 1` to the FreeBSD helper and requires the strict numeric capability before desktop explicit Cryptomator or Auto requests. Auto is fenced before format/session detection. Missing, boolean, string, float,0 and unsupported2 values refuse before sending the request/password; exact1 succeeds. Other OSes do not request this new contract, and the independent macOS fence remains unchanged. At that commit, core/model/backend admission was still disabled; the subsequent admission and actual CLI validation are recorded below.
 
 Native run `20261128T074352Z-549d563b` passes `cargo check --workspace --locked --offline` and `cargo test --workspace --locked --offline`:175 passed,0 failed,17 ignored. Actual new core Auto-policy and desktop secret-input tests pass; the pre-existing macOS fence test also passes. Same Rust1.100.0/native cache, debug0/incremental0, two workers. During desktop linking rustc RSS was about2.03GiB; free+inactive remained about5GiB, root/tmp about2.03GiB, pool about39.6GiB free. No local build/test ran. Raw logs, exact manifest/result/source hashes: `validation/workspace-managed-capability/` under the canonical evidence root. This is build/unit coverage, not installed encryption qualification.
 
 The pinned image's `source/pilot-shared-managed-inputs` Main.java/ManagedClose.java/module-info.java hashes match current tracked source exactly (`dd41522a...`, `4937962a...`, `ea8a151b...`). Next packaging work can reuse the actual tested image after complete derivation/source verification; do not rebuild seven runtimes or consume the obsolete helper sources also retained in the image's historical provenance.
 
+### Ordinary native image, core admission and CLI validation
+
+- `0471fef109cb898d71f2ac0c7373e65861f1affb` adds the relocatable native launcher/standard manifest, complete source/input and internal-link inventory, strict reviewed jar derivations, and actual administrator-owned FUSE3 ABI verification for Unix staging. The shared builder dispatches to native FreeBSD/amd64 ABI/provider generation. No FUSE library or driver is bundled.
+- Maintenance run `20261128T075220Z-2e780ed0` stopped before any engineering test/build because refreshed repositories offered `mail/lurker-2.3_4` (“Mailing list archiver”) as an upgrade for the unrelated installed local `security/lurker-0.1.0` (“Encrypted storage manager”). No upgrade ran. The initial script's result file still says running because its assertion preceded a terminal-status update; the remote runner and original process state prove it terminal.
+- `5459dc4522c23442ae1864e861487eed57c8c015` verifies both origins, temporarily locks only the installed local test package, repeats the fresh native dry-run, and restores the original unlocked state. Run `20261128T075331Z-5d8d4fce` finds no other pending dependency/OS updates. Kernel/module/driver cohorts and installed product bytes are preserved.
+- The same run passes59 staging policy tests,15 native builder tests,16 Java helper tests (zero failures/errors/skips) and all18 native ABI/helper/module/JRE/provider/launcher stages. These build gates do not mount storage. Native image: `/srv/lurker-fresh-20261127/host-finish-20261128-cryptomator-image-01`,283 entries, manifest SHA256 `4a7576746b484a1da7bf42b4c95cccf3ba5847718c5ce4c2ddddedf42033c8a5`; native platform JAR `7108f9d84be58ce23fbd1faca89316992e745732b7cd305056d598edbb531247`. This is the one image to reuse across the next compatible backing batch. Logs/controls remain in its sibling `host-finish-20261128-cryptomator-image-01-freebsd-build`.
+- `be2d05e097be7a6be6a9e53a2f761e94e5b52232` enables FreeBSD Cryptomator in the core/model and uses private endpoint publication scheduling before any managed RPC. Held-directory/socket/process/peer/nonce authentication remains mandatory. A focused native socket test covers bind-before-chmod, absent endpoint and wrong node type. No cipher, KDF, format or workflow crypto profile changes.
+- Harness `a3ad8321e20c3ac4ee9c2daa1f2de1158a44a24b` first validates the actual native image against the exact source, then checks/tests/builds the workspace and runs the reviewed CLI payload harness. Run `20261128T075812Z-6d4d5f5f` passes real-image verification and workspace check, then fails a stale desktop test count (five formats expected, six now available). No encrypted fixture started in that failed run. `361d3c411d6f105dd39580821f8c7b9a7273cf65` updates that expectation.
+- Run `20261128T075953Z-0687de85`, source `361d3c411d6f105dd39580821f8c7b9a7273cf65`, passes actual-image verification, `cargo check --workspace --locked --offline`, `cargo test --workspace --locked --offline` (176 passed,0 failed,17 ignored), CLI/helper build, and the actual development CLI/core lifecycle. It creates a real vault, performs three Auto opens and three normal closes, writes/syncs the pinned Bitcoin/Ethereum/Transformer PDFs and page, reopens/verifies, appends and creates second.txt, then reopens and verifies all five final hashes. Seven CLI commands return0; no mount remains. UID/EUID1300; base native ZFS backing only. This does not qualify encrypted backing rows, privacy/namespace, canonical installed package, helper callbacks or shutdown.
+- Actual native close-worker request/reply identities are retained independently: workers3418,3433,3453 have distinct positive FSIDs, caller UID1300, nonce sources and the exact tested mount target; each identity check and normal unmount returns0. The core's live authenticated managed close and supervisor's natural-exit/closed-ACK checks govern success; receipt bytes alone are not release authority.
+- Frozen CLI/helper copies are in `/srv/lurker-fresh-20261127/host-finish-20261128-cryptomator-product-01/binaries/`, with build provenance for source361d3c4. CLI SHA256 `b7cf5a21dbe9095a03555712ecc879fb2a5ff8ca91f3ebb1af7bd797a0916c29`; helper `2a4346b7ab289eb758a85ec0859d21be6d56776b0614a82cea3f770e0ec70525`. Both copied bytes match original built bytes before/after copying; no later Cargo job intervened. They remain development artifacts until an administrator-controlled prefix/package is installed and tested.
+- `d650b8405bb0218e30a211f571aef4d671a27b80` completes native automatic build dispatch/cache inputs and explicit host FUSE3 dependency recording. Java FFM loads FUSE dynamically, so the native package must declare the owning FUSE3 package rather than relying on ELF NEEDED. Run `20261128T080528Z-f80e76cc` passes96 affected pure policy tests: orchestration20, native BSD package7, stager59, shared Cryptomator builder10. Core/Rust and the tested image are unchanged by this packaging-only commit.
+
+Safe private receipt archive under the canonical evidence root:
+`validation/native-cryptomator-product-receipts.tar`,59 files, SHA256
+`4d4089446f38c5f78474f8edae13702a3f1a675e50285692cf900fe57a74f024`.
+Per-file hashes are in `validation/native-cryptomator-product-index.json`.
+It includes original failed maintenance output, restored package locks, native image
+manifest/build logs, both final binary identities, CLI payload receipts/logs and
+the sanitized native worker identity index. Password files are excluded. Full
+run/source manifests and results are in `validation/runs/RUN_ID/`.
+
+### Native runner storage/lock correction
+
+Source review found that the runner resolves its job directory before taking its
+native `active-job` lock. The earlier runs symlink consequently placed the actual
+lock at `/srv/lurker-fresh-20261127/active-job`. All those jobs used that same
+resolved lock and the independent FreeBSD owner claim; current process/result
+inspection proved every job terminal and both possible locks absent before the
+correction. This is a corrected bookkeeping statement, not evidence of a second
+controller or permission to remove an old live lock.
+
+The normal native ZFS dataset
+`lurkerfresh20261127/host-finish-runs-20261128` now mounts at the original
+`/tmp/lurker-matrix-1300/runs` directory (mode0700, UID/GID1300; exec on,
+setuid/devices off). New job paths resolve to that original path, and the actual
+runner lock is again `/tmp/lurker-matrix-1300/active-job`. The first new job's
+owner record, PID2927, independently confirmed the restored namespace. Existing
+56 run/evidence entries remain linked to the prior preserved storage; no source
+or fixture was removed. The original storage link is retained as
+`runs-before-native-dataset-host-finish-20261128`. Evidence:
+`host-finish-20261128-lock-storage-correction/{preflight,result}.json` on the
+buildpool, also retained in the archive above. This dataset is intentional owned
+build storage, not a test filesystem/product pass.
+
 ## Per-filesystem checkpoint
 
 | Filesystem | Already done (carried under original identity) | Work completed in this run | Still remaining |
 | --- | --- | --- | --- |
-| ext4 | Installed native/container/device and admitted directory methods | Shared genuine Cryptomator pilot; preserved failed ciphertext | Actual ext4 Cryptomator backing/admission/delivery, failed writable reopen and broader shutdown |
+| ext4 | Installed native/container/device and admitted directory methods | Shared genuine Cryptomator pilot; preserved failed ciphertext | Actual encrypted ext4 Cryptomator backing/delivery, failed writable reopen and broader shutdown |
 | btrfs | Native formatter, final12 regular/GELI512 driver and primitives | Service composition11 and six platform regressions | Real custody/bootstrap/ACK/worker, core admission, encrypted containers/devices, reboot and package/frontends |
 | xfs | Native formatter, final12 regular/GELI512 driver and primitives | Same service/primitive controls | Remaining XFS-GUARDIAN, core custody, encrypted qualification, package/frontends |
 | ufs1 | Installed native/container/device and admitted directory methods | FREEBSD-CRYPTOMATOR-REAL shared pilot | UFS1 Cryptomator product/backing/delivery and broader shutdown |
-| ufs2 | Installed native/container/device and admitted directory methods | Shared genuine pilot | UFS2 Cryptomator backing/admission, product/delivery and broader shutdown |
-| hammer2 | Installed native/container/device and admitted directory methods | Shared genuine pilot | HAMMER2 Cryptomator backing/admission, candidate/delivery and broader shutdown |
-| ntfs | Installed native/container/device and admitted directory methods; settled PEFS/CryFS restrictions remain closed | Shared genuine pilot | NTFS Cryptomator backing/admission, delivery and broader shutdown |
-| exfat | Installed native/container/device and admitted directory methods; settled PEFS/CryFS restrictions remain closed | Shared genuine pilot | exFAT Cryptomator backing/admission, candidate/delivery and broader shutdown |
+| ufs2 | Installed native/container/device and admitted directory methods | Shared genuine pilot | Actual encrypted UFS2 Cryptomator backing, product/delivery and broader shutdown |
+| hammer2 | Installed native/container/device and admitted directory methods | Shared genuine pilot | Actual encrypted HAMMER2 Cryptomator backing, candidate/delivery and broader shutdown |
+| ntfs | Installed native/container/device and admitted directory methods; settled PEFS/CryFS restrictions remain closed | Shared genuine pilot | Actual encrypted NTFS Cryptomator backing, delivery and broader shutdown |
+| exfat | Installed native/container/device and admitted directory methods; settled PEFS/CryFS restrictions remain closed | Shared genuine pilot | Actual encrypted exFAT Cryptomator backing, candidate/delivery and broader shutdown |
 | zfs | Installed native/container/device and admitted directory methods; scoped configured VC/ZFS+gocryptfs reboot | Genuine small Cryptomator pilot on base native ZFS | Product/encrypted ZFS backing/delivery and broader method/layer shutdown |
 
 ## Accounted state and next actions
 
-At the post-pilot checkpoint, only base root/build pools/mounts are present; no Java, guardian, Cargo/rustc, fixture mount, MD or native session remains. Host runner lock absent. Failed/partial pilot directories, private credentials, all receipts and the protected ext4 ciphertext are intentionally retained for this owner. Temporary short directories contain closed sessions only; no path was force-removed. Existing shutdown hooks/target lists remain unchanged and activation remains absent. No reboot, force/repair, custom kernel or deep-memory operation ran.
+At the post-pilot checkpoint, only base root/build pools/mounts were present. The later checkpoint additionally retains the accounted native runner dataset above; no Java, guardian, Cargo/rustc, fixture mount, MD or native session remains. Host runner lock absent. Failed/partial pilot directories, private credentials, all receipts and the protected ext4 ciphertext are intentionally retained for this owner. Temporary short directories contain closed sessions only; no path was force-removed. Existing shutdown hooks/target lists remain unchanged and activation remains absent. No reboot, force/repair, custom kernel or deep-memory operation ran.
 
-Next: complete maintenance review before freezing a product; implement ordinary FreeBSD core/model/helper/builder/stager admission for the now-proved managed contract, qualify seven actual encrypted directory backings using one pinned image, continue real guardian/provider/core integration, diagnose the ext4 working copy and then stage justified broader shutdown cohorts. Full affected remote workspace/native/package/CLI/helper/desktop validation remains required after tracks converge. No user decision is currently required; these are unfinished authorized tasks, not a scope reduction or external blocker.
+Next: use the frozen CLI/helper and the single new native image for actual encrypted ext4/UFS1/UFS2/HAMMER2/NTFS/exFAT/ZFS directory backings, caller/privacy/namespace controls and persistence. Reuse the reviewed payload/namespace harness with a small native FreeBSD mount-snapshot adapter; do not infer FreeBSD identity from Linux mountinfo. Install any privileged test CLI/helper into an identified root-controlled prefix with matching hashes before elevation. Continue real guardian/provider/core integration, diagnose a separate ext4 working copy, and then stage justified broader shutdown cohorts. Full affected remote workspace/native/package/CLI/helper/desktop validation remains required after tracks converge. No user decision is currently required; these are unfinished authorized tasks, not a scope reduction or external blocker.
