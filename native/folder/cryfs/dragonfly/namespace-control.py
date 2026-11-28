@@ -24,12 +24,14 @@ def controlled(path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--target", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--target", action="store_true")
+    mode.add_argument("--finish-failed-targets", action="store_true")
     args = parser.parse_args()
     if platform.system() != "DragonFly" or os.getuid() != 1300 or os.geteuid() != 1300:
         raise RuntimeError("native login UID1300 required")
     here = Path(__file__).resolve().parent
-    control = here / ("target-control.c" if args.target else "namespace-control.c")
+    control = here / ("target-failure-close.c" if args.finish_failed_targets else "target-control.c" if args.target else "namespace-control.c")
     job = Path(os.environ["LURKER_TEST_JOB_DIR"])
     work = Path(os.environ["LURKER_NATIVE_CACHE_DIR"]) / ("namespace-" + job.name)
     work.mkdir(mode=0o700)
@@ -70,6 +72,10 @@ def main():
         controlled(installed)
         if sha(installed) != record["binary_sha256"]:
             raise RuntimeError("installed control differs")
+        if args.finish_failed_targets:
+            record["events"] = [json.loads(line) for line in run(["sudo","-n",installed]).splitlines()]
+            record["status"] = record["events"][-1]["status"]
+            return
         if args.target:
             # The native cached mount names are eighty-byte arrays. Keep every
             # target variant untruncated so the identity observation is useful.
