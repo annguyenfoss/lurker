@@ -132,11 +132,32 @@ pub(super) fn dispatch() -> Option<i32> {
                 let resolved = fs::canonicalize(path).map_err(|e| AppError::io("Resolve caller-local state", e))?;
                 serde_json::to_writer(std::io::stdout(), &resolved).map_err(|e| AppError::new(e.to_string()))?;
             }
-            Some("reserve") if args.len() == 6 => {
+            Some("clean") if args.len() == 5 => {
+                let source = fd(3)?;accessible(&source, &args[4])?;
+                if unsafe { libc::fchdir(source.as_raw_fd()) } != 0 { return Err(error("Enter held initialization")); }
+                for entry in fs::read_dir(".").map_err(|e| AppError::io("Inspect private initialization", e))? {
+                    let entry = entry.map_err(|e| AppError::io("Inspect initialization entry", e))?;
+                    let metadata = fs::symlink_metadata(entry.path()).map_err(|e| AppError::io("Inspect initialization type", e))?;
+                    if metadata.is_dir() { fs::remove_dir_all(entry.path()) } else { fs::remove_file(entry.path()) }
+                        .map_err(|e| AppError::io("Remove published initialization as caller", e))?;
+                }
+                source.sync_all().map_err(|e| AppError::io("Sync emptied initialization", e))?;
+                print!("{{\"cleaned\":true}}");
+            }
+            Some("reserve" | "probe") if args.len() == 6 => {
                 let parent = fd(3)?;let name = component(&args[4])?;accessible(&parent, &args[5])?;
-                let target = reserve(&parent, &name)?;
-                target.sync_all().and_then(|_| parent.sync_all()).map_err(|e| AppError::io("Sync reserved directory", e))?;
-                serde_json::to_writer(std::io::stdout(), &identity(&target)?).map_err(|e| AppError::new(e.to_string()))?;
+                if args[2] == "probe" {
+                    let mut metadata = std::mem::MaybeUninit::<libc::stat>::uninit();
+                    if unsafe { libc::fstatat(parent.as_raw_fd(), name.as_ptr(), metadata.as_mut_ptr(), libc::AT_SYMLINK_NOFOLLOW) } == 0
+                        || std::io::Error::last_os_error().raw_os_error() != Some(libc::ENOENT) {
+                        return Err(AppError::new("Vault destination must not already exist."));
+                    }
+                    serde_json::to_writer(std::io::stdout(), &identity(&parent)?).map_err(|e| AppError::new(e.to_string()))?;
+                } else {
+                    let target = reserve(&parent, &name)?;
+                    target.sync_all().and_then(|_| parent.sync_all()).map_err(|e| AppError::io("Sync reserved directory", e))?;
+                    serde_json::to_writer(std::io::stdout(), &identity(&target)?).map_err(|e| AppError::new(e.to_string()))?;
+                }
             }
             Some("publish") if args.len() == 9 => {
                 if args[3] == args[4] { return Err(AppError::new("Source and publication descriptors must differ.")); }
