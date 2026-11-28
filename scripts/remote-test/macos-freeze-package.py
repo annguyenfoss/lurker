@@ -64,6 +64,9 @@ def inventory(app, protected=False):
 
 
 record["dmg_sha256"] = sha(dmg)
+record["rust_ui_source_inputs"] = {str(path.relative_to(tree)): sha(path)
+    for base in [tree / "crates", tree / "apps"] for path in sorted(base.rglob("*")) if path.is_file()}
+record["rust_ui_source_inputs"].update({name: sha(tree / name) for name in ["Cargo.toml", "Cargo.lock"]})
 run(["/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", point, dmg])
 run(["/usr/bin/ditto", point / "Lurker.app", app])
 run(["/usr/bin/hdiutil", "detach", point])
