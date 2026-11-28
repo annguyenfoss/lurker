@@ -23,11 +23,11 @@ int main(int argc, char **argv)
     if (!size) {
         mib[2] = KERN_PROC_ALL; mib[3] = 0;
         size_t bytes = 0;
-        if (sysctl(mib, 4, NULL, &bytes, NULL, 0) || bytes > 16 * 1024 * 1024) return 1;
+        if (sysctl(mib, 3, NULL, &bytes, NULL, 0) || bytes > 16 * 1024 * 1024) return 1;
         bytes += 64 * sizeof(kp);
         struct kinfo_proc *all = calloc(1, bytes);
         if (!all) return 1;
-        if (sysctl(mib, 4, all, &bytes, NULL, 0) || bytes % sizeof(kp)) { free(all); return 1; }
+        if (sysctl(mib, 3, all, &bytes, NULL, 0) || bytes % sizeof(kp)) { free(all); return 1; }
         int found = 0;
         for (size_t i = 0; i < bytes / sizeof(kp); i++) {
             if (all[i].kp_pid == pid) { kp = all[i]; found++; }
