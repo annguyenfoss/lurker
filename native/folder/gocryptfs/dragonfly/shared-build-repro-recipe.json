@@ -1,0 +1,95 @@
+{
+  "suite": "dragonfly-shared-go-reproducible-build-and-native-lifecycle",
+  "privilege_route": "caller build and payload; trusted root native mount tool only; no archived allocator or authority service",
+  "build_jobs": 1,
+  "stages": [
+    {
+      "name": "shared-folder-builder-controls",
+      "commands": [
+        [
+          "{python}",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "scripts/tests",
+          "-p",
+          "test_folder_build.py",
+          "-v"
+        ]
+      ],
+      "timeout": 120
+    },
+    {
+      "name": "shared-go-build",
+      "commands": [
+        [
+          "env",
+          "PATH=/usr/local/go126/bin:/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin",
+          "GOTOOLCHAIN=local",
+          "GOTELEMETRY=off",
+          "GOENV=off",
+          "GOPROXY=off",
+          "GOSUMDB=off",
+          "GOCACHE=/home/adjutant/.cache/lurker/native-fresh-20261127-dragonflybsd/go-native-cache/build",
+          "GOMODCACHE=/home/adjutant/.cache/lurker/native-fresh-20261127-dragonflybsd/go-native-cache/mod",
+          "{python}",
+          "scripts/build-folder-backends.py",
+          "gocryptfs",
+          "--cache",
+          "{native_cache}/shared-folder-build",
+          "--output",
+          "{native_cache}/shared-folder-output",
+          "--jobs",
+          "1"
+        ]
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "shared-go-repeat-build",
+      "commands": [
+        [
+          "env",
+          "PATH=/usr/local/go126/bin:/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin",
+          "GOTOOLCHAIN=local",
+          "GOTELEMETRY=off",
+          "GOENV=off",
+          "GOPROXY=off",
+          "GOSUMDB=off",
+          "GOCACHE=/home/adjutant/.cache/lurker/native-fresh-20261127-dragonflybsd/go-native-cache/build",
+          "GOMODCACHE=/home/adjutant/.cache/lurker/native-fresh-20261127-dragonflybsd/go-native-cache/mod",
+          "{python}",
+          "scripts/build-folder-backends.py",
+          "gocryptfs",
+          "--cache",
+          "{native_cache}/shared-folder-build",
+          "--output",
+          "{native_cache}/shared-folder-repeat-output",
+          "--jobs",
+          "1"
+        ],
+        [
+          "{python}",
+          "-c",
+          "import hashlib,json,pathlib,sys; a,b=map(pathlib.Path,sys.argv[1:]); names=['gocryptfs','lurker-dragonfly-native']; hashes=lambda p: {n:hashlib.sha256((p/n).read_bytes()).hexdigest() for n in names}; x,y=hashes(a),hashes(b); assert x==y,(x,y); print(json.dumps({'status':'identical-repeat-builds','sha256':x}))",
+          "{native_cache}/shared-folder-output",
+          "{native_cache}/shared-folder-repeat-output"
+        ]
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "shared-go-mounted-lifecycle",
+      "commands": [
+        [
+          "env",
+          "LURKER_DFLY_GO_SHARED_OUTPUT={native_cache}/shared-folder-output",
+          "{python}",
+          "native/folder/gocryptfs/dragonfly/pilot.py"
+        ]
+      ],
+      "timeout": 600
+    }
+  ]
+}

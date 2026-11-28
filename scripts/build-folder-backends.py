@@ -265,7 +265,9 @@ def dragonfly_go_fuse(src: Path, workspace: Path, log, env) -> tuple[list[str], 
     for suffix in ("mod", "sum"):
         shutil.copyfile(src / f"go.{suffix}", workspace / f"dragonfly.{suffix}")
     flags = ["-modfile=" + str(workspace / "dragonfly.mod")]
-    run(["go", "mod", "edit", *flags, "-replace", f"{module}={fuse}"], src, log, env)
+    # Go retains replacement paths in binary build metadata even with -trimpath.
+    # The caller supplies this temporary source-relative alias for stable bytes.
+    run(["go", "mod", "edit", *flags, "-replace", f"{module}=./.lurker-dragonfly-go-fuse"], src, log, env)
     return flags, {DRAGONFLY_GO_FUSE_PATCH: sha256(snapshot)}, {
         "path": module, "version": info["Version"], "sum": info["Sum"],
         "go_mod_sum": info.get("GoModSum"),
@@ -633,6 +635,11 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
             elif source_system == "DragonFly":
                 workspace = Path(cleanup.enter_context(tempfile.TemporaryDirectory(prefix="dragonfly-go-fuse-", dir=cache)))
                 module_flags, fuse_patches, module = dragonfly_go_fuse(src, workspace, log, env)
+                alias = src / ".lurker-dragonfly-go-fuse"
+                if alias.exists() or alias.is_symlink():
+                    raise RuntimeError("Existing DragonFly Go-FUSE build alias must be reconciled: " + str(alias))
+                alias.symlink_to(workspace / "go-fuse", target_is_directory=True)
+                cleanup.callback(alias.unlink)
                 patches.update(fuse_patches)
                 tags = ["-tags", "without_openssl"]
                 native_manifest = {"go_fuse_module": module, "external_libraries": [],
