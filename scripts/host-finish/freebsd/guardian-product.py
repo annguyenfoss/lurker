@@ -14,7 +14,7 @@ import sys
 
 assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--attempt', type=int, default=2)
+parser.add_argument('--attempt', type=int, default=3)
 arguments = parser.parse_args()
 assert 1 <= arguments.attempt <= 99
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
@@ -119,7 +119,7 @@ try:
             stream.flush()
             os.fsync(stream.fileno())
         argv = [sys.executable, str(source / 'scripts/test-filesystem-cli.py'), '--binary', str(prefix / 'lurker'),
-                '--backend', 'geli', '--filesystem', filesystem, '--size-gb', size,
+                '--backend', 'geli', '--sudo-cli', '--filesystem', filesystem, '--size-gb', size,
                 '--root', str(output), '--mountpoint', str(mountpoint), '--auto-detect',
                 '--commit', product_source, '--payload-dir', str(base / 'payload'),
                 '--timeout', '180', '--freebsd-mount-snapshot', str(job / 'mount-snapshot'),
@@ -169,7 +169,7 @@ try:
         row['helper_normal_close'] = helper(close, filesystem + '-helper-close')
         idle(filesystem + '-final')
         before = digest(image)
-        overwrite = suite.terminal([str(prefix / 'lurker'), 'create', '--type', 'geli', '--filesystem', filesystem,
+        overwrite = suite.terminal(['/usr/local/bin/sudo', '-n', str(prefix / 'lurker'), 'create', '--type', 'geli', '--filesystem', filesystem,
                                     '--color=never', str(image), size], password, 180, output / (filesystem + '-overwrite-refusal.log'))
         assert overwrite['exit_code'] != 0 and not overwrite['timed_out'] and digest(image) == before
         row['overwrite_refused_unchanged'] = overwrite

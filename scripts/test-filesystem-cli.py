@@ -524,6 +524,8 @@ def main():
     parser.add_argument("--payload-dir", type=Path,
                         help="Common bitcoin.pdf, ethereum.pdf, transformer.pdf and page.txt inputs")
     parser.add_argument("--unprivileged", action="store_true")
+    parser.add_argument("--sudo-cli", action="store_true",
+                        help="Invoke the installed native CLI through noninteractive sudo; payload stays the caller")
     parser.add_argument("--timeout", type=int, default=240)
     parser.add_argument("--freebsd-mount-snapshot", type=Path)
     parser.add_argument("--namespace-probe", action="store_true")
@@ -533,6 +535,8 @@ def main():
     args = parser.parse_args()
     if args.mountpoint and args.mount_root:
         parser.error("--mountpoint and --mount-root are mutually exclusive")
+    if args.sudo_cli and args.unprivileged:
+        parser.error("--sudo-cli cannot be combined with --unprivileged")
     if args.namespace_probe and platform.system() != "Linux" and not args.freebsd_mount_snapshot:
         parser.error("Native namespace probe requires --freebsd-mount-snapshot on FreeBSD")
     if args.freebsd_privacy and (platform.system() != "FreeBSD" or not args.freebsd_mount_snapshot):
@@ -597,6 +601,7 @@ def main():
               "keyfile": str(keyfile) if keyfile else None,
               "keyfile_sha256": file_hash(keyfile) if keyfile else None,
               "unprivileged": args.unprivileged,
+              "sudo_cli": args.sudo_cli,
               "payload_dir": str(args.payload_dir.resolve()) if args.payload_dir else None,
               "input_sha256": {name: hashlib.sha256(data).hexdigest()
                                for name, data in expected.items()},
@@ -617,7 +622,7 @@ def main():
 
     def cli(action, operands):
         backend = "auto" if args.auto_detect and action == "mount" else args.backend
-        command = [str(binary), action, "--type", backend, "--color=never"]
+        command = (["/usr/local/bin/sudo", "-n"] if args.sudo_cli else []) + [str(binary), action, "--type", backend, "--color=never"]
         if action == "create" and args.cipher:
             command.extend(["--cipher", args.cipher])
         if action in {"create", "mount"} and keyfile:
