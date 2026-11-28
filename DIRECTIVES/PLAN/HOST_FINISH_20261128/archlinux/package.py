@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import shutil
+import tarfile
 from pathlib import Path
 import subprocess
 import sys
@@ -63,6 +64,23 @@ run('record-reused-crypto', stager + ['record', *common, '--kind', 'veracrypt-us
     '--directory', str(reused), '--upstream-revision', equivalence['original_commit'],
     '--output', str(reused / 'artifact-manifest.json')])
 backends['veracrypt-userspace'] = reused
+# Reuse the retained current Java SDK, never another distribution's Rust products.
+# The stager checks every helper source, locked JAR, patch and private runtime byte.
+sdk_archive = output.parent / 'cryptomator-sdk-e71-linux-x86_64.tar.gz'
+assert sha(sdk_archive) == '2e3ea3d71652932c79c724872fdbec4680eb9440defea6c58fd1c27e39c4657a'
+with tarfile.open(sdk_archive) as archive:
+    assert all(m.name == 'cryptomator' or m.name.startswith('cryptomator/') for m in archive)
+    archive.extractall(output / 'sdk', filter='data')
+sdk = output / 'sdk/cryptomator'
+assert sha(sdk / 'manifest.json') == '221618253157369d50264bedb777b0e48eea159c46a900bfc55d9a7ac7d05325'
+sdk_manifest = json.loads((sdk / 'manifest.json').read_text())
+for name, expected in sdk_manifest['files'].items():
+    assert sha(sdk / name) == expected, name
+receipt['cryptomator_reuse'] = {'archive_sha256': sha(sdk_archive),
+    'manifest_sha256': sha(sdk / 'manifest.json'), 'original_host': 'debian-core-01',
+    'original_source': 'e71db1bd6b2d76567fbf0e61cb826a88fa6df817',
+    'local_build_claimed': False}
+backends['cryptomator'] = sdk
 args = stager + ['stage', *common, '--binaries', str(binaries), '--binary-manifest', str(output / 'binaries.json')]
 for name in ['luks', 'luks1', 'veracrypt', 'gocryptfs', 'cryfs', 'cryptomator']:
     args += ['--select', name]

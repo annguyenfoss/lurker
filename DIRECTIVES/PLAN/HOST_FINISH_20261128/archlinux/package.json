@@ -8,7 +8,7 @@
           "{python}",
           "DIRECTIVES/PLAN/HOST_FINISH_20261128/archlinux/package.py",
           "/tmp/lurker-matrix-1300/runs/20261128T072229Z-83b7d121-archlinux",
-          "/srv/build/lurker-ufs1-archlinux/workspace/host-finish-20261128/package-v2"
+          "/srv/build/lurker-ufs1-archlinux/workspace/host-finish-20261128/package-v3"
         ]
       ],
       "timeout": 3600
