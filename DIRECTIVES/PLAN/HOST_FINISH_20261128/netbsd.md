@@ -127,33 +127,34 @@ not turn a hard task into a new subsystem project. Build a task-to-case ledger,
 batch compatible fixes and builds, and continue independent tasks when a shared
 dependency is pending. Commit source before dispatching remote jobs.
 
-### Execution order: ordinary work first; intrusive work last
+### Execution order: only deep-memory inspection or kernel injection/debugging last
 
-Finish all independent ordinary implementation, build/package, file-operation,
-permission and lifecycle work on THIS host before any assigned test/investigation
-that actually requires abrupt power loss, forced dismount/detach, live process
-memory inspection/modification, or kernel debugger/tracing/fault injection. The
-final section of this file is the execution gate for those operations; it takes
-precedence over the order in older controllers or referenced task descriptions.
-Split a mixed task by operation, not by filesystem or scary terminology.
+The user's exact rule is: **put only deep-memory inspection or kernel
+injection/debugging last** on this host. Classify the ACTUAL operation, not the
+name of the test. Power-loss, forced-dismount and crash tests stay in their normal
+assigned sequence UNLESS their execution genuinely needs those techniques. Their
+names alone are not a reason to defer them. This scheduling rule takes precedence
+over broader deferral wording in older controllers or notes.
 
-Keep normal logs/exit codes, reading existing crash reports or offline backtraces,
-source review, compilation, documented sysctl/module configuration, mlock checks,
-ordinary native mounts/unmounts, busy-close refusal, cooperative owned-process
-signals, dummy-worker/IPC tests and orderly VM shutdown/reboot in the ordinary
-sequence. A filesystem crash seen during normal file I/O does not itself turn
-that test into live memory/kernel debugging. Do not postpone an entire driver,
-filesystem or backend just because one optional diagnostic could be intrusive.
+Keep ordinary logs/exit codes, existing crash reports and offline backtraces,
+source review, compilation, supported diagnostic/trace capture, documented sysctl/
+module configuration, mlock checks, native mount/unmount, busy-close refusal,
+cooperative signals, dummy-worker/IPC fault tests, orderly VM shutdown and already
+assigned ordinary power-loss/forced-dismount/crash tests in the normal sequence.
+A daemon crash, a userspace debugging task, or a kernel-related filename does not
+by itself meet the deep-memory/kernel-injection/debugging criterion.
 
-If an ordinary case unexpectedly needs an intrusive operation to continue, stop
-at that boundary, preserve its fixture and record the exact operation/dependency
-in the final-stage queue. Complete other unblocked ordinary work first, then
-resume that operation and only the cases it blocks at the end of this host's
-work. Do not force-detach a stuck fixture as an early cleanup shortcut. Retained
-sessions are accounted resources, not permission to erase failed evidence.
-This changes order, not assigned scope or acceptance: no new power-loss/force/
-debugger campaign, no revival of cut kernel work, and no relaxation of normal
-close/persistence requirements. Ask the user before genuinely expanding scope.
+If a task actually reaches that boundary, preserve its fixture and queue only the
+deep-memory or kernel-injection/debugging operation for the final stage below.
+Complete other unblocked normal work first; carry only tests that truly depend on
+that queued operation into the late stage. Do not postpone the whole filesystem,
+backend or all fault tests. An assigned forced-dismount test is distinct from
+forcing away a failed fixture merely to hide a normal-close failure.
+
+This changes scheduling only: it adds no power-loss, forced-dismount, crash or
+debugger campaign and revives no cut kernel work. Existing disposable-fixture,
+normal-close acceptance and no-Buran-reboot/shutdown rules remain binding. New
+scope still requires the user's answer before expansion.
 
 ### Execution sequence: fixture ownership before idle-gated supplements
 
@@ -453,26 +454,26 @@ external push or public release without a separate user instruction.
   that expansion; continue independent listed work. New findings alone do not
   silently authorize a broader project.
 
-## Final stage — only actually required intrusive operations
+## Final stage — only deep-memory inspection or kernel injection/debugging
 
-This stage starts after this host's independent ordinary work and its ordinary
-validation/report checkpoint. It is not a mandatory extra test suite.
+Start this stage after this host's independent normal work and its validation/
+report checkpoint. No extra stage is needed if no assigned operation meets the
+criterion. Power-loss, forced-dismount or crash tests are not placed here merely
+because of their name or because they might theoretically need debugging.
 
-The reviewed ZFS alias continuation, real registry-lock/identity controls,
-ordinary busy-export refusal and configured shutdown/reboot are ordinary work;
-keep them in their existing dependency order, including safe resolution of the
-retained fixture before the idle-gated supplements. Do not defer these merely
-because they involve a shutdown hook or CGD. Only an actually required intrusive
-force/power/live-memory/kernel-debug continuation goes here, after all independent
-ordinary work. If retained storage blocks an ordinary case, record that dependency
-and preserve the storage; do not force export/import/detach to pass the idle gate.
+Keep the reviewed ZFS alias continuation, registry-lock/identity checks,
+busy-export refusal and configured shutdown/reboot in their existing normal
+dependency order. Resolve the retained fixture through its reviewed lifecycle
+before idle-gated supplements. Only a genuinely needed deep-memory inspection or
+kernel injection/debugging continuation goes here. Ordinary assigned crash/force/
+power tests are not deferred by name; none is newly assigned. Never force import/
+export/detach merely to bypass the idle gate or hide a failure.
 
-Before running any queued operation, record the exact assigned task/tag, actual
-operation, why ordinary evidence is insufficient, owned disposable fixture,
-prerequisites and recovery/cleanup plan. Ensure it is already authorized/in scope;
-new scope still requires the user's answer. Run the queued operation and affected
-dependent validation only, retain the original failure, and report it separately
-from ordinary results. Existing no-kernel-invention and no-Buran-reboot rules
-remain binding. If no qualifying operation is needed, report this stage not needed
-and finish without adding work. Pending late tasks remain explicitly pending;
-the ordinary-stage checkpoint is not a claim that the whole assignment is done.
+For each queued operation record the exact assigned tag, what deep-memory or
+kernel-injection/debugging technique is actually required, why ordinary evidence
+is insufficient, owned disposable fixture and recovery/cleanup plan. Verify it
+remains in the agreed scope. Run that operation and only its dependent validation;
+retain failures and distinguish them from successful normal-close evidence. New
+scope requires the user's answer; cut kernel inventions remain excluded. Pending
+late work stays explicitly pending in the handback. A normal-stage milestone is
+not full task completion while a required late operation remains outstanding.
