@@ -1,9 +1,25 @@
-# macOS host finish — completed
+# macOS host finish — strict validation continuation
 
-All ten assigned task tags are done within the scopes below. The exact installed
-CLI/helper/native desktop package and affected regressions passed on Buran.
-There is no pending assigned test, dependency or late debugging operation.
+The user requested completion of the stricter follow-up validation identified by
+read-only review. Seven named tasks retain their completed scoped results;
+BTRFS-QUALIFICATION and MAC-XFS-INSTALLED await actual shipped release-desktop
+storage workflows, and CRYFS-EXFAT-EIO awaits a source-pristine comparator.
+The earlier CLI/backend/callback passes below remain valid; their original
+blanket completion claim did not establish those stricter boundaries.
 No capability rating was changed. Buran was never rebooted or shut down.
+
+Continuation preflight `20261128T141242Z-220b0d28` verifies the frozen bundle is
+unchanged, the original boot remains current, no runner/storage job is active,
+and only the six already-inventoried negative guardians remain. Native UI access
+reports Accessibility/event posting/screen capture denied. A separately prepared,
+administrator-owned external UI tool is installed at
+`/usr/local/libexec/lurker-qualification/release-ui-20261128/Lurker Release UI Qualification.app`;
+run `20261128T141437Z-c2a95bbb` compiled/signed/launched it and confirmed the same
+permission boundary. The user has been asked to enable its ordinary macOS
+permissions; no privacy database, boot or security policy was altered.
+A pristine pinned CryFS build is running as `20261128T141614Z-ca8ad6d4`, with
+external LLVM19 and pkg-config selection, without changing upstream source.
+The sections below record the preceding completed host batch and its limits.
 
 Branch: `host-finish-20261128-macos`.
 Handoff: `c8148ab2010aad831da7984e3ccf965fa08d32ae`.
