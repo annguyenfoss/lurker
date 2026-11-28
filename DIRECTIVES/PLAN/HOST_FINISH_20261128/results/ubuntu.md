@@ -1,4 +1,4 @@
-# Ubuntu host finish — NTFS qualified; UFS2 remedial gate pending
+# Ubuntu host finish — NTFS qualified; UFS2 blocked on shared remedy
 
 Branch: `host-finish-20261128-ubuntu`. Handoff baseline:
 `c8148ab2010aad831da7984e3ccf965fa08d32ae` (all eleven handoffs verified).
@@ -179,6 +179,41 @@ Final audit: no plaintext/backing test mounts, loop devices, crypto mappings,
 backend/helper/root workers or user session records. All launched Ubuntu jobs
 are terminal; native runner lock is absent. Root free5,236,695,040 bytes,
 build8,484,012,032, evidence3,472,699,392; guest RAM4GiB/no swap. The shared
-Ubuntu claim remains owned pending the UFS2 remedial handoff. Next action is to
+Ubuntu claim is released after the terminal job/resource/custody reconciliation;
+closed fixtures and failure evidence retain their recorded ownership and paths.
+Next action is to
 review Fedora's named remedial commit/provenance, then dispatch only the affected
 Ubuntu UFS2 verification, without reopening completed NTFS work.
+
+
+## Blocked handoff
+
+The same shared-remedy dependency remained after three consecutive goal turns.
+The most recent audit inspected Fedora's actual committed branch head
+`17d82b71066b2721822a7cbba9d1e01d1078d548`, its working tree and coordination
+record, and the completed upstream-control results. No named remedial candidate
+or agreed limitation disposition has been published. Both Ubuntu and Fedora's
+native runner locks are absent; there is no verified live runner to wait on.
+The Ubuntu worktree is clean after this report commit.
+
+The controlling Ubuntu handoff assigns shared UFS2 diagnosis/remedy ownership to
+Fedora and instructs Ubuntu to reproduce/requalify only the identified remedial
+candidate. Implementing another allocator patch would conflict with that scope.
+All independent assigned NTFS work is complete. Therefore the remaining two UFS2
+tags are blocked on an external owner handoff, rather than treated as complete or
+replaced with narrower tests.
+
+Unblock input: a named, committed, agreed userspace remedy with source/patch pins,
+build/install recipe and applicable checks/evidence, or a precise disposition
+from the shared owner; a disposition changing required scope additionally needs
+the user's decision. Review/cherry-pick only the required named commit, regain
+exclusive Ubuntu ownership, revalidate resources/package/driver custody, then
+perform the affected Ubuntu UFS2 installed verification. Preserve originals.
+
+The final read-only reconciliation again found the expected installed package,
+unchanged boot, no native runner lock, test mounts, loops, mappers or backend/root
+workers. Both failed-original archive and ciphertext whole-file hashes still
+match. Receipt: `checkpoints/blocked-host-custody.json`; live runner observations:
+`dependency-observations/{ubuntu,fedora}-live-runner-check.json`. Evidence/build
+ext4 mounts, closed NTFS fixtures, package/cache and original UFS2 failure material
+remain intentionally retained. No running job was stopped or restarted.
