@@ -119,7 +119,7 @@ try:
             'payload_harness': str(harness), 'payload_harness_sha256': sha(harness),
             'sdk_donor': receipt['cryptomator_reuse'],
             'backing': {k: backing[k] for k in ['backend', 'source', 'keyfile', 'keyfile_sha256']},
-            'protected_payload_sha256': backing['final_sha256'], 'new_cipher_parent': 'Namespace vaults',
+            'protected_payload_sha256': backing['verify_sha256'], 'new_cipher_parent': 'Namespace vaults',
             'cryptomator_helper_jar_sha256': sha(prefix / 'libexec/lurker/backends/cryptomator/mods/lurker-cryptomator-1.0.0.jar')}
     p = root / 'namespace-plan.json'; p.write_text(json.dumps(plan, indent=2) + '\n')
     run('namespace', [sys.executable, here / 'namespace.py', p], timeout=1800)

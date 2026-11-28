@@ -1,0 +1,15 @@
+{
+  "suite": "archlinux-ntfs-installed",
+  "stages": [
+    {
+      "name": "installed-acceptance",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/archlinux/installed.py"
+        ]
+      ],
+      "timeout": 7200
+    }
+  ]
+}
