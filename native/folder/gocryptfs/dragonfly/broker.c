@@ -172,12 +172,58 @@ static int ready(int fd, const char *expected)
     return used == sizeof(bytes) && !memcmp(bytes, expected, sizeof(bytes));
 }
 
+#ifdef BROKER_HELD_CLOSE_CONTROL
+/* Ordinary native API control, not a product fallback for unsafe ancestry.
+ * The child alone pins the mounted root as cwd. The parent closes its duplicate
+ * before allowing the syscall, so any EBUSY is not caused by a parent-held FD.
+ */
+static int held_close_control(void)
+{
+    struct statfs identity;
+    int fd = open(target, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0 || fstatfs(fd, &identity) ||
+        memcmp(&identity.f_fsid, &mounted_fsid, sizeof(fsid_t))) die("held_close_identity");
+    int go[2], result[2];
+    if (pipe(go) || pipe(result)) die("held_close_pipe");
+    pid_t pid = fork();
+    if (pid < 0) die("held_close_fork");
+    if (!pid) {
+        close(go[1]); close(result[0]);
+        char byte;
+        int observed[2];
+        if (read(go[0], &byte, 1) != 1 || fchdir(fd)) _exit(125);
+        close(fd); close(go[0]);
+        errno = 0;
+        observed[0] = unmount(".", 0);
+        observed[1] = errno;
+        if (write(result[1], observed, sizeof(observed)) != sizeof(observed)) _exit(126);
+        _exit(0);
+    }
+    close(fd); close(go[0]); close(result[1]);
+    if (write(go[1], "G", 1) != 1) die("held_close_start");
+    close(go[1]);
+    int observed[2], status;
+    if (read(result[0], observed, sizeof(observed)) != sizeof(observed) ||
+        waitpid(pid, &status, 0) != pid || !WIFEXITED(status) || WEXITSTATUS(status)) die("held_close_result");
+    close(result[0]);
+    if (!observed[0]) { event("held_close_succeeded", 0); return 1; }
+    event("held_close_refused", observed[1]);
+    return 0;
+}
+#endif
+
 static int request_close(void)
 {
     if (!unmounted) {
         if (!mount_identity(0)) { event("mount_identity_unknown_retained", ESTALE); return 0; }
         event("unmount_enter", 0);
+#ifdef BROKER_HELD_CLOSE_CONTROL
+        if (!held_close_control()) {
+#endif
         if (unmount(target, 0)) { event("close_refused_retained", errno); return 0; }
+#ifdef BROKER_HELD_CLOSE_CONTROL
+        }
+#endif
         unmounted = 1;
     }
     for (int i = 0; i < 450 && !child_done(); i++) {

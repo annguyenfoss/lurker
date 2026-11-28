@@ -55,7 +55,9 @@ def main():
         run(["/usr/bin/install", "-o", "root", "-g", "wheel", "-m", "0555", args.result.parent / name, prefix / name])
     manifest = {"source": args.source, "build_result": str(args.result), "sha256": expected,
                 "phase": "staged-native-pilot-only", "installed_product": False,
-                "inputs": record["inputs"], "native_test_counts": record["native_test_counts"]}
+                "inputs": record["inputs"], "native_test_counts": record["native_test_counts"],
+                "components": record.get("components", {name:{"source":args.source} for name in expected}),
+                "native_controls_reused_from": record.get("native_controls_reused_from")}
     temporary = Path(os.environ["LURKER_TEST_JOB_DIR"]) / "pilot-manifest.json"
     temporary.write_text(json.dumps(manifest, indent=2) + "\n")
     run(["/usr/bin/install", "-o", "root", "-g", "wheel", "-m", "0444", temporary, prefix / "manifest.json"])
