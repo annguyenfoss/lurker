@@ -48,9 +48,9 @@ def command(args):
     result = subprocess.run(args, capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, (args,result.stderr)
     return dict(command=args,exit_code=result.returncode,stdout=result.stdout,stderr=result.stderr)
-loops = command(['/usr/bin/sudo','-n','/usr/sbin/losetup','--list','--json'])
+loops = command(['/usr/bin/sudo','-n','/usr/bin/losetup','--list','--json'])
 assert not json.loads(loops['stdout']).get('loopdevices',[])
-mappers = command(['/usr/bin/sudo','-n','/usr/sbin/dmsetup','ls'])
+mappers = command(['/usr/bin/sudo','-n','/usr/bin/dmsetup','ls'])
 assert not mappers['stdout'].strip() or mappers['stdout'].strip() == 'No devices found'
 mounts = Path('/proc/self/mountinfo').read_text().splitlines()
 assert not any('/acceptance-' in line or '/tmp/lurker-host-finish-gentoo-ntfs-' in line for line in mounts)
@@ -75,7 +75,7 @@ for name,value in manifest['files'].items():
     else: assert path.is_symlink() and os.readlink(path)==value['symlink'],name
     for p in [path.resolve(),*path.resolve().parents]:
         s=p.stat(); assert s.st_uid==0 and not s.st_mode&0o022,p
-module=Path(subprocess.check_output(['/usr/sbin/modinfo','-n','ntfs3'],text=True).strip())
+module=Path(subprocess.check_output(['/usr/bin/modinfo','-n','ntfs3'],text=True).strip())
 identity=dict(kernel=os.uname().release,boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
               ntfs3_module={'path':str(module),'sha256':sha(module)},formatter={'path':'/usr/bin/mkntfs','sha256':sha('/usr/bin/mkntfs')})
 capabilities=command([str(prefix/'bin/lurker-helper'),'capabilities'])
