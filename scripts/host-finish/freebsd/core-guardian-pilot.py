@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Install a native core test ELF before its privileged new-filesystem pilot."""
+import argparse
 import hashlib
 import json
 import os
@@ -10,14 +11,18 @@ import stat
 import subprocess
 
 assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--attempt', type=int, default=2)
+arguments = parser.parse_args()
+assert 1 <= arguments.attempt <= 99
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
 assert json.loads((job.parents[1] / 'active-job/owner.json').read_text())['job'] == str(job)
 base = Path('/srv/lurker-fresh-20261127')
-output = base / 'host-finish-20261128-core-guardian-pilot-01'
+output = base / f'host-finish-20261128-core-guardian-pilot-{arguments.attempt:02d}'
 output.mkdir(mode=0o700)
 image = base / 'host-finish-20261128-guardian-image-03'
 driver = Path('/usr/local/sbin/lklfuse-host-guardian')
-prefix = Path('/usr/local/libexec/lurker-host-finish-20261128-core-guardian01')
+prefix = Path(f'/usr/local/libexec/lurker-host-finish-20261128-core-guardian{arguments.attempt:02d}')
 test = prefix / 'lurker-core-tests'
 
 

@@ -582,6 +582,7 @@ mod tests {
         use crate::CreateFilesystem;
         use std::io::Write;
         use std::os::fd::AsRawFd;
+        use std::os::unix::fs::PermissionsExt;
         super::super::super::require_root().unwrap();
         let owner = crate::new_filesystem::invoking_owner().unwrap();
         assert_eq!(owner.uid, 1300);
@@ -594,6 +595,7 @@ mod tests {
             .tempdir_in("/srv/lurker-fresh-20261127")
             .unwrap()
             .keep();
+        fs::set_permissions(&work, fs::Permissions::from_mode(0o700)).unwrap();
         println!("CORE_GUARDIAN_FIXTURE={}", work.display());
         let payload_script = Path::new("/usr/local/libexec/lurker-native-fresh-20261127-final-scripts/native-caller-payload.py");
         let payload_helper = payload_script.with_file_name("test-mounted-payload.py");
@@ -659,6 +661,8 @@ mod tests {
                 .tempdir_in("/tmp")
                 .unwrap()
                 .keep();
+            // This is a newly created, unmounted underlay, before acquisition.
+            fs::set_permissions(&target, fs::Permissions::from_mode(0o700)).unwrap();
             let underlay = OpenOptions::new()
                 .read(true)
                 .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
