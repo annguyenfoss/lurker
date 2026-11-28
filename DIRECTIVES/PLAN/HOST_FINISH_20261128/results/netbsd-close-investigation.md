@@ -15,6 +15,12 @@ not mean both defects are repaired. No new kernel work, automatic retry,
 replacement process monitor or recovery protocol was introduced. The prior run
 03 report, original ZFS/reboot qualifications and support ratings are unchanged.
 
+No further eligible repair is currently identified within Lurker's upstream-based
+scope. Reopen the CryFS investigation if the original refusal recurs with useful
+process/query diagnostics; reconsider NTFS when an applicable upstream remedy
+becomes available. These are conditions for new work, not queued implementation
+tasks or promises that either remaining uncertainty can be resolved by Lurker.
+
 ## Evidence and fixed inputs
 
 Private local evidence root `E4`:
