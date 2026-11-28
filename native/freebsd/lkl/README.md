@@ -456,3 +456,10 @@ and native terminal exit status for RETIRE. A saved file alone supplies no relea
 authority. Product core must first persist this context after checking its
 independent launch/source/target/component identities; that integration remains
 guarded. The discovery-only prototype RPC remains available for native controls.
+
+The optional native spawn primitive `lfbg_spawn_worker_native` reserves FUSE5
+in addition to channel3/source4. It is root-only and accepts only a native
+read-write FUSE character descriptor, distinct from every input. The private
+worker must seal all three before account lookup/drop; no descriptor6 or higher
+may reach the engine. The default spawn/prepare wrappers still inherit only3/4.
+This primitive alone does not enable a privileged mount or change admission.

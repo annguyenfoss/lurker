@@ -80,6 +80,14 @@ int main(int argc,char **argv) {
         parsed=77;CHECK(lfbw_uid(invalid[i],&parsed)<0 && parsed==77);
     }
     CHECK(lfbw_drop("1300")<0); /* ordinary callers cannot enter the root drop path */
+    int native_fuse=open("/dev/fuse",O_RDWR|O_CLOEXEC);
+    CHECK(native_fuse>=0 && !lfbg_native_fuse_fd(native_fuse));
+    pid_t forbidden=77;
+    CHECK(lfbg_spawn_worker_native(NULL,native_fuse,&forbidden)==LFBG_SPAWN_FAILED && forbidden==-1 && errno==EPERM);
+    CHECK(!close(native_fuse));
+    int not_fuse=open("/dev/null",O_RDWR|O_CLOEXEC);
+    CHECK(not_fuse>=0 && lfbg_native_fuse_fd(not_fuse)<0 && errno==ENOTTY);
+    CHECK(!close(not_fuse));
     struct statfs *rows=NULL;int count=lfbn_table(&rows);
     CHECK(count>0 && count<8192 && rows!=NULL);
     char active_source[MNAMELEN];memcpy(active_source,rows[0].f_mntfromname,sizeof(active_source));free(rows);

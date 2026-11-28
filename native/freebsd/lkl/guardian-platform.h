@@ -213,14 +213,28 @@ static inline int lfbg_root_executable(const char *path) {
  * The caller must retain that child and session/source custody. Never
  * retry an uncertain close or treat a cleanup error as "nothing spawned".
  */
-static inline int lfbg_spawn_worker(const struct lfbg_spawn_inputs *in,
-                                    pid_t *child) {
+/* Narrow native capability for a root-owned mount helper. A FUSE descriptor is
+ * neither a regular source nor an arbitrary extra inherited file. The root
+ * bootstrap opens it itself; the worker must seal it before dropping IDs. */
+static inline int lfbg_native_fuse_fd(int fd) {
+    struct stat metadata;char name[SPECNAMELEN+1];
+    int flags=fcntl(fd,F_GETFL);
+    if(flags<0 || fstat(fd,&metadata)<0)return -1;
+    if(!S_ISCHR(metadata.st_mode) || (flags&(O_ACCMODE|O_APPEND))!=O_RDWR ||
+        !devname_r(metadata.st_rdev,S_IFCHR,name,sizeof(name)) || strncmp(name,"fuse",4)) {
+        errno=ENOTTY;return -1;
+    }
+    for(const char *p=name+4;*p;++p)if(*p<'0' || *p>'9'){errno=ENOTTY;return -1;}
+    return 0;
+}
+static inline int lfbg_spawn_worker_native(const struct lfbg_spawn_inputs *in,
+                                           int native_fuse,pid_t *child) {
     struct kinfo_proc process;
     size_t process_length = sizeof(process);
     int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()};
     struct stat source, status, log, executable_before, executable_after;
     int have_executable;
-    int copies[4] = {-1, -1, -1, -1}, null_fd = -1;
+    int copies[5] = {-1, -1, -1, -1, -1}, null_fd = -1;
     int actions_live = 0, attr_live = 0, error = 0, rc;
     posix_spawn_file_actions_t actions;
     posix_spawnattr_t attr;
@@ -228,11 +242,17 @@ static inline int lfbg_spawn_worker(const struct lfbg_spawn_inputs *in,
     sigset_t mask, defaults;
     if (!child) { errno = EINVAL; return -1; }
     *child = -1;
+    if(native_fuse < -1){errno=EINVAL;return LFBG_SPAWN_FAILED;}
+    if(native_fuse>=0 && (getuid()!=0 || geteuid()!=0)) {errno=EPERM;return LFBG_SPAWN_FAILED;}
     if (!in || !in->executable || in->executable[0] != '/' || !in->argv ||
         !in->argv[0] || strcmp(in->argv[0], in->executable) ||
         !in->environment || in->status_fd < 0 ||
         in->status_fd == in->channel_fd || in->status_fd == in->source_fd ||
         in->status_fd == in->log_fd) { errno = EINVAL; return -1; }
+    if(native_fuse>=0 && (native_fuse==in->channel_fd || native_fuse==in->source_fd ||
+        native_fuse==in->status_fd || native_fuse==in->log_fd || lfbg_native_fuse_fd(native_fuse)<0)) {
+        errno=EINVAL;return LFBG_SPAWN_FAILED;
+    }
     memset(&process, 0, sizeof(process));
     if (sysctl(mib, 4, &process, &process_length, NULL, 0) < 0) return -1;
     if (process_length != sizeof(process) || process.ki_numthreads != 1) {
@@ -265,6 +285,10 @@ static inline int lfbg_spawn_worker(const struct lfbg_spawn_inputs *in,
     if (null_fd < 0) { error = errno; goto done; }
     copies[3] = fcntl(null_fd, F_DUPFD_CLOEXEC, 16);
     if (copies[3] < 0) { error = errno; goto done; }
+    if(native_fuse>=0) {
+        copies[4]=fcntl(native_fuse,F_DUPFD_CLOEXEC,16);
+        if(copies[4]<0){error=errno;goto done;}
+    }
     if ((rc = posix_spawn_file_actions_init(&actions))) { error = rc; goto done; }
     actions_live = 1;
     if ((rc = posix_spawnattr_init(&attr))) { error = rc; goto done; }
@@ -284,7 +308,8 @@ static inline int lfbg_spawn_worker(const struct lfbg_spawn_inputs *in,
     LFBG_SPAWN_STEP(posix_spawn_file_actions_adddup2(&actions, copies[2], 2));
     LFBG_SPAWN_STEP(posix_spawn_file_actions_adddup2(&actions, copies[0], 3));
     LFBG_SPAWN_STEP(posix_spawn_file_actions_adddup2(&actions, copies[1], 4));
-    LFBG_SPAWN_STEP(posix_spawn_file_actions_addclosefrom_np(&actions, 5));
+    if(native_fuse>=0)LFBG_SPAWN_STEP(posix_spawn_file_actions_adddup2(&actions,copies[4],5));
+    LFBG_SPAWN_STEP(posix_spawn_file_actions_addclosefrom_np(&actions,native_fuse>=0?6:5));
     LFBG_SPAWN_STEP(posix_spawn(&spawned, in->executable, &actions, &attr,
                                in->argv, in->environment));
     *child = spawned;
@@ -304,7 +329,7 @@ static inline int lfbg_spawn_worker(const struct lfbg_spawn_inputs *in,
 done:
     if (attr_live && (rc = posix_spawnattr_destroy(&attr)) && !error) error = rc;
     if (actions_live && (rc = posix_spawn_file_actions_destroy(&actions)) && !error) error = rc;
-    for (unsigned i = 0; i < 4; ++i)
+    for (unsigned i = 0; i < 5; ++i)
         if (copies[i] >= 0 && LFBG_CLOSE_INTERNAL(copies[i]) < 0 && !error) error = errno;
     if (null_fd >= 0 && LFBG_CLOSE_INTERNAL(null_fd) < 0 && !error) error = errno;
     if (error) {
@@ -313,16 +338,25 @@ done:
     }
     return LFBG_SPAWN_STARTED;
 }
+/* The existing channel3/source4 contract stays the default. Extra native FUSE5
+ * is an explicit root-only bootstrap capability, never inferred from a child. */
+static inline int lfbg_spawn_worker(const struct lfbg_spawn_inputs *in,pid_t *child) {
+    return lfbg_spawn_worker_native(in,-1,child);
+}
 /* First worker action, before any library/helper startup. A later exec must
  * never carry either the private channel or held provider into another image.
  */
-static inline int lfbg_worker_fds_prepare(void) {
-    if (lfbg_connected_stream(3) < 0) return -1;
-    for (int fd = 3; fd <= 4; ++fd) {
+static inline int lfbg_worker_fds_prepare_native(int native_fuse) {
+    if((native_fuse!=0 && native_fuse!=1) || lfbg_connected_stream(3)<0) {errno=EINVAL;return -1;}
+    if(native_fuse && lfbg_native_fuse_fd(5)<0)return -1;
+    for (int fd = 3; fd <= (native_fuse?5:4); ++fd) {
         int flags = fcntl(fd, F_GETFD);
         if (flags < 0 || fcntl(fd, F_SETFD, flags | FD_CLOEXEC) < 0) return -1;
     }
     return 0;
+}
+static inline int lfbg_worker_fds_prepare(void) {
+    return lfbg_worker_fds_prepare_native(0);
 }
 
 enum lfbg_peer_kind { LFBG_PUBLIC_LIVE = 1, LFBG_OWNED_PROGRESS = 2 };
