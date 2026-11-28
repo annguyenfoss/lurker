@@ -451,8 +451,15 @@ def payload_phase(mountpoint, expected, phase, filesystem=None, backend=None, so
             payload_write(mountpoint / "Lurker payload/second.txt", SECOND)
     result[phase + "_sha256"] = verify_payload(mountpoint, expected)
     if privacy_receipt:
-        if mountpoint.parent != Path("/tmp"):
-            raise RuntimeError("Privacy control requires a direct /tmp mount without private ancestors")
+        # A root-controlled native mount parent may replace /tmp, but every
+        # ancestor must remain traversable by the unrelated account. Otherwise
+        # a private parent could manufacture a filesystem privacy pass.
+        for ancestor in mountpoint.parents:
+            metadata = ancestor.stat()
+            if not metadata.st_mode & 0o001:
+                raise RuntimeError("Privacy control requires traversable ancestors")
+            if ancestor != Path("/tmp") and (metadata.st_uid != 0 or metadata.st_mode & 0o022):
+                raise RuntimeError("Privacy control requires root-controlled ancestors")
         code = '''import errno, json, os, sys
 from pathlib import Path
 p = Path(sys.argv[1])
@@ -509,6 +516,8 @@ def main():
     parser.add_argument("--root", type=Path, default=Path(tempfile.gettempdir()))
     parser.add_argument("--mount-root", type=Path,
                         help="Separate plaintext mount parent for directory backing-store tests")
+    parser.add_argument("--mountpoint", type=Path,
+                        help="Existing empty caller-owned mode0700 native mountpoint")
     parser.add_argument("--size-gb", default="0.5")
     parser.add_argument("--commit", required=True)
     parser.add_argument("--pdf", type=Path)
@@ -522,6 +531,8 @@ def main():
                         help="Existing private caller-owned recovery credential; never logged")
     parser.add_argument("--freebsd-privacy", action="store_true")
     args = parser.parse_args()
+    if args.mountpoint and args.mount_root:
+        parser.error("--mountpoint and --mount-root are mutually exclusive")
     if args.namespace_probe and platform.system() != "Linux" and not args.freebsd_mount_snapshot:
         parser.error("Native namespace probe requires --freebsd-mount-snapshot on FreeBSD")
     if args.freebsd_privacy and (platform.system() != "FreeBSD" or not args.freebsd_mount_snapshot):
@@ -540,7 +551,14 @@ def main():
     parent = args.root.resolve(strict=True)
     directory = Path(tempfile.mkdtemp(prefix="lurker-fs-cli-", dir=parent))
     directory.chmod(0o700)
-    if args.mount_root:
+    if args.mountpoint:
+        metadata = args.mountpoint.lstat()
+        if (not stat.S_ISDIR(metadata.st_mode) or metadata.st_uid != os.geteuid()
+                or stat.S_IMODE(metadata.st_mode) != 0o700
+                or os.path.ismount(args.mountpoint) or any(args.mountpoint.iterdir())):
+            raise ValueError("Explicit mountpoint must be empty, unmounted, caller-owned mode0700")
+        mountpoint = args.mountpoint.resolve(strict=True)
+    elif args.mount_root:
         mountpoint = Path(tempfile.mkdtemp(
             prefix="lurker-fs-mount-", dir=args.mount_root.resolve(strict=True)))
         mountpoint.chmod(0o700)
