@@ -91,6 +91,12 @@ fn reserve(parent: &File, name: &CStr) -> AppResult<File> {
     directory(parent, name)
 }
 
+fn accessible(file: &File, path: &std::ffi::OsStr) -> AppResult<()> {
+    let reopened = File::open(path).map_err(|e| AppError::io("Caller cannot access publication pathname", e))?;
+    if identity(file)? != identity(&reopened)? { return Err(AppError::new("Publication pathname changed.")); }
+    Ok(())
+}
+
 pub(super) fn dispatch() -> Option<i32> {
     let args: Vec<_> = std::env::args_os().collect();
     if args.get(1).and_then(|s| s.to_str()) != Some("--lurker-dragonfly-folder-files") { return None; }
@@ -111,15 +117,16 @@ pub(super) fn dispatch() -> Option<i32> {
             Ok(file)
         };
         match args.get(2).and_then(|s| s.to_str()) {
-            Some("reserve") if args.len() == 5 => {
-                let parent = fd(3)?;let name = component(&args[4])?;
+            Some("reserve") if args.len() == 6 => {
+                let parent = fd(3)?;let name = component(&args[4])?;accessible(&parent, &args[5])?;
                 let target = reserve(&parent, &name)?;
                 target.sync_all().and_then(|_| parent.sync_all()).map_err(|e| AppError::io("Sync reserved directory", e))?;
                 serde_json::to_writer(std::io::stdout(), &identity(&target)?).map_err(|e| AppError::new(e.to_string()))?;
             }
-            Some("publish") if args.len() == 7 => {
+            Some("publish") if args.len() == 9 => {
                 if args[3] == args[4] { return Err(AppError::new("Source and publication descriptors must differ.")); }
                 let source = fd(3)?;let parent = fd(4)?;let name = component(&args[5])?;
+                accessible(&source, &args[7])?;accessible(&parent, &args[8])?;
                 let config = args[6].as_bytes();
                 if ![b"gocryptfs.conf".as_slice(), b"cryfs.config".as_slice(), b"vault.cryptomator".as_slice()].contains(&config) {
                     return Err(AppError::new("Unknown fixed directory format."));
