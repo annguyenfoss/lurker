@@ -22,8 +22,52 @@ static int native_query(struct statfs *rows,long bytes,int mode) {
 #include "../guardian-launch.h"
 static unsigned checks;
 #define CHECK(x) do{++checks;if(!(x)){fprintf(stderr,"check%u line%u %s errno=%d\n",checks,__LINE__,#x,errno);exit(90);}}while(0)
+static void persisted_binding_controls(void) {
+    struct lfg_message expected={.kind=LFG_REPLY,.state=LFG_RUNNING,
+        .required_checks=LFG_C_ALL,.uid=1300,.guardian_pid=123,.guardian_birth_sec=1234,
+        .worker_pid=124,.worker_birth_sec=1234,.status_dev=1,.status_ino=2,
+        .source_dev=3,.source_ino=4,.source_size=512,.source_rdev=7,
+        .source_kind=LFG_SOURCE_CHAR_PROVIDER,.filesystem=2,.source_logical_sector=512,
+        .native_id={1,2,3,4},.sequence=1};
+    memset(expected.session_nonce,1,sizeof(expected.session_nonce));
+    memset(expected.request_nonce,2,sizeof(expected.request_nonce));
+    memset(expected.boot_id,3,sizeof(expected.boot_id));
+    memset(expected.component_sha256,4,sizeof(expected.component_sha256));
+    CHECK(lfg_validate(&expected)==LFG_OK && !lfbd_expected_match(&expected,&expected));
+    struct lfg_message current=expected;
+    current.state=LFG_RELEASED_CLEAN;current.flags=LFG_F_ALL;
+    current.completed_checks=LFG_C_ALL;current.wait_kind=LFG_WAIT_EXITED;
+    current.sequence=27;memset(current.request_nonce,8,sizeof(current.request_nonce));
+    CHECK(lfg_validate(&current)==LFG_OK && !lfbd_expected_match(&expected,&current));
+    uint8_t encoded[LFG_FRAME_SIZE];CHECK(lfg_encode(encoded,sizeof(encoded),&expected)==LFG_OK);
+    /* Every byte belonging to the persisted immutable binding is fenced. */
+    const unsigned offsets[]={40,55,71,88,103,104,111,112,119,120,127,128,135,
+        136,143,144,151,152,159,160,167,168,175,176,183,184,191,192,199,200,207,
+        208,211,212,215,216,223,224,231,232,239,240,247,248,279,304,307,308,311};
+    for(size_t i=0;i<sizeof(offsets)/sizeof(offsets[0]);++i) {
+        uint8_t changed[LFG_FRAME_SIZE];memcpy(changed,encoded,sizeof(changed));changed[offsets[i]]^=1;
+        struct lfg_message foreign;
+        CHECK(lfg_decode(&foreign,changed,sizeof(changed))!=LFG_OK || lfbd_expected_match(&expected,&foreign)<0);
+    }
+    CHECK(lfbd_expected_match(&current,&current)<0); /* completion cannot seed new authority */
+    for(unsigned variant=0;variant<4;++variant) {
+        int pipefd[2];CHECK(!pipe(pipefd));
+        size_t length=variant==1?LFG_FRAME_SIZE-1:LFG_FRAME_SIZE;
+        uint8_t saved=encoded[0];if(variant==2)encoded[0]^=1;
+        CHECK(write(pipefd[1],encoded,length)==(ssize_t)length);
+        if(variant==3)CHECK(write(pipefd[1],"x",1)==1);
+        CHECK(!close(pipefd[1]));
+        struct lfg_message result;memset(&result,0xa5,sizeof(result));
+        struct lfg_message unchanged=result;
+        int rc=lfbd_read_expected(pipefd[0],&result);
+        CHECK(variant?rc<0 && !memcmp(&result,&unchanged,sizeof(result)):
+                      !rc && !lfbd_expected_match(&expected,&result));
+        CHECK(!close(pipefd[0]));encoded[0]=saved;
+    }
+}
 int main(int argc,char **argv) {
     CHECK(argc==2 && getuid()!=0 && getuid()==geteuid() && getgid()==getegid());
+    persisted_binding_controls();
     struct lfbw_executable self;
     CHECK(!lfbw_self(&self) && self.fd>=3);
     char hex[65];CHECK(SHA256_File(self.path,hex)!=NULL);

@@ -443,3 +443,16 @@ This code requires actual saved-ID/group, native geometry/flush, busy-provider,
 encrypted persistence and installed-prefix evidence before product integration.
 The regular-file pilot and this root/provider prototype do not replace the final
 CLI/helper/desktop package and filesystem/device qualification gates.
+
+The separate `--rpc-root-bound-v2 DIRECTORY query|close|retire` entry in native
+marker `freebsd-lkl-guardian-3` requires one independently persisted 512-byte
+RUNNING context on stdin followed by EOF within five seconds. It refuses partial,
+oversized, malformed or completed contexts before contacting the guardian.
+The current status must match that saved session nonce, boot, component hash,
+guardian/worker identities, source/status/geometry and all four native identity
+words. State/progress and fresh request nonce may advance. The actual result
+still requires live per-write peer credentials, exact binding/request correlation,
+and native terminal exit status for RETIRE. A saved file alone supplies no release
+authority. Product core must first persist this context after checking its
+independent launch/source/target/component identities; that integration remains
+guarded. The discovery-only prototype RPC remains available for native controls.

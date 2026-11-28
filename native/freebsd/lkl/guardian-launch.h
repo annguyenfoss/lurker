@@ -124,7 +124,52 @@ static inline int lfbd_main_provider(const char *directory,const char *source_pa
  * core will persist independent source/status/boot/component identities before
  * launch; this pilot entry does not supply root/provider product admission.
  */
-static inline int lfbd_rpc_owned(const char *directory,const char *operation,int provider) {
+/* A product close uses independently persisted RUNNING context, not whichever
+ * status frame happens to be visible now. Progress and per-request nonces can
+ * change; the full immutable binding and all four native IDs cannot. */
+static inline int lfbd_expected_match(const struct lfg_message *expected,
+                                      const struct lfg_message *current) {
+    if(!expected || !current || lfg_validate(expected)!=LFG_OK || lfg_validate(current)!=LFG_OK ||
+        expected->kind!=LFG_REPLY || expected->state!=LFG_RUNNING ||
+        expected->flags || expected->error || expected->latched_error || expected->error_stage ||
+        expected->completed_checks || expected->wait_kind || expected->wait_value ||
+        expected->required_checks!=LFG_C_ALL ||
+        (!expected->native_id[0] && !expected->native_id[1]) ||
+        !expected->native_id[2] || !expected->native_id[3] ||
+        !lfg_same_binding(expected,current) ||
+        memcmp(expected->native_id,current->native_id,sizeof(expected->native_id))) {
+        errno=ESTALE;return -1;
+    }
+    return 0;
+}
+/* Read exactly one frame followed by EOF, bounded even if a broken helper keeps
+ * stdin open. Never echo the nonce-bearing context or accept a trailing frame. */
+static inline int lfbd_read_expected(int fd,struct lfg_message *out) {
+    uint8_t bytes[LFG_FRAME_SIZE+1];size_t used=0;int64_t deadline,now;
+    if(!out || lfbg_deadline(5000,&deadline)<0)return -1;
+    for(;;) {
+        if(lfbg_now_ms(&now)<0)return -1;
+        if(now>=deadline){errno=ETIMEDOUT;return -1;}
+        struct pollfd input={.fd=fd,.events=POLLIN};
+        int ready=poll(&input,1,(int)(deadline-now));
+        if(ready<0 && errno==EINTR)continue;
+        if(ready<0)return -1;
+        if(!ready){errno=ETIMEDOUT;return -1;}
+        ssize_t n=read(fd,bytes+used,sizeof(bytes)-used);
+        if(n<0 && errno==EINTR)continue;
+        if(n<0)return -1;
+        if(!n)break;
+        used+=(size_t)n;
+        if(used> LFG_FRAME_SIZE){errno=EPROTO;return -1;}
+    }
+    struct lfg_message expected;
+    if(lfg_decode(&expected,bytes,used)!=LFG_OK || lfbd_expected_match(&expected,&expected)<0) {
+        errno=EPROTO;return -1;
+    }
+    *out=expected;return 0;
+}
+static inline int lfbd_rpc_bound(const char *directory,const char *operation,int provider,
+                                 const struct lfg_message *expected) {
     uint32_t kind=!strcmp(operation,"query")?LFG_QUERY:!strcmp(operation,"close")?LFG_CLOSE:
         !strcmp(operation,"retire")?LFG_RETIRE:0;
     if(!kind || getuid()!=geteuid() || getgid()!=getegid() ||
@@ -145,6 +190,7 @@ static inline int lfbd_rpc_owned(const char *directory,const char *operation,int
         identity.status_dev!=(uint64_t)st.st_dev || identity.status_ino!=(uint64_t)st.st_ino ||
         fstatat(dir,"status",&named,AT_SYMLINK_NOFOLLOW)<0 ||
         named.st_dev!=st.st_dev || named.st_ino!=st.st_ino)return 1;
+    if(expected && lfbd_expected_match(expected,&identity)<0)return 1;
     struct lfbw_executable executable;
     if(lfbw_self(&executable)<0)return 1;
     if(memcmp(executable.sha256,identity.component_sha256,32) || close(executable.fd)<0)return 1;
@@ -183,6 +229,14 @@ static inline int lfbd_rpc_owned(const char *directory,const char *operation,int
         (unsigned long long)reply.native_id[0],(unsigned long long)reply.native_id[1],
         (unsigned long long)reply.uid,(unsigned long long)reply.sequence,(unsigned)getuid(),guardian.real_uid);
     return 0;
+}
+static inline int lfbd_rpc_owned(const char *directory,const char *operation,int provider) {
+    return lfbd_rpc_bound(directory,operation,provider,NULL);
+}
+static inline int lfbd_rpc_persisted(const char *directory,const char *operation) {
+    struct lfg_message expected;
+    if(getuid()!=0 || geteuid()!=0 || lfbd_read_expected(STDIN_FILENO,&expected)<0)return 1;
+    return lfbd_rpc_bound(directory,operation,1,&expected);
 }
 static inline int lfbd_rpc(const char *directory,const char *operation) {
     return lfbd_rpc_owned(directory,operation,0);

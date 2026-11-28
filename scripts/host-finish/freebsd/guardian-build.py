@@ -11,7 +11,7 @@ import sys
 
 assert platform.system() == 'FreeBSD' and os.getuid() == os.geteuid() == 1300
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--attempt', type=int, default=2)
+parser.add_argument('--attempt', type=int, default=3)
 args = parser.parse_args()
 assert 1 <= args.attempt <= 99
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
@@ -48,7 +48,7 @@ with (work / 'controller.stdout').open('xb') as out, (work / 'controller.stderr'
         report.update(status='observation-timeout-retained', no_signals_sent=True)
 if code == 0:
     manifest = json.loads((output / 'host-tool.json').read_text())
-    assert manifest['guardian_protocol'] == 'freebsd-lkl-guardian-2'
+    assert manifest['guardian_protocol'] == 'freebsd-lkl-guardian-3'
     assert manifest['common_guardian_version'] == 2
     assert manifest['kernel_reuse']['configuration_sha256'] == '2251866a011d7ad4ed9924e2fba26d0bc8f090766e24e14742faccff555fea0f'
     report.update(binary_sha256=manifest['binary_sha256'], kernel_reuse=manifest['kernel_reuse'],

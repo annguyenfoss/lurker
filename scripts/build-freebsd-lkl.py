@@ -35,7 +35,7 @@ PORT_PATCHES = {
 HOST_PATCH_SHA256 = "4fd6e10bbd70b132c0c0742acd574eec458d2f16725406c65a4f738e32ec10f6"
 HOST_PATCH = "native/freebsd/lkl/host-io.patch"
 GUARDIAN_PATCH = "native/freebsd/lkl/guardian-io.patch"
-GUARDIAN_PATCH_SHA256 = "6a95ae9099922c9dfa4831aef27435b447c67ac68c6865a9c4cd924acc123093"
+GUARDIAN_PATCH_SHA256 = "c9154436906bc40e793d50b1148cc9eb193f97d2074bde9b20f2c45574b0a91d"
 GUARDIAN_FILES = (
     "native/lkl/guardian-protocol.h", "native/lkl/guardian-runtime.h",
     "native/freebsd/lkl/guardian-platform.h", "native/freebsd/lkl/guardian-service.h",
@@ -404,10 +404,10 @@ def main():
         raise RuntimeError("Built host tool lacks the qualified I/O protocol")
     if args.guardian:
         guardian_version = subprocess.check_output([str(binary), "--freebsd-guardian-version"], text=True).strip()
-        if guardian_version != "freebsd-lkl-guardian-2":
+        if guardian_version != "freebsd-lkl-guardian-3":
             raise RuntimeError("Built host tool lacks its native guardian protocol")
         identity.update(guardian_protocol=guardian_version, common_guardian_version=2,
-                        guardian_scope="regular and root-delegated GELI512 provider prototypes; product guards remain")
+                        guardian_scope="regular and root GELI512 prototypes; persisted RUNNING binding RPC; product guards remain")
     identity["host_fuse"] = host_fuse_metadata(binary)
     output.mkdir(parents=True)
     shutil.copyfile(binary, output / "lklfuse")
