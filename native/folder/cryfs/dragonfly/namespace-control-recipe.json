@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-native-held-source-namespace-control",
-  "privilege_route": "login-user build; administrator-installed native mount control; actual caller/foreign payload I/O after permanent drop",
-  "stages": [{
-    "name": "native-held-source-namespace",
-    "commands": [["{python}", "native/folder/cryfs/dragonfly/namespace-control.py"]],
-    "timeout": 180
-  }]
-}

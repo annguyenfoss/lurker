@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-caller-target-broker-build",
-  "privilege_route": "native UID1300 compilation only; verified shared-builder engine reused",
-  "stages": [{
-    "name": "native-caller-target-broker-build",
-    "commands": [["{python}", "native/folder/gocryptfs/dragonfly/build-product-target.py"]],
-    "timeout": 240
-  }]
-}

@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-cryptomator-failed-pilot-diagnosis-and-ordinary-close",
-  "privilege_route": "actual UID1300 reads/fsync; exact original root broker validates worker birth/FSID and performs normal unmount; no force",
-  "stages": [{
-    "name": "preserve-fsyncdir-failure-and-close",
-    "commands": [["{python}", "native/folder/cryptomator/dragonfly/diagnose-first-pilot.py"]],
-    "timeout": 240
-  }]
-}

@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-native-held-cwd-close-build",
-  "privilege_route": "login-user; build only",
-  "stages": [{
-    "name": "held-cwd-control-build",
-    "commands": [["{python}", "native/folder/gocryptfs/dragonfly/build-held-close.py"]],
-    "timeout": 120
-  }]
-}

@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-native-jfuse-header-ffm-controls",
-  "privilege_route": "actual UID1300, native compiler and native JDK25; memory/callback controls only; no mount",
-  "stages": [{
-    "name": "native-jfuse-abi",
-    "commands": [["{python}", "native/folder/cryptomator/dragonfly/run-probe.py"]],
-    "timeout": 420
-  }]
-}

@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-native-fuse3-custom-io-prerequisite",
-  "privilege_route": "actual login UID1300; packet socket and public library API only; no mounts or privilege",
-  "stages": [{
-    "name": "native-fuse3-custom-io-controls",
-    "commands": [["{python}", "native/folder/cryptomator/dragonfly/fuse3-transport.py"]],
-    "timeout": 180
-  }]
-}

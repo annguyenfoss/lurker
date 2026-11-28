@@ -1,5 +1,14 @@
 # DragonFly BSD host finish execution
 
+> Current disposition — withdrawn from the release at the user's request.
+> The custom DragonFly directory-engine/security/lifecycle work is archived under
+> `DIRECTIVES/INVENTIONS/20261128-dragonfly-directory/`. All branch-added runtime,
+> builder and native prototype/recipe integration is reverted to the handoff
+> baseline. The observations below are historical research, not active work,
+> current release support or permission to resume. Proven native disk results
+> remain separate. Retained failed resources are documented in the archive.
+
+
 Branch: `host-finish-20261128-dragonflybsd`. Handoff:
 `c8148ab2010aad831da7984e3ccf965fa08d32ae` (all eleven host plans present).
 Worktree: `/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-dragonflybsd`.
@@ -1217,3 +1226,37 @@ inventories for six more terminal source snapshots, bringing the total to81;
 only terminal source directories were removed, retaining logs/artifacts/fixtures.
 It restored `/tmp` free space to536977408 bytes. No kernel/debugger work was
 introduced or queued.
+
+### User-directed archival and product withdrawal
+
+The user explicitly chose a first release based on proven upstream/OS techniques,
+with no unproven Lurker inventions active in its product logic or workflows. The
+entire connected DragonFly directory experiment is therefore withdrawn, including
+the custom key allocator/bootstrap, broker/close-authority protocol, Go-FUSE port,
+Cryptomator provider/bridge and unfinished shared-core integration. This is not a
+new provider workaround or a request for further experimentation.
+
+The archive contains rationale, detailed mechanisms, risks, source samples, exact
+integration/withdrawal-draft patches, the evidence index and retained resource
+accounting. Source snapshot is `6282aecd2ee84f1657249a167e710ba3959783f7`;
+136 source/context files are non-executable `.sample` files with SHA-256 inventory.
+Future-review branch `archive/dragonfly-directory-inventions-20261128` points to
+archive commit `f8fe0b5fff0ea42f80806e418949358eb72aa8f7`. It must not be merged wholesale into a release.
+
+Active `crates/`, `scripts/` and the three affected native DragonFly directory
+source trees are restored byte-for-byte/absence-for-absence to
+`c8148ab2010aad831da7984e3ccf965fa08d32ae`. No public model/helper/desktop admission
+was completed. New archive material is outside runtime and ordinary build/test
+discovery paths. The release directive now records the user's broader boundary.
+Historical native disk candidate `8ca1a4e26d5f3701c379bb256382a72b388e2078`
+remains unchanged; no previously closed disk/device matrix was reopened.
+
+Run `20261128T154204Z-67c5a577` was cancelled during ordinary workspace-check
+compilation to prevent its queued experimental stages from running. Its aggregate
+native status is `failed`, with workspace-check explicitly `cancelled`, zero tests
+executed, and no queued broker/exFAT stage reached. This is not a code-test failure
+or a passing check. At the withdrawal inventory no runner lock remained. Earlier
+failed mounts/workers are preserved rather than forced away; their exact states,
+source sessions, observations and safe boundaries are in archive `RECOVERY.md`.
+No kernel patch, deep-memory inspection, forced failed-fixture teardown, reboot,
+push, merge, squash or history rewrite was performed by this withdrawal.

@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-frozen-uninstalled-fuse3-candidate-controls",
-  "privilege_route": "login UID1300 only; reuse hashed candidate; no rebuild, install or mount",
-  "stages": [{
-    "name": "raw-and-device-eof-controls",
-    "commands": [["{python}", "native/folder/cryptomator/dragonfly/fuse3-candidate-controls.py"]],
-    "timeout": 240
-  }]
-}

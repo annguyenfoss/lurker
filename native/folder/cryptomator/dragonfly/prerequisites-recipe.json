@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-cryptomator-native-prerequisites",
-  "privilege_route": "login-user",
-  "stages": [{
-    "name": "native-jdk-ffm",
-    "commands": [["{python}", "native/folder/cryptomator/dragonfly/prerequisites.py"]],
-    "timeout": 300
-  }]
-}

@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-native-held-target-namespace",
-  "privilege_route": "root native null mount and metadata; actual UID1300 namespace mutation and dummy read",
-  "stages": [{
-    "name": "native-target-namespace-control",
-    "commands": [["{python}", "native/folder/cryfs/dragonfly/namespace-control.py", "--target"]],
-    "timeout": 180
-  }]
-}

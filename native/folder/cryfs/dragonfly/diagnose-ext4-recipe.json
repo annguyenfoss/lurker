@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-cryfs-ext4-publication-diagnosis",
-  "privilege_route": "actual UID1300 verified cipher-store copies and dummy file publication; original trusted broker normal close only; no force/repair",
-  "stages": [{
-    "name": "preserve-compare-publication-and-normal-close",
-    "commands": [["{python}", "native/folder/cryfs/dragonfly/diagnose-ext4.py"]],
-    "timeout": 900
-  }]
-}

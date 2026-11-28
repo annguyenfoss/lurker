@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-cryptomator-sync-pilot-normal-recovery",
-  "privilege_route": "original immutable native broker; caller payload verification and authenticated normal close",
-  "stages": [{
-    "name": "recover-original-sync-pilot",
-    "commands": [["{python}", "native/folder/cryptomator/dragonfly/diagnose-first-pilot.py", "--sync-privacy-failure"]],
-    "timeout": 180
-  }]
-}

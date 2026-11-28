@@ -25,16 +25,6 @@ mod managed;
 mod fence;
 #[cfg(target_os = "netbsd")]
 mod netbsd_process;
-#[cfg(target_os = "dragonfly")]
-mod dragonfly_process;
-#[cfg(target_os = "dragonfly")]
-mod dragonfly;
-#[cfg(target_os = "dragonfly")]
-mod dragonfly_broker;
-#[cfg(target_os = "dragonfly")]
-mod dragonfly_files;
-#[cfg(target_os = "dragonfly")]
-mod dragonfly_user;
 #[cfg(target_os = "openbsd")]
 mod openbsd_process;
 #[cfg(target_os = "openbsd")]
@@ -46,8 +36,6 @@ mod netbsd;
 mod macos_publication;
 
 pub(crate) fn run_supervisor_if_requested() -> Option<i32> {
-    #[cfg(target_os = "dragonfly")]
-    if let Some(code) = dragonfly_files::dispatch() { return Some(code); }
     #[cfg(target_os = "openbsd")]
     if let Some(code) = openbsd::dispatch_publisher() { return Some(code); }
     supervisor::dispatch()
@@ -240,9 +228,6 @@ struct Session {
     #[cfg(target_os = "openbsd")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     openbsd_underlay: Option<Identity>,
-    #[cfg(target_os = "dragonfly")]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    dragonfly: Option<dragonfly::Lease>,
     #[cfg(target_os = "freebsd")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     boot_id: Option<[u8; 16]>,
@@ -377,10 +362,8 @@ fn session_snapshot(path: &Path) -> AppResult<Vec<(PathBuf, Session)>> {
         let session: Session = serde_json::from_slice(&bytes).map_err(|_| {
             AppError::new("Malformed folder session; preserve it for manual recovery.")
         })?;
-        #[cfg(not(any(target_os = "freebsd", target_os = "dragonfly")))]
+        #[cfg(not(target_os = "freebsd"))]
         let expected_schema = SCHEMA;
-        #[cfg(target_os = "dragonfly")]
-        let expected_schema = dragonfly::schema(&session)?;
         #[cfg(target_os = "freebsd")]
         let expected_schema = {
             if let Some(lease) = &session.managed {
@@ -532,8 +515,6 @@ fn linux_stat_process_absent(error: &std::io::Error) -> bool {
 // Distinguish a confirmed exit from an inspection/permission failure. An
 // unreadable process must never authorize recovery of an unreadable mount.
 fn process_snapshot(pid: u32) -> AppResult<Option<Process>> {
-    #[cfg(target_os = "dragonfly")]
-    return dragonfly_process::snapshot(pid);
     #[cfg(target_os = "openbsd")]
     return openbsd_process::snapshot(pid);
     #[cfg(target_os = "netbsd")]
@@ -666,7 +647,7 @@ fn process_snapshot(pid: u32) -> AppResult<Option<Process>> {
         }
         unreachable!("bounded process query always returns on its final attempt")
     }
-    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd", target_os = "dragonfly")))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd")))]
     {
         let _ = pid;
         Err(AppError::new(
@@ -901,7 +882,14 @@ fn create(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResult<()> 
     create_common(runtime, c, output)
 }
 
-fn validate_create_options(c: &CreateCommand) -> AppResult<()> {
+fn create_common(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResult<()> {
+    if !supported(c.volume_type) {
+        return Err(AppError::new(
+            "This directory backend is not selected for this OS.",
+        ));
+    }
+    #[cfg(target_os = "netbsd")]
+    netbsd::require_fuse_access()?;
     if c.source_kind != crate::SourceKind::Directory
         || c.force
         || c.size_gb.is_some()
@@ -912,18 +900,6 @@ fn validate_create_options(c: &CreateCommand) -> AppResult<()> {
             "Directory create takes no size, force, keyfile or alternate cipher; each backend uses its fixed authenticated format.",
         ));
     }
-    Ok(())
-}
-
-fn create_common(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResult<()> {
-    if !supported(c.volume_type) {
-        return Err(AppError::new(
-            "This directory backend is not selected for this OS.",
-        ));
-    }
-    #[cfg(target_os = "netbsd")]
-    netbsd::require_fuse_access()?;
-    validate_create_options(&c)?;
     let executable = find_program(c.volume_type)?;
     #[cfg(target_os = "openbsd")]
     let executable = openbsd::validate_backend(&executable)?;
@@ -1227,8 +1203,6 @@ fn mount_inner(
         source_identity,
         #[cfg(target_os = "openbsd")]
         openbsd_underlay: Some(openbsd::held_mountpoint(&mountpoint)?),
-        #[cfg(target_os = "dragonfly")]
-        dragonfly: None,
         #[cfg(target_os = "freebsd")]
         boot_id,
         mountpoint,
@@ -1757,8 +1731,6 @@ mod tests {
             },
             #[cfg(target_os = "openbsd")]
             openbsd_underlay: None,
-            #[cfg(target_os = "dragonfly")]
-            dragonfly: None,
             #[cfg(target_os = "freebsd")]
             boot_id: None,
             mountpoint: "mountpoint".into(),
@@ -1948,8 +1920,6 @@ mod tests {
             },
             #[cfg(target_os = "openbsd")]
             openbsd_underlay: None,
-            #[cfg(target_os = "dragonfly")]
-            dragonfly: None,
             #[cfg(target_os = "freebsd")]
             boot_id: None,
             mountpoint: "mountpoint".into(),

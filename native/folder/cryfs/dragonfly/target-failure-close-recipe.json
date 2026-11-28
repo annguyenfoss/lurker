@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-normal-close-failed-dummy-target-controls",
-  "privilege_route": "exact root-controlled native helper; native metadata and nonforced unmount only; source identity and both frozen FSIDs required",
-  "stages": [{
-    "name": "reconcile-and-normally-close-two-dummy-null-targets",
-    "commands": [["{python}", "native/folder/cryfs/dragonfly/namespace-control.py", "--finish-failed-targets"]],
-    "timeout": 180
-  }]
-}

@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-native-external-fuse3-custom-io-candidate",
-  "privilege_route": "actual login UID1300; official same-version userspace library build and unprivileged artifact controls only; no install/mount",
-  "stages": [{
-    "name": "native-fuse3-custom-io-build-controls",
-    "commands": [["{python}", "native/folder/cryptomator/dragonfly/build-fuse3-custom-io.py"]],
-    "timeout": 900
-  }]
-}

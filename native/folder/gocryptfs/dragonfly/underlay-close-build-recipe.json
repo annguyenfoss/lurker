@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-native-underlay-cwd-close-build",
-  "privilege_route": "login-user; build only",
-  "stages": [{
-    "name": "underlay-cwd-control-build",
-    "commands": [["{python}", "native/folder/gocryptfs/dragonfly/build-held-close.py", "--underlay"]],
-    "timeout": 120
-  }]
-}

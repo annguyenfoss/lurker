@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-retained-ext4-and-five-directory-backing-containers",
-  "privilege_route": "reuse exact original retained ext4 session/image/key and unchanged root-controlled qualified disk/engine images; no reformat of retained fixture",
-  "stages": [{
-    "name": "resume-retained-backing-and-complete-cases",
-    "commands": [["{python}", "native/folder/gocryptfs/dragonfly/backing.py", "--resume-backing-receipt", "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/directory-backing-20261128T111138Z-51f54a33-dragonflybsd/result.json"]],
-    "timeout": 3600
-  }]
-}

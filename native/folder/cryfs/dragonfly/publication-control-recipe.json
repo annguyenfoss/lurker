@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-native-ciphertext-publication-steps",
-  "privilege_route": "actual UID1300 dummy files only; retained original cipher store and close untouched",
-  "stages": [{
-    "name": "publication-steps-native-comparison",
-    "commands": [["{python}", "native/folder/cryfs/dragonfly/publication-control.py"]],
-    "timeout": 180
-  }]
-}

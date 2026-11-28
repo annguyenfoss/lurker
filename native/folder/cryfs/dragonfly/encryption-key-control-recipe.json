@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-native-cryfs-upstream-key-owner-controls",
-  "privilege_route": "login-user build; administrator-installed dummy-key executable permanently drops to UID1300 before key objects",
-  "stages": [{
-    "name": "actual-cryfs-key-owner-controls",
-    "commands": [["{python}", "native/folder/cryfs/dragonfly/encryption-key-control.py"]],
-    "timeout": 420
-  }]
-}

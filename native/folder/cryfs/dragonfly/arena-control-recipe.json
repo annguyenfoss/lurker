@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-native-cryfs-key-arena-control",
-  "privilege_route": "login-user build; root-controlled dummy-key control locks empty pages then permanently drops to UID1300",
-  "stages": [{
-    "name": "native-key-arena-controls",
-    "commands": [["{python}", "native/folder/cryfs/dragonfly/arena-control.py"]],
-    "timeout": 180
-  }]
-}

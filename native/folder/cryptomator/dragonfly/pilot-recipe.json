@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-staged-native-cryptomator-mounted-pilot",
-  "privilege_route": "identified administrator image; root broker native mount/unmount; permanent UID1300 drop before JVM/crypto/data I/O",
-  "stages": [{
-    "name": "native-mounted-cryptomator-pilot",
-    "commands": [["{python}", "native/folder/gocryptfs/dragonfly/pilot.py", "--prefix", "/usr/local/libexec/lurker-dfly-pilot/cryptomator01", "--engine", "cryptomator"]],
-    "timeout": 900
-  }]
-}

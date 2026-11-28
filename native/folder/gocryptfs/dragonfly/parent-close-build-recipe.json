@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-native-parent-relative-close-build",
-  "privilege_route": "login-user; build only; reuse exact qualified Go engine",
-  "stages": [{
-    "name": "parent-relative-control-build",
-    "commands": [["{python}", "native/folder/gocryptfs/dragonfly/build-held-close.py", "--parent"]],
-    "timeout": 120
-  }]
-}

@@ -1,9 +1,0 @@
-{
-  "suite": "dragonfly-external-fuse3-custom-io-package-preparation",
-  "privilege_route": "UID1300 packaging only; retain rollback package; no installation or mount",
-  "stages": [{
-    "name": "prepare-external-package",
-    "commands": [["{python}", "native/folder/cryptomator/dragonfly/package-fuse3-custom-io.py"]],
-    "timeout": 240
-  }]
-}
