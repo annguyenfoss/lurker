@@ -117,6 +117,21 @@ pub(super) fn dispatch() -> Option<i32> {
             Ok(file)
         };
         match args.get(2).and_then(|s| s.to_str()) {
+            Some("state") if args.len() == 4 => {
+                let path = Path::new(&args[3]);
+                if !path.is_absolute() { return Err(AppError::new("An absolute caller state path is required.")); }
+                fs::DirBuilder::new().recursive(true).mode(0o700).create(path)
+                    .map_err(|e| AppError::io("Create caller-local engine state", e))?;
+                let file = OpenOptions::new().read(true).custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW).open(path)
+                    .map_err(|e| AppError::io("Open caller-local engine state", e))?;
+                let metadata = file.metadata().map_err(|e| AppError::io("Inspect caller-local state", e))?;
+                if metadata.uid() != crate::effective_uid() || metadata.mode() & 0o077 != 0 {
+                    return Err(AppError::new("Engine state must be private to its caller."));
+                }
+                file.sync_all().map_err(|e| AppError::io("Sync caller-local state", e))?;
+                let resolved = fs::canonicalize(path).map_err(|e| AppError::io("Resolve caller-local state", e))?;
+                serde_json::to_writer(std::io::stdout(), &resolved).map_err(|e| AppError::new(e.to_string()))?;
+            }
             Some("reserve") if args.len() == 6 => {
                 let parent = fd(3)?;let name = component(&args[4])?;accessible(&parent, &args[5])?;
                 let target = reserve(&parent, &name)?;
