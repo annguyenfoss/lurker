@@ -2,7 +2,7 @@ diff --git a/tools/lkl/lklfuse-darwin.c b/tools/lkl/lklfuse-darwin.c
 new file mode 100644
 --- /dev/null
 +++ b/tools/lkl/lklfuse-darwin.c
-@@ -0,0 +1,1703 @@
+@@ -0,0 +1,1712 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/* Native Darwin adapter derived from tools/lkl/lklfuse.c (LKL project).
 + * macFUSE 3 official vanilla callback ABI; no callback casts or bundled driver.
@@ -1248,9 +1248,11 @@ new file mode 100644
 +}
 +static int setup_mount(const char *type, int readonly) {
 +  int rc = lkl_init(&lkl_host_ops);
++  fprintf(stderr, "GUARDIAN_SETUP_LKL_INIT raw=%d\n", rc);
 +  if (rc < 0)
 +    return rc;
 +  rc = lkl_start_kernel("mem=128M");
++  fprintf(stderr, "GUARDIAN_SETUP_LKL_START raw=%d\n", rc);
 +  if (rc < 0)
 +    return rc;
 +  kernel_started = 1;
@@ -1287,13 +1289,16 @@ new file mode 100644
 +  if (mounted_root_fd < 0)
 +    return mounted_root_fd;
 +  rc = lkl_sys_chdir(inner_mount);
++  fprintf(stderr, "GUARDIAN_SETUP_CHDIR_MOUNT raw=%d\n", rc);
 +  if (rc < 0)
 +    return rc;
 +  rc = lkl_sys_chroot(".");
++  fprintf(stderr, "GUARDIAN_SETUP_CHROOT raw=%d\n", rc);
 +  if (rc < 0)
 +    return rc;
 +  namespace_restored = 0;
 +  rc = lkl_sys_chdir("/");
++  fprintf(stderr, "GUARDIAN_SETUP_CHDIR_ROOT raw=%d\n", rc);
 +  return rc;
 +}
 +
@@ -1304,10 +1309,14 @@ new file mode 100644
 +static int initialize_empty_root(void) {
 +  struct lkl_stat before, after;
 +  int rc = lkl_sys_fstat(mounted_root_fd, &before);
++  fprintf(stderr, "FRESH_ROOT_STAT raw=%d uid=%u gid=%u mode=%o\n",
++          rc, rc ? 0u : before.st_uid, rc ? 0u : before.st_gid,
++          rc ? 0u : before.st_mode);
 +  if (rc < 0)
 +    return rc;
 +  if ((before.st_mode & LKL_S_IFMT) != LKL_S_IFDIR ||
-+      before.st_uid || before.st_gid)
++      (before.st_uid && before.st_uid != getuid()) ||
++      (before.st_gid && before.st_gid != getgid()))
 +    return -LKL_EPERM;
 +  char block[4096];
 +  for (;;) {
