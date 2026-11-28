@@ -86,7 +86,7 @@ be relabeled as an admitted current product.
 | Go compile/ABI: DFLY-GOCRYPTFS-PORT, GOC-PORT | Partial overall; native controls, shared builder/core and development CLI/helper/callback workflows pass | Five backing container flows passed; device/reboot/release/failure qualification remains; preserve the unresolved historical write-failure/close behavior |
 | Go product port: GOCRYPTFS-PORT, DF-GOCRYPTFS-PORT, NTFS-GOCRYPTFS-PORT | Partial; Go candidate enabled, development CLI explicit/Auto and helper/Slint callback flows pass | Current Go product passed all five backing containers; finish device, reboot, failure and full release-package/desktop entrypoint gates |
 | Native mounting/lifecycle: DFLY-DIRECTORY-BROKER, DIR-BROKER-CLOSE | Partial; native wrapper and shared supervisor/journal support observed startup and checked normal close; current CLI busy and close gates pass | Finish broader namespace/failure/recovery cases and resolve or explicitly account for the earlier retained failed close; no archived authority service |
-| CryFS caller route: CRYFS-BROKER, DFLY-CRYFS-CALLER, DF-CRYFS-CALLER, NTFS-CRYFS-BROKER | Partial; ordinary fixes retained, upstream caller mlock still EPERM | Verify retained fix in a clean full engine without item 3; establish whether an existing eligible caller route can satisfy upstream locking/mounting. No substitute allocator, disabled locking or routine root encryption/I/O. Preserve the precise unresolved constraint separately |
+| CryFS caller route: CRYFS-BROKER, DFLY-CRYFS-CALLER, DF-CRYFS-CALLER, NTFS-CRYFS-BROKER | Partial; clean full engine with retained fixes built, notices completed, unchanged upstream allocator; actual UID1300 initialization still logs mlock EPERM | Full-engine build gate is complete (section 17). Establish whether an existing eligible caller route can satisfy upstream locking/mounting; mounted UFS1/normal-close qualification remains unachieved. No substitute allocator, disabled locking or routine root encryption/I/O. Preserve the precise unresolved constraint separately |
 | Cryptomator provider: CRYPTOMATOR-PROVIDER, DFLY-CRYPTOMATOR-PROVIDER, DF-CRYPTOMATOR-PROVIDER, NTFS-CRYPTOMATOR-PROVIDER | Partial; JDK/native ABI/fsync/mounted prototype evidence exists, provider/bridge inactive | Reviewed ordinary native bindings and provider registration, real directory fsync, supported mounting/normal disposal, runtime closure, current integration/admission and installed validation |
 | ext4: EXT4-DIRECTORY-QUALIFICATION | Partial overall; current Go product passed encrypted ext4 backing and outer reopen, 24 checks | Applicable device/reboot/failure and final installed delivery; eligible CryFS/Cryptomator remain unqualified |
 | UFS1: DFLY-UFS1-DIRECTORY-QUALIFICATION | Partial overall; current Go product passed encrypted UFS1 backing and outer reopen, 24 checks | Applicable device/reboot/failure and final installed delivery; original retained CryFS startup remains unresolved |
@@ -96,7 +96,7 @@ be relabeled as an admitted current product.
 | Shared core/helper and discovery | Partial; current Go shared create/mount/close/list and caller/helper capability route is enabled and development-qualified | Complete broader Go acceptance; eligible CryFS/Cryptomator integrations remain pending; desktop continues through helper |
 | Builders/runtime/dependencies/notices | Partial; current Go shared repeatable builds and CLI-only development archive/dependency/notices audit pass | Full final-product packaging and installer gates; eligible other engines and private Java runtime/closure where applicable |
 | Full directory package and installed frontends | Partial; CLI-only development archive/root-owned payload, CLI/helper and real Slint callback workflows pass | Full release with both products, actual installed desktop/window and native installer/dependency/removal checks |
-| Directory-backed disposable devices | Not started | Applicable qcow2 backing cases after corresponding container cases pass; reuse already-qualified outer crypto profiles and verify disk identity/consumers |
+| Directory-backed disposable devices | Fresh uniquely identified scratch disk attached in libvirt; not enumerated in guest and left unformatted; no device test pass | Applicable qcow2 backing cases after corresponding container cases pass; reuse already-qualified outer crypto profiles and verify disk identity/consumers |
 | Directory-engine reboot persistence | Not started | Saved owned-state/preboot proof, orderly VM reboot, normal reopen and five-hash verification on the actual candidate; no repair/force substituted for acceptance |
 | Failure/recovery matrix | Partial; current CLI wrong-password, duplicate/alias/overwrite, busy and normal-close controls pass; wider current matrix incomplete | Source/target changes, startup/daemon/control loss, relevant backing I/O/full-storage failures and verified recovery; carry earlier controls only under exact artifact/scope identities |
 | Retained resources | Old inventory collected; new Go failure additionally accounted in section 7; cleanup incomplete | Resolve or explicitly retain old experimental workers/aliases/mappings and Go 24078/native-unmount 24088 with exact owner/evidence. No blind force/kill or clean-host claim |
@@ -863,3 +863,78 @@ contains native check/test/receipt; run subdirectory
 `20261128T205554Z-7744f59f/` contains six collected raw files, source/runner
 manifests and installed audit. Collected manifest SHA-256:
 `5eb4f749fe0aceaf7963f5e3ec4b66b22ae7c9b6c901176565b04217d3dc5ff4`.
+
+
+## 17. Clean full CryFS engine and original allocator assessed
+
+Shared builder source `d1c254cc02c3b21edb57a3e66922fc175654834a` adds the
+existing FreeBSD native-package CMake route for DragonFly. The original FreeBSD
+default is preserved; 22 native builder controls passed. Run
+`20261128T205955Z-e7fcf706` completed all 367 compile/link steps and the actual
+CryFS version check. Publication then FAILED because the installed external
+`fusefs-libs-2.9.9_3` prerequisite lacked its license text. The original failure
+and complete build log are preserved.
+
+The missing text was supplemented from the original libfuse 2.9.9 archive after
+verifying its official DPorts checksum; runtime binaries were unchanged.
+Completion run `20261128T213141Z-8423c157` passed using the same cached native
+objects and exact engine SHA-256
+`321b6ef3d7a24dbe46b603e5a33cc560ae4c2d8563080cc0350ea75c20e68901`.
+The manifest includes runtime dependency identities and notices. This engine
+selects only common durability, the DragonFly platform guard and exclusive block
+publication. Both allocator files match upstream HEAD byte for byte. The custom
+allocator/bootstrap and archived authority/provider framework remain excluded.
+
+An actual UID/EUID/SVUID1300 initialization with that full engine immediately
+logged `Error calling mlock. Errno: 1`; cached mount tables were unchanged. The
+upstream CLI nevertheless returned exit 0 after logging the exception. Neither
+a successful version/build check nor this zero exit is a mounted workflow pass.
+The first control classifier required nonzero exit and recorded an unclassified
+result; that original record is preserved beside an explicit diagnostic/state
+assessment. Fixture `clean-cryfs-caller-f4d6af40177a` is private and retained.
+
+Full integration/build of retained item 1 is now verified without item 3. The
+180-second startup policy remains unchanged. Eligible caller mounting, UFS1
+startup and normal close remain incomplete: no allocator substitute, disabled
+locking or routine root encryption/I/O was used. CryFS stays disabled while
+independent Go/Cryptomator/delivery work continues. Canonical evidence:
+`validation/clean-cryfs-full-engine-20261129/` (24 collected files), manifest SHA-256
+`8b89d34a2af2ee18ae711283be71b801ecf41a3179c88fd40d1624b84ad4d4cd`.
+
+## 18. Build space and bounded Go full-storage gate
+
+An unused compiler target was archived outside the guest and restored/compared:
+10,797 entries matched names/types/modes/file lengths/content hashes/link targets.
+The first comparison incorrectly included OS-specific directory allocation sizes
+(1,555 differences, no content/type/mode differences); its failure is recorded.
+Only the unchanged, unused `cf480dbd5d198777184f/target` compiler tree was removed.
+Archive SHA-256:
+`ed96fb16b7257f627db0ba8657b5f85d2bd8a86f10afb105c9b278396ab4d790`.
+Two ordinary documented HAMMER2 `bulkfree` passes returned 0 and reclaimed prior
+deletions. Root free space became 7,102,336 KiB; fixtures/current binaries and old
+failed sessions were preserved. Resource receipts are in
+`validation/resource-archives-20261129/`.
+
+A fresh 16GiB qcow2 was created and attached through the authorized system libvirt
+connection as `vdc`, serial `lurker-finish-dfly-dir-20261129`. Domain UUID and all
+three existing disk attachments were verified unchanged. Guest enumeration is
+pending; no new device was formatted. No existing disk is expendable. Preflight
+receipt: `directory-scratch-disk-20261129.json`.
+
+Harness `b9841ea83a` adds the existing bounded ENOSPC/SQLite workload to the
+owned UFS1 backing controller. Run `20261128T213318Z-ec9a6bc8` FAILED before any
+full-storage write: create/mount/baseline application and SQLite WAL passed, then
+the capacity safety guard refused. The new test mounted native UFS1 with
+2,048-byte allocation units (394,274,816 bytes); the inner Go FUSE `statvfs`
+reported 4,096-byte fragment units with the same block count (788,549,632 bytes).
+The stock `fuse_vfsops.c::fuse_statvfs` fixes `f_frsize` to `PAGE_SIZE`, while
+Go's native conversion preserves backing block units. Ordinary userspace count
+normalization is under regression validation; the guard was not relaxed.
+
+Both new inner and outer mounts were normally closed with exit 0 in a separate
+recovery receipt. The original run remains failed and its fixture is preserved.
+No ENOSPC/SQLITE_FULL/recovery pass is claimed. Raw collection is under
+`validation/current-go-backings-20261129/20261128T213318Z-ec9a6bc8/`, manifest
+`c3c65890d8164a4b5df52cb73d0e41cef8221b66b46e36350f79103f05f710f2`.
+Full release recipes are prepared using existing builders, but the new Go engine
+and capacity/full-storage tests must precede final artifact qualification.

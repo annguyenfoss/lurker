@@ -1955,3 +1955,78 @@ contains native check/test/receipt; run subdirectory
 `20261128T205554Z-7744f59f/` contains six collected raw files, source/runner
 manifests and installed audit. Collected manifest SHA-256:
 `5eb4f749fe0aceaf7963f5e3ec4b66b22ae7c9b6c901176565b04217d3dc5ff4`.
+
+
+## 17. Clean full CryFS engine and original allocator assessed
+
+Shared builder source `d1c254cc02c3b21edb57a3e66922fc175654834a` adds the
+existing FreeBSD native-package CMake route for DragonFly. The original FreeBSD
+default is preserved; 22 native builder controls passed. Run
+`20261128T205955Z-e7fcf706` completed all 367 compile/link steps and the actual
+CryFS version check. Publication then FAILED because the installed external
+`fusefs-libs-2.9.9_3` prerequisite lacked its license text. The original failure
+and complete build log are preserved.
+
+The missing text was supplemented from the original libfuse 2.9.9 archive after
+verifying its official DPorts checksum; runtime binaries were unchanged.
+Completion run `20261128T213141Z-8423c157` passed using the same cached native
+objects and exact engine SHA-256
+`321b6ef3d7a24dbe46b603e5a33cc560ae4c2d8563080cc0350ea75c20e68901`.
+The manifest includes runtime dependency identities and notices. This engine
+selects only common durability, the DragonFly platform guard and exclusive block
+publication. Both allocator files match upstream HEAD byte for byte. The custom
+allocator/bootstrap and archived authority/provider framework remain excluded.
+
+An actual UID/EUID/SVUID1300 initialization with that full engine immediately
+logged `Error calling mlock. Errno: 1`; cached mount tables were unchanged. The
+upstream CLI nevertheless returned exit 0 after logging the exception. Neither
+a successful version/build check nor this zero exit is a mounted workflow pass.
+The first control classifier required nonzero exit and recorded an unclassified
+result; that original record is preserved beside an explicit diagnostic/state
+assessment. Fixture `clean-cryfs-caller-f4d6af40177a` is private and retained.
+
+Full integration/build of retained item 1 is now verified without item 3. The
+180-second startup policy remains unchanged. Eligible caller mounting, UFS1
+startup and normal close remain incomplete: no allocator substitute, disabled
+locking or routine root encryption/I/O was used. CryFS stays disabled while
+independent Go/Cryptomator/delivery work continues. Canonical evidence:
+`validation/clean-cryfs-full-engine-20261129/` (24 collected files), manifest SHA-256
+`8b89d34a2af2ee18ae711283be71b801ecf41a3179c88fd40d1624b84ad4d4cd`.
+
+## 18. Build space and bounded Go full-storage gate
+
+An unused compiler target was archived outside the guest and restored/compared:
+10,797 entries matched names/types/modes/file lengths/content hashes/link targets.
+The first comparison incorrectly included OS-specific directory allocation sizes
+(1,555 differences, no content/type/mode differences); its failure is recorded.
+Only the unchanged, unused `cf480dbd5d198777184f/target` compiler tree was removed.
+Archive SHA-256:
+`ed96fb16b7257f627db0ba8657b5f85d2bd8a86f10afb105c9b278396ab4d790`.
+Two ordinary documented HAMMER2 `bulkfree` passes returned 0 and reclaimed prior
+deletions. Root free space became 7,102,336 KiB; fixtures/current binaries and old
+failed sessions were preserved. Resource receipts are in
+`validation/resource-archives-20261129/`.
+
+A fresh 16GiB qcow2 was created and attached through the authorized system libvirt
+connection as `vdc`, serial `lurker-finish-dfly-dir-20261129`. Domain UUID and all
+three existing disk attachments were verified unchanged. Guest enumeration is
+pending; no new device was formatted. No existing disk is expendable. Preflight
+receipt: `directory-scratch-disk-20261129.json`.
+
+Harness `b9841ea83a` adds the existing bounded ENOSPC/SQLite workload to the
+owned UFS1 backing controller. Run `20261128T213318Z-ec9a6bc8` FAILED before any
+full-storage write: create/mount/baseline application and SQLite WAL passed, then
+the capacity safety guard refused. The new test mounted native UFS1 with
+2,048-byte allocation units (394,274,816 bytes); the inner Go FUSE `statvfs`
+reported 4,096-byte fragment units with the same block count (788,549,632 bytes).
+The stock `fuse_vfsops.c::fuse_statvfs` fixes `f_frsize` to `PAGE_SIZE`, while
+Go's native conversion preserves backing block units. Ordinary userspace count
+normalization is under regression validation; the guard was not relaxed.
+
+Both new inner and outer mounts were normally closed with exit 0 in a separate
+recovery receipt. The original run remains failed and its fixture is preserved.
+No ENOSPC/SQLITE_FULL/recovery pass is claimed. Raw collection is under
+`validation/current-go-backings-20261129/20261128T213318Z-ec9a6bc8/`, manifest
+`c3c65890d8164a4b5df52cb73d0e41cef8221b66b46e36350f79103f05f710f2`.
+Full release recipes are prepared using existing builders, but the new Go engine
+and capacity/full-storage tests must precede final artifact qualification.
