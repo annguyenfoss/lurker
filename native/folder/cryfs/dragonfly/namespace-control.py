@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import shutil
 import subprocess
+import tempfile
 
 
 def sha(path):
@@ -69,8 +70,13 @@ def main():
         controlled(installed)
         if sha(installed) != record["binary_sha256"]:
             raise RuntimeError("installed control differs")
-        fixture = Path.home() / ".cache/lurker/host-finish-20261128-dragonflybsd" / ("namespace-" + job.name)
-        fixture.mkdir(mode=0o700)
+        if args.target:
+            # The native cached mount names are eighty-byte arrays. Keep every
+            # target variant untruncated so the identity observation is useful.
+            fixture = Path(tempfile.mkdtemp(prefix="ldt-",dir="/tmp"))
+        else:
+            fixture = Path.home() / ".cache/lurker/host-finish-20261128-dragonflybsd" / ("namespace-" + job.name)
+            fixture.mkdir(mode=0o700)
         source = fixture / "source"; source.mkdir(mode=0o700)
         (source / "original").write_bytes(b"original")
         if args.target:

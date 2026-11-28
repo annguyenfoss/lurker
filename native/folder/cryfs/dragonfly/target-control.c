@@ -31,7 +31,9 @@ static void wait0(pid_t child) {
 }
 
 static void refused_rename(const char *source,const char *destination) {
-    errno=0;CHECK(rename(source,destination)==-1 && (errno==EBUSY || errno==EINVAL));
+    errno=0;int result=rename(source,destination),error=errno;
+    printf("{\"event\":\"target_rename_attempt\",\"source\":\"%s\",\"destination\":\"%s\",\"result\":%d,\"errno\":%d}\n",source,destination,result,error);fflush(stdout);
+    CHECK(result==-1 && (error==EBUSY || error==EINVAL));
 }
 
 int main(int argc,char **argv) {
