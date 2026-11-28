@@ -31,6 +31,8 @@ mod openbsd_process;
 mod openbsd;
 #[cfg(target_os = "netbsd")]
 mod netbsd;
+#[cfg(target_os = "dragonfly")]
+mod dragonfly;
 #[cfg(target_os = "macos")]
 #[path = "folder/macos_publication.rs"]
 mod macos_publication;
@@ -150,7 +152,10 @@ fn executable(path: &Path) -> bool {
 }
 
 fn find_program(kind: VolumeType) -> AppResult<PathBuf> {
-    let name = program_name(kind)?;
+    private_program(program_name(kind)?)
+}
+
+fn private_program(name: &str) -> AppResult<PathBuf> {
     let exe = std::env::current_exe().ok();
     let executable_dir = exe.as_deref().and_then(Path::parent);
     if cfg!(target_os = "macos") {
@@ -526,6 +531,8 @@ fn linux_stat_process_absent(error: &std::io::Error) -> bool {
 // Distinguish a confirmed exit from an inspection/permission failure. An
 // unreadable process must never authorize recovery of an unreadable mount.
 fn process_snapshot(pid: u32) -> AppResult<Option<Process>> {
+    #[cfg(target_os = "dragonfly")]
+    return dragonfly::process_snapshot(pid);
     #[cfg(target_os = "openbsd")]
     return openbsd_process::snapshot(pid);
     #[cfg(target_os = "netbsd")]
@@ -658,7 +665,7 @@ fn process_snapshot(pid: u32) -> AppResult<Option<Process>> {
         }
         unreachable!("bounded process query always returns on its final attempt")
     }
-    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd")))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd", target_os = "dragonfly")))]
     {
         let _ = pid;
         Err(AppError::new(
@@ -736,6 +743,8 @@ fn unescape(value: &str) -> String {
         .replace("\\134", "\\")
 }
 fn mount_identity(path: &Path) -> AppResult<Option<String>> {
+    #[cfg(target_os = "dragonfly")]
+    return dragonfly::mount_identity(path);
     #[cfg(any(target_os = "netbsd", target_os = "openbsd"))]
     return crate::bsd::folder_mount_identity(path);
     #[cfg(target_os = "linux")]
@@ -750,7 +759,7 @@ fn mount_identity(path: &Path) -> AppResult<Option<String>> {
         }
         Ok(None)
     }
-    #[cfg(not(any(target_os = "linux", target_os = "netbsd", target_os = "openbsd")))]
+    #[cfg(not(any(target_os = "linux", target_os = "netbsd", target_os = "openbsd", target_os = "dragonfly")))]
     {
         let value = Command::new("/sbin/mount")
             .env("LC_ALL", "C")
@@ -1701,7 +1710,7 @@ mod tests {
             assert!(!linux_stat_process_absent(&std::io::Error::from_raw_os_error(errno)));
         }
     }
-    #[cfg(target_os = "freebsd")]
+    #[cfg(any(target_os = "freebsd", target_os = "dragonfly"))]
     #[test]
     fn native_process_query_distinguishes_live_child_from_reaped_exit() {
         let mut child = Command::new("/bin/cat")
@@ -1716,7 +1725,7 @@ mod tests {
         assert!(child.wait().unwrap().success());
         assert!(process_snapshot(pid).unwrap().is_none());
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "dragonfly"))]
     #[test]
     fn native_process_query_recognizes_exit_before_child_reaping() {
         let mut child = Command::new("/bin/cat")
