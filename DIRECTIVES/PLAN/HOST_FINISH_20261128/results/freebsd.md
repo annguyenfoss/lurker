@@ -1,12 +1,12 @@
 # FreeBSD host finish checkpoint
 
-Branch: `host-finish-20261128-freebsd`. Handoff: `c8148ab2010aad831da7984e3ccf965fa08d32ae`; all eleven host plans and manifest verified in that tree. No canonical dirty sources adopted yet.
+Branch: `host-finish-20261128-freebsd`. Handoff: `c8148ab2010aad831da7984e3ccf965fa08d32ae`; all eleven host plans and manifest verified in that tree. Only the three explicitly authorized guardian WIP files were adopted after exact retained-manifest comparison and source review; canonical originals remain unchanged.
 
 The assignment remains active. Existing installed `d601bc5c4d2af95ecf24145829d7c282a8284791` results keep their original scope; no new product admission or qualification is claimed.
 
 ## Fresh inventory
 
-SSH and `sudo -n` succeed. Host: FreeBSD/amd64 15.1-RELEASE-p7 GENERIC; boot `1795847045.698451`; physical RAM 8,541,143,040 bytes, swap 1 GiB. Root/tmp free at first observation: 2,176,905,216 bytes. Buildpool is mounted. Base pools only; no MD or native sessions and no engineering worker observed. The existing runner active-job directory is absent. Historical failed fixtures and shutdown target files remain untouched; shutdown activation is absent. Rustup 1.100.0 is reused. Maintenance inventory and live pilot preflight are still required before freezing a product.
+SSH and `sudo -n` succeed. Host: FreeBSD/amd64 15.1-RELEASE-p7 GENERIC; boot `1795847045.698451`; physical RAM 8,541,143,040 bytes, swap 1 GiB. Root/tmp free at first observation: 2,176,905,216 bytes. Buildpool is mounted. Base pools only; no MD or native sessions and no engineering worker observed. The existing runner active-job directory is absent. Historical failed fixtures and shutdown target files remain untouched; shutdown activation is absent. The Rustup-managed Rust1.100.0 toolchain is reused. Maintenance inventory and live pilot preflight are still required before freezing a product.
 
 Evidence root (absolute): `/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/freebsd/`. Initial read-only collector stopped at an incorrect `/usr/local/bin/pkg` path; corrected tool collector uses discovered `/usr/sbin/pkg`. Both observations are retained under `preflight/`.
 
@@ -16,33 +16,85 @@ Cryptomator rows share one native ZFS pilot, followed by individual encrypted ba
 
 | Filesystem | Assigned tag | Current evidence / next gate |
 | --- | --- | --- |
-
-| ext4 | FREEBSD-CRYPTOMATOR-EXT4 | Pending implementation/qualification; historical inputs retained |
-| ext4 | EXT4-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
+| ext4 | FREEBSD-CRYPTOMATOR-EXT4 | Shared genuine pilot03 passed; ordinary admission and actual ext4 backing/package qualification remain |
+| ext4 | EXT4-SHUTDOWN | Failed ciphertext preserved unchanged (hash below); diagnose separate copy, writable-reopen and broader shutdown remain |
 | ext4 | EXT4-DELIVERY | Pending implementation/qualification; historical inputs retained |
-| btrfs | BTRFS-SERVICE-COMPOSITION | Pending implementation/qualification; historical inputs retained |
+| btrfs | BTRFS-SERVICE-COMPOSITION | Done: reviewed three-file adoption, native composition11 + six primitive regressions; receipts below |
 | btrfs | BTRFS-CUSTODY-LIFECYCLE | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-CORE-ADMISSION | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-PRODUCT-QUALIFICATION | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-RELEASE-FRONTENDS | Pending implementation/qualification; historical inputs retained |
-| xfs | XFS-GUARDIAN | Pending implementation/qualification; historical inputs retained |
+| xfs | XFS-GUARDIAN | Phase-A composition11 and primitives pass; real worker/bootstrap/finalization/ACK/native callbacks remain |
 | xfs | XFS-CORE-CUSTODY | Pending implementation/qualification; historical inputs retained |
 | xfs | XFS-ENCRYPTED-QUALIFICATION | Pending implementation/qualification; historical inputs retained |
 | xfs | XFS-PACKAGE-FRONTENDS | Pending implementation/qualification; historical inputs retained |
-| ufs1 | FREEBSD-CRYPTOMATOR-REAL | Pending implementation/qualification; historical inputs retained |
+| ufs1 | FREEBSD-CRYPTOMATOR-REAL | Done: refreshed resources and genuine shared pilot03, normal close/persistence/busy retry; UFS1 backing remains the separate product tag |
 | ufs1 | UFS1-CRYPTOMATOR-PRODUCT | Pending implementation/qualification; historical inputs retained |
 | ufs1 | FREEBSD-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| ufs2 | UFS2-CRYPTOMATOR | Pending implementation/qualification; historical inputs retained |
+| ufs2 | UFS2-CRYPTOMATOR | Shared genuine pilot03 passed; ordinary admission and actual ufs2 backing/package qualification remain |
 | ufs2 | UFS2-PRODUCT | Pending implementation/qualification; historical inputs retained |
 | ufs2 | UFS2-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| hammer2 | HAMMER2-CRYPTOMATOR | Pending implementation/qualification; historical inputs retained |
+| hammer2 | HAMMER2-CRYPTOMATOR | Shared genuine pilot03 passed; ordinary admission and actual hammer2 backing/package qualification remain |
 | hammer2 | HAMMER2-CANDIDATE | Pending implementation/qualification; historical inputs retained |
 | hammer2 | HAMMER2-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| ntfs | NTFS-CRYPTOMATOR | Pending implementation/qualification; historical inputs retained |
+| ntfs | NTFS-CRYPTOMATOR | Shared genuine pilot03 passed; ordinary admission and actual ntfs backing/package qualification remain |
 | ntfs | NTFS-DELIVERY | Pending implementation/qualification; historical inputs retained |
 | ntfs | NTFS-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| exfat | EXFAT-CRYPTOMATOR | Pending implementation/qualification; historical inputs retained |
+| exfat | EXFAT-CRYPTOMATOR | Shared genuine pilot03 passed; ordinary admission and actual exfat backing/package qualification remain |
 | exfat | EXFAT-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
 | exfat | EXFAT-CANDIDATE | Pending implementation/qualification; historical inputs retained |
-| zfs | ZFS-CRYPTOMATOR | Pending implementation/qualification; historical inputs retained |
+| zfs | ZFS-CRYPTOMATOR | Shared genuine pilot03 passed; ordinary admission and actual zfs backing/package qualification remain |
 | zfs | ZFS-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
+
+## Work completed in this run
+
+### Resource/fixture custody
+
+First two runner snapshots exhausted the narrow root margin; guardian dispatch `20261128T072908Z-8c05e962` refused at 2,141,360,128 bytes, before tests. The two owned terminal source trees were copied and every hash/type/mode/UID/GID compared before relinking/reclaiming their original copies. The first copy attempt refused a GID mismatch before original mutation; the corrected copy preserves GIDs. No historical source/fixture was reclaimed.
+
+Future runner jobs now use `/srv/lurker-fresh-20261127/host-finish-20261128-run-storage`, reached through the original `/tmp/lurker-matrix-1300/runs` path. All 47 pre-existing job directories remain under `/tmp/lurker-matrix-1300/runs-root-preserved-host-finish-20261128`, with per-job links from the new run storage. The host-wide `active-job` lock namespace is unchanged. Current job paths resolve on the buildpool. Exact receipts: `preflight/source-relocation.json` and `preflight/run-storage.json` under the evidence root. No resource floor was lowered.
+
+`EXT4-SHUTDOWN`: `3d3b651cc29f25fb7e035c7664158a0a4a8cd6d5`, run `20261128T073344Z-6f5f3fff`, preserved the actual failed encrypted provider `/dev/vtbd3p1` (start2048/count786432, parent serial `lurker-fb-final-data`, 8GiB parent; libvirt UUID `04179a0f-f945-4351-bb07-c4235a9e60c7` and current vdd qcow verified). Copy is `/srv/lurker-fresh-20261127/host-finish-20261128-ext4-preserved/failed-geli-ext4-original.img`, 402,653,184 bytes, mode0400, SHA256 `5fd8501bddb4c4e52c0f9812326beba77c82e10663ce67012b67f05ab1c2b9a7`. Original-before, copy and original-after match. No attach, mount, fsck or repair ran. The original writable-reopen failure and three directory backings remain unresolved technical work.
+
+### Genuine native Cryptomator pilot
+
+Source changes are test-only; ordinary model/core/builder/stager admission remains disabled. The existing pinned Java/provider/runtime was reused without rebuilding it: image manifest `2bd353c5cdac7e83002e620bee9b0b78d48ce4f8216d508025591e11c9271f92` (291 entries,21 links); helper JAR `216831ca8a3b8abadf2d5118056768423e20779ea3e788c9c68e3698dde2d65f`; launcher `a13692eba8f3bf576e2fefe65bf6da7b7085d842fd4ebd6f5737fc9d1a664381`. Administrator-owned FUSE3 provider `/usr/local/lib/libfuse3.so.3.18.3` hashes to `2c308940715c493cf2c646f2f76534cf3144062030c9b6bf02d3cfb0876781dd`; automatic module/device/user-mount prerequisites pass.
+
+- Attempt01, source `067a2c802446c4ced9f3e50f0c7d6450ab21c727`, run `20261128T072701Z-89ad43bb`: old pinned controller preparation fails because tempfile creates the mount parent as0755 under the host umask. No Java/mount. Fix `8ab0011f77faa76649f8223d325dffa1bc879498` requests0700 at directory creation.
+- Attempt02, source `3d3b651cc29f25fb7e035c7664158a0a4a8cd6d5`, run `20261128T073417Z-35155b0a`: remote rebuild and 12 managed tests pass (3 ignored). Real init, first native mount, caller write/file+directory fsync/close and hash, live authenticated CLOSED, native worker0 and JVM wait0 pass. Second startup observation fails; JVM2130 and its actual native mount were retained without signal/unmount fallback. Controller source requested STATUS before observing whether its socket had been published, so a bind between those operations could convert pre-publication absence into failure. Exact timing of the old failure is not proven; it is retained as failed.
+- Fix `bf8188e99a977918dbc47578d0564eb3dbdfce34` observes caller-owned private socket publication before the first RPC. No failed authenticated request is retried. It adds a narrowly scoped ignored recovery controller for exactly the retained attempt02 session; only live protocol CLOSE is allowed, with original process/source/boot/session and native mount identities checked.
+- Attempt03, run `20261128T073628Z-4e39e25c`, source `bf8188e99a977918dbc47578d0564eb3dbdfce34`: remote Rust1.100.0, locked/offline core-test rebuild, debug0/incremental0, two Cargo workers, existing `/srv/lurker-fresh-20261127/cache/cargo/2cdf04fe079cd0fda5b5/target`. Test binary SHA256 `0e93299e119ef490c8eaf7f1a6c51f379900d8da53a32a6c23698bce43d887ef`. Managed unit subset12/0/4 ignored; operational recovery1/0; complete genuine pilot1/0. Root/tmp free2,176,258,048 bytes and free+inactive after288MiB heap allowance6,426,783,744 bytes at preflight. Same boot throughout.
+
+Attempt03 actually mounts twice as UID/EUID1300 on native ZFS backing. The 59-byte nonce payload is written/read/synced with checked file and directory closes, then survives normal close/reopen. Mounts have distinct positive FSIDs, nonce sources and caller owner with writable flags. First close and second close after busy retry each return live bound CLOSED, restore the held underlay and independently emit strict closed stdout; both owned JVM waits are0. A held-cwd consumer produces native EBUSY16, same live mounted JVM and successful retained payload read. FIFO RELEASE and consumer wait0 precede a fresh successful close. Worker index independently correlates request/reply nonces, PID/birth, UID, FSID/source/target: worker2204 normal0, worker2220 EBUSY16, worker2222 normal0. The earlier retained mount closes via worker2196 and authenticated recovery, reported separately because the original controller's owned JVM wait is unavailable. The helper/provider source closes loop/adapter/CryptoFS before CLOSED; natural JVM waits and worker receipts corroborate completion, with no force/signal path used.
+
+Private remote roots: `/srv/lurker-fresh-20261127/host-finish-20261128-real-pilot-{01,02,03}`. Provider receipts remain under `/srv/lurker-fresh-20261127/cryptomator-real-runtime-review-1/java-tmp/`. Canonical safe receipt archive: `validation/pilot-guardian-preservation-receipts.tar`, SHA256 `5d2dffaf29f58c8febaa883a13d94be066a93d2e86cc2f8035a5ac44d9a1a74f`; 103 regular files with per-file hashes in `validation/receipt-index.json`. Passwords/session tokens and special files are excluded. `validation/worker-receipt-index.json` contains sanitized decoded worker identities/results and raw receipt hashes. An initial index parser expected one extra field; it stopped without changing receipts; corrected parser matches the actual protocol's10 request/14 reply fields.
+
+Limits: pilot uses a small payload and the base ZFS backing. It does not qualify full PDF/namespace/privacy/metadata, individual encrypted backing rows, physical devices, installed package, CLI/helper/desktop, shutdown or ordinary product admission. Formatting-only follow-up `00b38b6a3a028f3c24129e6262ec172b01c86a15` does not change the tested behavior.
+
+### Guardian phase-A composition
+
+Authorized WIP adoption compared canonical SHA256 values with retained `build/guardian-service-phase-a-1/source-inputs-2.json` before copying/reviewing exactly service/platform/control. Original hashes: service `4ec63e39d426abe0dedc786fe77813ab6de7687f22b49e1b95b1095d5f352509`, platform `1f04054a3a0fe16720a61f1e92ac620137b34f9b76883aa12a24cdac78335398`, service control `3844db69d8e0e36d673c4de71caed5c02c08c76587a8423c837e523a7e5464f3`. Adoption receipt is `preflight/guardian-adoption.json`. Shared `native/lkl/*` stays unchanged (v2 contract).
+
+Commit `749267497fe2d79ce91a25a61e354fc0c2db9911` composes the service. Actual native run `20261128T073118Z-4561fa2b` at `b02e3f5d8af99eb2943db479e2df4ccd4360184b` compiles with C11/O2/Wall/Wextra/Werror/libmd. Service:11 cases,2064 checks pass. Regressions: identity29, IPC663/10 cases, status570, public646/6 cases, endpoint75 pass. Spawn initially fails linking pthread_create; no spawn regression executes in that attempt. Recipe fix `339b723f87342e2ad7b337e27b62d71f4741304f` adds `-pthread`; targeted native run `20261128T073158Z-89f54cee` passes spawn41. No header/source change invalidates the other passing receipts. Remote results: `/srv/lurker-fresh-20261127/guardian-phase-a-43xtobhe` and `guardian-phase-a-ukcs2lyz`.
+
+These are regular-file/dummy-worker controls, with explicit test-owner finalization after owned waits. No real guardian/LKL/FUSE/GEOM/crypto route, standalone ACK, privileged transition, core session, package or frontend admission is proved. `BTRFS-SERVICE-COMPOSITION` is complete; broader `XFS-GUARDIAN` remains incomplete.
+
+## Per-filesystem checkpoint
+
+| Filesystem | Already done (carried under original identity) | Work completed in this run | Still remaining |
+| --- | --- | --- | --- |
+| ext4 | Installed native/container/device and admitted directory methods | Shared genuine Cryptomator pilot; preserved failed ciphertext | Actual ext4 Cryptomator backing/admission/delivery, failed writable reopen and broader shutdown |
+| btrfs | Native formatter, final12 regular/GELI512 driver and primitives | Service composition11 and six platform regressions | Real custody/bootstrap/ACK/worker, core admission, encrypted containers/devices, reboot and package/frontends |
+| xfs | Native formatter, final12 regular/GELI512 driver and primitives | Same service/primitive controls | Remaining XFS-GUARDIAN, core custody, encrypted qualification, package/frontends |
+| ufs1 | Installed native/container/device and admitted directory methods | FREEBSD-CRYPTOMATOR-REAL shared pilot | UFS1 Cryptomator product/backing/delivery and broader shutdown |
+| ufs2 | Installed native/container/device and admitted directory methods | Shared genuine pilot | UFS2 Cryptomator backing/admission, product/delivery and broader shutdown |
+| hammer2 | Installed native/container/device and admitted directory methods | Shared genuine pilot | HAMMER2 Cryptomator backing/admission, candidate/delivery and broader shutdown |
+| ntfs | Installed native/container/device and admitted directory methods; settled PEFS/CryFS restrictions remain closed | Shared genuine pilot | NTFS Cryptomator backing/admission, delivery and broader shutdown |
+| exfat | Installed native/container/device and admitted directory methods; settled PEFS/CryFS restrictions remain closed | Shared genuine pilot | exFAT Cryptomator backing/admission, candidate/delivery and broader shutdown |
+| zfs | Installed native/container/device and admitted directory methods; scoped configured VC/ZFS+gocryptfs reboot | Genuine small Cryptomator pilot on base native ZFS | Product/encrypted ZFS backing/delivery and broader method/layer shutdown |
+
+## Accounted state and next actions
+
+At the post-pilot checkpoint, only base root/build pools/mounts are present; no Java, guardian, Cargo/rustc, fixture mount, MD or native session remains. Host runner lock absent. Failed/partial pilot directories, private credentials, all receipts and the protected ext4 ciphertext are intentionally retained for this owner. Temporary short directories contain closed sessions only; no path was force-removed. Existing shutdown hooks/target lists remain unchanged and activation remains absent. No reboot, force/repair, custom kernel or deep-memory operation ran.
+
+Next: complete maintenance review before freezing a product; implement ordinary FreeBSD core/model/helper/builder/stager admission for the now-proved managed contract, qualify seven actual encrypted directory backings using one pinned image, continue real guardian/provider/core integration, diagnose the ext4 working copy and then stage justified broader shutdown cohorts. Full affected remote workspace/native/package/CLI/helper/desktop validation remains required after tracks converge. No user decision is currently required; these are unfinished authorized tasks, not a scope reduction or external blocker.
