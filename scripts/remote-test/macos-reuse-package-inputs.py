@@ -81,9 +81,21 @@ if not (folders / "cryptomator").exists():
         # Darwin's ordinary sockaddr_un bound also applies to the managed
         # control's unit fixtures. Shorten their JDK temp root, not the protocol.
         record["cryptomator_test_temp"] = str(test_temp)
-        env = dict(os.environ, JAVA_TOOL_OPTIONS="-Djava.io.tmpdir=" + str(test_temp))
+        # Pass properties explicitly to Maven/Surefire. JAVA_TOOL_OPTIONS adds
+        # a banner to every child JVM and would corrupt the retained-child
+        # test's deliberate first-line handshake.
+        maven = shutil.which("mvn")
+        assert maven
+        wrapper = job / "mvn-short-native-fixtures"
+        flags = ["-Djava.io.tmpdir=" + str(test_temp), "-DargLine=-Djava.io.tmpdir=" + str(test_temp)]
+        wrapper.write_text("#!" + sys.executable + "\nimport os, sys\nos.execv(" + repr(maven)
+                           + ", [" + repr(maven) + ", *" + repr(flags) + ", *sys.argv[1:]])\n")
+        wrapper.chmod(0o700)
+        record["cryptomator_test_maven_flags"] = flags
+        env = {key: value for key, value in os.environ.items()
+               if key not in {"JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS"}}
         run([sys.executable, tree / "scripts/build-cryptomator.py", "--java-home", java_home,
-             "--output", folders / "cryptomator", "--test"], env=env)
+             "--maven", wrapper, "--output", folders / "cryptomator", "--test"], env=env)
         manifest = json.loads((folders / "cryptomator/manifest.json").read_text())
     else:
         shutil.copytree(crypto, folders / "cryptomator", symlinks=True)
