@@ -50,10 +50,11 @@ The agreed macOS CLI closing batch is complete. These notes do not revise its
 support scores or relabel its successful tests as failures. The broader questions
 here have their own evidence boundaries and must receive their own results.
 
-Reference checkout: branch `host-finish-20261128-macos`, documentation baseline
-`6c57298166f67b68b47585febef2d351ac7d9bd7`. These files describe that branch;
-the main checkout may not contain its native guardian changes yet. Before future
-work, review integration changes rather than copying a whole branch blindly.
+Reference source: documentation baseline
+`6c57298166f67b68b47585febef2d351ac7d9bd7`, originally reviewed on branch
+`host-finish-20261128-macos`. Use the commits and completed results to identify
+that implementation even after branch retirement. Before future work, compare
+against current main and review any subsequent integration changes.
 
 | Identity | Recorded value |
 | --- | --- |
@@ -80,9 +81,10 @@ Detailed completed results:
 Private historical evidence resolves relative to the canonical checkout:
 `target/goal-validation/host-finish-20261128/macos/`. Its absence in another
 worktree does not imply missing historical execution. Source snapshots downloaded
-for the subsequent review are temporary material under
-`/srv/build/lurker-interoperability-review-20261128`; the upstream URLs in the
-topic notes are the durable references. Refresh versions and pins before work.
+for the subsequent review are preserved under the canonical evidence directory's
+`interoperability-source-review/`, with transfer hashes in
+`worktree-evidence-transfer.json`. The upstream URLs in the topic notes remain
+the primary references. Refresh versions and pins before work.
 
 ## Boundaries for a future execution phase
 
