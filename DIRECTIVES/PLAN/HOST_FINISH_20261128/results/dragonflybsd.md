@@ -516,3 +516,81 @@ support. Remaining work includes startup/security/failure cases, all five actual
 backing/product workflows, package/closure/notices, CLI/helper/desktop and affected
 persistence. Cryptomator still needs its genuine native provider. Product target
 policy remains pending with the user. Every filesystem tag remains incomplete.
+
+## Cryptomator native FUSE3 prerequisite and JVM ABI gates
+
+Installed FUSE3 3.18.3 originally refused its public custom-I/O API with
+`ENOTSUP45`. Run `20261128T100145Z-831c4415` compiled the native probe and
+captured that structured negative plus the library diagnostic. Its initial
+collector failed to parse diagnostic-prefixed JSON; source `9d82100` preserves
+both and parses exactly one structured record. No mount occurred.
+
+The official DPorts input is pinned at
+`40ee064a7f3a03b897130a8193a16feb67684934`, with no local source patches.
+Upstream source is
+https://github.com/libfuse/libfuse/releases/download/fuse-3.18.3/fuse-3.18.3.tar.gz
+(SHA-256 `bcd19582c5e30f7fe45dd86a5540e998590aa01903afc7ebcbeea6c8ac5421ee`,
+2579900 bytes). A recorded maintenance operation installed only Meson1.12.0,1;
+FUSE2/FUSE3 bytes remained unchanged. Source
+`7c9ca95997c17d2f6e72a9ef68fd9f006d420e0e`, build
+`20261128T102203Z-84676c10`, built the same upstream3.18.3 with documented
+`enable-custom-io=true`, release/shared, examples/tests disabled, two Ninja jobs,
+all as UID1300. The original probe then failed its raw-EOF loop-zero assumption;
+that failure and its original incomplete receipt are retained.
+
+Without rebuilding that library, corrected controls at source
+`6751c43533861dc53c64173d60a8e0315661a22d`, run
+`20261128T102838Z-9196a2b5`, verified archive/library/build-log hashes and passed
+both EOF cases as UID/EUID1300. Native INIT unique0/minor28 is accepted; delivered
+reply has body64/minor45. All callback userdata/FD checks, once-only destroy and
+owned-FD closure passed. Raw EOF yields `-EIO5`; mapping to the library's device
+end indication `ENODEV` yields0, even with no mount. Zero loop exit therefore
+remains insufficient authority to dispose an actual mounted session.
+Library SHA-256:
+`a30396db0245531d84f34cef681fb670f9cdb628a029bf00b227e2eba27b2a71`.
+
+Package preparation first encountered pkg's unavailable builtin zstd compressor,
+then an unexpanded port `%%VERSION%%` token. Both failed receipts are retained;
+using documented xz and expanding the pinned version corrected those harness
+issues. Successful source `f1bbf01e43853667bce7ff4d00d886eb511ad047`, run
+`20261128T103119Z-927445ad`, produced the external host package
+`fusefs-libs3-3.18.3_1.pkg`, SHA-256
+`8ac258a02610e712db2a9a29fdbbddc7a568c8a7324dfda5544f4e567b82dfe7`.
+It contains the eleven official payload paths plus three upstream license texts,
+root/wheel ownership, and no scripts. The unchanged installed package was archived
+for rollback, SHA-256
+`161318f2695e4374306b5224cdc7ddc645801effa02137730a00ee1ac71e02ed`.
+
+Maintenance source `7c0de9037f2a38c06c274940dabed5d68367cfc0`, run
+`20261128T103429Z-20311278`, installed only that external package revision under
+the exclusive runner lock. Candidate and rollback data were copied and rehashed
+under root-controlled
+`/usr/local/share/lurker-dragonfly-host-finish-20261128-fuse3/` before the trusted
+system pkg tool ran with old/new scripts suppressed. Native ldconfig followed;
+package checksums, every payload hash/owner/ancestry and the sole inventory delta
+were verified. The ordinary login-user installed public-API control then passed.
+FUSE2 SHA-256 remains
+`3e792a8ccbc99e7722b79a98fd9076b8745cccb4d544ca496ba8d0a562a84eb5`;
+stock kernel/module and existing CryFS/gocryptfs artifacts were not rebuilt.
+FUSE3 remains an external prerequisite, outside the private app runtime.
+
+Native jFUSE memory gates at source
+`6a1a0e39a820715d5142ba662e4906d9ca690cb4`, run
+`20261128T103321Z-d03d792f`, passed **92 fields, 30 callbacks, three native
+strings, three errno cases, zero failures** using actual native JDK25. The schema
+omits absent DragonFly birth-time/FreeBSD mount-owner/BYFSID interfaces. Its C
+compiler derives all consumed dimensions, offsets, widths and signatures, with
+native sixteen-bit mode_t. Java requires actual OS name DragonFlyBSD, with no OS
+spoof. Native DSYNC maps to the stronger existing O_SYNC flag. Prior attempts
+stopped before compilation at the /var/tmp2GiB floor, then at absent O_DSYNC;
+both are preserved. Work moved to spacious owned home storage without lowering
+any floor. ABI profile SHA-256:
+`1fa9ad591ea88e85fe2dfc81cf5b8b5360146efef613bd28dd352dab221d4027`.
+
+Collected receipts and referenced logs are in private `build/RUN_ID/` directories;
+original host paths are retained in each receipt. These are native prerequisite,
+ABI and callback passes only. Actual Cryptomator provider/lifecycle/mounted pilot,
+all five backing/product qualifications, private closure/notices, CLI/helper/
+desktop, relevant failure and persistence gates remain incomplete. The protected
+product-target user decision is still pending; no filesystem task or score is
+marked complete.
