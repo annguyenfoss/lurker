@@ -3,7 +3,8 @@
 
 VeraCrypt reuses its pinned source/object/wx cache through the normal builder;
 gocryptfs reuses the pinned Go cache because its raw FSKit staging was lost.
-Corrected CryFS and unchanged Cryptomator are copied only after manifest checks.
+Corrected CryFS is copied after manifest checks. Cryptomator is reused only when
+its reviewed source pins match; otherwise its wrapper/runtime are refreshed.
 """
 import json
 import os
@@ -11,6 +12,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 
 assert sys.platform == "darwin" and os.getuid() == os.geteuid() == 501
 tree = Path(__file__).resolve().parents[2]
@@ -27,11 +29,11 @@ def save():
     (job / "package-inputs.json").write_text(json.dumps(record, indent=2) + "\n")
 
 
-def run(argv):
+def run(argv, env=None):
     argv = list(map(str, argv))
     record["commands"].append(argv)
     save()
-    subprocess.run(argv, check=True, timeout=1800)
+    subprocess.run(argv, check=True, timeout=1800, env=env)
 
 
 vc = target / "macos-backends"
@@ -75,8 +77,13 @@ if not (folders / "cryptomator").exists():
         ] if (path / "bin/javac").is_file()), None)
         if java_home is None:
             java_home = Path(subprocess.check_output(["/usr/libexec/java_home"], text=True).strip())
+        test_temp = Path(tempfile.mkdtemp(prefix="j-", dir="/private/tmp"))
+        # Darwin's ordinary sockaddr_un bound also applies to the managed
+        # control's unit fixtures. Shorten their JDK temp root, not the protocol.
+        record["cryptomator_test_temp"] = str(test_temp)
+        env = dict(os.environ, JAVA_TOOL_OPTIONS="-Djava.io.tmpdir=" + str(test_temp))
         run([sys.executable, tree / "scripts/build-cryptomator.py", "--java-home", java_home,
-             "--output", folders / "cryptomator", "--test"])
+             "--output", folders / "cryptomator", "--test"], env=env)
         manifest = json.loads((folders / "cryptomator/manifest.json").read_text())
     else:
         shutil.copytree(crypto, folders / "cryptomator", symlinks=True)
