@@ -1768,3 +1768,92 @@ reboot and remaining recovery gates. CryFS's clean full-engine and caller-lockin
 assessment and Cryptomator's ordinary provider/integration remain independent.
 No new active storage fixtures were created by this workspace check, and previous
 retained failures were not altered.
+
+
+## 13. Candidate admission and current test/staging support
+
+Go candidate admission `3c364226af10d42720987b580b09bd39b30408b8` enables only
+DragonFly gocryptfs in the core/desktop model and marks it selected/incomplete
+in ENCRYPTION.md. CryFS and Cryptomator remain disabled. Native check/test009
+passed 143/0/5 ignored, including 44 desktop tests. The first attempt008 exposed
+the old two-format desktop expectation; updating it to three passed. All nine
+recorded inputs match the committed candidate.
+
+The existing conformance harness now explicitly supports trusted sudo -n mount/
+close for this caller-created route (`b0d6c79`, 27 native controls passed). The
+shared stager includes the native tool, both patch identities and module/native
+source provenance (`266213e`, `c636204`, 59 native controls passed). The actual
+staged artifact additionally exercised ELF dependency and Rust/Go notice audits.
+Raw input/attempt/control evidence: `candidate-admission-and-staging/` beneath
+the canonical `validation/native-go-adapter-20261129/`, collected manifest SHA-256
+`a6ad81494894686d2b01ee522c8868478365592c2d6c48bed9e51cbde78679b4`.
+
+Test support `30063d4` adds a separate plaintext mount/alias parent to the existing
+harness, with 28 native controls passed. This lets actual backing tests keep
+ciphertext on the selected filesystem while mount targets and the symlink alias
+control use a suitable native filesystem. exFAT need not supply symlinks for an
+alias test. No new product setting, filesystem emulation or archived mechanism
+was added. The actual five-backing campaign is still pending.
+
+## 14. Actual shared product development workflow results
+
+Product source `3c364226af10d42720987b580b09bd39b30408b8` built the real CLI and
+helper, then the shared stager produced a Go-only development archive with its
+native tool and full notices. Archive SHA-256:
+`c31159ccc5d6de1f82b73927c4fd855503322af53fe4fff9d9c3fdd336c83d15`.
+Its 381 payload files were copied to and rehashed in the administrator-owned
+prefix `/usr/local/libexec/lurker-go-product-3c364226af10`. This is a CLI-only
+development artifact, not a final full release/native installer result.
+
+Run `20261128T201157Z-53284a0c` passed all 20 explicit CLI checks and all 20 Auto
+CLI checks: create, overwrite protection, native mount, application writes/fsync/
+rename/truncate/SQLite WAL, pinned PDF/text payload, duplicate/alias refusal,
+busy-close refusal, normal close, wrong password, reopen/verify/append and repeat
+normal closes. The overall job remains FAILED: the following helper harness
+used unsupported Path.open(opener=...) before creating a helper vault. No helper
+mount was created by that failure; one empty test directory remains accounted.
+
+Harness fix `069cfd4701e62c7b45c95044fac2e89adf91f96b` uses ordinary open() and
+adds helper-only continuation after verifying every installed payload hash.
+Run `20261128T201618Z-c2f766c9` passed against those same product binaries:
+helper create, three mount/payload write-append-verify/normal-close cycles,
+authorized native listing and actual real/effective/saved engine UID1300.
+The harness revision differs from the recorded product revision; no Rust engine
+or product was rebuilt, and the 40 passing CLI checks were not repeated.
+
+Run `20261128T201939Z-a88e30ba` passed the existing opt-in real Slint/software-
+renderer callback test, UID1300 through that installed helper: create, mount,
+write/sync, close, reopen/read and close, with helper-backed active rows. The
+existing desktop test executable SHA-256 is
+`6100f76d504028533e1e215b174fe11132f853179e821ed796bb9910168731ff`.
+All 142 tracked crates/apps/Cargo input files were compared to the current source
+before carrying it forward from workspace009. This is real callback/renderer
+coverage; an installed lurker-desktop executable and a real winit window remain
+separate pending gates.
+
+These new product fixtures used tmpfs backing. They establish shared workflow
+behavior, not current HAMMER2/ext4/UFS1/NTFS/exFAT or reboot qualification.
+All new owned directory mounts were closed. The postrun cached table has zero
+current Go session rows; the same fourteen old retained mount rows and original
+CryFS9026/10057/11428 and Go24078/unmount24088 processes remain. There is no
+clean-host claim and the old failed close is not relabeled as recovered.
+
+Evidence is under canonical `validation/native-go-product-20261129/`:
+
+- Product/CLI run: 421 collected files, manifest SHA-256
+  `1f39f9480ac919fc102966e476f9371aa70847315aec06a3294719a31db58155`.
+- Helper continuation: manifest SHA-256
+  `a1c44a39e9b5404289ef8783460c137cf5f532ee561fe4e8c89be328cda2a7a7`.
+- Slint callback run: manifest SHA-256
+  `a731a0d5c1ebc06a7c721aab69b5521d6f3cce4d71908242123f47def539a3ba`.
+- `desktop-source-carryforward.json`, installed payload hash/mode/owner audits,
+  postrun inventory and the complete development archive are collected.
+- The two terminal product/helper source trees were archived, restored and fully
+  compared before removing only their source directories; all fixtures, caches,
+  raw logs, installed artifacts and failures were preserved.
+
+Next: actual current Go backings and applicable devices/reboot/failures, complete
+full package/desktop/installer validation, then final inventory/reporting. Continue
+bounded clean CryFS full-engine/caller-locking assessment and ordinary Cryptomator
+provider/integration independently. The excluded allocator and archived authority
+framework remain inactive; completed native disk qualification stays closed.

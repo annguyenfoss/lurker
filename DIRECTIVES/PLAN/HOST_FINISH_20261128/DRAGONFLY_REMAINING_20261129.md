@@ -27,11 +27,12 @@ admits CryFS on DragonFly. The key allocator remains the upstream implementation
 No archived broker, custom readiness/close protocol, native provider bridge or
 six-module core experiment was restored with these fixes.
 
-The goal is active following the user's instruction to resume. Current source is
-`4fad75b57a20311f257411918ba55cff518a67a5`. Ordinary Go native bindings and
-one-shot mount/process wrappers have now been implemented and tested separately
-from the archive. Their corrected mounted pilot passed; they are not integrated
-into the product. Sections 7 and 8 preserve the failures and subsequent result.
+The goal is active following the user's instruction to resume. Current Go product
+source is `3c364226af10d42720987b580b09bd39b30408b8`; later commits change only
+test/staging support. Ordinary native bindings now connect to the shared core,
+supervisor, CLI and helper. The development CLI, helper and real Slint callback
+flows passed; full release, backing-filesystem/device/reboot and recovery gates
+remain incomplete. Sections 7–14 preserve the failures and subsequent evidence.
 
 Earlier reports overgeneralized the CryFS constraint into a whole-goal blocker.
 That was incorrect. gocryptfs and Cryptomator have independent engineering and
@@ -79,22 +80,22 @@ be relabeled as an admitted current product.
 
 | Work / assigned tags | Current assessment | Exactly what remains |
 | --- | --- | --- |
-| Go compile/ABI: DFLY-GOCRYPTFS-PORT, GOC-PORT | Partial overall; current ordinary port builds, eight native ABI/parser/syscall/error controls and representative mounted lifecycle pass | Shared builder/core and final product qualification remain; preserve the specific unresolved historical write-failure/close behavior |
-| Go product port: GOCRYPTFS-PORT, DF-GOCRYPTFS-PORT, NTFS-GOCRYPTFS-PORT | Partial; corrected ordinary HAMMER2 pilot passes; platform admission remains off | Integrate shared builder/core/helper, then installed workflows and broader backing/device/reboot/failure gates |
-| Native mounting/lifecycle: DFLY-DIRECTORY-BROKER, DIR-BROKER-CLOSE | Partial; ordinary native wrapper passes representative busy/signal, namespace and three normal closes with actual wait0 | Integrate existing helper/supervisor/journal; retain and diagnose the earlier failed close separately; no archived authority service |
+| Go compile/ABI: DFLY-GOCRYPTFS-PORT, GOC-PORT | Partial overall; native controls, shared builder/core and development CLI/helper/callback workflows pass | Final backing/device/reboot/release/failure qualification remains; preserve the unresolved historical write-failure/close behavior |
+| Go product port: GOCRYPTFS-PORT, DF-GOCRYPTFS-PORT, NTFS-GOCRYPTFS-PORT | Partial; Go candidate enabled, development CLI explicit/Auto and helper/Slint callback flows pass | Finish current eligible five-backing, device, reboot, failure and full release-package/desktop entrypoint gates |
+| Native mounting/lifecycle: DFLY-DIRECTORY-BROKER, DIR-BROKER-CLOSE | Partial; native wrapper and shared supervisor/journal support observed startup and checked normal close; current CLI busy and close gates pass | Finish broader namespace/failure/recovery cases and resolve or explicitly account for the earlier retained failed close; no archived authority service |
 | CryFS caller route: CRYFS-BROKER, DFLY-CRYFS-CALLER, DF-CRYFS-CALLER, NTFS-CRYFS-BROKER | Partial; ordinary fixes retained, upstream caller mlock still EPERM | Verify retained fix in a clean full engine without item 3; establish whether an existing eligible caller route can satisfy upstream locking/mounting. No substitute allocator, disabled locking or routine root encryption/I/O. Preserve the precise unresolved constraint separately |
 | Cryptomator provider: CRYPTOMATOR-PROVIDER, DFLY-CRYPTOMATOR-PROVIDER, DF-CRYPTOMATOR-PROVIDER, NTFS-CRYPTOMATOR-PROVIDER | Partial; JDK/native ABI/fsync/mounted prototype evidence exists, provider/bridge inactive | Reviewed ordinary native bindings and provider registration, real directory fsync, supported mounting/normal disposal, runtime closure, current integration/admission and installed validation |
 | ext4: EXT4-DIRECTORY-QUALIFICATION | Partial; prototype backing and outer reopen passed | Current eligible engine through actual core/CLI/helper, permissions, namespace/payload/sync, normal close/reopen/append, failures, applicable device and reboot scope |
 | UFS1: DFLY-UFS1-DIRECTORY-QUALIFICATION | Partial; prototype backing and outer reopen passed | Same current-product backing gates; original failed CryFS startup is not repaired by a newer successful fixture |
 | HAMMER2: DF-DIRECTORY-PRODUCT | Partial; representative and encrypted-container prototypes passed | Current shared product delivery plus HAMMER2 backing acceptance, applicable devices/reboot and failure cases |
 | NTFS: NTFS-DIRECTORY-QUALIFICATION | Partial prototype evidence; installed directory workflow not started | Actual packaged CLI/helper directory cases over native writable NTFS backing, then applicable device/reboot/failures |
-| exFAT: DIR-EXFAT-QUALIFY | Full mounted directory qualification not started; harness failed before inner worker | Repair the misplaced alias/symlink control, then actual backing lifecycle/payload/sync/close; continue installed/device/reboot/failure gates |
-| Shared core/helper and discovery | Partial source foundations were written and archived; no admitted current directory route | Backend-specific create/mount/close/list dispatch through common core; caller-only records and helper capabilities; desktop never invokes CLI |
-| Builders/runtime/dependencies/notices | Partial; experimental Go shared build passed; other native build foundations exist | Reproducible eligible engine builds, native private Java runtime where needed, dependency closure, external host-FUSE requirements and complete notices |
-| Full directory package and installed frontends | Not started against an eligible final package | Trusted installation, packaged CLI, helper and real Slint flows; install/dependency/remove checks using exact artifact identities |
+| exFAT: DIR-EXFAT-QUALIFY | Full current mounted directory qualification not started; old harness failed before inner worker; alias/target placement repaired in 30063d4 | Run actual eligible exFAT backing lifecycle/payload/sync/close; continue installed/device/reboot/failure gates |
+| Shared core/helper and discovery | Partial; current Go shared create/mount/close/list and caller/helper capability route is enabled and development-qualified | Complete broader Go acceptance; eligible CryFS/Cryptomator integrations remain pending; desktop continues through helper |
+| Builders/runtime/dependencies/notices | Partial; current Go shared repeatable builds and CLI-only development archive/dependency/notices audit pass | Full final-product packaging and installer gates; eligible other engines and private Java runtime/closure where applicable |
+| Full directory package and installed frontends | Partial; CLI-only development archive/root-owned payload, CLI/helper and real Slint callback workflows pass | Full release with both products, actual installed desktop/window and native installer/dependency/removal checks |
 | Directory-backed disposable devices | Not started | Applicable qcow2 backing cases after corresponding container cases pass; reuse already-qualified outer crypto profiles and verify disk identity/consumers |
 | Directory-engine reboot persistence | Not started | Saved owned-state/preboot proof, orderly VM reboot, normal reopen and five-hash verification on the actual candidate; no repair/force substituted for acceptance |
-| Failure/recovery matrix | Partial historical controls; current product matrix incomplete | Wrong credential, duplicate/alias/overwrite, target/source changes, startup failure, busy/signal close, daemon/control loss, relevant backing I/O/full-storage failures and verified recovery |
+| Failure/recovery matrix | Partial; current CLI wrong-password, duplicate/alias/overwrite, busy and normal-close controls pass; wider current matrix incomplete | Source/target changes, startup/daemon/control loss, relevant backing I/O/full-storage failures and verified recovery; carry earlier controls only under exact artifact/scope identities |
 | Retained resources | Old inventory collected; new Go failure additionally accounted in section 7; cleanup incomplete | Resolve or explicitly retain old experimental workers/aliases/mappings and Go 24078/native-unmount 24088 with exact owner/evidence. No blind force/kill or clean-host claim |
 
 The first ten rows map every one of the original 20 task tags once. Additional
@@ -673,3 +674,92 @@ reboot and remaining recovery gates. CryFS's clean full-engine and caller-lockin
 assessment and Cryptomator's ordinary provider/integration remain independent.
 No new active storage fixtures were created by this workspace check, and previous
 retained failures were not altered.
+
+
+## 13. Candidate admission and current test/staging support
+
+Go candidate admission `3c364226af10d42720987b580b09bd39b30408b8` enables only
+DragonFly gocryptfs in the core/desktop model and marks it selected/incomplete
+in ENCRYPTION.md. CryFS and Cryptomator remain disabled. Native check/test009
+passed 143/0/5 ignored, including 44 desktop tests. The first attempt008 exposed
+the old two-format desktop expectation; updating it to three passed. All nine
+recorded inputs match the committed candidate.
+
+The existing conformance harness now explicitly supports trusted sudo -n mount/
+close for this caller-created route (`b0d6c79`, 27 native controls passed). The
+shared stager includes the native tool, both patch identities and module/native
+source provenance (`266213e`, `c636204`, 59 native controls passed). The actual
+staged artifact additionally exercised ELF dependency and Rust/Go notice audits.
+Raw input/attempt/control evidence: `candidate-admission-and-staging/` beneath
+the canonical `validation/native-go-adapter-20261129/`, collected manifest SHA-256
+`a6ad81494894686d2b01ee522c8868478365592c2d6c48bed9e51cbde78679b4`.
+
+Test support `30063d4` adds a separate plaintext mount/alias parent to the existing
+harness, with 28 native controls passed. This lets actual backing tests keep
+ciphertext on the selected filesystem while mount targets and the symlink alias
+control use a suitable native filesystem. exFAT need not supply symlinks for an
+alias test. No new product setting, filesystem emulation or archived mechanism
+was added. The actual five-backing campaign is still pending.
+
+## 14. Actual shared product development workflow results
+
+Product source `3c364226af10d42720987b580b09bd39b30408b8` built the real CLI and
+helper, then the shared stager produced a Go-only development archive with its
+native tool and full notices. Archive SHA-256:
+`c31159ccc5d6de1f82b73927c4fd855503322af53fe4fff9d9c3fdd336c83d15`.
+Its 381 payload files were copied to and rehashed in the administrator-owned
+prefix `/usr/local/libexec/lurker-go-product-3c364226af10`. This is a CLI-only
+development artifact, not a final full release/native installer result.
+
+Run `20261128T201157Z-53284a0c` passed all 20 explicit CLI checks and all 20 Auto
+CLI checks: create, overwrite protection, native mount, application writes/fsync/
+rename/truncate/SQLite WAL, pinned PDF/text payload, duplicate/alias refusal,
+busy-close refusal, normal close, wrong password, reopen/verify/append and repeat
+normal closes. The overall job remains FAILED: the following helper harness
+used unsupported Path.open(opener=...) before creating a helper vault. No helper
+mount was created by that failure; one empty test directory remains accounted.
+
+Harness fix `069cfd4701e62c7b45c95044fac2e89adf91f96b` uses ordinary open() and
+adds helper-only continuation after verifying every installed payload hash.
+Run `20261128T201618Z-c2f766c9` passed against those same product binaries:
+helper create, three mount/payload write-append-verify/normal-close cycles,
+authorized native listing and actual real/effective/saved engine UID1300.
+The harness revision differs from the recorded product revision; no Rust engine
+or product was rebuilt, and the 40 passing CLI checks were not repeated.
+
+Run `20261128T201939Z-a88e30ba` passed the existing opt-in real Slint/software-
+renderer callback test, UID1300 through that installed helper: create, mount,
+write/sync, close, reopen/read and close, with helper-backed active rows. The
+existing desktop test executable SHA-256 is
+`6100f76d504028533e1e215b174fe11132f853179e821ed796bb9910168731ff`.
+All 142 tracked crates/apps/Cargo input files were compared to the current source
+before carrying it forward from workspace009. This is real callback/renderer
+coverage; an installed lurker-desktop executable and a real winit window remain
+separate pending gates.
+
+These new product fixtures used tmpfs backing. They establish shared workflow
+behavior, not current HAMMER2/ext4/UFS1/NTFS/exFAT or reboot qualification.
+All new owned directory mounts were closed. The postrun cached table has zero
+current Go session rows; the same fourteen old retained mount rows and original
+CryFS9026/10057/11428 and Go24078/unmount24088 processes remain. There is no
+clean-host claim and the old failed close is not relabeled as recovered.
+
+Evidence is under canonical `validation/native-go-product-20261129/`:
+
+- Product/CLI run: 421 collected files, manifest SHA-256
+  `1f39f9480ac919fc102966e476f9371aa70847315aec06a3294719a31db58155`.
+- Helper continuation: manifest SHA-256
+  `a1c44a39e9b5404289ef8783460c137cf5f532ee561fe4e8c89be328cda2a7a7`.
+- Slint callback run: manifest SHA-256
+  `a731a0d5c1ebc06a7c721aab69b5521d6f3cce4d71908242123f47def539a3ba`.
+- `desktop-source-carryforward.json`, installed payload hash/mode/owner audits,
+  postrun inventory and the complete development archive are collected.
+- The two terminal product/helper source trees were archived, restored and fully
+  compared before removing only their source directories; all fixtures, caches,
+  raw logs, installed artifacts and failures were preserved.
+
+Next: actual current Go backings and applicable devices/reboot/failures, complete
+full package/desktop/installer validation, then final inventory/reporting. Continue
+bounded clean CryFS full-engine/caller-locking assessment and ordinary Cryptomator
+provider/integration independently. The excluded allocator and archived authority
+framework remain inactive; completed native disk qualification stays closed.
