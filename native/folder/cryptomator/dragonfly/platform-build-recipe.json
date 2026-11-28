@@ -1,0 +1,9 @@
+{
+  "suite": "dragonfly-native-cryptomator-platform-build",
+  "privilege_route": "actual UID1300 native Java/C/Maven/jlink; reuse frozen native ABI and bridge; no install or mount",
+  "stages": [{
+    "name": "native-platform-and-provider",
+    "commands": [["{python}", "native/folder/cryptomator/dragonfly/build-platform.py"]],
+    "timeout": 1800
+  }]
+}
