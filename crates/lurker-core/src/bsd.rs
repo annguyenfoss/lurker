@@ -1208,9 +1208,6 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
         #[cfg(target_os = "freebsd")]
         if !c.readonly {
             if let Some(kind) = freebsd::guardian::filesystem_type(session.mapped.as_deref().unwrap())? {
-                if session.backend != VolumeType::Geli {
-                    return Err(AppError::new("FreeBSD VeraCrypt XFS/Btrfs remains guarded pending native provider qualification."));
-                }
                 freebsd::guardian::mount(&registry, &mut session, &target, kind)?;
             } else {
                 mount_filesystem(session.mapped.as_deref().unwrap(), &target, false)?;

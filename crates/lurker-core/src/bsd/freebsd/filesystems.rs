@@ -10,10 +10,10 @@ use std::{
 
 pub(super) fn validate(selected: Option<CreateFilesystem>, backend: VolumeType) -> AppResult<()> {
     if matches!(selected, Some(CreateFilesystem::Xfs | CreateFilesystem::Btrfs)) {
-        return if backend == VolumeType::Geli {
+        return if matches!(backend, VolumeType::Geli | VolumeType::Veracrypt) {
             Ok(())
         } else {
-            Err(AppError::new("FreeBSD XFS/Btrfs creation currently requires the native GELI file-container guardian route."))
+            Err(AppError::new("FreeBSD XFS/Btrfs creation requires a native GELI or private VeraCrypt file-container guardian route."))
         };
     }
     match selected {
@@ -446,7 +446,8 @@ mod tests {
         }
         for filesystem in [CreateFilesystem::Btrfs, CreateFilesystem::Xfs] {
             assert!(validate(Some(filesystem), VolumeType::Geli).is_ok());
-            assert!(validate(Some(filesystem), VolumeType::Veracrypt).is_err());
+            assert!(validate(Some(filesystem), VolumeType::Veracrypt).is_ok());
+            assert!(validate(Some(filesystem), VolumeType::Cgd).is_err());
         }
     }
 

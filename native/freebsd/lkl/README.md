@@ -507,14 +507,14 @@ root-v2 prototypes stay available with their previous default roles. Real
 marker4 root-access/ownership/lifecycle evidence is required before product
 admission; adding this entry alone does not qualify it.
 
-### GELI file-container product route
+### GELI and VeraCrypt file-container product route
 
 The current core requires marker5 for writable XFS/Btrfs GELI file containers, with native
 512-byte geometry and the persisted root Registry lease. Native/core bootstrap,
 new-root initialization, public cleanup and recovery controls passed before this
 route was enabled. Installed CLI/helper/desktop/package qualification is recorded
-separately in the host-finish report. VeraCrypt and physical-provider admission
-remain guarded; the packaged unsupervised driver's writable path stays refused.
+separately in the host-finish report. Physical-provider admission
+remains guarded; the packaged unsupervised driver's writable path stays refused.
 
 Build with the reviewed `scripts/build-freebsd-lkl.py --guardian` recipe above
 as the login user. Inspect its `host-tool.json`, source/patch/kernel pins and
@@ -555,6 +555,6 @@ The preceding installed GELI qualification retains its marker4 artifact identity
 The current core's marker5 transition requires its own GELI regression. Its
 internal VeraCrypt lease additionally binds the existing encrypted source and
 auxiliary-generation/kernel-md recovery proof; an absent mapper is accepted only
-after a live completed drain and that independent recovery verification. Public
-VeraCrypt and physical XFS/Btrfs guards remain in place pending native transport,
-core and installed product qualification.
+after a live completed drain and that independent recovery verification. The native/core GELI and VeraCrypt container controls passed all twelve cycles
+before VeraCrypt file admission was enabled. Installed product qualification
+remains separate; physical XFS/Btrfs remains guarded.
