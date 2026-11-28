@@ -23,7 +23,7 @@ SUPPORTED = {"Linux", "FreeBSD", "DragonFly", "NetBSD", "OpenBSD"}
 ALLOW = {
     "luks": {"Linux"}, "luks1": {"Linux", "DragonFly"},
     "veracrypt": {"Linux", "FreeBSD", "DragonFly", "OpenBSD"},
-    "gocryptfs": {"Linux", "FreeBSD"}, "cryfs": {"Linux", "FreeBSD", "NetBSD", "OpenBSD"},
+    "gocryptfs": {"Linux", "FreeBSD", "DragonFly"}, "cryfs": {"Linux", "FreeBSD", "NetBSD", "OpenBSD"},
     "cryptomator": {"Linux"}, "geli": {"FreeBSD"}, "pefs": {"FreeBSD"},
     "cgd": {"NetBSD"}, "softraid": {"OpenBSD"}, "raid1c": {"OpenBSD"},
 }
@@ -52,7 +52,8 @@ TOOLS = {
     "OpenBSD": {"softraid": ["bioctl", "vnconfig", "disklabel", "newfs", "mount", "umount"],
                 "raid1c": ["bioctl", "vnconfig", "disklabel", "newfs", "mount", "umount"],
                 "cryfs": ["umount"]},
-    "DragonFly": {"luks1": ["cryptsetup", "vnconfig", "dmsetup", "kldload", "newfs", "mount", "umount"],
+    "DragonFly": {"gocryptfs": [],
+                  "luks1": ["cryptsetup", "vnconfig", "dmsetup", "kldload", "newfs", "mount", "umount"],
                   "veracrypt": ["vnconfig", "dmsetup", "kldload", "fstyp", "newfs_hammer2",
                                 "newfs_msdos", "mount_msdos", "umount"]},
 }
@@ -60,6 +61,13 @@ TOOLS = {
 
 def fail(message):
     raise ValueError(message)
+
+
+def backend_entries(kind):
+    names = ENTRY[kind]
+    if platform.system() == "DragonFly" and kind == "gocryptfs":
+        names = names + ["lurker-dragonfly-native"]
+    return names
 
 
 def digest(path):
@@ -333,9 +341,25 @@ def verify_folder_patches(kind, manifest, source):
     paths = source.constant("scripts/build-folder-backends.py", "PATCHES").get(kind, [])
     platform_patches = source.constant("scripts/build-folder-backends.py", "PLATFORM_PATCHES")
     paths = paths + platform_patches.get(platform.system(), {}).get(kind, [])
+    if platform.system() == "DragonFly" and kind == "gocryptfs":
+        paths = paths + [source.constant("scripts/build-folder-backends.py", "DRAGONFLY_GO_FUSE_PATCH")]
     expected = {name: hashlib.sha256(source.read(name)).hexdigest() for name in paths}
     if manifest.get("patches", {}) != expected:
         fail("folder artifact patch provenance differs from exact source: " + kind)
+
+
+def verify_dragonfly_gocryptfs(root, manifest, source):
+    binding = "native/folder/gocryptfs/dragonfly/native.c"
+    tool = manifest.get("native_mount_adapter", {})
+    if (tool.get("name") != "lurker-dragonfly-native" or tool.get("source") != binding
+            or tool.get("source_sha256") != hashlib.sha256(source.read(binding)).hexdigest()
+            or tool.get("sha256") != digest(root / "lurker-dragonfly-native")):
+        fail("DragonFly Go native mount tool provenance differs from source/artifact")
+    module = manifest.get("go_fuse_module", {})
+    if (module.get("path") != "github.com/hanwen/go-fuse/v2"
+            or module.get("version") != source.constant("scripts/build-folder-backends.py", "DRAGONFLY_GO_FUSE_VERSION")
+            or not re.fullmatch(r"h1:[A-Za-z0-9+/]{43}=", module.get("sum", ""))):
+        fail("DragonFly Go-FUSE module provenance is missing or stale")
 
 
 
@@ -661,7 +685,7 @@ def verify_linux_crypto_contract(root, source, pin, archives):
 def validate_backend(kind, directory, source):
     root = safe_root(directory)
     list(entries(root))
-    for name in ENTRY[kind]:
+    for name in backend_entries(kind):
         require_executable(root / name)
         if kind != "cryptomator" and magic(root / name) != b"\x7fELF":
             fail("backend entry point is not a native ELF executable: " + name)
@@ -674,6 +698,8 @@ def validate_backend(kind, directory, source):
         if manifest.get("revision") != pin[1] or manifest.get("source") != pin[0] or digest(root / kind) != manifest.get("sha256"):
             fail("folder artifact source/binary differs from its pinned build manifest")
         verify_folder_patches(kind, manifest, source)
+        if kind == "gocryptfs" and platform.system() == "DragonFly":
+            verify_dragonfly_gocryptfs(root, manifest, source)
         if kind == "cryfs" and platform.system() == "NetBSD":
             verify_netbsd_cryfs(root, manifest)
         if kind == "cryfs" and platform.system() == "OpenBSD":
@@ -1103,7 +1129,7 @@ def record(args):
             require_executable(root / name)
         files = {name: {"sha256": digest(root / name)} for name in required}
     else:
-        for name in ENTRY[args.kind]:
+        for name in backend_entries(args.kind):
             require_executable(root / name)
         files = file_manifest(root, exclude=("artifact-manifest.json",))
     manifest = {"schema": 1, "source_commit": source.commit, "backend": args.kind,
@@ -1271,7 +1297,7 @@ def stage(args):
             if kind == "cryptomator":
                 copied_tree("", private / "cryptomator")
             elif kind in {"gocryptfs", "cryfs", "veracrypt-create", "veracrypt-dragonfly"}:
-                for name in ENTRY[kind]:
+                for name in backend_entries(kind):
                     copied_file(name, private / name)
                     (private / name).chmod(0o755)
                 metadata = {"veracrypt-create": "creator-source.json",
@@ -1286,7 +1312,7 @@ def stage(args):
                     copied_file("private-libraries.json", private / "private-libraries.json")
                     copied_file("private-libraries.json", share / "provenance/veracrypt-create-libraries.json")
             else:
-                for name in ENTRY[kind]:
+                for name in backend_entries(kind):
                     copied_file(name, private / name)
                     (private / name).chmod(0o755)
                 if (directory / "lib").is_dir():
@@ -1332,6 +1358,7 @@ def stage(args):
                             + ("mount_fusefs)" if system == "FreeBSD" else "fusermount)")])
                            if "cryfs" in selected else [])
                         + (["gocryptfs requires FUSE; Linux accepts fusermount3 or fusermount, FreeBSD uses mount_fusefs"] if "gocryptfs" in selected else [])
+                        + (["DragonFly gocryptfs requires native FUSE with /dev/fuse; mount/close use administrator authorization while encryption and file I/O run as the invoking account"] if system == "DragonFly" and "gocryptfs" in selected else [])
                         + (["FreeBSD login-user FUSE directory mounts require vfs.usermount=1"]
                            if system == "FreeBSD" and selected & {"gocryptfs", "cryfs"} else [])
                         + (["Cryptomator's qualified Linux adapter requires libfuse3 and fusermount3"] if "cryptomator" in selected else [])

@@ -274,10 +274,51 @@ Version needs section '.gnu.version_r' contains 2 entries:
         for stale in ({}, {"patches": {}}, {"patches": {name: "old-patch-sha256"}}):
             with self.assertRaisesRegex(ValueError, "patch provenance"):
                 stager.verify_folder_patches("cryfs", stale, source)
-        stager.verify_folder_patches("gocryptfs", {}, source)
-        stager.verify_folder_patches("gocryptfs", {"patches": {}}, source)
-        with self.assertRaisesRegex(ValueError, "patch provenance"):
-            stager.verify_folder_patches("gocryptfs", correct, source)
+        with mock.patch.object(stager.platform, "system", return_value="Linux"):
+            stager.verify_folder_patches("gocryptfs", {}, source)
+            stager.verify_folder_patches("gocryptfs", {"patches": {}}, source)
+            with self.assertRaisesRegex(ValueError, "patch provenance"):
+                stager.verify_folder_patches("gocryptfs", correct, source)
+
+    def test_dragonfly_go_requires_both_reviewed_patches_and_its_native_tool(self):
+        import ast
+        def constant(name, variable):
+            for node in ast.parse((stager.ROOT / name).read_bytes()).body:
+                if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == variable for t in node.targets):
+                    return ast.literal_eval(node.value)
+            raise AssertionError("Source constant missing")
+        source = mock.Mock()
+        source.constant.side_effect = constant
+        source.read.side_effect = lambda name: (stager.ROOT / name).read_bytes()
+        paths = ["native/folder/gocryptfs/dragonfly/gocryptfs.patch", "native/folder/gocryptfs/dragonfly/go-fuse.patch"]
+        hashes = {name: stager.digest(stager.ROOT / name) for name in paths}
+        with mock.patch.object(stager.platform, "system", return_value="DragonFly"):
+            self.assertEqual(stager.backend_entries("gocryptfs"), ["gocryptfs", "lurker-dragonfly-native"])
+            stager.verify_folder_patches("gocryptfs", {"patches": hashes}, source)
+            for missing in paths:
+                with self.assertRaisesRegex(ValueError, "patch provenance"):
+                    stager.verify_folder_patches("gocryptfs", {"patches": {n: h for n, h in hashes.items() if n != missing}}, source)
+        for system in ["Linux", "FreeBSD"]:
+            with mock.patch.object(stager.platform, "system", return_value=system):
+                self.assertEqual(stager.backend_entries("gocryptfs"), ["gocryptfs"])
+        binary = self.root / "lurker-dragonfly-native"
+        binary.write_bytes(b"native tool fixture")
+        binding = "native/folder/gocryptfs/dragonfly/native.c"
+        manifest = {"native_mount_adapter": {"name": binary.name, "source": binding,
+                    "source_sha256": stager.digest(stager.ROOT / binding), "sha256": stager.digest(binary)},
+                    "go_fuse_module": {"path": "github.com/hanwen/go-fuse/v2", "version": constant("scripts/build-folder-backends.py", "DRAGONFLY_GO_FUSE_VERSION"), "sum": "h1:" + "a" * 43 + "="}}
+        stager.verify_dragonfly_gocryptfs(self.root, manifest, source)
+        for field in ["name", "source", "source_sha256", "sha256"]:
+            changed = json.loads(json.dumps(manifest)); changed["native_mount_adapter"][field] = "stale"
+            with self.assertRaisesRegex(ValueError, "native mount tool provenance"):
+                stager.verify_dragonfly_gocryptfs(self.root, changed, source)
+        for field in ["path", "version", "sum"]:
+            changed = json.loads(json.dumps(manifest)); changed["go_fuse_module"][field] = "stale"
+            with self.assertRaisesRegex(ValueError, "Go-FUSE module provenance"):
+                stager.verify_dragonfly_gocryptfs(self.root, changed, source)
+        binary.write_bytes(b"modified native tool")
+        with self.assertRaisesRegex(ValueError, "native mount tool provenance"):
+            stager.verify_dragonfly_gocryptfs(self.root, manifest, source)
 
     def test_platform_publication_patches_do_not_change_freebsd_inputs(self):
         import ast
