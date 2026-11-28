@@ -20,11 +20,11 @@ Cryptomator rows share one native ZFS pilot, followed by individual encrypted ba
 | ext4 | EXT4-SHUTDOWN | Original preserved; native/product refusal and fsck-n4 reproduced on unchanged separate copies; writable-reopen and broader shutdown remain |
 | ext4 | EXT4-DELIVERY | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-SERVICE-COMPOSITION | Done: reviewed three-file adoption, native composition11 + six primitive regressions; receipts below |
-| btrfs | BTRFS-CUSTODY-LIFECYCLE | Pending implementation/qualification; historical inputs retained |
+| btrfs | BTRFS-CUSTODY-LIFECYCLE | Actual regular-file guardian/worker/READY/drain/busy/terminal pilot passes; trusted character provider/root transition and product custody remain |
 | btrfs | BTRFS-CORE-ADMISSION | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-PRODUCT-QUALIFICATION | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-RELEASE-FRONTENDS | Pending implementation/qualification; historical inputs retained |
-| xfs | XFS-GUARDIAN | Phase-A composition11, primitives and terminal ACK/native-exit controls9 pass; real worker/bootstrap/native callbacks remain |
+| xfs | XFS-GUARDIAN | Actual regular-file standalone guardian/real worker/native READY/drain/busy/terminal pilot passes; trusted character provider/root transition and product binding remain |
 | xfs | XFS-CORE-CUSTODY | Pending implementation/qualification; historical inputs retained |
 | xfs | XFS-ENCRYPTED-QUALIFICATION | Pending implementation/qualification; historical inputs retained |
 | xfs | XFS-PACKAGE-FRONTENDS | Pending implementation/qualification; historical inputs retained |
@@ -130,6 +130,85 @@ character-provider geometry/flush/custody, root-to-caller transition,
 persisted core/recovery, affected package and frontends remain incomplete.
 Product Btrfs/XFS guards stay enabled. The frozen Cryptomator product/native
 image are unchanged by these external-driver component changes.
+
+### Actual regular-file guardian and real LKL worker
+
+`d9d6ffa416fb1f86f7620eb129826ad9d678e535` composes the standalone login-user
+guardian, native mount callbacks and real-worker binding/progress. It retains
+the exact inherited source4 without reopening it and keeps status guardian-only.
+Self executable hash, native parent/worker birth/boot, source identity and private
+SCM_CREDS2 channel authenticate BIND before LKL/FUSE startup. Native INIT reply
+and actual mount-helper wait0 precede READY. Both worker and guardian independently
+capture the exact native FSID/source/target/type/owner/read-write flags.
+
+The native callback rejects incomplete cached tables by comparing the copied
+row count with raw counts before/after, plus truncation/duplicate checks. It
+checks global source/FSID/target absence and the held original underlay, separately
+from actual owned worker wait and source flush/close. Existing credential reset,
+filesystem sync/read-only fence/inner unmount, host flush, checked existing halt,
+source close and error/signal outcomes supply all ten common completion bits.
+Common v2 and the pinned embedded kernel remain unchanged. Root/provider/product
+admission is deliberately disabled at this regular-file stage.
+
+Native run `20261128T091039Z-7d38a734` passes strict C11/O2/Wall/Wextra/Werror
+adapter controls57: real native self-image hash/held underlay/cached mount query,
+plus injected userspace incomplete/error/duplicate-query results. Builder policy
+tests14 run,11 pass/3 skipped; runtime mount authority is not attributed to those
+unit controls. The generic diff whitespace checker flags context prefixes in
+the initial unified patch; `228d1d5019fc4dc02efdbda8357625352256de2a` rewrites
+context as equivalent explicit minus/plus lines, keeps the resulting C identical,
+updates its digest and passes diff-check before the build.
+
+Build run `20261128T091244Z-3585908b`, source228d1d5, passes policy tests and the
+one-worker native userspace build. Image
+`/srv/lurker-fresh-20261127/host-finish-20261128-guardian-image-01` has ELF SHA256
+`26eb18b27d60487492941d9c527fb49111fe51c3f7d8fed251ccdc88ceeed4a8` and
+manifest SHA256 `48457a39bf95ddbc1d7864a954ff5192b1b8db6aaa12eb3c4601d7edfa1705ff`.
+The manifest binds all seven guardian headers and the userspace-only patch.
+The reused audited Ports kernel object is SHA256
+`98681326ca8288d4102d41234564a77efcbf4f7f9d95829f65611660683a75cb`,
+configuration `2251866a011d7ad4ed9924e2fba26d0bc8f090766e24e14742faccff555fea0f`,
+cache manifest `58bf12a322681810c4843f79b64c0cf5b4ad6f47d53e053eedd0df86d8ee9fdf`.
+Only permitted host/client paths and seven named userspace headers differ from
+that cache; no kernel source, shutdown hook, ABI slot or generated kernel header
+changes. Administrator FUSE2 remains external; provider SHA256
+`982c9bbb908166ab4d16acce148e65c549648e72f21586e8c9fc1d0345bec6ad`.
+
+Real pilot run `20261128T091903Z-61b2e211`, source
+`086d974a2be2b4af19b3fb6b9cf6282302883d69`, passes XFS and Btrfs on new copies
+of the already formatted final12 regular-file controls. Both original seed hashes
+are verified unchanged before/after. Their original native control had initialized
+the filesystem root UID1300/mode0755; this new pilot changes no mounted-root
+permissions. It proves the existing-filesystem regular route, not new Create or
+encrypted/provider product ownership initialization.
+
+Each filesystem passes three genuine mount/normal-drain/reopen phases with the
+pinned PDFs/page/append/second-file hashes. Both11-action namespace probes pass
+and deletion stays absent after normal reopen. A real held-cwd consumer causes
+native umount refusal; live guardian CLOSE reports RUNNING without wait/clean
+flags, the same native FSID and retained payload remain, and source custody is
+held. After the controller's actual consumer wait0, normal unmount succeeds.
+Each of six phases obtains live RELEASED_CLEAN with all127 flags, all1023 checks,
+and the guardian's actual owned worker exit0, followed by terminal ACK/native
+exit0 and the controller's own guardian wait0. No file, released lock or missing
+process substitutes for those live results. The regular sources have no outer
+encryption/provider to detach, recorded explicitly before RETIRE.
+
+All workers/guardians and mounts are gone after this pilot. XFS guardians/workers:
+7365/7366,7411/7412,7422/7423; Btrfs:7461/7462,7507/7508,7518/7519.
+Actual native FD tables and fresh FSIDs are retained. No MD/native session exists.
+Safe archive `validation/guardian-native-real-pilot-receipts.tar`:115 regular
+files, SHA256 `686c451175d58fcfa314c14f9683199ce6d7ceaf987bee7093f254fbcd172456`;
+per-file hashes are in `validation/guardian-native-real-pilot-index.json`, with
+all three run/source manifests under `validation/runs/`. Raw binary status frames
+are excluded. Private fixtures remain beneath
+`/srv/lurker-fresh-20261127/host-finish-20261128-guardian-real-pilot-01`.
+
+Next gates: root-controlled executable installation, trusted native character
+provider geometry/flush/custody, full root-to-caller credential transition,
+encrypted container/device/core/recovery and final package/frontend/shutdown.
+Existing product Btrfs/XFS guards remain enabled; no product qualification is
+claimed from this regular-file component pilot.
 
 ### Product helper capability fence
 
@@ -311,8 +390,8 @@ second copy/reclamation ran. Safe manifest/receipt archive:
 | Filesystem | Already done (carried under original identity) | Work completed in this run | Still remaining |
 | --- | --- | --- | --- |
 | ext4 | Installed native/container/device and admitted directory methods | Shared pilot plus fresh encrypted ext4 Cryptomator payload/privacy/namespace/inner-and-outer persistence; preserved failed shutdown ciphertext | Affected physical/device and final package/frontends, original writable-reopen failure and broader shutdown |
-| btrfs | Native formatter, final12 regular/GELI512 driver and primitives | Service composition11 and six platform regressions | Real custody/bootstrap/ACK/worker, core admission, encrypted containers/devices, reboot and package/frontends |
-| xfs | Native formatter, final12 regular/GELI512 driver and primitives | Same service/primitive controls | Remaining XFS-GUARDIAN, core custody, encrypted qualification, package/frontends |
+| btrfs | Native formatter, final12 regular/GELI512 driver and primitives | Phase-A/terminal/native adapter plus actual regular-file guardian/worker payload, namespace, busy retry, live drain/terminal6-cycle pilot | Trusted character provider/root transition, core/recovery, encrypted product containers/devices, reboot and package/frontends |
+| xfs | Native formatter, final12 regular/GELI512 driver and primitives | Same actual regular-file guardian/worker pilot and component controls | Trusted character provider/root transition, core custody/recovery, encrypted product qualification, package/frontends/shutdown |
 | ufs1 | Installed native/container/device and admitted directory methods | Shared pilot plus encrypted UFS1 Cryptomator payload/privacy/namespace/inner-and-outer persistence | Affected physical/device and final package/frontends; lifecycle/shutdown |
 | ufs2 | Installed native/container/device and admitted directory methods | Shared pilot plus encrypted UFS2 Cryptomator payload/privacy/namespace/inner-and-outer persistence | Affected physical/device and final package/frontends; lifecycle/shutdown |
 | hammer2 | Installed native/container/device and admitted directory methods | Shared pilot plus encrypted HAMMER2 Cryptomator payload/privacy/namespace/inner-and-outer persistence | Affected physical/device and final package/frontends; lifecycle/shutdown |
