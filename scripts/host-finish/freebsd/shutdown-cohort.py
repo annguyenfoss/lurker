@@ -47,11 +47,24 @@ def save():
 
 def run(argv, label, input=None, required=True, timeout=180):
     started = time.monotonic()
-    r = subprocess.run(list(map(str, argv)), input=input, capture_output=True, timeout=timeout)
     name = f'{len(report["commands"]):04d}-{label}'
+    child = subprocess.Popen(list(map(str, argv)), stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+    report['observed_command'] = dict(name=name, argv=list(map(str, argv)), pid=child.pid, started_unix=time.time())
+    save()
+    try:
+        stdout, stderr = child.communicate(input=input, timeout=timeout)
+    except subprocess.TimeoutExpired as error:
+        (output / (name + '.partial.stdout')).write_bytes(error.stdout or b'')
+        (output / (name + '.partial.stderr')).write_bytes(error.stderr or b'')
+        report.update(status='command-observation-timeout-retained', no_signals_sent=True)
+        save()
+        raise
+    r = subprocess.CompletedProcess(list(map(str, argv)), child.returncode, stdout, stderr)
     (output / (name + '.stdout')).write_bytes(r.stdout)
     (output / (name + '.stderr')).write_bytes(r.stderr)
-    report['commands'].append(dict(argv=list(map(str, argv)), name=name, exit=r.returncode, elapsed_seconds=time.monotonic() - started))
+    report['commands'].append(dict(argv=list(map(str, argv)), name=name, pid=child.pid, exit=r.returncode, elapsed_seconds=time.monotonic() - started))
+    report.pop('observed_command', None)
     save()
     assert not required or r.returncode == 0, name
     return r
@@ -277,6 +290,7 @@ if arguments.phase == 'prepare':
     text = original.read_text()
     assert text.count('. /etc/rc.subr') == 1
     proposed.write_text(text.replace('. /etc/rc.subr', logging + '\n. /etc/rc.subr'))
+    run(['/bin/sh', '-n', proposed], 'service-wrapper-shell-syntax')
     report['service_original_sha256'] = digest(original)
     report['service_installed_sha256'] = digest(proposed)
     root(['/usr/bin/install', '-o', 'root', '-g', 'wheel', '-m', '0555', proposed, service], 'install-service-with-log-only-wrapper')
