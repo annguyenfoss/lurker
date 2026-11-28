@@ -20,11 +20,11 @@ Cryptomator rows share one native ZFS pilot, followed by individual encrypted ba
 | ext4 | EXT4-SHUTDOWN | Original preserved; native/product refusal and fsck-n4 reproduced on unchanged separate copies; writable-reopen and broader shutdown remain |
 | ext4 | EXT4-DELIVERY | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-SERVICE-COMPOSITION | Done: reviewed three-file adoption, native composition11 + six primitive regressions; receipts below |
-| btrfs | BTRFS-CUSTODY-LIFECYCLE | Actual regular-file guardian/worker/READY/drain/busy/terminal pilot passes; trusted character provider/root transition and product custody remain |
+| btrfs | BTRFS-CUSTODY-LIFECYCLE | Actual regular-file and GELI512 character-provider/root-to-caller pilots pass; persisted product custody/recovery remains |
 | btrfs | BTRFS-CORE-ADMISSION | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-PRODUCT-QUALIFICATION | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-RELEASE-FRONTENDS | Pending implementation/qualification; historical inputs retained |
-| xfs | XFS-GUARDIAN | Actual regular-file standalone guardian/real worker/native READY/drain/busy/terminal pilot passes; trusted character provider/root transition and product binding remain |
+| xfs | XFS-GUARDIAN | Actual regular-file and encrypted GELI512 guardian/worker pilots pass including full native credential drop, busy provider and terminal exit; product binding remains |
 | xfs | XFS-CORE-CUSTODY | Pending implementation/qualification; historical inputs retained |
 | xfs | XFS-ENCRYPTED-QUALIFICATION | Pending implementation/qualification; historical inputs retained |
 | xfs | XFS-PACKAGE-FRONTENDS | Pending implementation/qualification; historical inputs retained |
@@ -209,6 +209,76 @@ provider geometry/flush/custody, full root-to-caller credential transition,
 encrypted container/device/core/recovery and final package/frontend/shutdown.
 Existing product Btrfs/XFS guards remain enabled; no product qualification is
 claimed from this regular-file component pilot.
+
+### Actual root guardian and encrypted native character providers
+
+Commit `31c821251115a4198968288ee8263e563b7d4d87` separates root guardian/public RPC custody from the payload
+UID in unchanged common v2. The same native worker PID seals inherited3/4,
+verifies its administrator-controlled ELF, resolves native account groups,
+closes account-service descriptors, then drops all real/effective/saved UID/GID
+values before BIND/LKL/FUSE. The guardian measures that native transition before
+binding. Its held GEOM descriptor supplies native capacity, sector geometry,
+flush and checked close; regular-file locks and sizes are not substituted.
+The prototype accepts only root-owned non-group/other-writable `/dev/mdN.eli`,
+512-byte logical sectors, unknown physical-sector size0, and an unjailed host.
+
+Native controls `20261128T093717Z-1493160e` pass all nine compiled groups:
+phase-A11 cases/2062 checks, terminal9 cases/2456 checks, native adapter66 checks,
+and identity/spawn/IPC/status/public/endpoint controls. Dummy/fault controls retain
+their limited scope. Build `20261128T093754Z-efb60073`, source
+`ce3669b1ab94910157cade15d1ee6a8b6f4c2bda`, passes builder policy14 tests
+(11 pass/3 skip) and the one-worker userspace build. Audited kernel object/config
+and external FUSE2 hashes remain exactly those recorded above. New image02 ELF
+SHA256 `ce5cc8a8763f56d9e7ffda8f3860e4586a201661a831be556a32d0d130c260c8`,
+manifest `3287827a150358389fabab5867f0d9501e49423cb50e96f82513205f1695ea60`,
+marker `freebsd-lkl-guardian-2`. Its verified native ELF was installed mode0555 in
+root-controlled `/usr/local/libexec/lurker-host-finish-20261128-guardian02/bin/`
+before any sudo execution; historical final12 and image01 remain unchanged.
+
+First pilot `20261128T094739Z-f7b2a723` reaches genuine encrypted XFS RUNNING
+and proves all six native worker IDs1300. A harness assertion incorrectly
+rejected the intentionally inherited stdout/stderr worker.log descriptors.
+No payload or force/cleanup was attempted. Source
+`44f9dd3bac5e24d23699582a2820ed4d9aa8a473` corrects that assertion to reject status/socket custody instead.
+Run `20261128T094859Z-bedbc704` first revalidates the exact retained FSID,
+guardian8253/worker8257 and live binding, then normally unmounts, obtains live
+RELEASED_CLEAN/all127 flags/all1023 checks/worker-owned wait0, detaches GELI/MD,
+and completes native terminal ACK/guardian exit0. Original failed receipt stays
+unchanged; a separate recovery receipt makes no newly owned sudo-wrapper wait
+claim after the original Python parent exited.
+
+The same run then passes the full new XFS512MiB and Btrfs2GiB encrypted pilots.
+Native GELI uses the existing fixed AES-XTS256/PBKDF2-600000/512 profile on new
+owned file providers; prepared final12 filesystem seeds are copied into those
+providers and verified unchanged before/after. This is an existing-filesystem
+component control, not new product Create. Mounted-root permissions never change.
+All six write/append/verify phases prove native mount owner1300, exact native
+FSID/source/read-write mode, actual worker source4 and absence of status custody,
+and native real/effective/saved UIDs/GIDs1300. Root remains guardian/public peer0;
+the payload UID stays1300. Native nonforced GELI detach refuses while live,
+retaining the same provider, mount and correlated RUNNING reply in all six phases.
+
+Both11-action namespace probes and all pinned PDF/page/append/second-file hashes
+pass with caller credentials. Held-cwd consumers cause ordinary umount refusal,
+live CLOSE remains RUNNING without release flags, payload remains readable, and
+retry succeeds only after the owned consumer exits. All six normal closes require
+live RELEASED_CLEAN, all127 flags/all1023 checks and actual owned worker exit0.
+Only then do ordinary GELI and MD detaches succeed, followed by native terminal
+ACK/exact-live-guardian kqueue NOTE_EXIT exit0 and owned sudo-wrapper wait0.
+Python's wait is explicitly attributed to sudo, not the root guardian child.
+XFS guardian/worker pairs:8485/8489,8691/8697,8863/8867;
+Btrfs:9111/9115,9313/9317,9487/9491. No mount, MD or worker remains.
+
+Safe receipt archive `validation/guardian-provider-pilot-receipts.tar`:287 files,
+SHA256 `dad5bf3e87aa206d568429940f11b9d6934f85074daa80e1508bff9760ecc27a`;
+run/source archive `validation/guardian-provider-runs.tar`:30 files, SHA256
+`8cd5f51c07e83d79053004ce0e7ebafcdbd086601a7bce1d11e7c6a168ef74d2`.
+Corresponding per-file indexes and `guardian-provider-summary.json` are retained.
+Archives exclude passwords, raw nonce-bearing status frames and filesystem images.
+Private fixtures/status directories remain on the guest. Final free space:
+root2,644,960KiB, buildpool36,546,940KiB. Product Btrfs/XFS guards stay enabled;
+independent persisted session binding, core/Registry/recovery, new ownership,
+VeraCrypt/physical-device and final package/frontend/shutdown gates remain.
 
 ### Product helper capability fence
 
