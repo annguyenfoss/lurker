@@ -3,6 +3,7 @@
  * controller against the built driver. The production entry pins its own hash.
  */
 #include "../guardian-client.h"
+#include <signal.h>
 int main(int argc, char **argv) {
   if (argc == 5 && !strcmp(argv[1], "signal-worker")) {
     char *end[3];
