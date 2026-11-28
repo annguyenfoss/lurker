@@ -48,7 +48,9 @@ def main():
         original = installed[0]
         record["original_metadata"] = original
         rollback = work/"rollback"; rollback.mkdir()
-        run(["/usr/local/sbin/pkg","create","-o",rollback,"fusefs-libs3"])
+        # The installed pkg has no builtin zstd compressor. Its documented xz
+        # format is available and can also be independently inspected here.
+        run(["/usr/local/sbin/pkg","create","-f","txz","-o",rollback,"fusefs-libs3"])
         record["rollback_packages"] = {str(p):sha(p) for p in rollback.iterdir() if p.is_file()}
         if len(record["rollback_packages"])!=1:
             raise RuntimeError("one intact rollback package required")
@@ -89,7 +91,7 @@ def main():
         manifest["files"] = files
         metadata = work/"manifest.json"; metadata.write_text(json.dumps(manifest,indent=2)+"\n")
         output = work/"packages"; output.mkdir()
-        run(["/usr/local/sbin/pkg","create","-M",metadata,"-r",stage,"-o",output])
+        run(["/usr/local/sbin/pkg","create","-f","txz","-M",metadata,"-r",stage,"-o",output])
         packages = list(output.glob("*.pkg"))
         if len(packages)!=1:
             raise RuntimeError("one external candidate package required")
