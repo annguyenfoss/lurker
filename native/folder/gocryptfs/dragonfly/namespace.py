@@ -32,6 +32,7 @@ def main():
     class DragonFlyNamespace(reviewed.MountedNamespace):
         def guard(self):
             native=json.loads(subprocess.check_output([str(identity),str(self.path),str(self.fd)],pass_fds=(self.fd,),text=True,timeout=10))
+            self.receipt["native_identity_observation"]=native
             if (native["mount_id"],native["source"],native["fstype"])!=(self.args.expect_mount_id,self.args.expect_source,self.args.expect_fstype):
                 raise RuntimeError("native FSID/source/filesystem differs from original broker publication")
             if reviewed.identity(self.fd)!=self.initial or os.getuid()!=1300 or os.geteuid()!=self.args.expect_euid:
