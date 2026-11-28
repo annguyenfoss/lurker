@@ -30,6 +30,8 @@ static int number(const char *value, int minimum)
     return (int)result;
 }
 
+static void print_mount(const struct statfs *entry);
+
 static int process(int pid)
 {
     int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, pid};
@@ -93,7 +95,29 @@ static int mount_fd(int fusefd, int targetfd, int owner)
      * remains an ordinary caller process on the other side of this descriptor. */
     if (mount("fuse", ".", MNT_NOSUID | MNT_NODEV | MNT_NOEXEC, &info))
         return fail("native FUSE mount");
-    return 0;
+    /* getcwd follows the held target, including an ancestor rename. Bind the
+     * successful syscall to a positive native row, never a guessed path label. */
+    for (unsigned attempt = 0; attempt < 16; attempt++) {
+        char before[PATH_MAX], after[PATH_MAX];
+        if (!getcwd(before, sizeof(before))) return fail("mounted target path");
+        struct statfs *entries, *found = NULL;
+        int count = getmntinfo(&entries, MNT_NOWAIT);
+        if (count <= 0) return fail("mounted native table");
+        unsigned matches = 0;
+        for (int i = 0; i < count; i++) {
+            if (!strcmp(entries[i].f_mntonname, before) &&
+                !strcmp(entries[i].f_mntfromname, "/dev/fuse") &&
+                !strcmp(entries[i].f_fstypename, "fuse") && !(entries[i].f_flags & MNT_RDONLY)) {
+                found = &entries[i]; matches++;
+            }
+        }
+        if (!getcwd(after, sizeof(after))) return fail("mounted target path");
+        if (matches == 1 && !strcmp(before, after)) {
+            print_mount(found); putchar('\n'); return 0;
+        }
+    }
+    errno = ESTALE;
+    return fail("mounted target identity unconfirmed; preserve worker and mount");
 }
 
 static void quoted(const char *value)
@@ -107,6 +131,17 @@ static void quoted(const char *value)
     putchar('"');
 }
 
+static void print_mount(const struct statfs *entry)
+{
+    printf("{\"fsid\":\"");
+    const unsigned char *fsid = (const unsigned char *)&entry->f_fsid;
+    for (size_t n = 0; n < sizeof(entry->f_fsid); n++) printf("%02x", fsid[n]);
+    printf("\",\"source\":"); quoted(entry->f_mntfromname);
+    printf(",\"target\":"); quoted(entry->f_mntonname);
+    printf(",\"filesystem\":"); quoted(entry->f_fstypename);
+    printf(",\"readonly\":%s}", entry->f_flags & MNT_RDONLY ? "true" : "false");
+}
+
 static int mount_table(void)
 {
     struct statfs *entries;
@@ -114,13 +149,8 @@ static int mount_table(void)
     if (count <= 0) return fail("native mount table");
     putchar('[');
     for (int i = 0; i < count; i++) {
-        printf("%s{\"fsid\":\"", i ? "," : "");
-        const unsigned char *fsid = (const unsigned char *)&entries[i].f_fsid;
-        for (size_t n = 0; n < sizeof(entries[i].f_fsid); n++) printf("%02x", fsid[n]);
-        printf("\",\"source\":"); quoted(entries[i].f_mntfromname);
-        printf(",\"target\":"); quoted(entries[i].f_mntonname);
-        printf(",\"filesystem\":"); quoted(entries[i].f_fstypename);
-        printf(",\"readonly\":%s}", entries[i].f_flags & MNT_RDONLY ? "true" : "false");
+        if (i) putchar(',');
+        print_mount(&entries[i]);
     }
     puts("]");
     return 0;
@@ -216,7 +246,7 @@ int main(int argc, char **argv)
 {
     if (getuid() != geteuid()) return 77;
     if (argc == 2 && !strcmp(argv[1], "--version")) {
-        puts("lurker DragonFly native folder adapter 1"); return 0;
+        puts("lurker DragonFly native folder adapter 2"); return 0;
     }
     if (argc == 3 && !strcmp(argv[1], "process")) {
         int pid = number(argv[2], 1);

@@ -135,8 +135,8 @@ def root_pilot():
                 raise RuntimeError('Engine retained a privileged identity')
             current['process'] = identity
             try:
-                run([native, 'mount', str(fusefd), str(targetfd), str(uid)],
-                    inherited=(fusefd, targetfd), timeout=60)
+                mounted = json.loads(run([native, 'mount', str(fusefd), str(targetfd), str(uid)],
+                    inherited=(fusefd, targetfd), timeout=60))
             finally:
                 os.close(fusefd)
             rows = [r for r in json.loads(run([native, 'mounts']))
@@ -144,6 +144,8 @@ def root_pilot():
             if len(rows) != 1 or rows[0]['target'] != str(mountpoint) or rows[0]['readonly']:
                 raise RuntimeError('Native RW mount publication differs')
             row = rows[0]
+            if mounted != row:
+                raise RuntimeError('Native mount result differs from the observed filesystem')
             current.update(mounted=True, identity=row)
             save()
             run([sys.executable, checkout / 'scripts/test-mounted-payload.py', phase, mountpoint, payload], True)
