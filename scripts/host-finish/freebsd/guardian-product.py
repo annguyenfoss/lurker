@@ -18,7 +18,9 @@ parser.add_argument('--attempt', type=int, default=5)
 parser.add_argument('--backend', choices=('geli', 'veracrypt'), default='geli')
 parser.add_argument('--install-candidate', action='store_true')
 parser.add_argument('--candidate-id', type=int, default=5)
+parser.add_argument('--candidate-source', help='Exact previously frozen product commit for a controller-only follow-up')
 parser.add_argument('--device-plan', type=Path)
+parser.add_argument('--filesystem', action='append', choices=('ext4', 'ufs1', 'ufs2', 'hammer2', 'ntfs', 'exfat', 'zfs'))
 arguments = parser.parse_args()
 assert 1 <= arguments.attempt <= 99
 job = Path(os.environ['LURKER_TEST_JOB_DIR'])
@@ -34,7 +36,9 @@ output = base / f'host-finish-20261128-guardian-product-{arguments.attempt:02d}'
 output.mkdir(mode=0o700)
 assert 1 <= arguments.candidate_id <= 99
 prefix = Path(f'/usr/local/libexec/lurker-host-finish-20261128-guardian-product{arguments.candidate_id:02d}')
-product_source = os.environ['LURKER_TEST_SOURCE_COMMIT']
+product_source = arguments.candidate_source or os.environ['LURKER_TEST_SOURCE_COMMIT']
+assert len(product_source) == 40 and all(c in '0123456789abcdef' for c in product_source)
+assert not arguments.install_candidate or product_source == os.environ['LURKER_TEST_SOURCE_COMMIT']
 build = base / 'cache/cargo/2cdf04fe079cd0fda5b5/target/debug'
 parent = Path('/var/run/lurker-product-mounts-20261128')
 report = dict(source_commit=os.environ['LURKER_TEST_SOURCE_COMMIT'], product_source=product_source, backend=arguments.backend, status='preflight',
@@ -152,7 +156,9 @@ try:
     assert stat.S_IMODE(parent.stat().st_mode) == 0o711
     report['status'] = 'running'
     save()
-    for filesystem, size in (('xfs', '0.5'), ('btrfs', '2')):
+    assert not arguments.filesystem or (plan and arguments.backend == 'veracrypt')
+    rows = [(name, '0.5') for name in arguments.filesystem] if arguments.filesystem else [('xfs', '0.5'), ('btrfs', '2')]
+    for filesystem, size in rows:
         row = dict(filesystem=filesystem, backend=arguments.backend, source_kind='owned-device' if plan else 'file-container', status='running')
         report['rows'].append(row)
         mountpoint = parent / f'{arguments.backend}-{filesystem}-{arguments.attempt:02d}'
@@ -171,7 +177,8 @@ try:
                 '--timeout', '180', '--freebsd-mount-snapshot', str(job / 'mount-snapshot'),
                 '--namespace-probe', '--freebsd-privacy', '--password-file', str(password_path)]
         if plan:
-            device = Path(plan[arguments.backend][filesystem])
+            group = 'veracrypt_other' if arguments.filesystem else arguments.backend
+            device = Path(plan[group][filesystem])
             assert device.parent == Path('/dev') and str(device).startswith(plan['disk'] + 'p')
             assert stat.S_ISCHR(device.lstat().st_mode)
             row['device_geometry'] = root(['/usr/sbin/diskinfo', device], filesystem + '-device-geometry').stdout.decode().split()
@@ -206,7 +213,23 @@ try:
         idle(filesystem + '-after-wrong-password')
         row['helper_open_alias'] = helper(request, filesystem + '-helper-open')
         row['helper_mount'] = native.mount_record(native.snapshot(job / 'mount-snapshot'), mountpoint)
-        assert row['helper_mount']['fstype'] == 'fusefs' and not row['helper_mount']['readonly']
+        expected_types = {'ufs1': 'ufs', 'ufs2': 'ufs', 'ext4': 'ext2fs', 'hammer2': 'hammer2', 'zfs': 'zfs'}
+        assert row['helper_mount']['fstype'] == expected_types.get(filesystem, 'fusefs') and not row['helper_mount']['readonly']
+        if arguments.filesystem:
+            provider = row['helper_mount']['source'].split('@')[0]
+            if filesystem == 'zfs':
+                status = root(['/sbin/zpool', 'status', '-P', provider], filesystem + '-native-pool').stdout.decode()
+                providers = [line.split()[0] for line in status.splitlines() if line.strip().startswith('/dev/')]
+                assert len(providers) == 1
+                provider = providers[0]
+            assert provider.startswith('/dev/md')
+            row['native_superblock'] = root(['/usr/bin/file', '-s', provider], filesystem + '-superblock').stdout.decode()
+            if filesystem in ('ufs1', 'ufs2'):
+                details = root(['/sbin/dumpfs', '-s', provider], filesystem + '-ufs-version').stdout
+                assert filesystem.upper().encode() in details
+            elif filesystem == 'ext4':
+                details = root(['/usr/local/sbin/dumpe2fs', '-h', provider], filesystem + '-ext4-features').stdout
+                assert b'extent' in next(line.split(b':', 1)[1].split() for line in details.splitlines() if line.startswith(b'Filesystem features:'))
         duplicate = dict(request, source=str(image))
         row['duplicate_canonical_source'] = helper(duplicate, filesystem + '-duplicate-source', False)
         duplicate_error = row['duplicate_canonical_source']['response']['error'].lower()
