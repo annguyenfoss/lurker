@@ -10,7 +10,7 @@ import sys
 from pilot import controlled, sha
 
 
-def main():
+def install_product():
     if os.geteuid() == 0 or os.getuid() != os.geteuid():
         raise RuntimeError('Run the product pilot as the login user')
     checkout = Path(__file__).resolve().parents[4]
@@ -80,8 +80,30 @@ def main():
                     str(manifest_path), str(prefix / 'manifest.json')], check=True)
     if json.loads((prefix / 'manifest.json').read_text()) != manifest:
         raise RuntimeError('Installed product pilot manifest differs')
+    return prefix, manifest
+
+
+def main():
+    if os.geteuid() == 0 or os.getuid() != os.geteuid():
+        raise RuntimeError('Run the product pilot as the login user')
+    checkout = Path(__file__).resolve().parents[4]
+    job = Path(os.environ['LURKER_TEST_JOB_DIR'])
+    helper_only = len(sys.argv) == 3 and sys.argv[1] == '--helper-only'
+    if helper_only:
+        prefix = Path(sys.argv[2])
+        controlled(prefix / 'manifest.json')
+        manifest = json.loads((prefix / 'manifest.json').read_text())
+        for name, expected in manifest['sha256'].items():
+            controlled(prefix / name)
+            if sha(prefix / name) != expected:
+                raise RuntimeError('Retained installed input differs: ' + name)
+    elif len(sys.argv) == 1:
+        prefix, manifest = install_product()
+    else:
+        raise RuntimeError('Use no arguments or --helper-only VERIFIED_PREFIX')
     payload = Path.home() / '.cache/lurker/native-fresh-20261127-dragonflybsd/evidence'
-    report = {'status': 'running', 'manifest': manifest, 'prefix': str(prefix), 'commands': []}
+    report = {'status': 'running', 'manifest': manifest, 'prefix': str(prefix), 'commands': [],
+              'harness_source': os.environ['LURKER_TEST_SOURCE_COMMIT'], 'helper_only': helper_only}
 
     def save():
         temporary = job / 'go-product-result.tmp'
@@ -106,9 +128,9 @@ def main():
 
     save()
     try:
-        for auto in [False, True]:
+        for auto in ([] if helper_only else [False, True]):
             args = [sys.executable, checkout / 'scripts/test-backends.py', '--binary', prefix / 'bin/lurker',
-                    '--backend', 'gocryptfs', '--native-folder-authorization', '--commit', commit,
+                    '--backend', 'gocryptfs', '--native-folder-authorization', '--commit', manifest['source'],
                     '--root', '/tmp', '--payload', payload, '--timeout', '120']
             if auto:
                 args.append('--auto-detect')
@@ -117,7 +139,7 @@ def main():
         fixture.mkdir(mode=0o700)
         source, target = fixture / 'vault', fixture / 'mount'
         secret = secrets.token_urlsafe(32)
-        with (fixture / 'secret').open('x', opener=lambda p, flags: os.open(p, flags, 0o600)) as f:
+        with open(fixture / 'secret', 'x', opener=lambda p, flags: os.open(p, flags, 0o600)) as f:
             f.write(secret + '\n')
         report['helper_fixture'] = str(fixture)
 
@@ -149,7 +171,8 @@ def main():
             helper('unmount', target=str(target))
             if os.path.ismount(target):
                 raise RuntimeError('Helper close left the owned target mounted')
-        report['status'] = 'passed-shared-cli-and-helper-development-lifecycle'
+        report['status'] = ('passed-shared-helper-development-lifecycle' if helper_only
+                            else 'passed-shared-cli-and-helper-development-lifecycle')
     except BaseException as error:
         report.update(status='failed-retained', error=repr(error))
         raise
