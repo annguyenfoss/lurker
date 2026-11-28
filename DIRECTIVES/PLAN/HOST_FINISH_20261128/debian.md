@@ -75,7 +75,7 @@ not completion or capability scoring.
 - Measure RAM/swap and space on /, /tmp, fixtures, Cargo target/cache and native
   cache. Check peak link/archive/storage use. Use at most two Cargo workers at
   first and at most two heavy host jobs concurrently across instances, using
-  existing local flock/runner locks and durable peer status to schedule slots.
+  existing local flock/runner resource locks to limit heavy-job concurrency.
   Do not build a scheduler or lower safety floors to bypass resource preflight.
   Reuse/provision owned build storage rather than filling the system disk.
 - Inspect prior maintenance receipts; complete genuinely pending authorized
@@ -85,38 +85,43 @@ not completion or capability scoring.
   saved. **NEVER reboot or shut down Buran**, including updates; report any
   reboot-dependent macOS maintenance pending.
 
-### Working independently without conflicting with other instances
+### Independent implementation authority and branch isolation
 
-Use existing runner host locks plus a small owner/checkpoint record before custom
-SSH jobs. Keep one JSON status file per host at the shared absolute directory
-`/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/coordination/`.
-Only write `debian.json`; read peer files. Include session identity, host/worktree,
-branch/full SHAs, current tags, actual jobs/run IDs, locks/retained fixtures,
-absolute evidence paths, dependency requests, next action and terminal state.
-Write via temporary sibling plus atomic rename; no passwords. Claim your host
-with atomic mkdir `claims/debian` there, recording owner identity. An existing claim
-requires safe resume or verified terminal handover, never removal by age alone.
-Release only your own claim after jobs/resources are accounted for. Do not replace
-native runner locks with this record or build a coordination service/framework.
+**You are authorized to diagnose, implement eligible repairs, build and validate
+ALL listed tasks for this host in your own branch.** This includes necessary
+shared-core, helper, userspace driver, native integration, builder and package
+changes directly required by those tasks. You do not need another OS instance's
+fix, agreement, approval or an ownership transfer. Do not wait for Fedora,
+openSUSE, FreeBSD or any other instance to start or finish. This rule supersedes
+older handoffs/assessment wording that assigns a shared repair to another host,
+forbids independent patches or calls the listed investigation separately authorized.
 
-Shared behavior has one owner: openSUSE for NEW Linux NTFS code if needed; Fedora
-for shared Linux UFS2 diagnosis/remedy; FreeBSD for common native/lkl contracts and
-shared BSD/Cryptomator lifecycle changes; macOS for Darwin integration; DragonFly
-for its userspace directory port; NetBSD for its retained fixture/configuration.
-Each host owns its local report/recipes. For overlapping folder.rs, bsd.rs,
-model/helper/API, shared builders/stagers or docs, record the precise path/hunk
-request in your status and obtain agreement from the relevant behavior owner.
-Other instances read/respond through their own status files; no messaging API or
-shared chat is assumed. Continue unblocked tasks if a peer has not launched.
-The existing committed NTFS fix needs no new ownership grant just to consume it.
+Keep all edits/commits in your dedicated worktree/branch. Never modify another
+instance's checkout, source overlays, host, cache job or fixtures. Use existing
+runner/host locks to avoid concurrent use of THIS host, verify stale owners before
+resuming, and preserve unrelated canonical WIP. These are resource protections,
+not a requirement to ask another instance for permission to implement your tasks.
+Do not edit the canonical shared checkout or merge to main independently.
 
-Publish ready fixes as full commit SHA, prerequisites, branch, affected paths and
-check/evidence IDs. Consumers review and cherry-pick only needed named commits
-into their own worktree, record resulting SHA and validate their own target.
-Never consume an uncommitted overlay, merge another branch wholesale or infer a
-local installed pass from another host's result. Resolve conflicts without
-resetting/discarding either input. Final cross-host merge/release is a later user
-or designated integration step; your job is a qualified committed host branch.
+Reusing another branch's ready committed repair is OPTIONAL. If useful and already
+available, inspect its exact diff/prerequisite SHAs and cherry-pick the needed
+commits into your own branch, then validate your own host/artifacts. If absent,
+incomplete or unsuitable, perform your own bounded diagnosis and eligible fix.
+Prefer the existing shared implementation and minimal adapters over copying whole
+workflows. Independent branches may contain overlapping candidate fixes; record
+exact commits and affected paths for later integration rather than blocking work
+or resolving another branch's code prematurely. Do not claim another host's pass
+as your own or test/mutate a different host under this assignment.
+
+Keep a small checkpoint with your branch, source/candidate hashes, actual jobs,
+retained fixtures, task results and evidence paths in your own host evidence
+folder. No cross-instance approval board, request/reply exchange or status polling
+is required. Final cross-host merge/conflict resolution and integrated release
+validation are later work, not a prerequisite to completing this host branch.
+Ask the user only for genuinely new scope, a real ambiguous requirement, missing
+access or a resource conflict you cannot safely resolve—not for permission to do
+the repair already assigned here. The existing kernel/provenance, no-overengineering
+and final-stage debugging limits still apply.
 
 ## 3. Execute the assigned tasks
 
@@ -124,8 +129,8 @@ First record actual source/package/driver/kernel/toolchain identities, resources
 owned jobs/fixtures and evidence paths. Before developing any route, check whether
 it can use documented native/upstream facilities with minimal integration. Do
 not turn a hard task into a new subsystem project. Build a task-to-case ledger,
-batch compatible fixes and builds, and continue independent tasks when a shared
-dependency is pending. Commit source before dispatching remote jobs.
+batch compatible fixes and builds, and resolve this host's technical dependencies
+yourself within scope. Commit source before dispatching remote jobs.
 
 ### Execution order: only deep-memory inspection or kernel injection/debugging last
 
@@ -158,8 +163,8 @@ scope still requires the user's answer before expansion.
 
 ### Execution sequence
 
-Run NTFS delivery/qualification first while the shared UFS2 owner diagnoses its
-separate failure. Keep the existing qualified HAMMER2 7.3 kernel/module cohort
+Run NTFS delivery/qualification first, then diagnose and repair the UFS2 failure
+on Debian independently in your branch. Keep the existing qualified HAMMER2 7.3 kernel/module cohort
 available; do not replace it with the default kernel and call the result equivalent.
 Finish four HAMMER2 namespace scopes (native plus the three directory backings)
 in one exclusive alternate-cohort window, after identifying real fresh/retained
@@ -168,7 +173,8 @@ into that already-qualified cohort is allowed, with baseline inventory/recovery
 and a saved prior boot choice; this is not new custom-kernel development.
 Read DEBIAN_RESULTS.md and DEBIAN_NAMESPACE_SUPPLEMENT.md under NATIVE_FRESH_20261127;
 resolve precise existing controller paths from the pair evidence before running.
-Reconcile daemon evidence and validate Fedora's UFS2 remedy only after that gate.
+Reconcile Debian daemon evidence, establish an eligible repair, and qualify that
+repair on Debian. Another host's candidate is optional input, not a prerequisite.
 #### Linux NTFS delivery and validation sequence
 
 1. Inspect commit 4cdd3e6ddd9fb728e12e4260c4e227bddfb34e1c in
@@ -210,9 +216,11 @@ syscall and daemon exit/backtrace are NOT established. A worker exit 1 is not th
 daemon exit. An allocator/balloc theory is a hypothesis, not a diagnosis. Arch and
 Gentoo successes remain separate; NetBSD's native FFS2 is not this driver.
 
-Fedora is the shared investigation/remedy owner. Debian/Ubuntu supply exact pinned
-inputs and local evidence, then verify the agreed remedy; do not develop three
-competing patches. Preserve failed originals, identify backing driver build/pins,
+Perform the diagnosis and eligible repair independently on THIS host. Existing
+Debian/Fedora/Ubuntu/openSUSE evidence may help identify inputs, but no other
+instance's agreed remedy or ownership transfer is required. Review and reuse a
+ready committed fix if useful; otherwise establish and implement your own eligible
+correction in your branch. Preserve failed originals and identify driver build/pins,
 transport, filesystem layout, outer engine and operation ordering from each pair
 report. Build a minimal disposable equivalent reproduction and capture syscall
 ordering and ACTUAL daemon exit/signal/assertion information, using existing
@@ -223,12 +231,12 @@ source-symbol/log identities. Prove root cause or delimit what remains unknown.
 Compare an unmodified equivalent upstream driver/workload before assigning blame.
 
 A confirmed userspace driver/application fix or an established upstream remedy
-may be integrated with provenance; no invented kernel fix. Scope candidate impact
-across the three failing distros and openSUSE. Keep further UFS2 product cases
+may be integrated with provenance; no invented kernel fix. Document shared-code impact for later cross-host integration; validate the
+actual candidate on THIS assigned host. Keep further UFS2 product cases
 held until the remedial gate is passed. Requalify the failed native namespace
 scope and three directory-engine backings, then affected normal closes/reopens,
 protected payload and installed route. If no eligible remedy exists, present a
-precise limitation disposition for coordinator reconciliation with retained work;
+precise limitation disposition for the user to reconcile with retained work;
 do not manufacture a support downgrade or mark unknown cause fixed.
 
 
@@ -246,7 +254,7 @@ canonical repository in section 2.
 
 **Remaining tasks — your scope:**
 
-- **UFS2-UNLINK-DIAGNOSIS:** Establish the failing operation and actual daemon exit/cause in a separately authorized bounded investigation; resolve through an eligible userspace correction or a precise demonstrated limitation while preserving the failed fixture.
+- **UFS2-UNLINK-DIAGNOSIS:** Establish the failing operation and actual daemon exit/cause in the bounded investigation authorized by this plan; resolve through an eligible userspace correction or a precise demonstrated limitation while preserving the failed fixture.
 - **UFS2-REQUALIFICATION:** After resolving the driver failure, complete the failed native namespace scope and three quarantined directory-engine scopes on Debian, verify protected data and normal close/reopen, and recheck affected product routes against identified candidate/prerequisite bytes.
 
 **Required result:** Complete these named tasks using the execution sequence and
@@ -413,8 +421,9 @@ For UFS2-UNLINK-DIAGNOSIS, defer only a genuinely needed deep-memory inspection
 or kernel injection/debugging operation. Ordinary daemon logs, source/upstream
 comparisons, offline backtraces and disposable-fixture reproduction stay normal,
 as do NTFS work and HAMMER2 testing on the qualified cohort. Move only dependent
-UFS2-REQUALIFICATION cases with that late diagnostic; an already-available Fedora
-remedy can be validated normally.
+UFS2-REQUALIFICATION cases with that late diagnostic. An eligible remedy already
+available from any source may be validated normally; otherwise diagnose and fix
+it here without waiting for another instance.
 
 For each queued operation record the exact assigned tag, what deep-memory or
 kernel-injection/debugging technique is actually required, why ordinary evidence
