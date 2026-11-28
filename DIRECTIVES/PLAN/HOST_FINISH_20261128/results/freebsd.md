@@ -17,7 +17,7 @@ Cryptomator rows share one native ZFS pilot, followed by individual encrypted ba
 | Filesystem | Assigned tag | Current evidence / next gate |
 | --- | --- | --- |
 | ext4 | FREEBSD-CRYPTOMATOR-EXT4 | Fresh GELI/ext4 backing, caller/privacy/namespace and inner/outer persistence pass; affected final package/frontend/device qualification remains |
-| ext4 | EXT4-SHUTDOWN | Failed ciphertext preserved unchanged (hash below); diagnose separate copy, writable-reopen and broader shutdown remain |
+| ext4 | EXT4-SHUTDOWN | Original preserved; native/product refusal and fsck-n4 reproduced on unchanged separate copies; writable-reopen and broader shutdown remain |
 | ext4 | EXT4-DELIVERY | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-SERVICE-COMPOSITION | Done: reviewed three-file adoption, native composition11 + six primitive regressions; receipts below |
 | btrfs | BTRFS-CUSTODY-LIFECYCLE | Pending implementation/qualification; historical inputs retained |
@@ -272,4 +272,51 @@ second copy/reclamation ran. Safe manifest/receipt archive:
 
 At the post-pilot checkpoint, only base root/build pools/mounts were present. The later checkpoint additionally retains the accounted native runner dataset above; no Java, guardian, Cargo/rustc, fixture mount, MD or native session remains. Host runner lock absent. Failed/partial pilot directories, private credentials, all receipts and the protected ext4 ciphertext are intentionally retained for this owner. Temporary short directories contain closed sessions only; no path was force-removed. Existing shutdown hooks/target lists remain unchanged and activation remains absent. No reboot, force/repair, custom kernel or deep-memory operation ran.
 
-Next: diagnose the original ext4 writable-reopen failure on a separate protected copy, finish retained Cryptomator failure/device/delivery controls, and continue real guardian/provider/core integration before justified broader shutdown cohorts. Reuse the frozen binaries and single native image wherever inputs remain unchanged. Full affected remote workspace/native/package/CLI/helper/desktop validation remains required after tracks converge. No user decision is currently required; these are unfinished authorized tasks, not a scope reduction or external blocker.
+Next: finish retained Cryptomator failure/device/delivery controls and real guardian/provider/core integration before justified broader shutdown cohorts. The original ext4 refusal has now been reproduced with equivalent native controls on unchanged copies; successful ordinary writable reopen of that failed state remains unresolved. Reuse the frozen binaries and single native image wherever inputs remain unchanged. Full affected remote workspace/native/package/CLI/helper/desktop validation remains required after tracks converge. No user decision is currently required; these are unfinished authorized tasks, not a scope reduction or external blocker.
+
+### Original ext4 failure: unchanged native and product copy controls
+
+Source `6feba4169d201e47f9e93aebc91cb8ec31c65b7e`, native run
+`20261128T083530Z-a32434a3`, creates two fresh384MiB copies of the protected
+failed image. The first is initially exposed through native read-only MD and
+read-only GELI. Its actual superblock has the retained UUID
+`8c4dabb3-d19f-4fe5-9a24-2da69eb29267`, unclean state and the same ext4 features.
+Native e2fsck-n returns4 with inode-bitmap/free-inode-count errors, declining
+every repair. Both native providers close normally; the encrypted copy's hash
+still matches the protected source.
+
+That copy is then attached normally read/write. Direct native
+`mount -t ext2fs -o rw` returns1/Operation not permitted. Nonforced GELI and MD
+detach succeed. The second untouched copy is separately opened through the
+root-controlled frozen CLI: one credential prompt, exit1 and the identical
+native mount refusal. Product failure cleanup leaves no MD or native session.
+No mounted-root permission change, forced option, fsck repair, kernel injection
+or deep-memory inspection occurs. Every native/product copy before/after and
+the protected original before/after has SHA256
+`5fd8501bddb4c4e52c0f9812326beba77c82e10663ce67012b67f05ab1c2b9a7`;
+the original remains0400. The original physical provider is not attached or
+modified by this diagnosis.
+
+The matching kernel source revision bb03631fe3b7 explicitly returns EPERM for
+an unclean nonforced writable ext2fs mount, while allowing the read-only branch.
+The matching native manual documents journaling as unsupported. These sources
+explain the refusal; they do not establish how the earlier multi-layer shutdown
+produced the inconsistent bitmap, nor repair it. No ordinary writable-reopen
+pass is claimed. The retained ext4 shutdown requirement and its three blocked
+directory backings remain unresolved technical work.
+
+Primary sources (full hashes retained in `validation/ext4-upstream-source-index.json`):
+
+https://raw.githubusercontent.com/freebsd/freebsd-src/bb03631fe3b7/sys/fs/ext2fs/ext2_vfsops.c
+
+https://raw.githubusercontent.com/freebsd/freebsd-src/bb03631fe3b7/share/man/man4/ext2fs.4
+
+Private safe receipt archive `validation/ext4-copy-diagnosis-receipts.tar`
+contains42 regular log/receipt files, SHA256
+`c50b1f9f91bfc7481aa0cff6219df0c78f2253e1631d09e1999cffcc1ea421fb`;
+per-file hashes are in `validation/ext4-copy-diagnosis-index.json`. The two
+unchanged ciphertext copies remain under
+`/srv/lurker-fresh-20261127/host-finish-20261128-ext4-copy-diagnosis-01`.
+The private original credential stays in its existing root-owned0600 file and
+is excluded from collected evidence. No live worker, MD, native session or
+fixture mount remains after this run.
