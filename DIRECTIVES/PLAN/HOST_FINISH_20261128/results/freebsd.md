@@ -929,3 +929,56 @@ The whole disk is not formatted/encrypted as a test target. Run
 `20261128T122750Z-b0082184` now validates current workspace, installs the complete
 hash-verified private device SDK and runs core device controls09/10 under that
 serial/GPT plan. Their runtime outcome remains pending this checkpoint.
+
+### Native05 owned-device core qualification and public admission
+
+Run `20261128T122750Z-b0082184` passes workspace179/0/19 and installs the
+complete device SDK03 under its protected root prefix, verifying every private
+file before publication/execution. Native test09 then stops before fixture or
+resource acquisition: its whole-disk preflight incorrectly calls the product's
+format-target API, which correctly rejects a partitioned whole disk. This is a
+test error, not a failed format or a reason to weaken that safety check.
+`21d8cf1ce0f57fac0468df7c973c4624859dd736` uses read-only native diskinfo/GEOM
+inspection for the test disk while retaining normal per-partition capture/idle
+checks. The original failed receipt and protected test ELF remain intact.
+
+Run `20261128T123330Z-86f923a9` passes workspace179/0/19 and native core
+controls11 GELI and12 VeraCrypt: both XFS/Btrfs rows pass three phases each,
+twelve device cycles total. The installed core-test ELF SHA256 is
+`edfcdff68198215f4e19a290e27e50dbce7a1329557578e50c62682a8248619d`;
+external guardian05 and private SDK03 identities are unchanged from above.
+Fixtures `core-guardian-new-fs-9huuJS` and `core-guardian-new-fs-SwQnXN` retain
+receipts, credentials and closed device bindings on the guest. These are only
+p1..p4 of the positively matched new vtbd5 disk. Every phase rechecks the saved
+GPT/serial/geometry proof and verifies wrong source/physical bindings refuse
+without mutating the journal. The native worker runs with all host UID/GID
+identities1300, and final owned guardian waits return zero. Production new-root
+initialization, persisted lease reload, busy refusal/retry, interrupted mount
+publication, external normal unmount recovery and VeraCrypt outer-close-before-
+journal-update recovery all pass. Final MD inventory and root session JSON
+inventory are empty. Root free2,479,177,728 bytes; buildpool free29,617,156,096.
+
+Safe receipts: `validation/native05-core-devices-receipts.tar` SHA256
+`97ef5ba12778710d18026f39f2bc2052273ad92d958d3adc4c76d34d7f3305e6`
+(98 files; exact per-file index beside it). Credentials, ciphertext and raw
+nonce-bearing live state are excluded. `7c919a7` enables the existing guarded
+physical Create/mount path only after these native/core controls; source,
+physical proof, trusted native provider and live guardian checks remain required.
+Installed product validation is a separate current batch,
+`20261128T124320Z-ee9b6778`, frozen source `7c919a7`: one protected candidate07
+and SDK03, containers before devices, then the other seven directly affected
+VeraCrypt device flush regressions. Its outcome remains pending.
+
+### FreeBSD desktop filesystem selection
+
+`ea10796` adds the missing FreeBSD GELI/VeraCrypt filesystem selector to the
+existing Slint Create form, preserves UFS2 as its default and sends the actual
+selection to the internal helper. Directory forms retain their own request
+shape. Pure command tests cover both native backends, files/devices, all nine
+assigned filesystems and rejection of unrelated/invalid choices. Native-scale
+software-renderer snapshots cover both backends and source kinds. `6298e6f`
+extends the existing real Slint callback fixture to accept protected FreeBSD
+mount targets, explicit filesystem choices and owned character partitions.
+These changes await the current workspace/render batch and later installed
+helper/canonical package/desktop qualification; a unit/render pass alone will
+not be reported as a native encryption lifecycle pass.
