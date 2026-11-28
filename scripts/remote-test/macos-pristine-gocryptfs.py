@@ -21,6 +21,8 @@ record = {"status": "building", "harness_source": os.environ["LURKER_TEST_SOURCE
 
 
 def sha(path):
+    if path.is_symlink():
+        return hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest()
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
