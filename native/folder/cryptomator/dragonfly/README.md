@@ -22,3 +22,14 @@ INIT unique zero and emit the required 64-byte reply. Raw EOF returns `-EIO`;
 mapping endpoint end to `ENODEV` returns zero even without a mount. Thus loop zero
 cannot supply close authority. The external package is separate from the private
 Lurker runtime and retains an original-package rollback archive.
+
+The directory-sync candidate registers FSYNCDIR and holds a native read channel
+to the directory returned by CryptoFS 2.8's public `getCiphertextPath` API. It
+calls `FileChannel.force(true)` on that held directory, including after a logical
+rename, and reports invalid handles or actual I/O failures. The encrypted format
+and CryptoFS jar remain unchanged. Build-time native controls exercise real
+CryptoFS mapping/rename, directory force, invalid/released handles and retention
+of live handles. Mounted lifecycle and backing persistence remain separate gates.
+
+API source: https://github.com/cryptomator/cryptofs/blob/2.8.0/src/main/java/org/cryptomator/cryptofs/CryptoFileSystem.java
+Implementation: https://github.com/cryptomator/cryptofs/blob/2.8.0/src/main/java/org/cryptomator/cryptofs/CryptoFileSystemImpl.java

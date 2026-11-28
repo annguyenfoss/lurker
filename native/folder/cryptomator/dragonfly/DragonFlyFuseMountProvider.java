@@ -63,7 +63,7 @@ public final class DragonFlyFuseMountProvider implements MountService {
             try { builder.setLibraryPath(library().toString()); }
             catch (IOException error) { throw new MountFailedException(error); }
             ownedAdapter = new DragonFlyDeferredAdapter(ReadWriteAdapter.create(builder.errno(),vfsRoot,
-                    FuseNioAdapter.DEFAULT_MAX_FILENAMELENGTH,FileNameTranscoder.transcoder(),true));
+                    FuseNioAdapter.DEFAULT_MAX_FILENAMELENGTH,FileNameTranscoder.transcoder(),true),vfsRoot,builder.errno());
             ownedFuse = builder.build(ownedAdapter);
             // Main keeps this standard AutoCloseable builder even if mount()
             // throws after native publication. No global retained-map lookup.

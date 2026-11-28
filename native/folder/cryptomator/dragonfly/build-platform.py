@@ -98,6 +98,16 @@ def main():
         text=run("native-registration-control",[image/"runtime/bin/java","--enable-native-access=org.cryptomator.jfuse.dragonfly.amd64","--module-path",image/"mods","--add-modules","ALL-MODULE-PATH",
             "--add-exports","org.cryptomator.frontend.fuse/org.cryptomator.frontend.fuse=ALL-UNNAMED","-cp",tests,"org.lurker.dragonflyjfuse.tests.ProviderProbe",work])
         record["provider_control"]=json.loads(text)
+        sync_tests=work/"directory-sync-test-classes";sync_tests.mkdir()
+        sync_options=["--module-path",image/"mods","--add-modules","ALL-MODULE-PATH",
+            "--add-reads","org.cryptomator.frontend.fuse=org.cryptomator.cryptolib"]
+        run("compile-directory-sync-control",[java/"bin/javac","--release","25",*sync_options,
+            "--patch-module","org.cryptomator.frontend.fuse="+str(here),"-d",sync_tests,here/"DirectorySyncControl.java"])
+        text=run("native-directory-sync-control",[image/"runtime/bin/java",*sync_options,
+            "--enable-native-access=org.cryptomator.cryptofs,org.cryptomator.jfuse.dragonfly.amd64",
+            "--patch-module","org.cryptomator.frontend.fuse="+str(sync_tests),
+            "-m","org.cryptomator.frontend.fuse/org.cryptomator.frontend.fuse.mount.DirectorySyncControl",work])
+        record["directory_sync_control"]=json.loads(text)
         run("native-pilot-version",[image/"runtime/bin/java","--module-path",image/"mods","-m","org.lurker.cryptomator/org.lurker.cryptomator.DragonFlyPilotMain","--version"])
         shutil.copytree(here,image/"source/dragonfly-port",ignore=shutil.ignore_patterns("__pycache__"))
         helpers.preserve_build_sources(root,record["source_files"],image/"source/build-inputs")

@@ -42,7 +42,7 @@ public final class DragonFlyNative {
         static {
             requireLoginUser();
             try {
-                System.load(trustedLibrary("/usr/local/libexec/lurker-dfly-pilot/cryptomator01/libdflyfuse.so").toString());
+                System.load(trustedLibrary("/usr/local/libexec/lurker-dfly-pilot/cryptomator02/libdflyfuse.so").toString());
             } catch(java.io.IOException error) { throw new ExceptionInInitializerError(error); }
             var lookup=SymbolLookup.loaderLookup();
             CREATE=LINKER.downcallHandle(lookup.find("dfly_fuse_create").orElseThrow(),

@@ -110,10 +110,11 @@ def prepare_provider(archive, destination, owned):
     java_sources(archive, destination)
     module = destination / 'module-info.java'
     text = replace_once(module.read_text(), 'requires org.cryptomator.jfuse;',
-                        'requires org.cryptomator.jfuse;\n\trequires ' + NEW + ';')
+                        'requires org.cryptomator.jfuse;\n\trequires org.cryptomator.cryptofs;\n\trequires ' + NEW + ';')
     text = replace_once(text, 'provides MountService with LinuxFuseMountProvider,',
                         'provides MountService with org.cryptomator.frontend.fuse.mount.DragonFlyFuseMountProvider, LinuxFuseMountProvider,')
     module.write_text(text)
     output = destination / 'org/cryptomator/frontend/fuse/mount/DragonFlyFuseMountProvider.java'
     output.write_text((owned / output.name).read_text())
     output.with_name('DragonFlyDeferredAdapter.java').write_text((owned / 'DragonFlyDeferredAdapter.java').read_text())
+    output.with_name('DragonFlyDirectorySync.java').write_text((owned / 'DragonFlyDirectorySync.java').read_text())
