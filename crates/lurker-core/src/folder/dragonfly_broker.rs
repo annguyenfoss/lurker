@@ -52,6 +52,9 @@ pub(super) fn close(state: &Path, uid: u32, worker: &Process, source: &Identity,
     crate::trust::trusted_runtime_directory(state)?;
     let expected = serde_json::json!({"protocol":1,"pid":worker.pid,"source_dev":source.device,
                                      "source_ino":source.inode,"fsid":fsid,"status":0});
+    let mut terminal_expected = expected.clone();
+    terminal_expected["worker_wait_status"] = serde_json::json!(0);
+    terminal_expected["aliases_closed"] = serde_json::json!(true);
     let proof_path = state.join("normal-unmount.json");
     let recorded_unmount = match fs::symlink_metadata(&proof_path) {
         Ok(_) => {
@@ -62,6 +65,22 @@ pub(super) fn close(state: &Path, uid: u32, worker: &Process, source: &Identity,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
         Err(_) => return Err(failure()),
     };
+    let terminal_path = state.join("closed.json");
+    match fs::symlink_metadata(&terminal_path) {
+        Ok(_) => {
+            let terminal = crate::trust::trusted_runtime_file(&terminal_path, 1024)?;
+            let waited = crate::trust::trusted_runtime_file(&state.join("worker-exit.json"), 1024)?;
+            if !recorded_unmount
+                || serde_json::from_slice::<serde_json::Value>(&terminal).map_err(|_| failure())? != terminal_expected
+                || serde_json::from_slice::<serde_json::Value>(&waited).map_err(|_| failure())? != serde_json::json!({"pid":worker.pid,"wait_status":0}) {
+                return Err(failure());
+            }
+            return Ok(CloseObservation { normal_unmount: true, closed: true,
+                events: vec![serde_json::json!({"event":"durable_closed_receipt","pid":worker.pid})], error: None });
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
+        Err(_) => return Err(failure()),
+    }
     let socket = state.join("control.sock");
     let metadata = fs::symlink_metadata(&socket).map_err(|error| AppError::io("Inspect native folder control", error))?;
     if !metadata.file_type().is_socket() || metadata.uid() != 0 || metadata.mode() & 0o7777 != 0o600 { return Err(failure()); }
@@ -87,6 +106,8 @@ pub(super) fn close(state: &Path, uid: u32, worker: &Process, source: &Identity,
         let record = crate::trust::trusted_runtime_file(&path, 1024)?;
         let value: serde_json::Value = serde_json::from_slice(&record).map_err(|_| failure())?;
         if value != serde_json::json!({"pid":worker.pid,"wait_status":0}) { return Err(failure()); }
+        let terminal = crate::trust::trusted_runtime_file(&terminal_path, 1024)?;
+        if serde_json::from_slice::<serde_json::Value>(&terminal).map_err(|_| failure())? != terminal_expected { return Err(failure()); }
     }
     Ok(observation)
 }
