@@ -64,6 +64,9 @@ for p in Path('/proc').iterdir():
     if Path(executable).name in ['gocryptfs','cryfs','java','lurker-helper','lurker-veracrypt-create','lurker-veracrypt-userspace']:
         processes.append({'pid':int(p.name),'executable':executable,'arguments':args})
 assert not processes, processes
+root_process_inventory = command(['/usr/bin/sudo','-n','/usr/bin/ps','-eo','uid,pid,ppid,lstart,comm'])
+root_backend_rows = [line for line in root_process_inventory['stdout'].splitlines()[1:] if line.split()[-1] in ['gocryptfs','cryfs','java','lurker-helper','lurker-desktop','lurker-veracryp']]
+assert not root_backend_rows, root_backend_rows
 prefix = Path('/usr/lib/lurker')
 manifest = json.loads((prefix/'share/lurker/manifest.json').read_text())
 def sha(path):
@@ -88,7 +91,7 @@ result=dict(status='passed',source_commit=commit,installed_products=installed['p
             fresh_cases=4,privacy_phases=12,foreign_denials=foreign_count,old_metadata_preserved=True,
             namespace_scopes=4,namespace_actions=44,namespace_worker_exits=[s['namespace_result']['worker_exit_code'] for s in scopes],
             identity=identity,manifest_entries_verified=len(manifest['files']),portage_objects_verified=installed['portage_objects_verified'],
-            loops=loops,mappers=mappers,remaining_backend_processes=processes,capabilities=capabilities,cleanup=cleanup,
+            loops=loops,mappers=mappers,remaining_backend_processes=processes,root_backend_rows=root_backend_rows,capabilities=capabilities,cleanup=cleanup,
             free_bytes={p:shutil.disk_usage(p).free for p in ['/',str(base),'/tmp']},
             retained_closed_fixtures=[c['source'] for c in privacy['cases']]+[preservation['clone']],
             controller_sha256=sha(__file__))
