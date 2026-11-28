@@ -1,0 +1,36 @@
+{
+  "host": "opensuse-core-01",
+  "owner_uid": 1300,
+  "foreign_user": "nobody",
+  "expected_foreign_uid": 65534,
+  "product_source": "e927e40bb235815343302677531d48f1afa4f939",
+  "cli": "/usr/bin/lurker",
+  "cli_sha256": "37d8ce2814df48218719001f869fcde6b5eaebbac5aa4b80b555856f834df8ab",
+  "helper": "/usr/lib/lurker/bin/lurker-helper",
+  "helper_sha256": "2e4407f4fcc7fd3e156dc53b63187a0206d0793c65f4a5dd0435a56566a4eb68",
+  "existing_fixture_source": "67894f68525c55d5cbb48c743e1a98a308bd970f",
+  "retained_fixtures": [],
+  "fresh_minimal": [
+    {
+      "backend": "luks1",
+      "filesystem": "ufs2",
+      "size_gb": "0.125",
+      "credential": "binary-keyfile"
+    }
+  ],
+  "remote_root": "/var/lib/lurker-native-fresh-20261127-data/foreign-uid-proof-20261127-v1",
+  "plaintext_parent": "/tmp/lurker-opensuse-foreign-uid-20261127-v1",
+  "representative_scope": [
+    "native kernel POSIX (Btrfs/ext4)",
+    "synthetic-owner kernel drivers (exFAT/NTFS3)",
+    "external UFS2 FUSE",
+    "gocryptfs/CryFS/Cryptomator FUSE directories on ext4"
+  ],
+  "not_claimed": [
+    "every backend/filesystem pair",
+    "all ten native filesystems independent foreignUID proof",
+    "FS5/LKL route",
+    "namespace rename/delete supplement"
+  ],
+  "purpose": "Remaining approved independent UFS2 representative only; initial6pass and NTFS3 failure preserved without rerun."
+}

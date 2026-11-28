@@ -26,7 +26,7 @@ for item in [driver, *driver.parents]:
     assert info.st_uid == 0 and not info.st_mode & 0o022, item
 assert sha(driver) == expected_driver
 base = Path('/var/lib/lurker-native-fresh-20261127-data')
-old = base / 'foreign-uid-proof-20261127-v1'
+old = Path(__file__).resolve().parent / 'ufs2-permission-inputs'
 source = old / 'controller-v2.py'
 original_plan = old / 'plan-ufs2-v2.json'
 assert sha(source) == '4a3ca7d825a03ad22db7dda5b8063d41daeb86704d3c1c2f0475cfaa68273076'
@@ -57,6 +57,11 @@ text = source.read_text()
 previous_payload = '/var/lib/lurker-native-fresh-20261127-data/unprivileged-e927e40-20261127/source/scripts/test-filesystem-cli.py'
 assert text.count(FAILED_DRIVER) == 1 and text.count(previous_payload) == 1
 text = text.replace(FAILED_DRIVER, expected_driver).replace(previous_payload, str(payload))
+# Preserve the historical original; measure all four identity fields in this derived run.
+assert text.count("'euid':os.geteuid(),") == 2
+text = text.replace("'euid':os.geteuid(),", "'euid':os.geteuid(),'gid':os.getgid(),'egid':os.getegid(),")
+text = text.replace("assert os.getuid()==os.geteuid()==65534", "assert os.getgid()==os.getegid()==65534;assert os.getuid()==os.geteuid()==65534")
+text = text.replace("'actual_uid':os.geteuid(),", "'actual_uid':os.getuid(),'actual_euid':os.geteuid(),'actual_gid':os.getgid(),'actual_egid':os.getegid(),")
 root.mkdir(mode=0o700)
 public.mkdir(mode=0o711)
 public.chmod(0o711)
