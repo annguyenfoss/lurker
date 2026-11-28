@@ -72,8 +72,12 @@ def main():
         receipt_path=output/"receipt.json"
     else:
         password = secrets.token_urlsafe(32).encode()
-        credential.write_bytes(password + b"\n")
-        credential.chmod(0o600)
+        descriptor=os.open(credential,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+        with os.fdopen(descriptor,"wb") as stream:
+            stream.write(password+b"\n");stream.flush();os.fsync(stream.fileno())
+        metadata=credential.stat()
+        if metadata.st_uid!=1300 or metadata.st_mode&0o077:
+            raise RuntimeError("fixture credential was not created private to the caller")
     result = {"status": "running", "fixture": str(fixture), "started": time.time(),
               "source": manifest["source"], "harness": os.environ["LURKER_TEST_SOURCE_COMMIT"],
               "candidate": manifest, "commands": [], "brokers": [],

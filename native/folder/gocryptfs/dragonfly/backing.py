@@ -34,8 +34,16 @@ def trusted(path):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--filesystem",choices=["ext4","ufs1","hammer2","ntfs","exfat"],action="append")
+    parser.add_argument("--resume-backing-receipt",type=Path,help="Resume the exact single retained first backing before any engine passed")
     args=parser.parse_args()
     selected=args.filesystem or ["ext4","ufs1","hammer2","ntfs","exfat"]
+    resumed=None
+    if args.resume_backing_receipt:
+        original=json.loads(args.resume_backing_receipt.read_text())
+        if original["status"]!="failed-retained" or len(original["cases"])!=1 or original["cases"][0]["engines"]:
+            raise RuntimeError("resume requires one accounted retained backing before engine qualification")
+        resumed=original["cases"][0]
+        if resumed["filesystem"]!=selected[0]:raise RuntimeError("retained backing must be the first selected case")
     if len(set(selected))!=len(selected):raise RuntimeError("duplicate backing cases refused")
     if platform.system()!="DragonFly" or os.getuid()!=1300 or os.geteuid()!=1300:
         raise RuntimeError("native caller1300 required")
@@ -107,19 +115,33 @@ def main():
         record["boot"]=run(["/sbin/sysctl","-n","kern.boottime"])
         record["mounts_before"]=run(["/sbin/mount","-p"])
         record["space_before"]={p:shutil.disk_usage(p).free for p in ["/","/tmp",str(root)]}
-        if sessions():raise RuntimeError("reconcile existing disk sessions before creating backing fixtures")
+        existing=sessions()
+        if resumed:
+            if list(existing.values())!=[resumed["initial_identity"]["session"]]:
+                raise RuntimeError("retained outer session changed; reconcile before reuse")
+            record["resumed_receipt"]={"path":str(args.resume_backing_receipt),"sha256":sha(args.resume_backing_receipt)}
+        elif existing:raise RuntimeError("reconcile existing disk sessions before creating backing fixtures")
         for fs in selected:
             fixture=root/fs;fixture.mkdir(mode=0o700)
-            key=fixture/"backing.key";key.write_bytes(secrets.token_bytes(4096));key.chmod(0o600)
-            container=fixture/"backing.img"
-            target=Path(tempfile.mkdtemp(prefix="lhfb-",dir="/tmp"))
+            resume_this=resumed is not None and fs==resumed["filesystem"]
+            if resume_this:
+                container=Path(resumed["container"]);key=container.with_name("backing.key");target=Path(resumed["mountpoint"])
+            else:
+                key=fixture/"backing.key"
+                descriptor=os.open(key,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+                with os.fdopen(descriptor,"wb") as stream:
+                    stream.write(secrets.token_bytes(4096));stream.flush();os.fsync(stream.fileno())
+                container=fixture/"backing.img"
+                target=Path(tempfile.mkdtemp(prefix="lhfb-",dir="/tmp"))
             cell={"filesystem":fs,"source_kind":"container","container":str(container),"mountpoint":str(target),"status":"starting","engines":{}}
             record["cases"].append(cell);record["live_backing"]=cell;save()
             common=["sudo","-n",DISK]
-            run([*common,"create","--type","luks1","--color=never","--key-file",key,"--filesystem",fs,"--cipher","aes",container,"0.3"],240)
+            if not resume_this:
+                run([*common,"create","--type","luks1","--color=never","--key-file",key,"--filesystem",fs,"--cipher","aes",container,"0.3"],240)
             mount=[*common,"mount","--type","auto","--color=never","--key-file",key,container,target]
             close=[*common,"unmount","--type","luks1","--color=never",target]
-            run(mount);cell["initial_identity"]=backing_identity(cell);save()
+            if not resume_this:run(mount)
+            cell["initial_identity"]=backing_identity(cell);save()
             for engine,prefix in ENGINES.items():
                 text=run([sys.executable,here/"pilot.py","--prefix",prefix,"--engine",engine,
                           "--fixture-parent",target,"--backing-fs",fs,"--namespace"],900)
