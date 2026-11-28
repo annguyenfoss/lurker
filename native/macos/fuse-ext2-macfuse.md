@@ -40,3 +40,28 @@ The fresh native round passed gocryptfs, CryFS and Cryptomator payload lifecycle
 on this backing route. This does not establish journal replay, ACL or complete
 ext4 feature qualification; the exact host, binaries and limits are recorded in
 `DIRECTIVES/PLAN/NATIVE_FRESH_20261127/MACOS_RESULTS.md`.
+
+## gocryptfs namespace configuration
+
+The 2026-11-28 matched product/direct-engine control reproduced ENOTEMPTY66 on
+plaintext empty-directory removal with the default macFUSE backing options.
+The ciphertext directories contained `gocryptfs.diriv` and its AppleDouble
+companion. Upstream gocryptfs 2.7.0 refuses directory removal when more than its
+IV file remains. A fresh backing mounted with the documented macFUSE
+`noapplexattr` option passed the same caller's mkdir, chmod, rename, unlink,
+rmdir and synchronization operations through both routes, then normal close
+and reopen with protected bytes intact. The encryption engine is unchanged.
+
+For this scoped configuration, mount the separately installed backing driver
+with `-o rw+,debug,noapplexattr`. This denies `com.apple.*` extended attributes
+on ciphertext backing storage. It does not remove or hide existing sidecars,
+repair existing vaults, or qualify arbitrary xattr/resource-fork workloads.
+Keep existing ciphertext intact if it already exhibits the default failure.
+Lurker does not remount unrelated backing volumes or clean their metadata.
+
+Primary descriptions:
+https://github.com/macfuse/macfuse/wiki/Mount-Options
+https://raw.githubusercontent.com/rfjakob/gocryptfs/756cd453d7afe69fd2a00a7592fd2d9869a6f756/internal/fusefrontend/node_dir_ops.go
+
+Exact identities and original failures are in
+`DIRECTIVES/PLAN/HOST_FINISH_20261128/results/macos.md` and its private evidence.

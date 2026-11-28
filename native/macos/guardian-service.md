@@ -92,8 +92,9 @@ application. First native dispatch passed the eleven tests, then stopped before
 compilation because its envelope omitted unchanged provenance patch files. The
 corrected envelope passed; all earlier source envelopes/logs remain separate.
 
-Final standalone service exit/RETIRE acknowledgement remains unresolved. RETIRED
-stays live/replayable; no implicit exit, kill/143 cleanup or wire change is added.
+At that initial composition, final standalone service exit/RETIRE acknowledgement
+remained unresolved and RETIRED stayed live/replayable. The opt-in candidate
+below adds an explicit terminal policy; its common wire/runtime are unchanged.
 Partial launch resources remain explicitly owned, and a known launch/status error
 withholds BIND before writable setup. Production startup/drain deadlines,
 administrator-owned execution, actual mounted callbacks, provider lifecycle and
@@ -119,5 +120,12 @@ child or a process the caller may signal; the older manpage mentions children
 only. A separate sibling-caller control tests the exact host's nonchild behavior.
 This is native userspace API integration, with no common codec, kernel, ABI or
 shutdown-hook changes. New controls also inject an error from an actually closed
-status descriptor, which must withhold successful retirement. Native execution
-of these additions remains pending; prior 477 checks do not cover them.
+status descriptor, which must withhold successful retirement. Native run
+`20261128T074615Z-8c4de1b8` passed 570 assertions across thirteen dummy-worker
+cases, including both caller relationships and final-status-close EIO. Six
+cases completed normally; six original storage/IPC faults retained custody and
+used their labeled fixture recovery; the additional terminal metadata-close
+failure withheld successful retirement after storage had already been released.
+All actual service children were reaped. These controls do not establish a
+mounted or encrypted product route. The regular-file real-library pilot and
+core/provider/install qualification remain separate gates.
