@@ -149,6 +149,13 @@ def root_pilot():
                 raise RuntimeError('Native mount result differs from the observed filesystem')
             current.update(mounted=True, identity=row)
             save()
+            current['capacity'] = json.loads(run([sys.executable, '-c',
+                "import os,json,sys; a,b=map(os.statvfs,sys.argv[1:]); p=os.sysconf('SC_PAGE_SIZE'); "
+                "x,y=a.f_blocks*a.f_frsize,b.f_blocks*b.f_frsize; "
+                "print(json.dumps(dict(source_bytes=x,mount_bytes=y,source_fragment=a.f_frsize,mount_fragment=b.f_frsize))); "
+                "assert b.f_frsize==p and b.f_bsize==p and 0<=x-y<p",
+                source, mountpoint], True))
+            save()
             if number:
                 previous = report['mounts'][number - 1]['identity']
                 # A stale close must fail even when the kernel reuses an FSID.
