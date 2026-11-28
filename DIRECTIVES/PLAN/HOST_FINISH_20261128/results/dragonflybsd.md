@@ -979,3 +979,65 @@ Go/CryFS/provider receipts remain in the report's original build/case directorie
 `manifests/directory-backing-namespace-checkpoint.json` indexes the previously
 collected namespace/ext4 metadata. The source assertions for E7 were checked
 against this branch, not inferred from another host or from the pilot binaries.
+
+## Resumed implementation: held-parent close and full-engine repairs
+
+The explicit remaining-work request resumes implementation after the task
+assessment. Preflight found the same stock kernel and boot1795847076.868399450,
+no active runner, the exact two retained outer backing sessions and the recorded
+failed workers/aliases. The stuck ext4 close was not forced or treated as clean.
+
+- Go correction a2b144b compiled at source
+  `13897050dbcf34c9d7c0927c0ed5dfe519946438`, native run
+  `20261128T141834Z-2560cd3c`. Broker SHA256
+  `ee12a6e059fe4dceb3e5bd235cf85855a3b242330a62025e409aa1eea5a61c5d`;
+  unchanged qualified engine SHA256
+  `ea62435618061fbfc7058d214846b37cedeea112e1019e4f38af838a750b70cb`.
+- Recovery/pilot source `b0e4c14120f37bc0f3ce5ff4c5d0e221b36179fb`, run
+  `20261128T142017Z-dbf4b801`, passed. Original fixture9fb48bad902972d9 was
+  matched to its exact installed manifest, caller worker/parent and mounted-root
+  identity. Only its two known empty caller-owned decoys were removed and its
+  ancestor restored. The original broker then proved held-parent normal unmount,
+  closed, and durably recorded worker10454 wait0. Its original failed receipt
+  remains byte-identical. Separate recovery evidence is beneath that fixture's
+  `recovery-20261128T142017Z-dbf4b801-dragonflybsd/result.json`.
+- New immutable image `gocbrokerparent02` passed full native pilot
+  fixture35c43f8e3fc1b2bb: payload, eleven namespace mutations, caller/foreign,
+  busy refusal and signal serving, actual caller mounted-root rename/overwrite/
+  removal refusal, ancestor replacement with decoy, both inner reopens/append,
+  final five hashes and reconnect. All three normal closes used the held parent;
+  one busy refusal was retained; there was no pathname fallback. This closes the
+  prior target-identity regression and old failed Go session, while product
+  integration and arbitrary product-target admission still remain separate work.
+- CryFS source `c1dd7dcafc2b15c4eceb24710f8c1ef31d7e5850`, run
+  `20261128T142107Z-47705f60`, built the complete engine with the exclusive-create
+  translation unit linked ahead of the verified static archives. Effective unit
+  hash67599a42 matches the passed class control. Engine SHA256
+  `94579000afd30e9a88318dcf3583e127e164ca4fab52155bf4ca3428b1530a3a`;
+  broker SHA256
+  `c156db85277d3f890525a62837993cf3ea5bed643125617e945f9d4df3edd3de`.
+  This is a complete build, not yet a mounted repair pass.
+- Its frozen full-engine pilot run `20261128T142519Z-11369040`, harness971bccb,
+  failed the existing45-second authentication deadline on representative HAMMER2,
+  before the ext4 stage began. Fixturec483a904b49a3c6b, state
+  `/var/run/ldf-502a8206f8f48c92`, worker11428 birth1795875929.012862 and
+  broker11427 remain retained with two source/state aliases and no plaintext
+  mount. The later log reached Mounting filesystem and worker waited for FUSE;
+  that is not successful startup or close. No old failure receipt was relabeled.
+- Commit56495a2 adds monotonic authentication timing and a bounded180-second
+  CryFS startup phase; other lifecycle acknowledgment budgets remain45 seconds.
+  The harness observes the full bounded startup. This is a measured candidate
+  for the startup failure, not an asserted proved cause/fix. The unchanged full
+  engine can be reused with a new immutable broker image07.
+- Commit6463f9a implements a Cryptomator FSYNCDIR candidate with held native
+  directory channels, public CryptoFS `getCiphertextPath`, and actual
+  `FileChannel.force(true)`. Invalid/released handles and I/O failures are
+  returned, and outstanding handles prevent disposal. CryptoFS remains unchanged.
+  Native CryptoFS mapping/rename/force controls and mounted lifecycle/persistence
+  are still required. No directory-fsync requirement was waived.
+
+Seven more terminal source snapshots were archived and their complete restore
+inventories verified in operation008 before deleting only those source trees.
+Sixty-seven terminal snapshots are now archived. Logs, artifacts and fixtures
+remain. `/tmp` free space recovered to538865664 bytes without lowering floors.
+No kernel patch, deep-memory inspection or kernel injection was performed.
