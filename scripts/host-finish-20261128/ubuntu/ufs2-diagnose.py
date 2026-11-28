@@ -155,7 +155,9 @@ else:
             fields.update(target=str(plain), volume_type='auto')
         data = command('helper-' + action, ['/usr/lib/lurker/bin/lurker-helper', 'run'], json.dumps(fields).encode())
         reply = json.loads(data)
-        assert reply['ok'], reply
+        if action != 'unmount':
+            assert reply['ok'], reply
+        return reply
     mount = root / 'backing'
     plain = root / 'plain'
     mount.mkdir(mode=0o700)
@@ -226,14 +228,19 @@ else:
         assert record['namespace']['worker_exit_code'] == 1
         assert record['driver_exit_via_waiting_sudo'] == 101
         assert 'balloc.rs:125' in (root / 'daemon.log').read_text()
-        helper('unmount')
-        if os.path.ismount(mount):
-            command('native-normal-unmount', ['sudo', '-n', '/usr/bin/umount', mount])
-        assert not os.path.ismount(plain) and not os.path.ismount(mount)
-        command('native-close', ['sudo', '-n', '/usr/sbin/cryptsetup', 'close', name])
-        assert not mapped.exists()
-        record.update(status='failure-captured-normally-closed', encrypted_failure_sha256=sha(image),
-                      mount_remaining=False, mapper_remaining=False, driver_remaining=False)
+        reply = helper('unmount')
+        if reply['ok']:
+            if os.path.ismount(mount):
+                command('native-normal-unmount', ['sudo', '-n', '/usr/bin/umount', mount])
+            assert not os.path.ismount(plain) and not os.path.ismount(mount)
+            command('native-close', ['sudo', '-n', '/usr/sbin/cryptsetup', 'close', name])
+            assert not mapped.exists()
+            record.update(status='failure-captured-normally-closed', encrypted_failure_sha256=sha(image),
+                          mount_remaining=False, mapper_remaining=False, driver_remaining=False)
+        else:
+            record.update(status='failure-captured-close-refused-retained', normal_close_refusal=reply,
+                          mount_remaining=os.path.ismount(mount), plaintext_remaining=os.path.ismount(plain),
+                          mapper_remaining=mapped.exists(), encrypted_failure_sha256=sha(image))
         save()
         print(json.dumps({'status': record['status'], 'receipt': str(root / 'result.json'), 'driver_exit': 101}))
     except BaseException as error:
