@@ -1,13 +1,146 @@
-# Fedora host finish — execution checkpoint
+# Fedora host finish — assigned scope complete
 
 Branch: `host-finish-20261128-fedora`. Handoff and initial product source:
 `c8148ab2010aad831da7984e3ccf965fa08d32ae` (all ten host plans verified present).
 Canonical unrelated WIP is preserved; all editing and dispatch uses the dedicated
 Fedora worktree. No agents were spawned.
 
-## Task-to-case ledger
+## Final task disposition
 
-| Tag | Required case and admission gate | Current result |
+All five assigned tags are complete on Fedora within the retained file-container
+and prepared-host package scope. No source changes affect Rust since the frozen
+product below. No filesystem support score or capability rating was changed.
+
+| Tag | Decisive Fedora evidence |
+| --- | --- |
+| UFS2-UNLINK-CAUSE | Installed failure and valid unmodified-upstream control capture `unlinkat` EIO, the fragment-boundary panic and actual daemon exit 101; original failed source unchanged |
+| UFS2-ROUTE-RESOLUTION | Public-pin reconstruction, retained prerequisite patches and minimal fragment-unit correction; 28 driver unit tests, two mounted native regression cases, administrator-installed external driver |
+| UFS2-NAMESPACE-REQUALIFICATION | Three native LUKS2/LUKS1/VeraCrypt payload cycles, all three directory-engine payload cycles and four namespace scopes/44 actions; both-layer reopen, protected hashes, ordinary closes |
+| NTFS-CANDIDATE | Actual Fedora RPM payload installed in trusted private prefix; four fresh-create CLI/helper cases, 48 actual foreign denials, owner payload success/private-root persistence, independent deliberate old-metadata preservation, packaged desktop window |
+| NTFS-NAMESPACE | LUKS2/NTFS3 inner plus gocryptfs/CryFS/Cryptomator on NTFS3: four scopes/44 actions, worker exits zero, protected bytes, normal close/reopen of both layers |
+
+### Per-filesystem handback
+
+**NTFS — Already done:** Earlier native file/device payload and ordinary reboot
+coverage remains at its original artifact identity; see
+`PAIR_PROGRESS_20261128/fedora/ntfs.md` and `NATIVE_FRESH_20261127/FEDORA_RESULTS.md`.
+**Work completed here:** identified Fedora candidate, actual caller/foreign
+access checks at write/append/final-verify mounts for all four retained fresh
+workflows, old-root preservation on two candidate opens, four namespace scopes,
+layered persistence, native packaged window and final package/resource audit.
+**Still remaining:** none in this assignment's retained scope.
+
+**UFS2 — Already done:** Earlier payload/device/reboot qualification and the
+failed original namespace/custody receipts retain their original identities;
+see `PAIR_PROGRESS_20261128/fedora/ufs2.md` and
+`NATIVE_FRESH_20261127/FEDORA_NAMESPACE.md`.
+**Work completed here:** causal syscall/daemon evidence, unmodified upstream
+comparison, eligible userspace correction with public build inputs/license,
+native regression, installed prerequisite, six product payload routes, four
+namespace scopes and both-layer persistence. **Still remaining:** none in the
+assigned scope. The old fixture was not repaired or converted into a pass.
+
+## Candidate, checks and final custody
+
+Product: `7417abca0266c2e7fd84a4bf48d5fa223b9fb775`.
+Its `linux_workflow.rs` exactly matches the committed `4cdd3e6` correction:
+SHA256 `7b2e26feefbe0f6ad6b7d358e67e7336a49caa60b72a9e6ed4f4dfc3c661fe35`.
+Driver build/source recipe: `ee21f22a67f753257f7c9dd6cf29a44ed3a4d176`.
+Product-requalification harness: `b7c672ba3159291b20b38f43a364f4d0246d2fed`.
+Final-audit harness: `bcecac4567d962f0cef638e00eb443ce7ed00faf`.
+The namespace probe remains exact
+`0071bd80c7e9d45e37a163630836b78f6a0d8cf9`, SHA256
+`9d4d6cc09d8b87e5503c7a6129554470017821f0f76b6fd8a5fd289ebaef11a6`.
+Rust 1.100.0, managed Python 3.15.2, one Cargo worker, locked/offline builds;
+dev/test debug information and incremental output disabled, warm Fedora caches.
+The external driver uses the release Linux feature, its retained native cache,
+and an explicit output target matching the copied executable.
+
+| Artifact | SHA256 |
+| --- | --- |
+| Native Fedora RPM | `ef30c5c848166140ce91b3ac18153dda95395f4293fd1ce0083ebe047f1c6fce` |
+| Staging archive | `cf5b80999a0d6ac323f697564e10870000c146dcb6f707bebe43f7e8fdeb21fc` |
+| Installed CLI | `0b49d446431c9d3505b397c0714f7938749b0f61fad48a2be0cc3522daf893e1` |
+| Installed helper | `d7615131a3c648f68a935ad908e3d440481d3dc0aa2e615cf30d77cf8951606a` |
+| Installed desktop | `f3970ed6c500955034dfb87ef7bb9a10aa2434ed8c2e01d14e8e8df111891d66` |
+| Corrected external FUSE-UFS | `7e5751d3f883117b25e9a79622fe57d0c0710ab3e5d100bac1a9865951db8055` |
+| Retained prerequisite patch | `77aa05e6e9f1cec64eb9e7338fbc4c5969a74a0bf296fd2ace0267a97bd3b22b` |
+| Fragment correction patch | `5692b2eb0e691e4615bb5ce8c091f163f525ad8369c744bf3aa01de803d5f887` |
+
+Trusted product prefix: `/usr/local/lib/lurker-host-finish-20261128-fedora`.
+Native RPM and source/backend manifests remain under remote
+`/home/adjutant/.cache/lurker/host-finish-20261128-fedora/package-v2/`.
+The old external driver remains at
+`/usr/local/libexec/lurker-ufs2-fedora-20261128/driver-before`; public build
+instructions, patches and license are installed separately under
+`/usr/local/share/lurker-ufs2-fedora-20261128/`. No filesystem driver or FUSE
+runtime is bundled in the application package.
+
+Completed runs:
+
+- `20261128T072927Z-5625b883`: workspace build/check/tests **199 passed,
+  zero failed, 15 ignored**; retained initial packaging failure.
+- `20261128T125332Z-527e9c34`: valid upstream failure comparison and corrected
+  native package build, using unchanged Rust binaries.
+- `20261128T125803Z-d2f1a9d9`: verified RPM extraction/administrator prefix;
+  NTFS first-four/old-metadata/namespace/window; external driver check/build,
+  **28 passed/zero failed/zero ignored** unit tests; empty/prefilled native
+  regressions with probe/daemon exits zero; trusted driver installation.
+- `20261128T130243Z-26a23117`: NTFS layered reopen; three UFS2 native
+  downloaded-payload lifecycles plus three directory-engine lifecycles; UFS2
+  **44 namespace actions** and layered reopen. All normal closes pass.
+- `20261128T130546Z-977d2ad7`: final receipt/content/resource audit passes and
+  installs external-prerequisite notices. **1,117** package file/link entries
+  reverified. Subsequent native observation verifies the runner lock is absent.
+
+Final runtime remains kernel `7.3.4-300.fc45.x86_64`, boot
+`f1a15c68-1685-4409-bfad-ffcf46c3c48f`, with SELinux Enforcing. Native NTFS3
+module SHA256 is `c8774b51506e855f43f88167999670389a5b15f2539ead43645e741e12298d24`.
+Actual creator loader resolution and prerequisite RPM integrity were checked.
+No active vault mounts, mappings, loops, backends, authorization changes or new
+shutdown hooks remain. Old 678/e927 CLI hashes are unchanged. The original
+failed UFS2 backing still hashes to
+`b260bb141c8e7438e868d6c82c56bff5311dcb8ebb4f4f41e73c18c423f7bfde`.
+Closed new/failed fixtures, test factors and build caches remain deliberately
+retained under the remote host-specific evidence root; future cleanup must
+preserve failure evidence. Root has about 17.0 GB free; `/tmp` about 1.7 GB.
+No engineering job remains active. No late-stage diagnostic was required.
+
+### Evidence and scope limits
+
+Authoritative collected evidence root:
+`/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/fedora/`.
+`collected/final-audit.json`, per-case receipts, full source/package manifests,
+runner records, `terminal-host-identities.json` and `evidence-index.json` map
+each requirement to actual inputs/results. The public receipt/log archive has
+432 entries and SHA256 `c540edfd9c1980fb48748bf40214e4194fb0d27feef012484a5661fafa87d116`.
+It excludes raw images and generated credential bytes.
+
+New permission/namespace acceptance is for file containers and the named
+frontends/profiles: AES binary-keyfile native CLI routes, the retained LUKS2
+helper create route, and fixed-profile password directory engines. Additional
+cipher/password permutations, new physical-device cases and reboot campaigns
+were not added. Earlier device/reboot results remain under their old artifact
+identities; no fresh device or reboot pass is inferred. The corrected driver
+was exercised through actual mapped block devices for the native encrypted
+file routes as well as raw-file native controls. Some reused namespace receipt
+names still contain `ntfs`; their recorded backing type, mapped source,
+superblock version and daemon hash prove the UFS2 cases explicitly.
+
+Fedora signature policy still rejects the unsigned development RPM; this is
+the established extracted-RPM prepared-host qualification, not a system RPM
+installation, signature-policy pass or public release. Kernel 7.3.6 is installed
+but not boot-qualified; the retained 7.3.4 cohort was deliberately preserved.
+FUSE-UFS remains an experimental external userspace prerequisite with a
+documented local correction, not an upstream release or kernel patch. These
+bounded results do not certify every filesystem feature or another host.
+No user decision, peer approval or unresolved test remains for this assignment.
+Main merge, cross-host integration, signing/public release and any later kernel
+cohort migration are separate work.
+
+## Initial task-to-case ledger (historical preflight)
+
+| Tag | Required case and admission gate | Initial state |
 | --- | --- | --- |
 | UFS2-UNLINK-CAUSE | Existing host FUSE-UFS source/pins; disposable raw 512 MiB 32768/4096 UFS2, unchanged namespace probe as UID 1300; syscall trace and foreground daemon wait/log | Pending ordinary reproduction |
 | UFS2-ROUTE-RESOLUTION | Compare equivalent unmodified pinned upstream; confirmed userspace remedy with provenance, or evidenced limitation requiring scope agreement | Pending cause |
@@ -20,7 +153,7 @@ physical-device, other cipher, password/frontend and reboot receipts retain thei
 original artifacts; they do not establish execution of the new NTFS candidate.
 No new cipher permutations or physical-device campaign is added.
 
-## Observed preflight
+## Observed preflight (historical)
 
 SSH `adjutant@fedora-core-01` works; `sudo -n` succeeds. Kernel remains
 `7.3.4-300.fc45.x86_64`; current boot is `f1a15c68-1685-4409-bfad-ffcf46c3c48f`.
@@ -50,7 +183,7 @@ Initial partial preflight stopped at absent `/srv/build`; the subsequent complet
 bounded inventory and maintenance query are retained beside it. This was an
 observation correction, with no fixture mutation or test result.
 
-## Remaining and custody
+## Initial remaining work and custody (historical)
 
 All five tags remain open. Only ordinary logs/source review, supported syscall
 tracing and disposable reproduction are scheduled now. No deep-memory inspection
@@ -58,7 +191,7 @@ or kernel injection/debugging is currently needed or scheduled. Original failed
 UFS2 fixture hashes/protected-after state remain historical and unproven as
 documented in `NATIVE_FRESH_20261127/FEDORA_NAMESPACE.md`.
 
-## Subsequent execution milestone
+## Intermediate execution checkpoint (historical)
 
 The current Fedora plan's independent repair authority was consumed from
 `661ef6ccbd20f85629e6fbf6dd486ff66528ede3` as `834d6ba`. There is no peer
@@ -70,7 +203,7 @@ updates were applied, retaining both installed old kernels and setting 7.3.4
 as the default to preserve the qualified external-module cohort. New kernel
 7.3.6 is installed but not boot-qualified; `needs-restarting` reports that its
 utilization needs a reboot. Current runtime qualification remains explicitly
-on 7.3.4. No fixture/storage migration or security-policy change was made.
+on 7.3.4. No fixture/storage migration or manual security-policy relaxation was made.
 
 Installed-driver reproduction `20261128T072751Z-50e19858` captures the exact
 failing `unlinkat(5, "child.bin", 0) = -1 EIO` before parent fsync. The actual
