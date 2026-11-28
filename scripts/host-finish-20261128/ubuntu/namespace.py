@@ -3,7 +3,7 @@
 from pathlib import Path
 import os,sys,json,time,stat,hashlib,subprocess,secrets,shutil,importlib.util,traceback
 assert os.getuid()==os.geteuid()==1300 and os.uname().nodename=='ubuntu-core-01'
-plan=json.loads(Path(sys.argv[1]).read_text());native_filesystem=plan.get('native_filesystem','ntfs3');root=Path(plan['root']);public=Path(plan['public']);prefix=Path(plan['prefix']);assert not root.exists() and not public.exists();root.mkdir(mode=0o700);public.mkdir(mode=0o700)
+plan=json.loads(Path(sys.argv[1]).read_text());native_filesystem=plan.get('native_filesystem','ntfs3');backing_label=plan.get('backing_label','ntfs');root=Path(plan['root']);public=Path(plan['public']);prefix=Path(plan['prefix']);assert not root.exists() and not public.exists();root.mkdir(mode=0o700);public.mkdir(mode=0o700)
 def sha(p):
  with Path(p).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 assert sha(prefix/'bin/lurker-helper')==plan['helper_sha256'] and sha(plan['namespace_script'])==plan['namespace_sha256'] and sha(plan['payload_harness'])==plan['payload_harness_sha256']
@@ -67,7 +67,7 @@ def seed_guard(m):
  return {'sha256':sha(d/'data.bin'),'uid':os.geteuid()}
 save();floor()
 try:
- outer=dict(plan['backing'],name=plan.get('native_name','native-ntfs'),operations=[],status='opening');outer['mountpoint']=str(public/'native-ntfs');Path(outer['mountpoint']).mkdir(mode=0o700);j['backing']=outer;assert sha(outer['keyfile'])==outer['keyfile_sha256'];helper(outer,'mount');backing=Path(outer['mountpoint']);proof=mount_proof(backing);assert proof['mount']['filesystem']==native_filesystem and (proof['uid'],proof['gid'],proof['mode'])==(1300,1300,'0o700');j['backing_initial']=proof
+ outer=dict(plan['backing'],name=plan.get('native_name','native-ntfs'),operations=[],status='opening');outer['mountpoint']=str(public/('native-'+backing_label));Path(outer['mountpoint']).mkdir(mode=0o700);j['backing']=outer;assert sha(outer['keyfile'])==outer['keyfile_sha256'];helper(outer,'mount');backing=Path(outer['mountpoint']);proof=mount_proof(backing);assert proof['mount']['filesystem']==native_filesystem and (proof['uid'],proof['gid'],proof['mode'])==(1300,1300,'0o700');j['backing_initial']=proof
  expected=plan['protected_payload_sha256'];j['protected_payload_before']=h.bounded_payload_call(lambda:{n:sha(backing/'Lurker payload'/n) for n in expected},30);assert j['protected_payload_before']==expected
  if plan.get('prefill_bytes'):
   def padding():
@@ -79,7 +79,7 @@ try:
   j['allocation_state_padding']=h.bounded_payload_call(padding,45);save()
  j['cases'].append(outer);namespace(outer,'Lurker payload');cipher_parent=backing/plan['new_cipher_parent'];cipher_parent.mkdir(mode=0o700)
  for backend in ['gocryptfs','cryfs','cryptomator']:
-  d=root/backend;d.mkdir(mode=0o700);password='Namespace 密碼 9!'+secrets.token_urlsafe(24);assert len(password.encode())<64;passfile=d/'private-credential';passfile.write_text(password);passfile.chmod(0o600);mount=public/backend;mount.mkdir(mode=0o700);row={'name':backend+'-on-ntfs','backend':backend,'source':str(cipher_parent/backend),'mountpoint':str(mount),'passphrase_file':str(passfile),'passphrase_sha256':sha(passfile),'operations':[],'status':'creating'};j['cases'].append(row);save();helper(row,'create');helper(row,'mount');plain=mount_proof(mount);assert plain['mount']['filesystem'].startswith('fuse') and plain['uid']==1300;row['actual_engine']=engine_proof(row);row['backing_identity']=h.linux_mount_record(Path('/proc/self/mountinfo').read_text(),Path(row['source']));assert row['backing_identity']['filesystem']==native_filesystem and row['backing_identity']['mount_id']==j['backing_initial']['mount']['mount_id']
+  d=root/backend;d.mkdir(mode=0o700);password='Namespace 密碼 9!'+secrets.token_urlsafe(24);assert len(password.encode())<64;passfile=d/'private-credential';passfile.write_text(password);passfile.chmod(0o600);mount=public/backend;mount.mkdir(mode=0o700);row={'name':backend+'-on-'+backing_label,'backend':backend,'source':str(cipher_parent/backend),'mountpoint':str(mount),'passphrase_file':str(passfile),'passphrase_sha256':sha(passfile),'operations':[],'status':'creating'};j['cases'].append(row);save();helper(row,'create');helper(row,'mount');plain=mount_proof(mount);assert plain['mount']['filesystem'].startswith('fuse') and plain['uid']==1300;row['actual_engine']=engine_proof(row);row['backing_identity']=h.linux_mount_record(Path('/proc/self/mountinfo').read_text(),Path(row['source']));assert row['backing_identity']['filesystem']==native_filesystem and row['backing_identity']['mount_id']==j['backing_initial']['mount']['mount_id']
   if backend=='cryptomator':row['helper_jar_sha256']=sha(prefix/'libexec/lurker/backends/cryptomator/mods/lurker-cryptomator-1.0.0.jar');assert row['helper_jar_sha256']==plan['cryptomator_helper_jar_sha256']
   folder_payload=h.load_payload(Path(plan['payload']));row['payload_phases']=[]
   for phase in ['write','append','verify']:

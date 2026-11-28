@@ -49,7 +49,7 @@ if sys.argv[1]=='qualify':
           'protected_payload_sha256':row['verify_sha256'],'new_cipher_parent':'ufs2-candidate-folder-ciphers',
           'cryptomator_helper_jar_sha256':'216831ca8a3b8abadf2d5118056768423e20779ea3e788c9c68e3698dde2d65f',
           'sdk_donor':{'source':'e71db1bd6b2d76567fbf0e61cb826a88fa6df817','identity_policy':'retained exact producer; native mounted validation here'},
-          'native_filesystem':'fuse.ufs','native_name':'native-ufs2','prefill_bytes':33554432,'protect_payload_and_padding':True,
+          'native_filesystem':'fuse.ufs','native_name':'native-ufs2','backing_label':'ufs2','prefill_bytes':33554432,'protect_payload_and_padding':True,
           'driver_path':'/usr/local/bin/fuse-ufs','driver_sha256':build['binary_sha256']}
     path=root/'namespace-plan.json'
     path.write_text(json.dumps(plan,indent=2)+'\n')
