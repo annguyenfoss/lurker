@@ -2,7 +2,7 @@
 
 Branch: `host-finish-20261128-freebsd`. Handoff: `c8148ab2010aad831da7984e3ccf965fa08d32ae`; all eleven host plans and manifest verified in that tree. Only the three explicitly authorized guardian WIP files were adopted after exact retained-manifest comparison and source review; canonical originals remain unchanged.
 
-The assignment remains active. Existing installed `d601bc5c4d2af95ecf24145829d7c282a8284791` results keep their original scope. Frozen `7c919a7ea6f3641449c204e33f4c5baabc08cbaf` now passes installed CLI/helper containers and owned devices plus a canonical package install/remove/reinstall cycle. All seven Cryptomator file and device backings pass. Actual desktop/helper lifecycles and the installed X11/winit window now pass; broader configured shutdown qualification remains underway; the preserved original ext4 failure remains separately recorded.
+The assignment remains active. Existing installed `d601bc5c4d2af95ecf24145829d7c282a8284791` results keep their original scope. Frozen `7c919a7ea6f3641449c204e33f4c5baabc08cbaf` now passes installed CLI/helper containers and owned devices plus a canonical package install/remove/reinstall cycle. All seven Cryptomator file and device backings pass. Actual desktop/helper lifecycles and the installed X11/winit window now pass; the configured43-mount broader shutdown now passes all postboot hashes and actual caller writes. The final18-mount file-stack cohort is running; the preserved original ext4 failure remains separately recorded.
 
 ## Fresh inventory
 
@@ -1118,3 +1118,53 @@ the explicit cohort. It will exercise the existing opt-in administrator service,
 measure normal close before requesting one ordinary VM reboot, verify all
 postboot writable payloads and restore the exact prior rc.conf/owned hook state.
 No reboot or full-cohort result is claimed at this checkpoint.
+
+### Configured broader shutdown:43 mounts passed
+
+Preparation run `20261128T142946Z-49eb15db`, harness
+`c8768f61cc5d9046149bf0567dc3dc197a951924`, and postboot run
+`20261128T145220Z-ac1a73e6`, harness
+`3788c7818b7df44955a6716a1348c84553b7b90e`, both pass against unchanged
+canonical product7c919/package661d30. The cohort is19 native mounts (both
+GELI/VeraCrypt for all9 filesystems, plus one helper-created GELI/UFS2 file)
+and24 directory mounts: PEFS5, gocryptfs7, CryFS5, Cryptomator7. The latter
+use GELI encrypted physical backings. PEFS/CryFS on NTFS/exFAT remain excluded
+under the established limitations; HAMMER2 PEFS plaintext remains on that same
+HAMMER2 backing.
+
+All43 mounts pass five payload hashes and actual UID/EUID1300 operations before
+an explicit ordered normal close. That close takes110.96794182 seconds; the
+administrator's documented `rcshutdown_timeout` is set to251 seconds for this
+batch, providing measured margin beyond the stock90-second watchdog. All43
+then normally reopen and verify before the ordinary VM reboot. The service
+closes folder mounts before native filesystems, then crypto and file providers.
+No force, pool import, repair, kernel change or deep-memory operation is used.
+
+Boot changes from1795847045.698451 to1795877439.374241. Before fixture imports,
+base pools, mount/MD/session absence and non-importing `zpool import` observations
+are recorded. Actual rc.shutdown `faststop` exits0 with24 native close messages
+(including PEFS5) and19 directory close messages. Service log SHA256:
+`4d939dc06f902bef5e21e21c9000f22981ac3d5bc397fdb2047834dce7f4c152`.
+All43 postboot mounts are writable; the actual caller verifies all five hashes
+and writes/fsyncs/reads a new file in every mount. Final ordinary service close
+leaves no fixture mount, MD or native session. The exact previous `/etc/rc.conf`
+is restored by hash, and only the owned rc.d hook and targets are removed.
+Root free afterward:2,312,196,096 bytes.
+
+Safe evidence `validation/configured-shutdown-43-receipts.tar` contains833 files,
+SHA256 `5ba8c633b037e2f0fc0a3c6c3f5fda778896adf1199fdd561580c4cb6afe3d94`;
+per-file hashes are in `validation/configured-shutdown-43-index.json`. Passwords,
+ciphertext, raw guardian registry state and prior rc.conf content are excluded.
+The preserved original ext4 ciphertext remains hash5fd8501b before/after.
+This configured pass does not relabel the earlier failed stock33 shutdown or
+the small configured VeraCrypt/ZFS+gocryptfs result.
+
+Completion audit identified that this batch proves the new physical guardian
+routes and Cryptomator physical backings, while the new file-container source
+kinds still need their own ordinary reboot. `3fa3829` adds a finite18-mount
+variant using the already-qualified four GELI/VeraCrypt XFS/Btrfs files plus
+seven GELI file backings and their seven Cryptomator vaults. It reuses the same
+canonical products, payloads and documented service, and has separate evidence,
+mountpoint, backup and log paths. Run `20261128T150738Z-aa283d40` is preparing
+that final batch. This is directly required source-kind coverage, not another
+filesystem/backend campaign.
