@@ -95,3 +95,28 @@ the same files were accessible with owners disabled. No mounted-root chmod was
 used. Fixture `/private/tmp/lurker-apfs-policy-41prup66` is normally detached.
 This demonstrates the narrow userspace correction, now applied to both native
 mount entry points. Workspace and packaged-product checks remain pending.
+
+Namespace attempt 1 (`20261128T073417Z-44d822c5`) stopped after product mount
+because it referenced a historical harness-overlay API absent from current
+tracked source. Its exact mount closed normally in attempt 2; actual historical
+driver exit code is not recovered or claimed. Attempt 2
+(`20261128T073458Z-f93e2536`, `5293b0cbac` abbreviated) completed both product and
+direct pinned packaged gocryptfs controls on fresh ext4/macFUSE backing, with
+plaintext FUSE-T FSKit. Both returned ENOTEMPTY66 at `rmdir-empty` and
+`rmdir-parent`; the other eleven recorded operations passed, protected bytes
+survived normal close/reopen, and both direct workers and backing driver exited
+0. Ciphertext listings include `._gocryptfs.diriv` inside those nominally empty
+directories; this is still correlation pending a bounded configuration control.
+No sidecars were deleted. Receipts are `lurker-boundary-ext4-kh50u0eh.json` and
+`namespace-attempt1.txt`. The separate exFAT stage stopped before creating a mount
+because current hdiutil rejects `-format` without a source; its next attempt uses
+the native default writable image format and retains that formatter identity.
+
+Documented macFUSE `noapplexattr` is a bounded configuration control for fresh
+backings, denying `com.apple.*` attributes rather than removing stored metadata.
+`noappledouble` would hide existing entries and is not used. Primary reference:
+https://github.com/macfuse/macfuse/wiki/Mount-Options
+The pinned upstream gocryptfs Rmdir implementation is independently available at
+https://raw.githubusercontent.com/rfjakob/gocryptfs/756cd453d7afe69fd2a00a7592fd2d9869a6f756/internal/fusefrontend/node_dir_ops.go
+Direct packaged-engine controls retain their transport/storage patches and are
+not relabeled as an unmodified CryFS upstream comparison.

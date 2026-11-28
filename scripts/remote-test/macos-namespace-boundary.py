@@ -35,6 +35,8 @@ def digest(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("filesystem", choices=["ext4", "exfat"])
+    parser.add_argument("--backing-noapplexattr", action="store_true",
+                        help="documented macFUSE option; new disposable backing only")
     args = parser.parse_args()
     assert sys.platform == "darwin" and os.getuid() == os.geteuid() == 501
     assert os.environ.get("LURKER_TEST_JOB_DIR"), "requires serialized runner"
@@ -67,6 +69,7 @@ def main():
               "product_commit": "025f558499695a9962ff9754ee9663c0ba7bc95e",
               "controller_sha256": digest(__file__), "uid": os.getuid(), "euid": os.geteuid(),
               "backend": backend, "filesystem": args.filesystem,
+              "backing_noapplexattr": args.backing_noapplexattr,
               "engine": str(engine), "engine_sha256": digest(engine),
               "driver_sha256": digest(driver), "commands": [], "cases": []}
     receipt = root / "result.json"
@@ -162,8 +165,11 @@ def main():
             # partition map the exFAT boot record starts at byte0, not at a
             # guessed physical-device offset. Keep this formatter identity.
             run(["/usr/bin/hdiutil", "create", "-size", "512m", "-layout", "NONE",
-                 "-fs", "exFAT", "-format", "UDRW", image])
+                 "-fs", "exFAT", image])
             argv = [driver, "-d", "-o", "rw,uid=501,gid=20,umask=077,fmask=177,dmask=077", image, backing]
+        if args.backing_noapplexattr:
+            option_index = argv.index("-o") + 1
+            argv[option_index] += ",noapplexattr"
         with image.open("rb") as stream:
             head = stream.read(4096)
         assert (head[1080:1082] == b"\x53\xef" if args.filesystem == "ext4" else head[3:11] == b"EXFAT   ")
