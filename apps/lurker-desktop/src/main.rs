@@ -1002,6 +1002,15 @@ mod tests {
                     assert_eq!(std::fs::read(mountpoint.join(name)).unwrap(), expected);
                 }
                 assert_eq!(std::fs::read(mountpoint.join("second.txt")).unwrap(), b"Created during the second mount.\n");
+                if cfg!(target_os = "macos") {
+                    let hashes = std::process::Command::new("/usr/bin/shasum")
+                        .args(["-a", "256", "--"])
+                        .args(["bitcoin.pdf", "ethereum.pdf", "transformer.pdf", "page.txt", "second.txt"]
+                            .map(|name| mountpoint.join(name)))
+                        .output().unwrap();
+                    assert!(hashes.status.success());
+                    eprintln!("native GUI five payload SHA256:\n{}", String::from_utf8_lossy(&hashes.stdout));
+                }
                 eprintln!("native GUI five payloads verified through normal close/reopen/append/close/reopen: {:?}", native_filesystem);
             }
             unmount();
