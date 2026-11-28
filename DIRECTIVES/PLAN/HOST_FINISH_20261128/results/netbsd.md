@@ -158,3 +158,32 @@ core registry were removed after native inventory and exclusive lock checks.
 The owned runner lock and local host claim were released after reconciliation.
 No temporary sudoers or product-package change was made. The host window is
 terminal; the goal and its pending fixture decision remain open.
+
+## Continuation audit: namespace validation coverage
+
+Read-only revalidation found the same November 28 boot, base mounts, idle
+CGD/vnd units, no pools/controllers, absent hooks and no runner lock. Receipt:
+`checkpoints/continuation-02-readonly.json`. The fixture decision has not arrived;
+this automated goal continuation does not authorize replacing the exact fixture.
+
+Section 4 of the assignment explicitly requires file, directory and cross-parent
+rename in the assigned namespace tests. The frozen namespace helper only creates
+and deletes a tree. The carried-forward matrix's `native_features` code renames
+a file within one parent and does not prove directory/cross-parent rename.
+Accordingly, the new host-local `recipes/netbsd/namespace_ops.py` retains the
+reviewed `check`/`remove_unique` interface and adds four real renames (file and
+nonempty directory, each within and between parents) before synced unlink/rmdir.
+It records each operation and content hash, checks actual UID/EUID/GID/groups,
+and preserves the protected-hash and absence-after-reopen checks. It changes
+neither mount-root metadata nor storage setup/teardown.
+
+This helper is committed as `b774a8ea9246d28dcc1269b6b9fdeaf6896f2f12` and passed
+syntax compilation on NetBSD's existing Python 3.14.7
+(`validation/namespace-helper-syntax.json`, including file hash). It has not
+executed or qualified any filesystem. Before the existing assigned eleven
+scopes run, the controller must be frozen with this helper hash and retain its
+real child-exit/native-mount checks. The same requirement applies to ZFS's
+namespace checks if a continuation is released. No additional
+filesystem/backend/fault campaign is introduced. The exact fixture and
+configured-reboot tasks, eleven namespace outcomes and eventual ledger
+consolidation remain incomplete.
