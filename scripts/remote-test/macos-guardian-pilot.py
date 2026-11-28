@@ -10,6 +10,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import plistlib
+import secrets
 import stat
 import subprocess
 import sys
@@ -28,6 +30,8 @@ def main():
     parser.add_argument("--driver-build", type=Path, required=True)
     parser.add_argument("--installed-driver", type=Path)
     parser.add_argument("--public-caller", action="store_true")
+    parser.add_argument("--veracrypt", type=Path,
+                        help="Qualify the actual pinned macFUSE decrypted-file provider instead of a raw file")
     args = parser.parse_args()
     assert sys.platform == "darwin" and os.getuid() == os.geteuid() == 501
     os.umask(0o077)
@@ -54,9 +58,9 @@ def main():
         temp.write_text(json.dumps(result, indent=2) + "\n")
         temp.replace(receipt)
 
-    def run(argv, expected=0, timeout=60):
+    def run(argv, expected=0, timeout=60, secret=None):
         argv = list(map(str, argv))
-        completed = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
+        completed = subprocess.run(argv, input=secret, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
         # Protocol stdout is binary; retain the complete frame outside summaries.
         log = root / f"command-{len(result['commands'])}.stdout"
         log.write_bytes(completed.stdout)
@@ -73,6 +77,45 @@ def main():
     spec.loader.exec_module(harness)
     client = root / "client"
     service = None
+    container, crypto_view = root / "encrypted.hc", None
+    password = (secrets.token_urlsafe(36) + "\n").encode() if args.veracrypt else None
+
+    def images():
+        return plistlib.loads(run(["/usr/bin/hdiutil", "info", "-plist"]).stdout)["images"]
+
+    def open_crypto():
+        run([args.veracrypt, "-t", "--mount", "--filesystem=none", "--stdin", "--non-interactive",
+             "--pim=0", "-k", "", "--protect-hidden=no", container], secret=password, timeout=90)
+        listing = run([args.veracrypt, "-t", "--list", "--verbose", "--non-interactive", container]).stdout.decode()
+        assert any(line.partition(":")[0].strip() == "Volume" and
+                   line.partition(":")[2].strip() == str(container) for line in listing.splitlines())
+        devices = [line.split(": ", 1)[1].strip() for line in listing.splitlines()
+                   if line.startswith("Virtual Device: ")]
+        assert len(devices) == 1
+        matches = [entry for entry in images() if any(
+            entity.get("dev-entry") == devices[0] for entity in entry.get("system-entities", []))]
+        assert len(matches) == 1
+        view = Path(matches[0]["image-path"]).resolve(strict=True)
+        st = view.lstat()
+        assert view.name == "volume.dmg" and stat.S_ISREG(st.st_mode)
+        assert st.st_uid == 501 and st.st_nlink == 1 and not st.st_mode & 0o077
+        assert st.st_size > 0 and st.st_size % 512 == 0
+        run(["/usr/bin/hdiutil", "detach", devices[0]])
+        assert not any(Path(entry["image-path"]) == view for entry in images())
+        result.setdefault("crypto_opens", []).append({"view": str(view), "device": devices[0],
+            "dev": st.st_dev, "ino": st.st_ino, "size": st.st_size, "uid": st.st_uid,
+            "mode": oct(stat.S_IMODE(st.st_mode)), "native_attachment_detached": True})
+        save()
+        return view
+
+    def close_crypto(view):
+        # Refuse stale virtual-device reuse, as the product does. No other image
+        # may occupy the engine's cached device at dismount time.
+        old = result["crypto_opens"][-1]["device"]
+        assert not any(entity.get("dev-entry") == old and Path(entry["image-path"]) != view
+                       for entry in images() for entity in entry.get("system-entities", []))
+        run([args.veracrypt, "-t", "--non-interactive", "--dismount", container])
+        assert not view.exists()
     try:
         result["boot"] = run(["/usr/sbin/sysctl", "-n", "kern.boottime"]).stdout.decode()
         run(["/usr/bin/xcrun", "clang", "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2",
@@ -80,26 +123,57 @@ def main():
              "-o", client])
         result["client_sha256"] = sha(client)
         tools = Path.home() / ".cache/lurker/host-finish-20261128/formatters"
+        size = (512 if args.filesystem == "xfs" else 2048) * 1024**2
+        if args.veracrypt:
+            assert args.public_caller and args.installed_driver
+            assert sha(args.veracrypt) == "e0646095fd9b45d1066b811f5962ddde217aac2c3d71ab635f2b325a49bfa6aa"
+            result["veracrypt_sha256"] = sha(args.veracrypt)
+            run([args.veracrypt, "-t", "--create", "--force", "--volume-type=normal", "--hash=SHA-512",
+                 "--filesystem=none", "--random-source=/dev/urandom", "--pim=0", "--stdin",
+                 "--non-interactive", "-k", "", "--encryption=AES", f"--size={size + 262144}", container],
+                secret=password, timeout=180)
+            crypto_view = open_crypto()
+            size = crypto_view.stat().st_size
         if args.filesystem == "xfs":
             formatter = tools / "mkfs.xfs"
             assert sha(formatter) == "97029ffb6de7e8488b5fe187d909f0ef46d9707a26ab6f79968da01c87cf6552"
             run([formatter, "-b", "size=4096", "-s", "size=512", "-i", "size=512,sparse=0,nrext64=0",
                  "-m", "crc=1,finobt=1,rmapbt=0,reflink=0,inobtcount=0,bigtime=0,metadir=0",
-                 "-n", "ftype=1", "-d", f"file=1,name={image},size=512m"])
+                 "-n", "ftype=1", "-d", f"file=1,name={image},size={size}"])
         else:
             assert sha(tools / "mkntfs") == "d2517b3860a9bff04580abd90ed2f477f048d1f030db3af8d4c2d234c8a63a5c"
             assert sha(tools / "ntfs2btrfs") == "43488e5c8f10933bcd6c868f5a5cff78625a91c046768709df6aad41fe17a44a"
             with image.open("xb") as stream:
-                stream.truncate(2 * 1024**3)
+                stream.truncate(size)
             run([tools / "mkntfs", "-F", "-Q", "-s", "512", "-c", "4096", image])
             st = image.stat()
             run([tools / "ntfs2btrfs", f"--fresh-format={st.st_dev}:{st.st_ino}:{st.st_size}",
                  "--hash=crc32c", "--compress=none", image])
         image.chmod(0o600)
+        if args.veracrypt:
+            with image.open("rb") as source, crypto_view.open("r+b") as target:
+                initial = os.fstat(target.fileno())
+                assert initial.st_size == image.stat().st_size == size
+                count = 0
+                while block := source.read(4 * 1024**2):
+                    assert target.write(block) == len(block)
+                    count += len(block)
+                target.flush()
+                os.fsync(target.fileno())
+                final = os.fstat(target.fileno())
+                assert count == size and (initial.st_dev, initial.st_ino, initial.st_size) == (
+                    final.st_dev, final.st_ino, final.st_size)
+            # Only freshly formatted metadata was copied; this staging image
+            # never receives payload, credentials or existing plaintext.
+            image.unlink()
+            image = crypto_view
         identity = image.stat()
         result["source_identity"] = {"device": identity.st_dev, "inode": identity.st_ino,
                                      "size": identity.st_size, "uid": identity.st_uid}
         for index in range(2):
+            if args.veracrypt and index:
+                image = open_crypto()
+                identity = image.stat()
             directory = root / f"session{index}"
             directory.mkdir(mode=0o700)
             cycle = {"session": str(directory), "new_empty_root": index == 0, "replies": []}
@@ -183,14 +257,15 @@ def main():
                     raise RuntimeError("live final storage completion unproven; retain custody")
                 time.sleep(0.15)
             assert not os.path.ismount(point)
-            # This pilot has no outer crypto provider to detach. Only after
-            # storage release, retire metadata and check actual native exit0.
+            # Actual worker/storage completion precedes outer-provider close.
+            if args.veracrypt:
+                close_crypto(image)
             retired = rpc("retire")
             assert retired and retired["state"] == 7
             cycle["service_wait"] = service.wait(timeout=10)
             assert cycle["service_wait"] == 0
             save()
-        result["status"] = "passed-native-regular-file-pilot"
+        result["status"] = "passed-native-veracrypt-provider-pilot" if args.veracrypt else "passed-native-regular-file-pilot"
     except Exception as error:
         result.update(status="failed-retained", error=repr(error))
     finally:
@@ -198,7 +273,7 @@ def main():
         result["service_exit_now"] = service.poll() if service else None
         save()
     print(json.dumps({"status": result["status"], "receipt": str(receipt)}))
-    return 0 if result["status"] == "passed-native-regular-file-pilot" else 1
+    return 0 if result["status"].startswith("passed-native-") else 1
 
 
 if __name__ == "__main__":
