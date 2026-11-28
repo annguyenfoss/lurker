@@ -26,6 +26,11 @@
 #ifndef ENODATA
 #define ENODATA ENOATTR
 #endif
+/* jFUSE exposes Java DSYNC; DragonFly provides only the stronger native
+ * O_SYNC contract. Never synthesize a foreign open-flag bit. */
+#ifndef O_DSYNC
+#define O_DSYNC O_SYNC
+#endif
 
 #include "abi-fields.inc"
 
