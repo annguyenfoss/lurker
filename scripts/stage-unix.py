@@ -1365,6 +1365,8 @@ def stage(args):
         if "cryfs" in artifacts and system == "OpenBSD":
             host_fuse["cryfs"] = verify_bsd_host_fuse(artifacts["cryfs"],
                 json_file(artifacts["cryfs"] / "cryfs.json"), "cryfs")
+        if "cryptomator" in artifacts and system == "FreeBSD":
+            host_fuse["cryptomator"] = verify_freebsd_cryptomator_host_fuse()
         host_libraries = {}
         for kind in ("veracrypt-create", "veracrypt-userspace"):
             if kind in artifacts:
@@ -1390,8 +1392,10 @@ def stage(args):
                            if "cryfs" in selected else [])
                         + (["gocryptfs requires FUSE; Linux accepts fusermount3 or fusermount, FreeBSD uses mount_fusefs"] if "gocryptfs" in selected else [])
                         + (["FreeBSD login-user FUSE directory mounts require vfs.usermount=1"]
-                           if system == "FreeBSD" and selected & {"gocryptfs", "cryfs"} else [])
-                        + (["Cryptomator's qualified Linux adapter requires libfuse3 and fusermount3"] if "cryptomator" in selected else [])
+                           if system == "FreeBSD" and selected & {"gocryptfs", "cryfs", "cryptomator"} else [])
+                        + ((["Cryptomator requires the separately installed native FUSE3 library, fusefs module and /dev/fuse access; Java is private"]
+                            if system == "FreeBSD" else ["Cryptomator's qualified Linux adapter requires libfuse3 and fusermount3"])
+                           if "cryptomator" in selected else [])
                         + (["VeraCrypt userspace requires host FUSE/fusermount3 and a separately installed protocol-5 lurker-fs filesystem driver"] if "veracrypt-userspace" in artifacts else [])
                         + (["VeraCrypt's creator requires the declared native host FUSE userspace ABI; FUSE libraries remain external prerequisites"]
                            if any(host_libraries.values()) else [])

@@ -61,6 +61,16 @@ def find_display_libraries(system):
 def dependency_paths(system, manifest, desktop):
     libraries = staged_libraries(manifest)
     tools = set(manifest["host_tools"].values())
+    if system == "FreeBSD" and "cryptomator" in manifest["selected_backends"]:
+        # Java FFM loads FUSE dynamically, so the private JRE's ELF NEEDED
+        # graph cannot declare this required external package for us.
+        host = manifest.get("host_fuse", {}).get("cryptomator", {})
+        path = host.get("path", "")
+        if (host.get("api") != "fuse3" or not re.fullmatch(r"/usr/local/lib/libfuse3\.so\.[0-9.]+", path)
+                or str(STAGE.administrator_file(Path(path))) != path
+                or STAGE.digest(path) != host.get("sha256")):
+            raise ValueError("FreeBSD Cryptomator requires the staged native FUSE3 dependency")
+        libraries[path] = Path(path).name
     if desktop:
         libraries.update(find_display_libraries(system))
         # Native desktop profiles require an administrator policy for the

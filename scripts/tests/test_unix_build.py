@@ -62,6 +62,18 @@ class UnixBuild(unittest.TestCase):
         self.assertNotIn("build-veracrypt-userspace", stages)
         self.assertNotIn("build-cryptomator", stages)
 
+    def test_freebsd_cryptomator_build_uses_native_source_cache_and_reuses_supplied_image(self):
+        stages = dict(self.recipe("FreeBSD", {"cryptomator"}))
+        command = stages["build-cryptomator"]
+        self.assertEqual(command[command.index("--source-cache") + 1],
+                         str(self.root / "cache/cryptomator-java/sources"))
+        self.assertNotIn("--source-cache", dict(self.recipe("Linux", {"cryptomator"}))["build-cryptomator"])
+        image = self.root / "native-image"
+        image.mkdir()
+        stages = dict(self.recipe("FreeBSD", {"cryptomator"}, {"cryptomator": str(image)}))
+        self.assertNotIn("build-cryptomator", stages)
+        self.assertIn("cryptomator=" + str(image), stages["package"])
+
     def test_supplied_artifacts_are_verified_by_stager_without_rebuild(self):
         artifact = self.root / "supplied"
         artifact.mkdir()

@@ -185,9 +185,11 @@ def recipe(args, system, selected, artifacts, cache, work, module):
         directory = cache / ("cryptomator-" + args.native_keys["cryptomator"]) / "output"
         if not (directory / "manifest.json").is_file() and not args.java_home:
             raise ValueError("--java-home (or JAVA_HOME) is required to build the private Cryptomator runtime")
-        native("cryptomator", directory, "manifest.json",
-               [python, str(scripts / "build-cryptomator.py"), "--java-home", str(args.java_home),
-                "--maven", args.maven, "--output", str(directory)])
+        command = [python, str(scripts / "build-cryptomator.py"), "--java-home", str(args.java_home),
+                   "--maven", args.maven, "--output", str(directory)]
+        if system == "FreeBSD":
+            command += ["--source-cache", str(directory.parent / "sources")]
+        native("cryptomator", directory, "manifest.json", command)
     stage = [python, str(scripts / "stage-unix.py"), "stage", *source_args, "--binaries", str(binaries),
              "--binary-manifest", str(binary_record), "--output", str(args.output)]
     if not args.cli_only:
@@ -367,7 +369,8 @@ def main():
         args.native_keys = {
             "veracrypt": native_key(source, system, veracrypt_inputs(system)),
             "folders": native_key(source, system, ["scripts/build-folder-backends.py", "native/folder/cryfs"]),
-            "cryptomator": native_key(source, system, ["scripts/build-cryptomator.py", "native/folder/cryptomator"], args.java_home),
+            "cryptomator": native_key(source, system, ["scripts/build-cryptomator.py", "native/folder/cryptomator"]
+                                     + (["scripts/build-freebsd-cryptomator.py"] if system == "FreeBSD" else []), args.java_home),
         }
         cache = args.cache_root.expanduser().absolute() / (system + "-" + platform.machine())
         cache.mkdir(mode=0o700, parents=True, exist_ok=True)
