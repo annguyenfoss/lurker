@@ -98,6 +98,36 @@ static int mount_fd(int fusefd, int targetfd, int owner, const char *label)
     return 0;
 }
 
+static void quoted(const char *value)
+{
+    putchar('"');
+    for (const unsigned char *p = (const unsigned char *)value; *p; p++) {
+        if (*p == '"' || *p == '\\') { putchar('\\'); putchar(*p); }
+        else if (*p < 32) printf("\\u%04x", *p);
+        else putchar(*p);
+    }
+    putchar('"');
+}
+
+static int mount_table(void)
+{
+    struct statfs *entries;
+    int count = getmntinfo(&entries, MNT_NOWAIT);
+    if (count <= 0) return fail("native mount table");
+    putchar('[');
+    for (int i = 0; i < count; i++) {
+        printf("%s{\"fsid\":\"", i ? "," : "");
+        const unsigned char *fsid = (const unsigned char *)&entries[i].f_fsid;
+        for (size_t n = 0; n < sizeof(entries[i].f_fsid); n++) printf("%02x", fsid[n]);
+        printf("\",\"source\":"); quoted(entries[i].f_mntfromname);
+        printf(",\"target\":"); quoted(entries[i].f_mntonname);
+        printf(",\"filesystem\":"); quoted(entries[i].f_fstypename);
+        printf(",\"readonly\":%s}", entries[i].f_flags & MNT_RDONLY ? "true" : "false");
+    }
+    puts("]");
+    return 0;
+}
+
 static int unmount_fd(const char *hex, int parentfd, const char *leaf)
 {
     fsid_t expected;
@@ -149,6 +179,7 @@ int main(int argc, char **argv)
         int pid = number(argv[2], 1);
         return pid < 0 ? 64 : process(pid);
     }
+    if (argc == 2 && !strcmp(argv[1], "mounts")) return mount_table();
     if (getuid() != 0) return 77;
     if (argc == 6 && !strcmp(argv[1], "mount")) {
         int fusefd = number(argv[2], 3), targetfd = number(argv[3], 3), owner = number(argv[4], 1);

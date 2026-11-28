@@ -111,6 +111,11 @@ def main():
             result["inputs"][header] = digest(Path(header))
         run(["cc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", native_source, "-o", native])
         run([native, "--version"])
+        run([native, "mounts"])
+        table = json.loads((work / result["commands"][-1]["log"]).read_text())
+        if not any(row["target"] == "/" and row["filesystem"] == "hammer2" for row in table):
+            raise RuntimeError("native cached mount snapshot omits the expected root")
+
         run([native, "process", str(os.getpid())])
         observed = json.loads((work / result["commands"][-1]["log"]).read_text())
         if observed["pid"] != os.getpid() or observed["uid"] != os.getuid() or observed["zombie"]:

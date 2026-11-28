@@ -343,3 +343,33 @@
 +		}
  	}()
  }
+--- /dev/null
++++ b/cipherdir_dragonfly.go
+@@ -0,0 +1,10 @@
++package main
++
++import "path/filepath"
++
++// Keep an explicitly supplied working-directory anchor relative. The native
++// launcher holds that directory before it drops credentials and execs us.
++func absoluteCipherdir(path string) (string, error) {
++    if path == "." { return ".", nil }
++    return filepath.Abs(path)
++}
+--- /dev/null
++++ b/cipherdir_other.go
+@@ -0,0 +1,7 @@
++//go:build !dragonfly
++
++package main
++
++import "path/filepath"
++
++func absoluteCipherdir(path string) (string, error) { return filepath.Abs(path) }
+--- a/main.go
++++ b/main.go
+@@ -188,3 +188,3 @@
+ 	// Check that CIPHERDIR exists
+-	args.cipherdir, _ = filepath.Abs(flagSet.Arg(0))
++	args.cipherdir, _ = absoluteCipherdir(flagSet.Arg(0))
+ 	err = isDir(args.cipherdir)
