@@ -17,7 +17,7 @@ assert json.loads((job.parents[1] / 'active-job/owner.json').read_text())['job']
 base = Path('/srv/lurker-fresh-20261127')
 qualified_job = Path('/tmp/lurker-matrix-1300/runs/20261128T124320Z-ee9b6778-freebsd')
 source = qualified_job / 'source'
-output = base / 'host-finish-20261128-package-desktop-02'
+output = base / 'host-finish-20261128-package-desktop-03'
 output.mkdir(mode=0o700)
 candidate = json.loads((base / 'host-finish-20261128-canonical-package-02/result.json').read_text())
 assert candidate['status'] == 'passed'
@@ -102,9 +102,25 @@ artifacts = [Path(v['executable']) for line in build.stdout.decode().splitlines(
 assert len(artifacts) == 1
 test = artifacts[0]
 report.update(desktop_test=str(test), desktop_test_sha256=suite.file_hash(test), products=candidate['products'])
-fixture = Path('/tmp/lurker-host-finish-package-desktop-20261128-02')
-fixture.mkdir(mode=0o700)
-parent = Path('/mnt/lurker-host-finish-desktop-20261128-02')
+prior = json.loads((base / 'host-finish-20261128-package-desktop-02/result.json').read_text())
+assert prior['products'] == candidate['products']
+carried = [row for row in prior['rows'] if row['status'] == 'passed']
+assert [(row['backend'], row['filesystem'], row['partition']) for row in carried] == [('geli', 'xfs', None), ('geli', 'btrfs', None), ('veracrypt', 'xfs', None)]
+report.update(rows=carried, carried_receipt=str(base / 'host-finish-20261128-package-desktop-02/result.json'))
+storage = Path('/tmp/lurker-host-finish-desktop-storage-20261128')
+dataset = 'lurkerfresh20261127/host-finish-desktop-fixtures-20261128'
+assert not storage.exists()
+root(['/sbin/zfs', 'create', '-o', 'mountpoint=' + str(storage), '-o', 'exec=off', '-o', 'setuid=off', '-o', 'devices=off', dataset], 'provision-owned-desktop-data-storage')
+assert storage.resolve() == storage and storage.stat().st_uid == 0 and not storage.stat().st_mode & 0o022
+assert native.mount_record(native.snapshot(job / 'mount-snapshot'), storage)['source'] == dataset
+# Only this private data subdirectory changes owner; no mounted product root is changed.
+fixture = storage / 'fixtures03'
+root(['/bin/mkdir', '-m', '0700', fixture], 'private-data-workspace')
+root(['/usr/sbin/chown', '1300:1300', fixture], 'private-data-workspace-owner')
+assert shutil.disk_usage(fixture).free >= 8 * 1024**3
+report['fixture_storage'] = dict(dataset=dataset, mountpoint=str(storage), private_workspace=str(fixture))
+save()
+parent = Path('/mnt/lurker-host-finish-desktop-20261128-03')
 trusted(parent.parent)
 root(['/bin/mkdir', '-m', '0711', parent], 'native-mount-parent')
 trusted(parent)
@@ -136,6 +152,8 @@ def gui(backend, root_path, label, filesystem=None, partition=None):
 for kind in ('file', 'device'):
     for backend in ('geli', 'veracrypt'):
         for filesystem in ('xfs', 'btrfs'):
+            if kind == 'file' and (backend, filesystem) in {('geli', 'xfs'), ('geli', 'btrfs'), ('veracrypt', 'xfs')}:
+                continue
             label = f'{kind}-{backend}-{filesystem}'
             gui(backend, fixture, label, filesystem,
                 Path(plan[backend][filesystem]) if kind == 'device' else None)
