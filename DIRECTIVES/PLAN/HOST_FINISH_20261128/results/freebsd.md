@@ -757,3 +757,63 @@ unmounted xfs01 leaf and original failed receipt remain. Commit `c116f02` fixes
 exclusive0600 descriptor creation. Run `20261128T112712Z-d7a1a219` retries with a
 fresh02 fixture and the same hash-pinned installed e95cd31 product, without
 rebuilding unchanged Rust. Product workflow results are pending this checkpoint.
+
+### Installed GELI XFS/Btrfs CLI and helper qualification
+
+Run `20261128T113103Z-a12eb062` passed both rows with frozen e95cd31 product
+binaries and external image04. It carries the completed XFS CLI row from
+`20261128T112839Z-9de31732` and executes its remaining helper controls, then a
+fresh Btrfs row. Each CLI row performs actual create, three Auto opens and three
+normal closes, caller UID/EUID1300 payload write/append/new-file/reopen verification,
+all five final hashes, namespace operations with owned worker exit0 and deleted
+namespace absence on reopen. Fresh filesystem roots are1300:1300/0700 and images
+are caller-owned0600. An actual nobody UID/EUID65534 is denied root listing,
+owner-payload reads and root creation through traversable root-controlled parents;
+this proves the native FUSE owner gate, not selective per-file access semantics.
+
+For each row the installed helper additionally rejects wrong credentials with
+the real native GELI Wrong-key error and no retained mapping, opens the closed
+source through an alias, refuses the duplicate canonical source, verifies all
+five hashes and deleted namespace, refuses a real caller-held working directory,
+then closes after that consumer's owned wait0. CLI overwrite refusal leaves the
+ciphertext hash unchanged. Final MD and native Registry inventories are empty;
+root free2,578,477,056 bytes, buildpool free35,890,081,280 bytes.
+
+The first two controller-only failures remain: run112502 Path.open error before
+storage, and run112712 missing explicit sudo before storage. Run112839's XFS CLI
+passed; its helper actually rejected wrong credentials and normally cleaned up,
+but the harness incorrectly expected a nonzero helper transport exit. The helper
+contract reports operation failure through JSON ok:false and transport exit0.
+Commit `02c9b81` corrects that assertion and reuses the completed XFS row rather
+than repeating it. `9531e77` additionally checks protected CLI ancestry before any
+future harness sudo invocation. No product behavior was changed by these harness
+corrections. No failed controller fixture was force-removed.
+
+Private136-file archive `validation/installed-geli-guardian-product-receipts.tar`
+SHA256 `bf451f5116151501e6277393df79ec457ac4c7dab342da37a4c769ee84ed93e0`
+contains safe receipts/logs from all four attempts plus next native05 build
+provenance; per-file hashes are in the corresponding `-index.json`. Images,
+passwords, raw Registry and nonce-bearing frames are excluded. Closed encrypted
+fixtures and private credentials remain on the guest. This is development-profile
+installed CLI/helper qualification, not the final canonical package or Slint
+interactive validation. VeraCrypt, applicable devices and broader shutdown remain.
+
+### Next native character-provider candidate
+
+Commit `8e98a0d` adds only native provider pathname preparation and controls for
+raw canonical mdN (private VeraCrypt's documented transport) and single-component
+GEOM .eli nodes. Actual root character identity, canonical path, native geometry,
+held descriptors, checked flush and all common v2 custody rules remain mandatory.
+No embedded-kernel source/configuration or common native/lkl contract changed.
+
+Remote run `20261128T113326Z-6af7757b`, source
+`9531e772a265f9a90f9c1c356c71d93175428abd`, passed all nine native control groups,
+external builder policy checks and the userspace-only native05 build. Image
+`/srv/lurker-fresh-20261127/host-finish-20261128-guardian-image-05`:
+ELF SHA256 `be6c28fd3f5830e692181fa7f514db4b242d6c0f22349ba0b184e5931de22681`,
+manifest `0d1a6b892f88b194149ff0d7932efb25f40d73f796e0ea25abfa197411d4ce77`,
+marker `freebsd-lkl-guardian-5`, patch
+`19552a495f841b3f0b86ec8ef5e16f0ecf1a1c0419a96f3f59c413a336cfeacb`.
+The audited kernel object remains byte-identical98681326 and configuration2251866
+(full identities above). At this checkpoint image05 is user build output only;
+installed native04 remains unchanged, and no new transport is product-admitted.
