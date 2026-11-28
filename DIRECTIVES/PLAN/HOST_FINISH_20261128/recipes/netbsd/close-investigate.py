@@ -112,7 +112,7 @@ try:
     os.write(stop_w,b'R');os.close(stop_w);_,status=os.waitpid(pid,0);assert os.WIFEXITED(status) and os.WEXITSTATUS(status)==0
   proof=user(lambda:(ns.remove_unique if i==1 else ns.check)(inner,name,protected));r['workload'].append(proof);save()
   checked('unmount',[inner],key,'cryfs')
- checked('unmount',[outer],secret,'cgd');idle();r['status']='completed-baseline';r['closed_sha256']=sha(image)
+ checked('unmount',[outer],secret,'cgd');idle();r['status']='completed-candidate' if candidate else 'completed-baseline';r['closed_sha256']=sha(image)
 except BaseException as e:r.update(status='failed-preserved',error=repr(e));raise
 finally:
  assert node.stat().st_ino==policy['inode'];os.chown(node,policy['uid'],policy['gid']);node.chmod(policy['mode']);cmd(['/sbin/sysctl','-w','vfs.generic.usermount='+policy['usermount']]);save();print(json.dumps(dict(trial=trial,status=r['status'],failed_closes=r.get('failed_closes',[]))))
