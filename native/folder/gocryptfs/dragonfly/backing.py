@@ -17,7 +17,8 @@ import time
 DISK=Path("/opt/lurker-native-fresh-20261127/candidate/bin/lurker")
 DISK_SHA="9d6fb4e4a24ab192ec7dfcb8a3720035969517276c312354f4b0f622d6e3e93b"
 PREFIX=Path("/usr/local/libexec/lurker-dfly-pilot")
-ENGINES={"gocryptfs":PREFIX/"gocbroker02","cryfs":PREFIX/"cryfsmanaged05"}
+ENGINES={"gocryptfs":PREFIX/"gocbrokerparent02","cryfs":PREFIX/"cryfsmanaged07",
+         "cryptomator":PREFIX/"cryptomator02"}
 
 
 def sha(path):
@@ -35,20 +36,24 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--filesystem",choices=["ext4","ufs1","hammer2","ntfs","exfat"],action="append")
     parser.add_argument("--resume-backing-receipt",type=Path,help="Resume the exact single retained first backing before any engine passed")
-    parser.add_argument("--accounted-backing-receipt",type=Path,help="Leave the exact failed backing session untouched while testing separate containers")
+    parser.add_argument("--accounted-backing-receipt",type=Path,action="append",default=[],help="Leave each exact failed backing session untouched while testing separate containers")
+    parser.add_argument("--engine",choices=list(ENGINES),action="append",help="Engines with completed representative pilots; defaults to Go and CryFS")
     args=parser.parse_args()
     selected=args.filesystem or ["ext4","ufs1","hammer2","ntfs","exfat"]
+    engines={name:ENGINES[name] for name in args.engine or ["gocryptfs","cryfs"]}
+    if args.engine and len(set(args.engine))!=len(args.engine):raise RuntimeError("duplicate engine cases refused")
     resumed=None
     baseline={}
     if args.accounted_backing_receipt:
         if args.resume_backing_receipt:raise RuntimeError("resume and retained baseline are mutually exclusive")
-        original=json.loads(args.accounted_backing_receipt.read_text())
-        if original["status"]!="failed-retained" or len(original["cases"])!=1:
-            raise RuntimeError("accounted baseline requires one failed retained backing")
-        cell=original["cases"][0]
-        if cell["filesystem"] in selected:raise RuntimeError("do not rerun the retained failed backing case")
-        session=cell["initial_identity"]["session"]
-        baseline={session["id"]+".json":session}
+        for receipt in args.accounted_backing_receipt:
+            original=json.loads(receipt.read_text())
+            if original["status"]!="failed-retained" or len(original["cases"])!=1:
+                raise RuntimeError("each accounted baseline requires one failed retained backing")
+            session=original["cases"][0]["initial_identity"]["session"]
+            name=session["id"]+".json"
+            if name in baseline:raise RuntimeError("duplicate retained baseline refused")
+            baseline[name]=session
     if args.resume_backing_receipt:
         original=json.loads(args.resume_backing_receipt.read_text())
         if original["status"]!="failed-retained" or len(original["cases"])!=1 or original["cases"][0]["engines"]:
@@ -62,7 +67,7 @@ def main():
     trusted(DISK)
     if sha(DISK)!=DISK_SHA:raise RuntimeError("qualified disk artifact changed")
     for name in ["/bin/dd","/bin/ls","/bin/cat"]:trusted(Path(name))
-    for engine,prefix in ENGINES.items():
+    for engine,prefix in engines.items():
         trusted(prefix)
         manifest=json.loads((prefix/"manifest.json").read_text())
         for name in [engine,"broker"]:
@@ -75,6 +80,7 @@ def main():
             "disk_source":"8ca1a4e26d5f3701c379bb256382a72b388e2078","disk_binary_sha256":DISK_SHA,
             "role":"directory-backing containers; native inner disk matrix remains closed; no directory product admission",
             "uid":os.getuid(),"euid":os.geteuid(),"gid":os.getgid(),"selected":selected,"commands":[],"cases":[]}
+    record["selected_engines"]={name:str(prefix) for name,prefix in engines.items()}
     def save():
         temporary=root/"result.json.tmp";temporary.write_text(json.dumps(record,indent=2)+"\n");temporary.replace(root/"result.json")
     def run(argv,timeout=180,raw=False):
@@ -136,8 +142,7 @@ def main():
             record["resumed_receipt"]={"path":str(args.resume_backing_receipt),"sha256":sha(args.resume_backing_receipt)}
         elif existing!=baseline:raise RuntimeError("existing disk sessions differ from the accounted baseline")
         if args.accounted_backing_receipt:
-            record["accounted_baseline"]={"receipt":str(args.accounted_backing_receipt),
-                    "sha256":sha(args.accounted_backing_receipt),"sessions":baseline,
+            record["accounted_baseline"]={"receipts":[{"path":str(p),"sha256":sha(p)} for p in args.accounted_backing_receipt],"sessions":baseline,
                     "scope":"retained failed backing is never read, closed or modified by this controller"};save()
         for fs in selected:
             fixture=root/fs;fixture.mkdir(mode=0o700)
@@ -160,9 +165,10 @@ def main():
             close=[*common,"unmount","--type","luks1","--color=never",target]
             if not resume_this:run(mount)
             cell["initial_identity"]=backing_identity(cell);save()
-            for engine,prefix in ENGINES.items():
+            for engine,prefix in engines.items():
                 text=run([sys.executable,here/"pilot.py","--prefix",prefix,"--engine",engine,
-                          "--fixture-parent",target,"--backing-fs",fs,"--namespace"],900)
+                          "--fixture-parent",target,"--backing-fs",fs,"--namespace",
+                          *(["--parent-target-control"] if engine=="gocryptfs" else [])],900)
                 rows=[json.loads(line) for line in text.splitlines() if line.startswith("{")]
                 if len(rows)!=1 or rows[0]["status"]!="passed-staged-native-pilot":raise RuntimeError("directory backing pilot incomplete")
                 receipt=Path(rows[0]["receipt"]);observed=json.loads(receipt.read_text())
@@ -172,10 +178,11 @@ def main():
             if sessions()!=baseline or os.path.ismount(target):raise RuntimeError("outer backing close remains unconfirmed or retained baseline changed")
             cell["first_outer_close"]=True;save()
             run(mount);cell["reopen_identity"]=backing_identity(cell);save()
-            for engine,prefix in ENGINES.items():
+            for engine,prefix in engines.items():
                 entry=cell["engines"][engine]
                 text=run([sys.executable,here/"pilot.py","--prefix",prefix,"--engine",engine,
-                          "--backing-fs",fs,"--existing-fixture",entry["fixture"]],900)
+                          "--backing-fs",fs,"--existing-fixture",entry["fixture"],
+                          *(["--parent-target-control"] if engine=="gocryptfs" else [])],900)
                 rows=[json.loads(line) for line in text.splitlines() if line.startswith("{")]
                 if len(rows)!=1 or rows[0]["status"]!="passed-staged-native-backing-reopen":raise RuntimeError("backing-reopen verification incomplete")
                 receipt=Path(rows[0]["receipt"]);shutil.copyfile(receipt,fixture/(engine+"-backing-reopen-receipt.json"))

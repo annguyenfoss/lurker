@@ -37,8 +37,8 @@ def main():
     parser.add_argument("--parent-target-control",action="store_true")
     parser.add_argument("--existing-fixture",type=Path,help="Only verify the final five hashes after backing-storage reopen")
     args = parser.parse_args()
-    if args.parent_target_control and (args.engine!="gocryptfs" or args.existing_fixture):
-        raise RuntimeError("parent target control requires a fresh adopted-FD Go pilot")
+    if args.parent_target_control and args.engine!="gocryptfs":
+        raise RuntimeError("parent target control requires the adopted-FD Go engine")
     if platform.system() != "DragonFly" or os.getuid() != os.geteuid() or os.getuid() != 1300:
         raise RuntimeError("native login UID 1300 required")
     trusted(args.prefix)
