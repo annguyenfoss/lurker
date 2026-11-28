@@ -28,7 +28,8 @@ ENGINE = P / 'libexec/lurker/backends/cryfs'
 mode = sys.argv[1]
 assert mode in ['cli', 'native']
 resume = sys.argv[2:] == ['--resume-mounted']
-assert not sys.argv[2:] or (resume and mode == 'cli')
+reuse_closed = sys.argv[2:] == ['--resume-native-closed']
+assert not sys.argv[2:] or (resume and mode == 'cli') or (reuse_closed and mode == 'native')
 r = dict(mode=mode, status='running', operations=[], cycles=[])
 
 
@@ -65,7 +66,8 @@ def user(function):
         os.setgroups([1300]); os.setgid(1300); os.setuid(1300)
         os.environ.update(HOME=who.pw_dir, USER=who.pw_name, LOGNAME=who.pw_name,
                           TMPDIR=str(U), LURKER_BACKEND_DIR=str(P / 'libexec/lurker/backends'),
-                          CRYFS_FRONTEND='noninteractive', CRYFS_NO_UPDATE_CHECK='1')
+                          CRYFS_FRONTEND='noninteractive', CRYFS_NO_UPDATE_CHECK='1',
+                          CRYFS_LOCAL_STATE_DIR=str(U / 'local-state'))
         assert os.getuid() == os.geteuid() == 1300
         return function()
     return h.bounded_payload_call(child, 150)
@@ -108,14 +110,18 @@ def native_inner_mount():
     def drop():
         os.setgroups([1300]); os.setgid(1300); os.setuid(1300)
     env = dict(os.environ, HOME=pwd.getpwuid(1300).pw_dir, TMPDIR=str(U),
-               CRYFS_FRONTEND='noninteractive', CRYFS_NO_UPDATE_CHECK='1')
+               CRYFS_FRONTEND='noninteractive', CRYFS_NO_UPDATE_CHECK='1',
+               CRYFS_LOCAL_STATE_DIR=str(U / 'local-state'))
     output = (U / ('native-' + str(time.time_ns()) + '.log')).open('wb')
     p = subprocess.Popen([str(ENGINE), '--foreground', str(vault), str(inner)],
                          stdin=subprocess.PIPE, stdout=output, stderr=output,
                          env=env, preexec_fn=drop, start_new_session=True)
     p.stdin.write((inner_secret + '\n').encode()); p.stdin.close()
     deadline = time.monotonic() + 30
-    while not os.path.ismount(inner):
+    while True:
+        q = subprocess.run([str(C / 'mount-identity'), str(inner)], capture_output=True, text=True, timeout=5)
+        current = json.loads(q.stdout) if q.returncode == 0 else {}
+        if current.get('target') == str(inner) and current.get('type', '').startswith('puffs|cryfs@'): break
         assert p.poll() is None, 'direct CryFS exited before mounting'
         assert time.monotonic() < deadline, 'direct CryFS mount deadline'
         time.sleep(.05)
@@ -144,7 +150,13 @@ if not D.exists():
     D.mkdir(mode=0o711); D.chmod(0o711); T.mkdir(mode=0o711); T.chmod(0o711)
 case = D / mode; mountdir = T / mode
 outer = mountdir / 'outer'; inner = mountdir / 'inner'; U = D / (mode + '-user')
-if resume:
+if reuse_closed:
+    prior = D / ('native-attempt-' + str(time.time_ns()) + '.json')
+    prior.write_bytes((D / 'native.json').read_bytes()); r = json.loads(prior.read_text())
+    assert r['status'] == 'failed-preserved' and not r['cycles']
+    r['previous_attempt'] = dict(path=str(prior), sha256=sha(prior), error=r.pop('error'))
+    r['status'] = 'resuming-native-closed-clone-with-independent-integrity-state'
+elif resume:
     prior = D / ('cli-attempt-' + str(time.time_ns()) + '.json')
     prior.write_bytes((D / 'cli.json').read_bytes()); r = json.loads(prior.read_text())
     assert r['mode'] == 'cli' and r['status'] == 'failed-preserved' and not r['cycles']
@@ -161,7 +173,7 @@ secret = (OLD / 'ntfs/fixture-password').read_text().strip()
 inner_secret = (OLD / 'ntfs/cryfs-password').read_text().strip()
 source = case / 'outer.img'; params = case / 'outer.img.cgdparams'
 assert sha(OLD / 'ntfs/outer.img') == row['closed_source_sha256']
-if not resume:
+if not resume and not reuse_closed:
     for src, dst in [(OLD / 'ntfs/outer.img', source), (OLD / 'ntfs/outer.img.cgdparams', params)]:
         shutil.copyfile(src, dst); os.chown(dst, 1300, 1300); dst.chmod(0o600); assert sha(src) == sha(dst)
     r['seed_sha256'] = sha(source)
