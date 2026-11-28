@@ -33,11 +33,14 @@ PLATFORM_PATCHES = {
     "Darwin": {"cryfs": ["native/macos/cryfs-fuse-t.patch",
                          "native/folder/cryfs/macos-exclusive-publication.patch"]},
     "FreeBSD": {"gocryptfs": ["native/folder/gocryptfs/freebsd-futimes.patch"]},
+    "DragonFly": {"gocryptfs": ["native/folder/gocryptfs/dragonfly/gocryptfs.patch"]},
     "NetBSD": {"cryfs": ["native/folder/cryfs/netbsd-platform.patch"]},
     "OpenBSD": {"cryfs": ["native/folder/cryfs/openbsd-platform.patch"]},
 }
 DARWIN_GO_FUSE = ("https://github.com/hanwen/go-fuse.git", "2d50fff207d78c197869fa492eff3a79bc1d8408")
 DARWIN_GO_FUSE_PATCH = "native/macos/gocryptfs-fuse-t.patch"
+DRAGONFLY_GO_FUSE = ("https://github.com/hanwen/go-fuse.git", "2d50fff207d78c197869fa492eff3a79bc1d8408")
+DRAGONFLY_GO_FUSE_PATCH = "native/folder/gocryptfs/dragonfly/go-fuse.patch"
 FREEBSD_LICENSE_ROOT = Path("/usr/local/share/licenses")
 NETBSD_NOTICE_INPUTS = {
     "boost-license": ("https://raw.githubusercontent.com/NetBSD/pkgsrc/trunk/licenses/boost-license",
@@ -258,6 +261,26 @@ def stage_macos_cryfs(binary: Path, output: Path) -> dict:
             "external_libraries": external,
             "private_libraries": {str(path.relative_to(output)): native_digest(path)
                                   for path in sorted(libraries.iterdir()) if path.is_file()}}
+
+
+def dragonfly_go_fuse(src: Path, workspace: Path, log, env) -> tuple[list[str], dict[str, str]]:
+    """Build the qualified public DragonFly adapter from its exact upstream pin."""
+    url, revision = DRAGONFLY_GO_FUSE
+    fuse = workspace / "go-fuse"
+    fuse.mkdir()
+    run(["git", "init", "-q"], fuse, log)
+    run(["git", "fetch", "--depth=1", url, revision], fuse, log)
+    run(["git", "checkout", "--detach", "FETCH_HEAD"], fuse, log)
+    if capture(["git", "rev-parse", "HEAD"], fuse) != revision:
+        raise RuntimeError("Unexpected DragonFly Go-FUSE source revision")
+    patch = workspace / "go-fuse.patch"
+    patch.write_bytes((ROOT / DRAGONFLY_GO_FUSE_PATCH).read_bytes())
+    run(["git", "apply", str(patch)], fuse, log)
+    for suffix in ("mod", "sum"):
+        shutil.copyfile(src / f"go.{suffix}", workspace / f"dragonfly.{suffix}")
+    flags = ["-modfile=" + str(workspace / "dragonfly.mod")]
+    run(["go", "mod", "edit", *flags, "-replace", f"github.com/hanwen/go-fuse/v2={fuse}"], src, log, env)
+    return flags, {DRAGONFLY_GO_FUSE_PATCH: sha256(patch)}
 
 
 def macos_private_notices(binary: Path, libraries: dict[str, str], destination: Path) -> None:
@@ -562,7 +585,7 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
             if not shutil.which("go"):
                 raise RuntimeError("Go 1.26+ is required as a build tool")
             target_os, target_arch = capture(["go", "env", "GOOS", "GOARCH"], pristine).splitlines()
-            source_system = {"linux": "Linux", "darwin": "Darwin", "freebsd": "FreeBSD"}.get(target_os, target_os)
+            source_system = {"linux": "Linux", "darwin": "Darwin", "freebsd": "FreeBSD", "dragonfly": "DragonFly"}.get(target_os, target_os)
         src, patches = patched_source(name, pristine, cache, log, system=source_system)
         env = os.environ.copy()
         native_manifest = {}
@@ -580,6 +603,13 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
                 ldflags += " -X github.com/hanwen/go-fuse/v2/fuse.fuseTTransport=fskit"
                 native_manifest = {"mount": FOLDER_FUSE_MOUNT, "go_fuse_revision": DARWIN_GO_FUSE[1],
                                    "external_libraries": []}
+            elif source_system == "DragonFly":
+                workspace = Path(cleanup.enter_context(tempfile.TemporaryDirectory(prefix="dragonfly-go-fuse-", dir=cache)))
+                module_flags, transport_patches = dragonfly_go_fuse(src, workspace, log, env)
+                patches.update(transport_patches)
+                tags = ["-tags", "without_openssl"]
+                native_manifest = {"mount": "native DragonFly adopted-FD broker required",
+                                   "go_fuse_revision": DRAGONFLY_GO_FUSE[1], "external_libraries": []}
             # Direct build avoids upstream build.bash installing into GOPATH/bin.
             run(["go", "mod", "verify", *module_flags], src, log, env)
             run(["go", "build", "-p", str(jobs), "-mod=readonly", *module_flags, *tags, "-trimpath", "-ldflags=" + ldflags,
