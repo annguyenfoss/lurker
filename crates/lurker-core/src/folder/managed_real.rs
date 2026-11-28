@@ -945,7 +945,11 @@ fn native_cryptomator_real_recover() {
     fn recover() -> AppResult<()> {
         require(unsafe { libc::getuid() } == UID && unsafe { libc::geteuid() } == UID)?;
         let root = PathBuf::from(std::env::var_os("LURKER_TEST_REAL_EVIDENCE").ok_or_else(failed)?);
-        require(root == Path::new("/srv/lurker-fresh-20261127/host-finish-20261128-real-pilot-02/evidence"))?;
+        require(
+            root == Path::new(
+                "/srv/lurker-fresh-20261127/host-finish-20261128-real-pilot-02/evidence",
+            ),
+        )?;
         safe_ancestors(&root)?;
         #[derive(Deserialize)]
         struct Prepared {
@@ -965,20 +969,29 @@ fn native_cryptomator_real_recover() {
             session_identity: Node,
             evidence_identity: Node,
         }
-        let p: Prepared = serde_json::from_slice(&bounded(&root.join("prepared.json"), OUTPUT_LIMIT)?)
-            .map_err(|_| failed())?;
+        let p: Prepared =
+            serde_json::from_slice(&bounded(&root.join("prepared.json"), OUTPUT_LIMIT)?)
+                .map_err(|_| failed())?;
         p.root_identity.verify_directory(&root)?;
         p.source_identity.verify_directory(&p.vault)?;
         p.short_identity.verify_directory(&p.short)?;
-        require(p.boot == freebsd_boot_id().map_err(|_| failed())? && p.point == p.short.join("m"))?;
+        require(
+            p.boot == freebsd_boot_id().map_err(|_| failed())? && p.point == p.short.join("m"),
+        )?;
         let evidence = root.join("mount-2");
-        let saved: Saved = serde_json::from_slice(&bounded(&evidence.join("private-session.json"), OUTPUT_LIMIT)?)
-            .map_err(|_| failed())?;
+        let saved: Saved = serde_json::from_slice(&bounded(
+            &evidence.join("private-session.json"),
+            OUTPUT_LIMIT,
+        )?)
+        .map_err(|_| failed())?;
         saved.evidence_identity.verify_directory(&evidence)?;
         require(saved.session == p.short.join("s2"))?;
         saved.session_identity.verify_directory(&saved.session)?;
-        let process: Process = serde_json::from_slice(&bounded(&evidence.join("backend-process.json"), OUTPUT_LIMIT)?)
-            .map_err(|_| failed())?;
+        let process: Process = serde_json::from_slice(&bounded(
+            &evidence.join("backend-process.json"),
+            OUTPUT_LIMIT,
+        )?)
+        .map_err(|_| failed())?;
         require(alive(&process).map_err(|_| failed())?)?;
         let mount = positive_mount(&p.point)?;
         require(request(&saved.session, &saved.lease, &process, Rpc::Status)? == State::Mounted)?;
@@ -998,11 +1011,15 @@ fn native_cryptomator_real_recover() {
         }
         require(mount_nowait(&p.point)?.is_none())?;
         p.underlay.verify_directory(&p.point)?;
-        record(&root.join("operational-recovery.json"), &json!({
-            "process":process,"mount":mount,"live_authenticated_closed":true,
-            "underlay_restored":true,"no_signal_or_force":true,
-            "original_controller_wait_unavailable":true,"full_pilot_pass":false
-        }))
+        record(
+            &root.join("operational-recovery.json"),
+            &json!({
+                "process":process,"mount":mount,"live_authenticated_closed":true,
+                "underlay_restored":true,"no_signal_or_force":true,
+                "original_controller_wait_unavailable":true,"full_pilot_pass":false
+            }),
+        )
     }
-    recover().expect("Retain original pilot resources; recovery never signals, forces or removes paths");
+    recover()
+        .expect("Retain original pilot resources; recovery never signals, forces or removes paths");
 }
