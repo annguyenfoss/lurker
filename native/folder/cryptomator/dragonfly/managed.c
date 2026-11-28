@@ -142,7 +142,7 @@ static ssize_t send_reply(int fd,struct iovec *iov,int count,void *userdata) {
 }
 
 void *dfly_fuse_create(struct fuse_args *args,const struct fuse_operations *ops,size_t size,void *userdata) {
-    if(attempted++ || getuid()!=1300 || geteuid()!=1300 || !readable_fifo(7) || !readable_fifo(5)) return NULL;
+    if(attempted++ || !getuid() || getuid()!=geteuid() || getgid()!=getegid() || !readable_fifo(7) || !readable_fifo(5)) return NULL;
     const char *marker=getenv("LURKER_DFLY_MANAGED");
     struct stat endpoint,device,source;
     if(!marker || strcmp(marker,"1") || stat("/dev/fuse",&device) || fstat(3,&endpoint) ||

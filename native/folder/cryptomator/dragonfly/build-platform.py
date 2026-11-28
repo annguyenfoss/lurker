@@ -60,9 +60,15 @@ def main():
         for name in ["abi_schema.py","generate.py","abi-probe.c","probe.py"]:
             if sha(here/name)!=previous["source_files"][name]:raise RuntimeError("native ABI source changed")
         record["abi_gate"]={"receipt":str(abi/"probe-result.json"),"sha256":sha(abi/"probe-result.json"),"controls":previous["memory_tests"]}
-        bridge=Path.home()/".cache/lurker/remote-test/native/4beac0b0788ba1397a2a/cryptomator-managed-20261128T104334Z-1f6f119a-dragonflybsd"
+        # Rebuild and exercise the bridge from this frozen source. Identity or
+        # authority changes must not consume a historical bridge control gate.
+        run("native-bridge-controls",[sys.executable,here/"managed-controls.py"],timeout=300)
+        bridge=Path(os.environ["LURKER_NATIVE_CACHE_DIR"])/("cryptomator-managed-"+Path(os.environ["LURKER_TEST_JOB_DIR"]).name)
         gate=json.loads((bridge/"result.json").read_text())
-        if gate["status"]!="passed-native-managed-fuse3-transport-and-authority-controls" or sha(bridge/"libdflyfuse.so")!="4912b187150acae82354c4389e425c2281d39c9cc2f053fc979e6308f77195e8" or sha(here/"managed.c")!=gate["inputs"]["managed.c"]:
+        if (gate["status"]!="passed-native-managed-fuse3-transport-and-authority-controls"
+                or gate["source"]!=os.environ["LURKER_TEST_SOURCE_COMMIT"]
+                or sha(bridge/"libdflyfuse.so")!=gate["bridge_sha256"]
+                or any(sha(here/name)!=digest for name,digest in gate["inputs"].items())):
             raise RuntimeError("native bridge gate differs")
         record["bridge_gate"]={"receipt":str(bridge/"result.json"),"sha256":sha(bridge/"result.json"),"source":gate["source"],"binary_sha256":gate["bridge_sha256"]}
         record["source_files"]={str(p.relative_to(root)):sha(p) for p in source.rglob("*") if p.is_file() and "__pycache__" not in p.parts and "target" not in p.parts}

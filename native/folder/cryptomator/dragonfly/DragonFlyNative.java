@@ -20,8 +20,8 @@ public final class DragonFlyNative {
     public static int gid() { return number(GID); }
     public static void requireLoginUser() {
         if (!System.getProperty("os.name").equals("DragonFlyBSD") || !System.getProperty("os.arch").equals("amd64")
-                || uid()!=1300 || uid()!=number(EUID) || gid()!=number(EGID))
-            throw new UnsupportedOperationException("Native DragonFly caller1300 required");
+                || uid()<=0 || uid()!=number(EUID) || gid()!=number(EGID))
+            throw new UnsupportedOperationException("Native DragonFly unprivileged caller required");
     }
     public static Path trustedLibrary(String name) throws java.io.IOException {
         Path alias=Path.of(name),resolved=alias.toRealPath();
@@ -42,8 +42,15 @@ public final class DragonFlyNative {
         static {
             requireLoginUser();
             try {
-                System.load(trustedLibrary("/usr/local/libexec/lurker-dfly-pilot/cryptomator03/libdflyfuse.so").toString());
-            } catch(java.io.IOException error) { throw new ExceptionInInitializerError(error); }
+                // Resolve beside this exact installed module image, so the private
+                // bridge cannot be redirected by a property or caller cwd.
+                Path module=Path.of(DragonFlyNative.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+                if (!module.getFileName().toString().equals("jfuse-dragonfly-amd64-0.7.3.jar")
+                        || !module.getParent().getFileName().toString().equals("mods"))
+                    throw new java.io.IOException("Unexpected private platform module location");
+                trustedLibrary(module.toString());
+                System.load(trustedLibrary(module.getParent().getParent().resolve("libdflyfuse.so").toString()).toString());
+            } catch(java.io.IOException | java.net.URISyntaxException error) { throw new ExceptionInInitializerError(error); }
             var lookup=SymbolLookup.loaderLookup();
             CREATE=LINKER.downcallHandle(lookup.find("dfly_fuse_create").orElseThrow(),
                 FunctionDescriptor.of(ValueLayout.ADDRESS,ValueLayout.ADDRESS,ValueLayout.ADDRESS,ValueLayout.JAVA_LONG,ValueLayout.ADDRESS));
