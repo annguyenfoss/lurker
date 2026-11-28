@@ -5,6 +5,13 @@ Branch: `host-finish-20261128-dragonflybsd`. Handoff:
 Worktree: `/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-dragonflybsd`.
 This is an active execution checkpoint, not a completion claim.
 
+Current checkpoint: gocryptfs has passed its representative staged native pilot;
+CryFS locked-memory/key-owner/native namespace controls passed and its managed
+engine is staged for a mounted pilot; Cryptomator has a native JDK/FFM prerequisite
+pass but no native provider yet. All filesystem task tags remain incomplete.
+FUSE is now loaded as an accounted native prerequisite. Actual current jobs and
+the pending protected-product-target decision are in the shared DragonFly status.
+
 ## Already done
 
 The native LUKS1/VeraCrypt container/device, caller, installed frontend and
@@ -13,7 +20,7 @@ exFAT under `8ca1a4e26d5f3701c379bb256382a72b388e2078`. The five pair reports
 linked by the host plan retain their original evidence identities. No new native
 disk campaign or cut LKL experiment is included here.
 
-## Work completed in this run
+## Initial preflight and work begun (historical snapshot)
 
 Claimed the host through the shared atomic claim and inspected the canonical
 index before creating the isolated worktree. Canonical unrelated WIP is preserved.
@@ -60,11 +67,11 @@ backing cases; ABI or compilation evidence does not qualify mounted I/O.
 
 | Filesystem | Assigned tags | Required evidence still outstanding |
 | --- | --- | --- |
-| ext4 | GOCRYPTFS-PORT; CRYFS-BROKER; CRYPTOMATOR-PROVIDER; EXT4-DIRECTORY-QUALIFICATION | Three safe engine pilots; ext4 directory payload/namespace/privacy, close/reopen/append/reboot, installed CLI/helper/desktop |
-| UFS1 | DFLY-GOCRYPTFS-PORT; DFLY-DIRECTORY-BROKER; DFLY-CRYFS-CALLER; DFLY-CRYPTOMATOR-PROVIDER; DFLY-UFS1-DIRECTORY-QUALIFICATION | Native userspace compilation/ABI, trusted broker and checked lifecycle; caller-safe CryFS; native JVM/provider; UFS1 product backing cases |
-| HAMMER2 | DF-GOCRYPTFS-PORT; DF-CRYFS-CALLER; DF-CRYPTOMATOR-PROVIDER; DF-DIRECTORY-PRODUCT | Engine and broker implementations/pilots; core/build/package admission; HAMMER2 product backing cases |
-| NTFS | NTFS-GOCRYPTFS-PORT; NTFS-CRYFS-BROKER; NTFS-CRYPTOMATOR-PROVIDER; NTFS-DIRECTORY-QUALIFICATION | Native userspace engine/broker/provider; NTFS caller I/O, persistence and installed frontend cases |
-| exFAT | GOC-PORT; DIR-BROKER-CLOSE; DIR-EXFAT-QUALIFY | Compile/ABI, authorized FD transport and checked lifecycle; exFAT payload/namespace/privacy/durability and package/frontend cases |
+| ext4 | GOCRYPTFS-PORT; CRYFS-BROKER; CRYPTOMATOR-PROVIDER; EXT4-DIRECTORY-QUALIFICATION | Remaining gocryptfs security/product gates; mounted CryFS and native JVM provider; ext4 directory payload/namespace/privacy, close/reopen/append/reboot, installed CLI/helper/desktop |
+| UFS1 | DFLY-GOCRYPTFS-PORT; DFLY-DIRECTORY-BROKER; DFLY-CRYFS-CALLER; DFLY-CRYPTOMATOR-PROVIDER; DFLY-UFS1-DIRECTORY-QUALIFICATION | Remaining source/target/startup/failure gates and product admission after gocryptfs ABI/build/pilot pass; mounted CryFS; native JVM/provider; UFS1 product backing cases |
+| HAMMER2 | DF-GOCRYPTFS-PORT; DF-CRYFS-CALLER; DF-CRYPTOMATOR-PROVIDER; DF-DIRECTORY-PRODUCT | Remaining gocryptfs security/product cases; mounted CryFS/JVM pilot gates; core/build/package admission; HAMMER2 product backing cases |
+| NTFS | NTFS-GOCRYPTFS-PORT; NTFS-CRYFS-BROKER; NTFS-CRYPTOMATOR-PROVIDER; NTFS-DIRECTORY-QUALIFICATION | Remaining engine/broker/provider and product gates; NTFS caller I/O, persistence and installed frontend cases |
+| exFAT | GOC-PORT; DIR-BROKER-CLOSE; DIR-EXFAT-QUALIFY | Remaining startup/security/failure gates after gocryptfs native pilot; mounted CryFS/JVM provider; exFAT payload/namespace/privacy/durability and package/frontend cases |
 
 Shared pilot cases: native ABI/syscall semantics; held source/target/state and
 caller ownership; FUSE FD ownership and INIT/native-FSID readiness; actual
@@ -334,3 +341,90 @@ verified native compiler runtime directory. All three receipts and logs remain
 under their original `cases/RUN_ID/` paths. These controls establish the actual
 key-class seam, not the full CryFS foreground/no-fork, authorized native mount,
 confinement or persistent caller-I/O workflow.
+
+## Native CryFS namespace and managed candidate
+
+Stock native null mounts supply stable source/state aliases under protected
+session ancestors; no kernel, filesystem driver or encryption primitive was
+added. Native control `20261128T085234Z-95ed7966` passed as actual caller1300 and
+foreign65534. A mount established from the held source as cwd preserved its
+accepted device/inode after the caller renamed/replaced an ancestor. Renaming
+the mounted source itself is natively refused with EINVAL22. Caller read/create/
+sync passed, foreign directory access failed EACCES, busy cwd refused normal
+unmount with EBUSY and retained FSID, then released-worker wait0 and normal
+unmount0 completed. Control binary SHA-256:
+`8761c31fb60c840ef8c202165ba52675a3eaf942eff9fc8d12888622ac1d1616`.
+The first control `20261128T085104Z-f02e5beb` incorrectly expected the mounted
+source rename to succeed; its native EINVAL and child exit1 were preserved.
+After exact protected-target metadata/process/mount reconciliation, that alias
+was normally unmounted0. Failed state `/var/run/ldn-dbPwcoAt` and dummy fixture
+remain; manual reconciliation is separate from the corrected control pass.
+Both receipts and cleanup evidence are in their original private `cases/` paths.
+
+The CryFS candidate uses the tested prelocked arena and public libfuse2 channel
+construction with inherited native FUSE FD. An exact administrator-installed
+engine path is embedded in the root broker. Its root bootstrap validates held
+source/state and protected zero-permission target metadata, locks empty pages,
+permanently drops every UID/GID/group before entering original CryFS main, and
+rejects direct unprivileged bootstrap execution (actual exit81). Native null
+aliases retain accepted source/state paths. SIGTERM/SIGINT retain the engine;
+public `fuse_destroy` disposes the channel without unmounting. Authentication
+and actual delivered INIT reply have separate acknowledgements; the broker
+correlates native FSID and performs only normal unmount, actual worker wait0
+and normal alias teardown. Engine-requested close goes through that same broker.
+The existing AES-256-GCM/16384-byte/scrypt profile remains unchanged. The native
+regular-file MKNOD adapter uses upstream create/release; other special nodes
+are refused. These are source/build statements pending mounted proof.
+
+Build `20261128T090141Z-fc038473` stopped at an incorrect native ABI include name;
+the frozen native public source header is `fuse_abi.h`. Build
+`20261128T090310Z-51e19dc5` completed the engine link but stopped at broker header
+ordering: public process metadata enables kernel structure declarations after
+`mount.h` was read. Moving the native null argument header before `sys/user.h`
+fixed the userspace compile. Build `20261128T090550Z-1fcb5f89` passed, reusing
+that exact engine link after input/archive/header/log/hash verification; the
+earlier failed receipt remains unchanged. Default gocryptfs broker compilation
+also passed; its earlier qualified staged artifacts were not replaced.
+
+Its first staged mounted attempt `20261128T090641Z-1dcf1646` stopped before FUSE
+mount because upstream CLI writes a probe into its mount directory. The
+broker-owned target is intentionally root mode0000. Actual worker4574, birth
+`1795856802.968128`, exited17 (wait status4352); both native aliases were normally
+removed and worker/supervisor were subsequently absent. The raw harness's
+earlier live/unknown observation is retained alongside that later reconciliation.
+The failed fixture is `cryfs-pilot-3cb573ed13680a6d`, root state
+`/var/run/ldf-07feccfc6bf9ed28`, original immutable image `cryfsmanaged01`.
+
+The corrected candidate explicitly verifies the exact root-owned mode0000 target
+and omits only its caller write/read probe. Source accessibility and source/target
+containment checks remain. Source review also caught an upstream identity-history
+hazard: a new session alias must not become the key in `BasedirMetadata`. The
+accepted original absolute source is used only as that metadata label; all vault
+and local-state I/O still uses held aliases. The pilot verifies one stable
+identity-history entry across reopen and complete native alias cleanup.
+
+Final candidate build `20261128T091100Z-53b8d38e`, source
+`9e76211d3cff03539496148861d347845e6b5719`, passed native C/C++ Werror compilation,
+linking, default-broker compilation and direct-bootstrap refusal. Engine SHA-256
+`a3f132ccee91c3bba1b15d2ba29df96d39b8ba3bdb470fc82603dd5f97df2ce6`;
+broker `fc11cf844645f5cddc8c9cc9977028d6290391de9b43d4c00b98950ced855333`.
+Image `/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged02` was staged with its
+source/dependency/hash manifest by `20261128T091212Z-7f43c972`. Its pilot command
+then failed argparse before launching an engine; the corrected harness reuses
+that same image. `20261128T091236Z-5efe57bf` stopped at the runner's 256MiB tmp
+floor before execution. Current mounted retry is `20261128T091531Z-b969e0bf`.
+Build/failed-stage receipts remain under their original private run paths.
+
+To preserve resource floors, seven older and ten newly terminal source snapshots
+were compressed into persistent native `terminal-run-sources/`, with terminal
+state, archive hashes, full restore file inventories and archive/live-content
+equality verified before removing only their `/tmp` source copies. Logs,
+manifests, native cache artifacts, credentials and fixtures were retained.
+Both archival receipts/scripts are in `preflight/terminal-source-archive*.{py,json}`.
+The second operation restored `/tmp` free space to579760128 bytes. This is storage
+housekeeping, not a lowered gate or an engineering test on the workstation.
+
+CryFS mounted support is not yet claimed here. Cryptomator provider work,
+gocryptfs remaining gates, all five backing/product qualifications and installed
+package/frontends/persistence remain outstanding, as does the user's protected
+product-target decision. No capability score or filesystem tag is marked done.
