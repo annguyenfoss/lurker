@@ -484,6 +484,38 @@ static inline int lfbg_credentials(struct lfbg_stream *s, struct msghdr *msg) {
     if (seen) {s->expected=candidate;s->authenticated=1;s->discovering=0;}
     return 0;
 }
+enum { LFBG_PIECE_PENDING = -2 };
+/* Nonblocking authenticated bytes for the service's incremental frame buffer.
+ * A partial worker frame must not block the public service loop. Authentication
+ * and denied-descriptor disposal stay identical to the bounded frame helper. */
+static inline ssize_t lfbg_receive_piece(struct lfbg_stream *s,void *bytes,size_t size) {
+    if (!s || !bytes || !size || size>LFG_FRAME_SIZE) {errno=EINVAL;return -1;}
+    if (s->closed) {errno=EPROTO;return -1;}
+    if (s->error) {errno=s->error;return -1;}
+    if (s->discovering) {
+        if (s->kind!=LFBG_PUBLIC_LIVE || s->expected.pid)
+            return lfbg_stream_fail(s,EPERM);
+    } else if (lfbg_peer_current(&s->expected,s->kind)<0)
+        return lfbg_stream_fail(s,errno);
+    union {struct cmsghdr align;unsigned char bytes[CMSG_SPACE(SOCKCRED2SIZE(1024))];} control;
+    struct iovec io={bytes,size};
+    struct msghdr message={.msg_iov=&io,.msg_iovlen=1,
+        .msg_control=control.bytes,.msg_controllen=sizeof(control.bytes)};
+    ssize_t n=recvmsg(s->fd,&message,MSG_DONTWAIT|MSG_CMSG_CLOEXEC);
+    if (n<0 && (errno==EINTR || errno==EAGAIN || errno==EWOULDBLOCK))
+        return LFBG_PIECE_PENDING;
+    if (n<0) return lfbg_stream_fail(s,errno);
+    if (!n) {
+        if ((message.msg_controllen || (message.msg_flags&(MSG_TRUNC|MSG_CTRUNC))) &&
+            lfbg_credentials(s,&message)<0) return -1;
+        if (s->discovering) return lfbg_stream_fail(s,EPERM);
+        if (lfbg_peer_current(&s->expected,s->kind)<0)
+            return lfbg_stream_fail(s,errno);
+        s->closed=1;return 0;
+    }
+    if (lfbg_credentials(s,&message)<0) return -1;
+    return n;
+}
 /* Return 1 only for a fully decoded frame, 0 for boundary EOF, -1 otherwise.
  * EOF is not child-exit or completion authority. Output stays unchanged on
  * EOF/error; partial/error streams are poisoned and cannot be reused.
@@ -491,27 +523,17 @@ static inline int lfbg_credentials(struct lfbg_stream *s, struct msghdr *msg) {
 static inline int lfbg_receive_until(struct lfbg_stream *s,
                                      struct lfg_message *out, int64_t deadline) {
     uint8_t bytes[LFG_FRAME_SIZE]; size_t offset=0;
-    if (!out || s->closed) { errno=EPROTO; return -1; }
+    if (!s || !out) {errno=EINVAL;return -1;}
+    if (s->closed) {errno=EPROTO;return -1;}
     while (offset < sizeof(bytes)) {
         if (lfbg_stream_poll(s,POLLIN,deadline) < 0) return -1;
-        union { struct cmsghdr align;
-            unsigned char bytes[CMSG_SPACE(SOCKCRED2SIZE(1024))]; } control;
-        struct iovec io={bytes+offset,sizeof(bytes)-offset};
-        struct msghdr msg={.msg_iov=&io,.msg_iovlen=1,
-            .msg_control=control.bytes,.msg_controllen=sizeof(control.bytes)};
-        ssize_t n=recvmsg(s->fd,&msg,MSG_DONTWAIT|MSG_CMSG_CLOEXEC);
-        if (n<0 && (errno==EINTR || errno==EAGAIN || errno==EWOULDBLOCK)) continue;
-        if (n<0) return lfbg_stream_fail(s,errno);
+        ssize_t n=lfbg_receive_piece(s,bytes+offset,sizeof(bytes)-offset);
+        if (n==LFBG_PIECE_PENDING) continue;
+        if (n<0) return -1;
         if (!n) {
-            if ((msg.msg_controllen || (msg.msg_flags & (MSG_TRUNC | MSG_CTRUNC))) &&
-                lfbg_credentials(s,&msg) < 0) return -1;
-            if (lfbg_peer_current(&s->expected,s->kind) < 0)
-                return lfbg_stream_fail(s,errno);
-            s->closed=1;
             if (offset) return lfbg_stream_fail(s,EPROTO);
             return 0;
         }
-        if (lfbg_credentials(s,&msg) < 0) return -1;
         offset+=(size_t)n;
     }
     struct lfg_message decoded;
