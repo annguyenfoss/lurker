@@ -6,6 +6,7 @@ FUSE-T selection compatibility patch. The chmod repair is explicitly excluded.
 This separate diagnostic artifact must never replace packaged backend inputs.
 """
 import hashlib
+import argparse
 import importlib.util
 import json
 import os
@@ -16,6 +17,11 @@ import sys
 assert sys.platform == "darwin" and os.getuid() == os.geteuid() == 501
 assert os.environ.get("LURKER_TEST_JOB_DIR")
 root = Path(__file__).resolve().parents[2]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--reuse-compat-patch", type=Path,
+                    help="reuse the exact verified patch identity and compiled source cache")
+args = parser.parse_args()
+sys.path.insert(0, str(root / "scripts"))
 output = Path(os.environ["LURKER_TEST_JOB_DIR"]) / "upstream-cryfs"
 output.mkdir(mode=0o700)
 original = (root / "native/macos/cryfs-fuse-t.patch").read_bytes()
@@ -23,6 +29,9 @@ compat, separator, _ = original.partition(b"diff --git a/src/fspp/fuse/Fuse.cpp"
 assert separator and b"FilesystemImpl.cpp" not in compat and b"OnDiskBlockStore2.cpp" not in compat
 patch = output / "darwin-compiler-transport-only.patch"
 patch.write_bytes(compat)
+if args.reuse_compat_patch:
+    assert args.reuse_compat_patch.read_bytes() == compat
+    patch = args.reuse_compat_patch.resolve(strict=True)
 spec = importlib.util.spec_from_file_location("folder_builder", root / "scripts/build-folder-backends.py")
 builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
