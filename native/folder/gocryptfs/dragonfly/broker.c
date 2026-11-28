@@ -13,6 +13,8 @@
 #include <sys/file.h>
 #include <sys/resource.h>
 #include <sys/wait.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <vfs/fuse/fuse_mount.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -27,15 +29,26 @@
 #include <unistd.h>
 
 static pid_t worker;
-static int reaped, worker_status, statefd;
+static int reaped, worker_status, statefd, reply_fd = -1, unmounted;
 static struct stat source_identity;
 static fsid_t mounted_fsid;
 static char target[80], label[80];
 
 static void event(const char *name, int error)
 {
-    printf("{\"event\":\"%s\",\"errno\":%d,\"pid\":%d}\n", name, error, (int)worker);
-    fflush(stdout);
+    char record[256];
+    int size = snprintf(record, sizeof(record), "{\"event\":\"%s\",\"errno\":%d,\"pid\":%d,\"broker_pid\":%d}\n",
+                        name, error, (int)worker, (int)getpid());
+    (void)write(1, record, size);
+    if (reply_fd >= 0) {
+        size_t sent = 0;
+        while (sent < (size_t)size) {
+            ssize_t n = write(reply_fd, record + sent, size - sent);
+            if (n < 0 && errno == EINTR) continue;
+            if (n <= 0) break;
+            sent += n;
+        }
+    }
 }
 
 static void die(const char *what)
@@ -159,14 +172,87 @@ static int ready(int fd, const char *expected)
     return used == sizeof(bytes) && !memcmp(bytes, expected, sizeof(bytes));
 }
 
+static int request_close(void)
+{
+    if (!unmounted) {
+        if (!mount_identity(0)) { event("mount_identity_unknown_retained", ESTALE); return 0; }
+        event("unmount_enter", 0);
+        if (unmount(target, 0)) { event("close_refused_retained", errno); return 0; }
+        unmounted = 1;
+    }
+    for (int i = 0; i < 450 && !child_done(); i++) {
+        struct timespec delay = {0, 100000000}; nanosleep(&delay, NULL);
+    }
+    if (!reaped || !WIFEXITED(worker_status) || WEXITSTATUS(worker_status)) {
+        event("worker_close_unconfirmed_retained", reaped ? worker_status : EBUSY);
+        return 0;
+    }
+    return 1;
+}
+
+static int control_socket(const char *state, int server)
+{
+    struct sockaddr_un address;
+    memset(&address, 0, sizeof(address));
+    address.sun_family = AF_UNIX;
+    if (snprintf(address.sun_path, sizeof(address.sun_path), "%s/control.sock", state) >=
+        (int)sizeof(address.sun_path)) { errno = EINVAL; die("control_path"); }
+    address.sun_len = sizeof(address);
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) die("control_socket");
+    if (server) {
+        if (bind(fd, (struct sockaddr *)&address, sizeof(address)) ||
+            chmod(address.sun_path, 0600) || listen(fd, 4)) die("control_bind");
+    } else {
+        struct stat s;
+        if (lstat(address.sun_path, &s) || !S_ISSOCK(s.st_mode) || s.st_uid ||
+            (s.st_mode & 0777) != 0600) { errno = EPERM; die("control_owner"); }
+        if (connect(fd, (struct sockaddr *)&address, sizeof(address))) die("control_connect");
+    }
+    return fd;
+}
+
+static int reconnect_close(const char *state)
+{
+    if (strncmp(state, "/var/run/ldf-", 13) || strlen(state) > 60 ||
+        strspn(state + 13, "abcdefghijklmnopqrstuvwxyz0123456789-") != strlen(state + 13)) {
+        errno = EINVAL; die("control_state");
+    }
+    int held = anchored(state, 0);
+    struct stat s;
+    if (held < 0 || fstat(held, &s) || s.st_uid || (s.st_mode & 0022)) die("control_state_owner");
+    int fd = control_socket(state, 0);
+    uid_t peer; gid_t group;
+    if (getpeereid(fd, &peer, &group) || peer) { errno = EPERM; die("control_peer"); }
+    struct timeval limit = {60, 0};
+    if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof(limit))) die("control_timeout");
+    char request[64], response[65536];
+    int n = snprintf(request, sizeof(request), "%u CLOSE\n", caller_number("SUDO_UID"));
+    if (write(fd, request, n) != n) die("control_send");
+    size_t used = 0;
+    while (used < sizeof(response) - 1) {
+        ssize_t got = read(fd, response + used, sizeof(response) - 1 - used);
+        if (got < 0 && errno == EINTR) continue;
+        if (got < 0) die("control_receive");
+        if (!got) break;
+        used += got;
+    }
+    response[used] = 0;
+    (void)write(1, response, used);
+    close(fd); close(held);
+    return strstr(response, "\"event\":\"closed\"") ? 0 : 1;
+}
+
 int main(int argc, char **argv)
 {
     /* SOURCE must belong to the actual authorized caller. STATE is new and
      * administrator controlled, so its mount target cannot be renamed/swapped.
      * ENGINE is executed only after the irreversible caller drop.
      */
-    if (argc != 4 || getuid() || geteuid()) { errno = EPERM; die("usage_or_privilege"); }
+    if (getuid() || geteuid()) { errno = EPERM; die("usage_or_privilege"); }
     if (signal(SIGPIPE, SIG_IGN) == SIG_ERR) die("signal_setup");
+    if (argc == 3 && !strcmp(argv[1], "--close")) return reconnect_close(argv[2]);
+    if (argc != 4) { errno = EINVAL; die("usage"); }
     uid_t uid = caller_number("SUDO_UID");
     gid_t gid = caller_number("SUDO_GID");
     struct passwd *pw = getpwuid(uid);
@@ -257,25 +343,50 @@ int main(int argc, char **argv)
         printf("{\"event\":\"mounted\",\"fsid0\":%d,\"fsid1\":%d,\"pid\":%d}\n",
                mounted_fsid.val[0], mounted_fsid.val[1], (int)worker); fflush(stdout);
     } else event("startup_unconfirmed_retained", 0);
+    int listener = control_socket(argv[2], 1);
+    int stdin_open = 1, closed = 0;
     char command[16];
-    while (fgets(command, sizeof(command), stdin)) {
-        if (strcmp(command, "CLOSE\n")) { event("invalid_command_retained", EINVAL); continue; }
-        if (!mount_identity(0)) { event("mount_identity_unknown_retained", ESTALE); continue; }
-        event("unmount_enter", 0);
-        if (unmount(target, 0)) { event("close_refused_retained", errno); continue; }
-        for (int i = 0; i < 450 && !child_done(); i++) {
-            struct timespec delay = {0, 100000000}; nanosleep(&delay, NULL);
+    while (!closed) {
+        struct pollfd fds_poll[2] = {{stdin_open ? 0 : -1, POLLIN | POLLHUP, 0},
+                                    {listener, POLLIN, 0}};
+        int n = poll(fds_poll, 2, 500);
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) die("control_poll");
+        (void)child_done();
+        if (stdin_open && fds_poll[0].revents) {
+            if (!fgets(command, sizeof(command), stdin)) {
+                stdin_open = 0;
+                event("controller_lost_retained", 0);
+            } else if (strcmp(command, "CLOSE\n")) event("invalid_command_retained", EINVAL);
+            else closed = request_close();
         }
-        if (!reaped || !WIFEXITED(worker_status) || WEXITSTATUS(worker_status)) {
-            event("worker_close_unconfirmed_retained", reaped ? worker_status : EBUSY);
-            continue;
+        if (!closed && (fds_poll[1].revents & POLLIN)) {
+            int client = accept(listener, NULL, NULL);
+            if (client < 0) { if (errno == EINTR) continue; die("control_accept"); }
+            uid_t peer; gid_t group;
+            struct timeval limit = {5, 0};
+            setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof(limit));
+            setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof(limit));
+            char request[64], wanted[64];
+            size_t used = 0;
+            while (used < sizeof(request) - 1) {
+                ssize_t got = read(client, request + used, 1);
+                if (got < 0 && errno == EINTR) continue;
+                if (got != 1) break;
+                if (request[used++] == '\n') break;
+            }
+            request[used] = 0;
+            snprintf(wanted, sizeof(wanted), "%u CLOSE\n", uid);
+            reply_fd = client;
+            if (getpeereid(client, &peer, &group) || peer || strcmp(request, wanted))
+                event("control_caller_refused_retained", EPERM);
+            else closed = request_close();
+            if (!closed) { close(client); reply_fd = -1; }
         }
-        if (unlinkat(statefd, "fuse", 0) || fsync(statefd)) die("label_cleanup");
-        close(fuse); close(held_target); close(source); close(statefd);
-        event("closed", 0);
-        return 0;
     }
-    /* A lost controller never signals the engine or forces its mount away. */
-    event("controller_lost_retained", 0);
-    for (;;) pause();
+    if (unlinkat(statefd, "fuse", 0) || unlinkat(statefd, "control.sock", 0) || fsync(statefd)) die("label_cleanup");
+    close(fuse); close(held_target); close(source); close(statefd); close(listener);
+    event("closed", 0);
+    if (reply_fd >= 0) close(reply_fd);
+    return 0;
 }
