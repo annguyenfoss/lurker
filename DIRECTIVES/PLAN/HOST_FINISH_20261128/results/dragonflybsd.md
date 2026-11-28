@@ -5,9 +5,10 @@ Branch: `host-finish-20261128-dragonflybsd`. Handoff:
 Worktree: `/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-dragonflybsd`.
 This is an active execution checkpoint, not a completion claim.
 
-Current checkpoint: gocryptfs has passed its representative staged native pilot;
-CryFS locked-memory/key-owner/native namespace controls passed and its managed
-engine is staged for a mounted pilot; Cryptomator has a native JDK/FFM prerequisite
+Current checkpoint: gocryptfs and CryFS passed representative staged native pilots,
+including full payload close/reopen/append and retained busy/signal controls.
+CryFS also passed locked-memory/key-owner, namespace, transport and nine close
+authority controls. Cryptomator has a native JDK/FFM prerequisite
 pass but no native provider yet. All filesystem task tags remain incomplete.
 FUSE is now loaded as an accounted native prerequisite. Actual current jobs and
 the pending protected-product-target decision are in the shared DragonFly status.
@@ -428,3 +429,90 @@ CryFS mounted support is not yet claimed here. Cryptomator provider work,
 gocryptfs remaining gates, all five backing/product qualifications and installed
 package/frontends/persistence remain outstanding, as does the user's protected
 product-target decision. No capability score or filesystem tag is marked done.
+
+## CryFS native transport repairs and representative pilot pass
+
+Attempt `20261128T091531Z-b969e0bf` authenticated and created a vault, but native
+mount timed out60 before any payload write. The exact previous callback source
+from `9e76211d3cff03539496148861d347845e6b5719` then reproduced rejection of the
+stock first INIT request: unique0 returned `-EPROTO92`. Matching stock source
+zero-initializes its counter and uses fetch-add. The correction tracks INIT
+observation separately from its valid zero ID. This is a userspace adapter fix.
+The first corrected control also caught the installed FUSE2 protocol19's original
+24-byte INIT body versus native protocol28's 64-byte body. The adapter now
+preserves those24 bytes and zero-extends the remaining40, delivering an80-byte
+reply including the header. Library/kernel bytes were not changed. Native run
+`20261128T092500Z-9a9af491` passed exact historical refusal reproduction, delivered
+zero-ID/full-body reply/reserved-zero/once-only readiness, duplicate/short/bad
+frame refusal and ordinary-reply controls, then compiled the candidate.
+
+Mounted attempt `20261128T092649Z-f3d6f496` actually mounted and passed original
+payload write/fsync, foreign65534 denial, identical-name caller creation, busy
+EBUSY retention and post-SIGTERM fresh I/O. Normal native unmount returned0,
+but worker5519 exited86 (durable wait status22016), correctly preventing clean
+close. Its fixture `cryfs-pilot-ec98e6c6c3443825` and state
+`/var/run/ldf-02757b45ffa5154f` remain failures. A later public `ps` reconciliation
+found the old broker absent and sudo5517 a zombie; disappearance is not a clean
+close proof. Root records/raw logs are collected in the original case directory.
+
+The corrected close keeps actual C++ filesystem/key owners through native
+DESTROY notification and through natural loop end. A separate inherited private
+broker endpoint carries prepare/ack, busy-cancel/ack and post-unmount commit.
+The broker sends commit only after its own normal unmount returns0. Missing,
+malformed, premature or lost authority retains owners; other loop errors remain
+sticky. Native ENOTCONN is recognized as endpoint end, with disposal requiring
+that explicit commit. Actual destruction follows once, before final arena wipe/
+unmapping and worker exit. Nine real native pipe/thread dummy-authority cases
+passed, including cancel/reprepare/commit, no disposal before commit, unexpected
+error, missing commit, authority EOF, early channel end, duplicate begin,
+cancel without begin, bad token and commit without begin.
+
+Build `20261128T093840Z-49cbd7a1` passed those controls and compilation. Attempt
+`20261128T094117Z-14cb6829` then exposed a native descriptor assumption and fast
+exit identity race before authentication: native pipe endpoints report O_RDWR2,
+not O_RDONLY0. The bounded public metadata probe and actual pipe flags are in
+`preflight/native-descriptor-facts.json`. The bootstrap now accepts a readable
+FIFO, including native duplex endpoints; the same check is exercised by the
+nine authority cases. A pre-exec pipe barrier captures the live child's native
+birth/parent before release; bounded KERN_PROC_ALL handles native PID-query zombie
+omission. No process memory, debugger or kernel alteration was used.
+
+**Representative CryFS native pilot passed:** build
+`20261128T094904Z-d70f264f`, source
+`83673cab0411e7eac1469d0b255013e2d7813f84`, and pilot
+`20261128T095040Z-ffd8d011`, harness
+`8e7666501fe32602e99e3370935f080219dedd84`. Immutable administrator image:
+`/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged05`.
+Engine SHA-256:
+`944aefb7061eadd555b45ac32e45e1d5c2ed77819b9c05d0ce75e2ab8f4b415d`;
+broker SHA-256:
+`d249a4423cad38e2b538833e6885ede54528252b4a9fc9ea8373578866135b0b`.
+All three actual mounts completed with caller1300 I/O and workers5960/5996/6014,
+captured native births and zero supervisor/worker exits. Original four hashes
+survived normal close/reopen, append/new-file creation survived another normal
+close/reopen, and all five final hashes matched the common payload. Actual
+foreign65534 list/read/write/create/control refusals and same-name caller success
+passed. Busy close canceled its prepare and retained FSID/process; SIGTERM
+retained fresh serving I/O. Disconnected stdin followed by authenticated
+reconnected close passed. All six successful source/state aliases were normally
+removed. Native ENOTCONN57 was observed after prepare; each engine log records
+commit before the actual C++ filesystem-stop event. Final arena destruction and
+process exit0 prove the ordinary key owners had been released, rather than
+ignoring an outstanding-key error. Stable original-source identity metadata
+remained one unchanged entry across all three sessions.
+
+Successful fixture:
+`/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/cryfs-pilot-a6a560deab12eae2/`.
+The page.txt and second.txt final hashes are the same common final hashes recorded
+for gocryptfs above; all three PDF hashes are unchanged. Full native build/control
+and case receipts are in their original private `build/RUN_ID/` and `cases/RUN_ID/`
+directories. Credentials are retained only in their private native fixtures.
+Failed image02/03/04 states preserve six accounted null source/state aliases;
+there is no plaintext FUSE mount left from those failures. Their unknown/nonzero
+exit outcomes are not relabeled as successful closes.
+
+This qualifies a HAMMER2-backed staged engine/broker pilot, not installed Lurker
+support. Remaining work includes startup/security/failure cases, all five actual
+backing/product workflows, package/closure/notices, CLI/helper/desktop and affected
+persistence. Cryptomator still needs its genuine native provider. Product target
+policy remains pending with the user. Every filesystem tag remains incomplete.
