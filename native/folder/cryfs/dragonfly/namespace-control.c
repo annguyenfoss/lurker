@@ -66,10 +66,14 @@ int main(int argc,char **argv) {
     pid_t child=fork(); CHECK(child>=0);
     if(!child) {
         close(source); close(root); drop(1300);
-        // Rename the accepted source and replace its former name as the actual
-        // caller. The root process never writes or reads the dummy data.
+        // Native null mounts refuse renaming the actual mounted source. Test
+        // replacement of its caller-controlled ancestor independently.
         char renamed[4096]; CHECK(snprintf(renamed,sizeof(renamed),"%s-retained",argv[1])<(int)sizeof(renamed));
-        CHECK(rename(argv[1],renamed)==0 && mkdir(argv[1],0700)==0);
+        errno=0; CHECK(rename(argv[1],renamed)==-1 && errno==EINVAL);
+        char parent[4096]; strcpy(parent,argv[1]);
+        char *slash=strrchr(parent,'/'); CHECK(slash && slash!=parent); *slash=0;
+        CHECK(snprintf(renamed,sizeof(renamed),"%s-retained",parent)<(int)sizeof(renamed));
+        CHECK(rename(parent,renamed)==0 && mkdir(parent,0700)==0 && mkdir(argv[1],0700)==0);
         int decoy=open(argv[1],O_RDONLY|O_DIRECTORY); CHECK(decoy>=0);
         int data=openat(decoy,"decoy",O_WRONLY|O_CREAT|O_EXCL,0600); CHECK(data>=0 && write(data,"decoy",5)==5 && close(data)==0); close(decoy);
         int directory=open(alias,O_RDONLY|O_DIRECTORY); CHECK(directory>=0);
@@ -105,6 +109,6 @@ int main(int argc,char **argv) {
     close(source);close(root);
     CHECK(rmdir(alias)==0 && rmdir(state)==0);
     printf("{\"status\":\"passed-native-held-source-namespace\",\"caller_uid\":1300,\"foreign_uid\":65534,"
-           "\"source_rename_replacement_retained\":true,\"caller_io\":true,\"foreign_refused\":true,"
+           "\"source_rename_refused_errno\":22,\"ancestor_rename_replacement_retained\":true,\"caller_io\":true,\"foreign_refused\":true,"
            "\"busy_refused_fsid_retained\":true,\"normal_unmount\":true,\"root_state_removed\":true}\n");
 }
