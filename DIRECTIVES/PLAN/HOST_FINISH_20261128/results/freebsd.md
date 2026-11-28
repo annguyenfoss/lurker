@@ -24,7 +24,7 @@ Cryptomator rows share one native ZFS pilot, followed by individual encrypted ba
 | btrfs | BTRFS-CORE-ADMISSION | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-PRODUCT-QUALIFICATION | Pending implementation/qualification; historical inputs retained |
 | btrfs | BTRFS-RELEASE-FRONTENDS | Pending implementation/qualification; historical inputs retained |
-| xfs | XFS-GUARDIAN | Phase-A composition11 and primitives pass; real worker/bootstrap/finalization/ACK/native callbacks remain |
+| xfs | XFS-GUARDIAN | Phase-A composition11, primitives and terminal ACK/native-exit controls9 pass; real worker/bootstrap/native callbacks remain |
 | xfs | XFS-CORE-CUSTODY | Pending implementation/qualification; historical inputs retained |
 | xfs | XFS-ENCRYPTED-QUALIFICATION | Pending implementation/qualification; historical inputs retained |
 | xfs | XFS-PACKAGE-FRONTENDS | Pending implementation/qualification; historical inputs retained |
@@ -78,6 +78,58 @@ Authorized WIP adoption compared canonical SHA256 values with retained `build/gu
 Commit `749267497fe2d79ce91a25a61e354fc0c2db9911` composes the service. Actual native run `20261128T073118Z-4561fa2b` at `b02e3f5d8af99eb2943db479e2df4ccd4360184b` compiles with C11/O2/Wall/Wextra/Werror/libmd. Service:11 cases,2064 checks pass. Regressions: identity29, IPC663/10 cases, status570, public646/6 cases, endpoint75 pass. Spawn initially fails linking pthread_create; no spawn regression executes in that attempt. Recipe fix `339b723f87342e2ad7b337e27b62d71f4741304f` adds `-pthread`; targeted native run `20261128T073158Z-89f54cee` passes spawn41. No header/source change invalidates the other passing receipts. Remote results: `/srv/lurker-fresh-20261127/guardian-phase-a-43xtobhe` and `guardian-phase-a-ukcs2lyz`.
 
 These are regular-file/dummy-worker controls, with explicit test-owner finalization after owned waits. No real guardian/LKL/FUSE/GEOM/crypto route, standalone ACK, privileged transition, core session, package or frontend admission is proved. `BTRFS-SERVICE-COMPOSITION` is complete; broader `XFS-GUARDIAN` remains incomplete.
+
+### Native terminal retirement contract
+
+`0d9c661b9f7c840aaaac2227d435e9a54e1b409f` adds opt-in FreeBSD terminal retirement while preserving default
+phase-A RETIRED replay and unchanged common native/lkl v2. The caller must
+already have obtained live RELEASED_CLEAN and confirmed outer detach before
+RETIRE. The service checks final persistence, held executable/status/progress
+closes, exact socket unlink, directory sync and listener/directory closes.
+Close errors remain sticky and uncertain closes are not retried.
+
+FreeBSD kqueue EVFILT_PROC/NOTE_EXIT is registered while the exact authenticated
+guardian PID/birth/boot is live, before RETIRE is sent. The client requires the
+matching terminal RETIRED reply, acknowledges it with the identical authenticated
+RETIRE frame on that connection, then requires the native event's actual
+wait-format exit0. The server waits for that ACK so native per-write/live-peer
+authentication completes while the service is alive. The final ACK send uses
+the registered exit event for its subsequent lifetime proof. A vanished process,
+socket EOF, released flock or final file cannot substitute. This is ordinary
+native userspace lifecycle work; no deep-memory/kernel-debug stage is involved.
+
+Native run `20261128T085044Z-4cd6c393` compiles with C11/O2/Wall/Wextra/Werror,
+pthread/libmd and passes all affected platform regressions: identity29, spawn41,
+IPC663/10 cases, status570, public646/6 cases, endpoint75, service2065/11 cases.
+Its initial terminal control passes7 cases/1889 parent checks: parent and sibling
+clients, stale birth, actual-close-then-EIO, exit1, missing ACK and delayed exit.
+All actual dummy-worker/guardian waits and credential-bearing IPC are native;
+the filesystem outcomes and regular sources are explicitly fake.
+
+`7e2e52515541bfdb6ee4370a02a2c4355d015a63` adds signalled exit and wrong-ACK controls and leaves terminal reply
+output unchanged unless the entire exchange, queue close and native exit proof
+succeed. Focused native run `20261128T085225Z-80d95294` passes all9 terminal
+cases/2399 parent checks. The signalled guardian exits by actual SIGTERM15 after
+its terminal exchange; the client rejects that event. A mismatched ACK yields
+nonzero service exit. The delayed-exit client times out and refuses success even
+though the explicitly controlled dummy service later exits0. Both parent and
+sibling successful clients observe actual exit0. No service/worker remains.
+The isolated terminal-function change does not alter earlier primitive behavior.
+
+Safe archive `validation/guardian-terminal-receipts.tar`:77 regular receipt/log
+files, SHA256 `64f54519f14ba9632a58d1414b5674b29b388e05a883aaadf3949334c506c678`;
+per-file hashes are in `validation/guardian-terminal-index.json`, with both
+run/source identities under `validation/runs/`. Binary status/context frames
+are excluded. Native fixtures remain private beneath
+`/tmp/lfg-a-{cv78wja1,shtyt3o2}`; outputs are
+`/srv/lurker-fresh-20261127/guardian-phase-a-{w58r_p3c,keuaxkky}`.
+
+This closes the terminal component gate only. Trusted standalone bootstrap,
+real LKL worker/native READY and complete global mount-absence callbacks,
+character-provider geometry/flush/custody, root-to-caller transition,
+persisted core/recovery, affected package and frontends remain incomplete.
+Product Btrfs/XFS guards stay enabled. The frozen Cryptomator product/native
+image are unchanged by these external-driver component changes.
 
 ### Product helper capability fence
 
