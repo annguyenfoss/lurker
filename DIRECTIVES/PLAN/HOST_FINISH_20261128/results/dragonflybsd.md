@@ -1521,3 +1521,59 @@ cells, devices, exact package/installed CLI/helper/Slint, failure/recovery,
 ordinary reboot and final resource accounting. Installed directory acceptance,
 device and reboot work have not started for an eligible current engine. Native
 LUKS1/VeraCrypt work remains complete; CryFS is not a whole-goal blocker.
+
+### Ordinary Go pilot passes with the existing upstream preallocation option
+
+Implementation commit `4fad75b57a20311f257411918ba55cff518a67a5` adds upstream
+`-noprealloc` to the ordinary native pilot and an eighth native protocol test.
+No engine crypto/profile, native kernel, custom allocator or archived lifecycle
+service was changed. The option avoids calling an unavailable KEEP_SIZE
+reservation operation; it does not promise ENOSPC partial-block protection.
+
+The new test verifies EIO/ENOSPC/EOPNOTSUPP replies through the real Go-FUSE parser,
+callback dispatch and serialization for vectored and fallback writes. Errors
+produce the correct native negative errno and no success byte count. The first
+manual full test invocation omitted DF_TIME_CONTROL and failed the timestamp
+helper setup while the new error test passed. The corrected full invocation
+passed 8/0/0. The exact-source runner then independently passed 8/0/0, along with
+native process/mount wrapper controls. This does not establish native kernel
+buffered-I/O error reporting or resolve the earlier failed close.
+
+Native run `20261128T183337Z-49405be5` is terminal **passed**. Root receipt
+`/var/run/lurker-go-pilot-75cc4c7bc4c0baae/receipt.json` records real RW mounts and
+caller UID/EUID/SVUID 1300. Payload write/readback, eleven namespace operations,
+foreign-user denial through traversable ancestors, busy normal-unmount refusal
+and signal retention passed. Reopen/append/final reopen preserved all five final
+payload hashes. Each of three native normal unmounts returned 0 and the monitor
+observed actual natural worker exit 0; original source and target underlay
+identities remained unchanged. No forced cleanup or root ciphertext I/O occurred.
+
+The failed prior bitcoin.pdf comparison was a byte-content mismatch in the
+mounted test copy, not metadata. Its precise form remains unknown because the
+target is stuck in an earlier unmount. Fresh reference hashes match the earlier
+pinned DragonFly payload receipts for all three PDFs. All three corrected-pilot
+phases also return those original PDF hashes. The harness only appends page.txt
+and creates second.txt; it never intentionally alters PDF contents.
+
+Evidence: canonical ignored
+`validation/native-go-adapter-20261129/20261128T183337Z-49405be5/`, with 29 collected
+logs/receipts, exact runner/source manifests and verified native command/stage log
+hashes. Collection manifest SHA-256:
+`b3cb1962bf9c65b41888d14a367093c674440fe12ccf4134c8d40418aee9117d`;
+root receipt SHA-256:
+`5bd4fba01bbc913023f247441fb5f392db837f8c8a83cd6a7e26854d9f2c91b4`.
+Adjacent `reference-pdf-hashes.json` and `write-error-control.json` preserve the
+independent reference checks and native manual control.
+
+Only the two terminal source trees from failed runs181438/181911 were reclaimed,
+after full archive, restore and per-file/type/mode/hash/symlink comparison. Their
+runner processes were confirmed absent first; failed vaults, root states, native
+caches, binaries and raw logs remain intact. Archive receipt
+`terminal-source-archive-002.json` records exact source archives and inventories;
+`/tmp` free space rose to 393486336 bytes before the new pilot deployment.
+
+The old failed Go worker 24078/native unmount 24088 remain retained with the original
+failure. The new pilot's three successful closes do not change that outcome.
+Go is ready for the next shared builder/core integration work, not release
+admission. Cryptomator, CryFS's specific caller prerequisite, backing/product,
+device/reboot and installed frontend/failure requirements remain unfinished.

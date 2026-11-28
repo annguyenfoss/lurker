@@ -28,10 +28,10 @@ No archived broker, custom readiness/close protocol, native provider bridge or
 six-module core experiment was restored with these fixes.
 
 The goal is active following the user's instruction to resume. Current source is
-`4ff780decc1ef9f9959f76a0bfdfd58bc90c9f04`. Ordinary Go native bindings and
+`4fad75b57a20311f257411918ba55cff518a67a5`. Ordinary Go native bindings and
 one-shot mount/process wrappers have now been implemented and tested separately
-from the archive. Their mounted pilot failed; they are not integrated into the
-product. Section 7 records the latest results and immediate execution order.
+from the archive. Their corrected mounted pilot passed; they are not integrated
+into the product. Sections 7 and 8 preserve the failures and subsequent result.
 
 Earlier reports overgeneralized the CryFS constraint into a whole-goal blocker.
 That was incorrect. gocryptfs and Cryptomator have independent engineering and
@@ -79,9 +79,9 @@ be relabeled as an admitted current product.
 
 | Work / assigned tags | Current assessment | Exactly what remains |
 | --- | --- | --- |
-| Go compile/ABI: DFLY-GOCRYPTFS-PORT, GOC-PORT | Partial overall; current ordinary port builds and seven native ABI/parser/syscall controls pass | Resolve the real mounted write/error behavior; pure controls do not complete the port's lifecycle requirements |
-| Go product port: GOCRYPTFS-PORT, DF-GOCRYPTFS-PORT, NTFS-GOCRYPTFS-PORT | Partial; new caller-owned native mount succeeds, first payload readback fails; platform admission remains off | Correct native write/error handling, pass representative lifecycle, integrate shared builder/core, then installed workflows |
-| Native mounting/lifecycle: DFLY-DIRECTORY-BROKER, DIR-BROKER-CLOSE | Partial; thin native wrapper and process controls pass, current pilot cleanup unmount times out | Diagnose retained normal close; prove busy/signal/identity behavior and actual child completion; integrate existing helper/supervisor/journal without restoring archived authority service |
+| Go compile/ABI: DFLY-GOCRYPTFS-PORT, GOC-PORT | Partial overall; current ordinary port builds, eight native ABI/parser/syscall/error controls and representative mounted lifecycle pass | Shared builder/core and final product qualification remain; preserve the specific unresolved historical write-failure/close behavior |
+| Go product port: GOCRYPTFS-PORT, DF-GOCRYPTFS-PORT, NTFS-GOCRYPTFS-PORT | Partial; corrected ordinary HAMMER2 pilot passes; platform admission remains off | Integrate shared builder/core/helper, then installed workflows and broader backing/device/reboot/failure gates |
+| Native mounting/lifecycle: DFLY-DIRECTORY-BROKER, DIR-BROKER-CLOSE | Partial; ordinary native wrapper passes representative busy/signal, namespace and three normal closes with actual wait0 | Integrate existing helper/supervisor/journal; retain and diagnose the earlier failed close separately; no archived authority service |
 | CryFS caller route: CRYFS-BROKER, DFLY-CRYFS-CALLER, DF-CRYFS-CALLER, NTFS-CRYFS-BROKER | Partial; ordinary fixes retained, upstream caller mlock still EPERM | Verify retained fix in a clean full engine without item 3; establish whether an existing eligible caller route can satisfy upstream locking/mounting. No substitute allocator, disabled locking or routine root encryption/I/O. Preserve the precise unresolved constraint separately |
 | Cryptomator provider: CRYPTOMATOR-PROVIDER, DFLY-CRYPTOMATOR-PROVIDER, DF-CRYPTOMATOR-PROVIDER, NTFS-CRYPTOMATOR-PROVIDER | Partial; JDK/native ABI/fsync/mounted prototype evidence exists, provider/bridge inactive | Reviewed ordinary native bindings and provider registration, real directory fsync, supported mounting/normal disposal, runtime closure, current integration/admission and installed validation |
 | ext4: EXT4-DIRECTORY-QUALIFICATION | Partial; prototype backing and outer reopen passed | Current eligible engine through actual core/CLI/helper, permissions, namespace/payload/sync, normal close/reopen/append, failures, applicable device and reboot scope |
@@ -432,3 +432,53 @@ filesystem that supports it, keeping the vault on exFAT, then test real engine
 requirements. Device, reboot and eligible installed-directory-package acceptance
 have not started. None of these pending directory jobs reopens the completed
 five-filesystem native encrypted disk/container/device campaign.
+
+## 8. Corrected ordinary Go pilot passed
+
+Commit `4fad75b57a20311f257411918ba55cff518a67a5` selects the existing upstream
+`-noprealloc` option in the test pilot. DragonFly lacks the KEEP_SIZE reservation
+operation used by the port's preallocation wrapper. The wrapper still returns
+the real unsupported-operation error; no allocator, reservation substitute,
+kernel change or archived close-authority service was added. Upstream's option
+does not supply partial-block protection against exhausted backing storage.
+
+An eighth pure native test exercises the actual Go-FUSE request parser, callback
+dispatch and reply serialization for EIO, ENOSPC and EOPNOTSUPP, through both
+vectored and fallback writes. It verifies an error-only reply with the native
+negative errno and original request identity. It passed. This establishes the
+userspace protocol boundary, not the kernel's buffered-write/fsync error policy.
+The first manual eight-test invocation omitted the existing time-control path:
+seven passed and its timestamp test failed before executing the native helper.
+The corrected manual invocation passed 8/0/0; the exact-commit runner below also
+passed 8/0/0. Both manual outcomes remain preserved.
+
+Exact-source run `20261128T183337Z-49405be5` is terminal **passed**. Its actual
+caller-owned HAMMER2 pilot passed write/verify, eleven namespace operations,
+unrelated-user denial with traversable ancestors, busy normal-unmount refusal,
+cooperative signal retention, reopen/append and final verification. All three
+normal native unmounts returned 0 and all three owned workers naturally exited 0.
+Held source and original target-underlay identities survived all three cycles.
+This is staged native qualification, not core/helper/installed admission.
+
+The PDF comparison checks file bytes, not metadata. The failed earlier pilot's
+mounted bitcoin.pdf readback differed; its exact length/difference is unknown
+because further probes of the stuck target were avoided. Current reference
+bitcoin.pdf/ethereum.pdf/transformer.pdf SHA-256 values independently match the
+earlier pinned receipts. In the corrected pilot, all three PDFs match those hashes
+on every phase, including the final reopen. Only page.txt is appended, and a new
+second.txt is added. No intentional PDF modification occurs.
+
+Canonical evidence: `validation/native-go-adapter-20261129/20261128T183337Z-49405be5/`.
+Its 29 collected native logs/receipts include exact runner/source manifests and
+verified log hashes. Collection manifest SHA-256:
+`b3cb1962bf9c65b41888d14a367093c674440fe12ccf4134c8d40418aee9117d`;
+root receipt SHA-256:
+`5bd4fba01bbc913023f247441fb5f392db837f8c8a83cd6a7e26854d9f2c91b4`.
+Reference checks and earlier manual controls are adjacent in
+`reference-pdf-hashes.json` and `write-error-control.json`.
+
+The previous Go 24078/helper 24088 failure remains retained; this successful new
+fixture does not repair it or prove kernel error reporting. The next product step
+is shared Go builder/native-tool provenance, followed by minimal integration with
+the existing core/helper/supervisor/session journal. Current directory admission
+remains off. Cryptomator and bounded CryFS work remain independent and pending.
