@@ -1726,3 +1726,45 @@ Fixtures, caches, root states, logs and all failed resources remain retained.
 Receipt: `terminal-source-archive-004.json`; `/tmp` free space became 392704000
 bytes. Shared core close/list/startup hooks and helper admission remain the next
 product gate; CryFS and Cryptomator remain independent pending work.
+
+
+## 12. Shared core/supervisor/helper hooks committed, admission still off
+
+Commit `f5b03a3` connects the ordinary native startup preparation and checked close
+through the existing folder supervisor and session journal. Root mounting records
+the real native result; the backend runs as the invoking account. Discovery uses
+cached FSID plus the protected session source and follows the observed current
+target. Normal close rechecks the held parent, requires native unmount success,
+checks the original underlay and retains the shared actual backend/monitor wait
+and exit-result checks. Cached absence alone cannot confirm close. Busy, uncertain,
+live native-unmount and missing-result states remain recoverable records.
+
+The desktop now distinguishes a directory backend from a login-session request.
+It checks the additive `dragonfly_directory_protocol: 1` helper capability before
+sending explicit Go or conservative Auto requests; the helper advertises this
+capability on DragonFly. No new mount service or archived authority framework was
+introduced. All three directory models remain unselected at this commit.
+
+Native `cargo check --workspace --locked` and `cargo test --workspace --locked`
+passed: 143 passed, zero failed, five existing ignored (67 core, 44 desktop,
+20 CLI, 11 helper, one capability test). New tests cover FSID reuse with a different
+source, ambiguous/foreign mount rows and exact numeric helper-version gating
+before stdin for create/mount/unmount/Auto. All six tested Rust file hashes match
+the commit. The first close check used the wrong type for an existing trust
+function; after correction, two desktop tests exposed the directory/login-session
+conflation and the supporting frontend fix passed. Failed attempts remain failed.
+
+Raw receipts/check/test logs from all attempts are collected under
+`validation/native-go-adapter-20261129/core-startup-and-close/` (14 files).
+Collected manifest SHA-256:
+`166b424f90773b58111503b3b09edc0fddf4d3e9adbc00fec108abf252080259`.
+These are build/regression checks, with no mounted Rust CLI/helper pass yet.
+
+Next: enable only the Go candidate for native product qualification, reuse the
+shared conformance/desktop harnesses, and validate actual create/mount/payload/
+normal close/reopen, wrong credentials, busy and namespace changes. Then package
+its native tool/notices and cover the five backing filesystems, applicable devices,
+reboot and remaining recovery gates. CryFS's clean full-engine and caller-locking
+assessment and Cryptomator's ordinary provider/integration remain independent.
+No new active storage fixtures were created by this workspace check, and previous
+retained failures were not altered.
