@@ -39,7 +39,11 @@ Private coordination and evidence root:
 /home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/.
 Only archlinux.json and claims/archlinux are owned by this execution.
 
-Final checkpoint: both assigned tags completed. See results.md for installed
-identities, exact scope, pass counts, original packaging failures and closeout.
+Final runtime checkpoint: all assigned product routes passed. See
+`DIRECTIVES/PLAN/HOST_FINISH_20261128/results/archlinux.md` for installed identities,
+exact scope, pass counts, original packaging failures and closeout.
+Subsequent audit identified the missing actual primary-GID field in the
+foreign-worker receipts; its focused evidence supplement remains outstanding.
+The user accepted the preserved evidence location.
 Product682c8fa; acceptanceaa351b3; installedrun20261128T072755Z-4b74c321.
 No running work remains. Work disk normally unmounted after evidence collection.
