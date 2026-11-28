@@ -5,6 +5,8 @@
  */
 #include "../lkl-guardian.h"
 #include <inttypes.h>
+#include <libproc.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/event.h>
@@ -12,7 +14,7 @@
 extern char **environ;
 
 int main(int argc, char **argv) {
-  if (argc != 5 || getuid() != 501 || geteuid() != getuid())
+  if (argc != 5 || getuid() != 501 || geteuid() != getuid() || getgid() != getegid())
     return 77;
   char *end;
   unsigned long long pid = strtoull(argv[1], &end, 10);
@@ -28,7 +30,10 @@ int main(int argc, char **argv) {
   struct stat st;
   struct statfs fs;
   struct lg_process before, after;
-  if (stat(point, &st) || st.st_uid != getuid() || st.st_dev != dev ||
+  char executable[PATH_MAX];
+  if (proc_pidpath((int)pid, executable, sizeof executable) <= 0 ||
+      strcmp(executable, "/usr/local/libexec/lurker-filesystems/fuse-ext2-macfuse") ||
+      stat(point, &st) || st.st_uid != getuid() || (uint64_t)st.st_dev != dev ||
       statfs(point, &fs) || strcmp(fs.f_mntonname, point) ||
       strcmp(fs.f_mntfromname, source) || strncmp(fs.f_fstypename, "macfuse", 7) ||
       lg_process_snapshot((pid_t)pid, &before) || before.uid != getuid())
@@ -37,7 +42,8 @@ int main(int argc, char **argv) {
   struct kevent event;
   EV_SET(&event, pid, EVFILT_PROC, EV_ADD | EV_ENABLE | EV_ONESHOT,
          NOTE_EXIT | NOTE_EXITSTATUS, 0, NULL);
-  if (queue < 0 || kevent(queue, &event, 1, NULL, 0, NULL) ||
+  if (queue < 0 || fcntl(queue, F_SETFD, FD_CLOEXEC) ||
+      kevent(queue, &event, 1, NULL, 0, NULL) ||
       lg_process_snapshot((pid_t)pid, &after) ||
       !lg_same_process(&after, before.pid, before.sec, before.usec))
     return 77;

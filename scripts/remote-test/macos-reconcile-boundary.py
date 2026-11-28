@@ -16,6 +16,9 @@ assert (root / "backing").stat().st_dev == old["backing_native"]["st_dev"]
 assert old["backing_native"]["row"] in subprocess.check_output(["/sbin/mount"], text=True).splitlines()
 driver = Path("/usr/local/libexec/lurker-filesystems/fuse-ext2-macfuse")
 assert hashlib.file_digest(driver.open("rb"), "sha256").hexdigest() == old["driver_sha256"]
+command = subprocess.check_output(["/bin/ps", "-p", str(old["driver_pid"]), "-o", "command="], text=True).strip()
+assert command.startswith(str(driver) + " ") and str(root / "backing.dmg") in command
+assert str(root / "backing") in command and "noapplexattr" in command
 job = Path(os.environ["LURKER_TEST_JOB_DIR"])
 tree = Path(__file__).resolve().parents[2]
 binary = job / "normal-unmount-exit"
