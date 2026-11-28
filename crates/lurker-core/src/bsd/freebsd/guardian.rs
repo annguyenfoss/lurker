@@ -878,9 +878,32 @@ mod tests {
                 let plan: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
                 assert_eq!(plan["serial"], "lurker-hf28-freebsd");
                 let disk = Path::new(plan["disk"].as_str().unwrap());
-                let info = super::super::physical_device(disk).unwrap();
-                assert_eq!(info.bytes, 24 * 1024 * 1024 * 1024);
-                assert!(info.metadata_id.unwrap().contains("lurker-hf28-freebsd"));
+                // The product selection API deliberately rejects a whole disk
+                // with a partition table. Inspect this test disk read-only;
+                // each selected partition still uses that API below.
+                assert_eq!(fs::canonicalize(disk).unwrap(), disk);
+                let metadata = fs::symlink_metadata(disk).unwrap();
+                assert!(metadata.file_type().is_char_device());
+                assert_eq!(metadata.uid(), 0);
+                let geometry = exec("/usr/sbin/diskinfo", &[disk.into()], None).unwrap();
+                let fields: Vec<_> = geometry.split_whitespace().collect();
+                assert_eq!(
+                    &fields[..3],
+                    &[disk.to_str().unwrap(), "512", "25769803776"]
+                );
+                let listing = exec(
+                    "/sbin/geom",
+                    &args(&["-p", disk.file_name().unwrap().to_str().unwrap()]),
+                    None,
+                )
+                .unwrap();
+                assert_eq!(
+                    listing
+                        .lines()
+                        .filter(|line| line.trim() == "ident: lurker-hf28-freebsd")
+                        .count(),
+                    1
+                );
                 plan
             });
         let owner = crate::new_filesystem::invoking_owner().unwrap();

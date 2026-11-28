@@ -41,23 +41,13 @@
       "timeout": 1800
     },
     {
-      "name": "private-device-sdk-install",
-      "commands": [
-        [
-          "{python}",
-          "scripts/host-finish/freebsd/device-sdk-install.py"
-        ]
-      ],
-      "timeout": 300
-    },
-    {
       "name": "geli-native-device-core",
       "commands": [
         [
           "{python}",
           "scripts/host-finish/freebsd/core-guardian-pilot.py",
           "--attempt",
-          "9",
+          "11",
           "--backend",
           "geli",
           "--device-plan",
@@ -73,7 +63,7 @@
           "{python}",
           "scripts/host-finish/freebsd/core-guardian-pilot.py",
           "--attempt",
-          "10",
+          "12",
           "--backend",
           "veracrypt",
           "--device-plan",
