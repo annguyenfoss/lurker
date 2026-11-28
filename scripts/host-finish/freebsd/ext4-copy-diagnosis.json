@@ -1,0 +1,9 @@
+{
+  "suite": "freebsd-original-ext4-copy-diagnosis",
+  "privilege_route": "sudo root-controlled native tools and frozen CLI; original untouched",
+  "stages": [
+    {"name": "snapshot-tool", "commands": [["{python}", "scripts/host-finish/freebsd/snapshot-controls.py"]], "timeout": 90},
+    {"name": "two-copy-native-product-refusal", "commands": [["{python}", "scripts/host-finish/freebsd/ext4-copy-diagnosis.py"]], "timeout": 600}
+  ],
+  "artifacts": []
+}
