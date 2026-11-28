@@ -146,8 +146,15 @@ def native(row):
     proof = {"mount": rec, "uid": st.st_uid, "gid": st.st_gid, "mode": oct(st.st_mode & 0o777)}
     if not row.get("directory"):
         assert rec["fstype"] in ({"ntfs3", "ntfs"} if args.filesystem == "ntfs" else {"hammer2"})
-        proof["blkid"] = run(["sudo", "-n", "/usr/sbin/blkid", "-p", "-o", "export", rec["source"]], "blkid").decode()
-        assert "TYPE=" + args.filesystem in proof["blkid"].splitlines()
+        if args.filesystem == "ntfs":
+            proof["blkid"] = run(["sudo", "-n", "/usr/sbin/blkid", "-p", "-o", "export", rec["source"]], "blkid").decode()
+            assert "TYPE=ntfs" in proof["blkid"].splitlines()
+        else:
+            # Debian libblkid has no HAMMER2 probe; inspect only the owned
+            # mapper's eight-byte volume magic, as the native product does.
+            magic = bytes.fromhex(run(["sudo", "-n", "/usr/bin/od", "-An", "-tx1", "-N8", rec["source"]], "hammer2-magic").decode())
+            assert int.from_bytes(magic, "little") == 0x48414D3205172011 or int.from_bytes(magic, "big") == 0x48414D3205172011
+            proof["volume_magic"] = magic.hex()
     else:
         assert rec["fstype"].startswith("fuse")
         proof["backing"] = h.linux_mount_record(Path("/proc/self/mountinfo").read_text(), Path(row["source"]))
