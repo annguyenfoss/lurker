@@ -49,7 +49,11 @@ with the retained prerequisite patches, clean source
 The Cryptomator worker exit1 is established; the backing daemon's original exit
 and actual failing syscall are not. No allocator diagnosis is claimed. Earlier
 UFS2 normal payload and three namespace passes remain historical evidence.
-Original failed snapshots are preserved; live custody verification is pending.
+Original failed snapshots are preserved; live custody verification passed: archive SHA256
+`57bb7179fa819a861700b91f15e70d4234b57f7198d9925ccb0ac0c5e35c72ef`
+and encrypted image SHA256
+`d45dc18df873d53f0e33e20d428fa4f11ca88d20693e83f389fa1c625921836c`
+match their original receipts. No original was opened, repaired or changed.
 Fedora owns the shared diagnosis/remedy. No independent allocator patch or
 previously cut kernel work is authorized by this checkpoint.
 
@@ -58,3 +62,39 @@ previously cut kernel work is authorized by this checkpoint.
 Freeze and build the corrected Ubuntu candidate using the existing build cache,
 then deliver and validate NTFS while the UFS2 shared investigation is pending.
 No deep-memory or kernel debugging operation has been found necessary.
+
+## Candidate milestone
+
+Frozen product source: `33b45aa2f7967027f245da9bbeb7e2b74498c06a`.
+Remote run `20261128T072646Z-c1e1bd8a` passed workspace check/test/build:
+**199 passed, zero failed, 15 ignored**. It then stopped at native staging because
+the reused VeraCrypt SDK envelope still named its e927 producer. No installed
+package or runtime case was changed by that failed attempt.
+
+Harness correction `5ecbf2a471` preserves the original producer envelope and
+checks identical non-documentation native/build input hashes against the old
+source manifest before issuing a new consumer envelope. All underlying source,
+patch, dependency and ELF validation remains enforced by the unchanged stager.
+Run `20261128T073130Z-1f14df9f` restages the verified original Rust binaries;
+its package compression is currently live. No Rust rebuild is being repeated.
+
+The Cryptomator SDK retains donor source
+`e71db1bd6b2d76567fbf0e61cb826a88fa6df817`, archive SHA256
+`2e3ea3d71652932c79c724872fdbec4680eb9440defea6c58fd1c27e39c4657a`,
+and JAR SHA256
+`216831ca8a3b8abadf2d5118056768423e20779ea3e788c9c68e3698dde2d65f`.
+Its helper sources match this frozen tree; native package validation still must
+pass here. No donor Rust executable is used.
+
+Installed acceptance harness `81e3909` is committed, syntax checked on Ubuntu,
+and awaiting the package: first-four privacy/payload cases, separate old metadata
+clone, four namespace scopes with payload/absence checks after normal reopen,
+and an installed desktop real-window probe. The product Rust/native/stager
+sources are unchanged between the frozen product and this harness.
+
+Additional exact UFS2 input receipts are `preflight/ufs2-inputs.json` and
+`preflight/ufs2-layout.txt`. Ubuntu's balloc/ialloc source hashes match Fedora's
+captured failure inputs. Fedora has reported an actual allocator assertion and
+daemon exit101 on its own host; equivalent unmodified-upstream comparison and
+an agreed remedial candidate remain pending. That report is not an Ubuntu
+reproduction or a closed Ubuntu diagnosis.
