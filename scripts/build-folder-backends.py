@@ -377,6 +377,54 @@ def build_freebsd_cryfs(src: Path, jobs: int, log, env) -> tuple[Path, dict]:
 
 
 
+def stage_dragonfly_cryfs(binary: Path, output: Path, src: Path) -> dict:
+    """Keep eligible package libraries private; native FUSE and base stay external."""
+    linked = capture(["ldd", str(binary)], src)
+    if "not found" in linked:
+        raise RuntimeError("DragonFly CryFS has unresolved native runtime libraries")
+    libraries = output / "cryfs-libs"
+    libraries.mkdir(exist_ok=True)
+    private, external = {}, {}
+    for line in linked.splitlines():
+        fields = line.split()
+        if len(fields) < 3 or fields[1] != "=>" or not fields[2].startswith("/"):
+            continue
+        path = Path(fields[2])
+        if path.is_relative_to("/usr/local/lib") and path.name != "libfuse.so.2":
+            # Copy under the linked SONAME, retaining the checksum of the real
+            # package library rather than a symlink into the build host.
+            target = libraries / path.name
+            shutil.copyfile(path, target)
+            target.chmod(0o755)
+            private[str(target.relative_to(output))] = sha256(target)
+        elif path.name == "libfuse.so.2" or path.is_relative_to("/lib") or path.is_relative_to("/usr/lib"):
+            external[str(path)] = sha256(path)
+        else:
+            raise RuntimeError("Unreviewed DragonFly runtime dependency: " + str(path))
+    if not private or "/usr/local/lib/libfuse.so.2" not in external:
+        raise RuntimeError("Expected private native packages and external FUSE2")
+    relocated = capture(["ldd", str(output / "cryfs")], src)
+    if "not found" in relocated:
+        raise RuntimeError("Relocated DragonFly CryFS has unresolved libraries")
+    observed = set()
+    for line in relocated.splitlines():
+        fields = line.split()
+        if len(fields) < 3 or fields[1] != "=>" or not fields[2].startswith("/"):
+            continue
+        path = Path(fields[2])
+        relative = "cryfs-libs/" + path.name
+        if relative in private:
+            if path.resolve() != (output / relative).resolve() or sha256(path) != private[relative]:
+                raise RuntimeError("CryFS private library resolved outside its package: " + str(path))
+            observed.add(relative)
+        elif str(path) not in external:
+            raise RuntimeError("CryFS relocated dependency changed: " + str(path))
+    if observed != set(private):
+        raise RuntimeError("CryFS private closure is incomplete")
+    return {"private_libraries": private, "external_libraries": external,
+            "relocated_dependencies": relocated}
+
+
 def build_dragonfly_cryfs(src: Path, jobs: int, log, env) -> tuple[Path, dict]:
     """Use the qualified native userspace bootstrap in the upstream CMake build."""
     for tool in ("cmake", "ninja", "cc", "c++", "pkg-config", "pkg", "ldd"):
@@ -763,6 +811,7 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
             native_dependencies, dependencies = freebsd_runtime_packages(output / name, src, license_dir / "native")
         elif build_system == "DragonFly":
             native_dependencies, dependencies = freebsd_runtime_packages(output / name, src, license_dir / "native", system="DragonFly")
+            native_manifest.update(stage_dragonfly_cryfs(binary, output, src))
             for relative, expected in native_manifest["native_port_sources"].items():
                 source_file = ROOT / relative
                 if sha256(source_file) != expected:
