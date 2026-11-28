@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Staged native broker pilot; retain every uncertain mount/process/fixture."""
+import argparse
+import errno
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import secrets
+import select
+import signal
+import stat
+import subprocess
+import sys
+import time
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def trusted(path):
+    for entry in [path, *path.parents]:
+        info = entry.lstat()
+        if info.st_uid or info.st_mode & 0o022 or stat.S_ISLNK(info.st_mode):
+            raise RuntimeError("candidate path is not administrator controlled: " + str(entry))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--prefix", type=Path, required=True)
+    args = parser.parse_args()
+    if platform.system() != "DragonFly" or os.getuid() != os.geteuid() or os.getuid() != 1300:
+        raise RuntimeError("native login UID 1300 required")
+    trusted(args.prefix)
+    manifest = json.loads((args.prefix / "manifest.json").read_text())
+    for name in ["broker", "gocryptfs", "manifest.json"]:
+        trusted(args.prefix / name)
+        if name != "manifest.json" and sha(args.prefix / name) != manifest["sha256"][name]:
+            raise RuntimeError("staged candidate differs: " + name)
+    base = Path.home() / ".cache/lurker/host-finish-20261128-dragonflybsd"
+    base.mkdir(mode=0o700, exist_ok=True)
+    fixture = base / ("gocryptfs-pilot-" + secrets.token_hex(8))
+    fixture.mkdir(mode=0o700)
+    source = fixture / "vault"
+    source.mkdir(mode=0o700)
+    credential = fixture / "credential"
+    password = secrets.token_urlsafe(32).encode()
+    credential.write_bytes(password + b"\n")
+    credential.chmod(0o600)
+    result = {"status": "running", "fixture": str(fixture), "started": time.time(),
+              "source": manifest["source"], "harness": os.environ["LURKER_TEST_SOURCE_COMMIT"],
+              "candidate": manifest, "commands": [], "brokers": [],
+              "filesystem": "hammer2", "filesystem_role": "directory-backing",
+              "route": "staged native engine/broker; no installed product admission",
+              "uid": os.getuid(), "euid": os.geteuid(), "gid": os.getgid(), "groups": os.getgroups()}
+    active = []
+
+    def save():
+        temp = fixture / "receipt.json.tmp"
+        with temp.open("w") as stream:
+            json.dump(result, stream, indent=2)
+            stream.flush()
+            os.fsync(stream.fileno())
+        temp.replace(fixture / "receipt.json")
+
+    def run(argv, timeout=45):
+        log = fixture / ("command-%02d.log" % len(result["commands"]))
+        with log.open("wb") as output:
+            process = subprocess.run(list(map(str, argv)), stdout=output, stderr=subprocess.STDOUT, timeout=timeout)
+        result["commands"].append({"argv": list(map(str, argv)), "exit": process.returncode,
+                                    "log": str(log), "sha256": sha(log)})
+        save()
+        if process.returncode:
+            raise RuntimeError("native pilot command failed: " + str(log))
+        return log.read_text()
+
+    class Broker:
+        def __init__(self):
+            self.state = Path("/var/run/ldf-" + secrets.token_hex(8))
+            self.mount = self.state / "m"
+            self.label = self.state / "fuse"
+            self.pending = b""
+            self.stderr = (fixture / ("broker-%d.stderr" % len(active))).open("wb")
+            self.process = subprocess.Popen(["sudo", "-n", str(args.prefix / "broker"),
+                str(source), str(self.state), str(args.prefix / "gocryptfs")],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr,
+                start_new_session=True, bufsize=0)
+            self.record = {"launcher_pid": self.process.pid, "state": str(self.state), "events": []}
+            result["brokers"].append(self.record)
+            active.append(self)
+            save()
+            self.process.stdin.write(password + b"\n")
+            self.event({"mounted"})
+            self.identity = (os.stat(self.mount).st_dev, os.stat(self.mount).st_ino,
+                             os.statvfs(self.mount).f_fsid)
+            self.record["root_identity"] = self.identity
+            self.record["native_process"] = run(["/bin/ps", "-p", str(self.record["worker_pid"]),
+                                                  "-o", "pid,ppid,uid,lstart,command"])
+            save()
+
+        def event(self, wanted, timeout=60):
+            deadline = time.monotonic() + timeout
+            while time.monotonic() < deadline:
+                if b"\n" in self.pending:
+                    line, self.pending = self.pending.split(b"\n", 1)
+                    value = json.loads(line)
+                    self.record["events"].append(value)
+                    if value["event"] == "worker":
+                        self.record["worker_pid"] = value["pid"]
+                        self.record["worker_birth"] = [value["birth_sec"], value["birth_usec"]]
+                    save()
+                    if value["event"] in wanted:
+                        return value
+                    if "unconfirmed" in value["event"] or "unknown" in value["event"]:
+                        raise RuntimeError("broker retained uncertain state: " + value["event"])
+                    continue
+                readable, _, _ = select.select([self.process.stdout], [], [], min(1, deadline - time.monotonic()))
+                if readable:
+                    data = os.read(self.process.stdout.fileno(), 8192)
+                    if not data:
+                        raise RuntimeError("broker output closed before required acknowledgment")
+                    self.pending += data
+                elif self.process.poll() is not None:
+                    raise RuntimeError("broker exited unexpectedly: " + str(self.process.returncode))
+            raise RuntimeError("broker observation expired; live fixture retained")
+
+        def guard(self):
+            rows = [line.split() for line in subprocess.check_output(["/sbin/mount", "-p"], text=True, timeout=10).splitlines()]
+            rows = [row for row in rows if len(row) >= 4 and row[1] == str(self.mount)]
+            identity = (os.stat(self.mount).st_dev, os.stat(self.mount).st_ino, os.statvfs(self.mount).f_fsid)
+            if len(rows) != 1 or rows[0][0] != str(self.label) or rows[0][2] != "fuse" or identity != self.identity:
+                raise RuntimeError("native mount/source/root identity changed")
+            if self.process.poll() is not None:
+                raise RuntimeError("owned broker exited")
+            return rows[0]
+
+        def close(self, busy=False):
+            self.guard()
+            self.process.stdin.write(b"CLOSE\n")
+            value = self.event({"closed", "close_refused_retained"})
+            if busy:
+                if value["event"] != "close_refused_retained" or value["errno"] != errno.EBUSY:
+                    raise RuntimeError("busy native close did not refuse with EBUSY")
+                self.guard()
+            else:
+                if value["event"] != "closed" or self.process.wait(timeout=10) != 0:
+                    raise RuntimeError("normal close did not confirm zero broker/worker exit")
+                self.process.stdin.close()
+                self.stderr.close()
+                self.record["exit"] = self.process.returncode
+                if any(row.split()[1] == str(self.mount) for row in subprocess.check_output(
+                        ["/sbin/mount", "-p"], text=True, timeout=10).splitlines()):
+                    raise RuntimeError("mount remains after normal close")
+            save()
+
+    try:
+        payload = Path.home() / ".cache/lurker/native-fresh-20261127-dragonflybsd/evidence"
+        names = ["bitcoin.pdf", "ethereum.pdf", "transformer.pdf", "page.txt"]
+        result["payload_sha256"] = {name: sha(payload / name) for name in names}
+        if not Path("/dev/fuse").exists():
+            run(["sudo", "-n", "/sbin/kldload", "fuse"])
+        run([args.prefix / "gocryptfs", "-q", "-init", "-passfile", credential, source], 120)
+        first = Broker()
+        first.guard()
+        harness = Path(__file__).resolve().parents[4] / "scripts/test-mounted-payload.py"
+        result["write"] = json.loads(run([sys.executable, harness, "write", first.mount, payload]))
+        # Keep an actual caller cwd open during the normal unmount attempt.
+        busy = subprocess.Popen([sys.executable, "-c",
+            "import os,sys;os.chdir(sys.argv[1]);print('ready',flush=True);sys.stdin.read()", str(first.mount)],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        result["busy_worker_pid"] = busy.pid
+        save()
+        if not select.select([busy.stdout], [], [], 10)[0] or busy.stdout.readline() != b"ready\n":
+            raise RuntimeError("busy worker did not hold its actual cwd")
+        first.close(busy=True)
+        busy.stdin.close()
+        if busy.wait(timeout=10) != 0:
+            raise RuntimeError("busy worker did not exit zero")
+        result["busy_worker_exit"] = busy.returncode
+        first.guard()
+        os.kill(first.record["worker_pid"], signal.SIGTERM)
+        time.sleep(0.2)
+        first.guard()
+        # A fresh write/read proves the signalled process still serves requests.
+        signal_file = first.mount / "signal-check"
+        with signal_file.open("xb") as stream:
+            stream.write(b"retained after SIGTERM\n"); stream.flush(); os.fsync(stream.fileno())
+        if signal_file.read_bytes() != b"retained after SIGTERM\n":
+            raise RuntimeError("signal retention I/O differs")
+        signal_file.unlink()
+        first.close()
+        second = Broker()
+        result["append"] = json.loads(run([sys.executable, harness, "append", second.mount, payload]))
+        second.close()
+        third = Broker()
+        result["verify"] = json.loads(run([sys.executable, harness, "verify", third.mount, payload]))
+        third.close()
+        result["status"] = "passed-staged-native-pilot"
+    except BaseException as error:
+        result.update(status="failed-retained", error=repr(error))
+    finally:
+        result["finished"] = time.time()
+        result["live_or_unknown_brokers"] = [{"state": str(b.state), "launcher_pid": b.process.pid,
+            "launcher_exit": b.process.poll()} for b in active if b.process.poll() is None]
+        save()
+    print(json.dumps({"status": result["status"], "receipt": str(fixture / "receipt.json")}))
+    return result["status"] != "passed-staged-native-pilot"
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
