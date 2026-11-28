@@ -85,8 +85,16 @@ def main():
              "-lboost_atomic", "-lboost_chrono", "-Wl,-Map," + str(work / "link.map"), "-o", binary])
         record["binary_sha256"] = sha(binary)
         dynamic = run(["/usr/bin/readelf", "-d", binary])
-        if "RPATH" in dynamic or "RUNPATH" in dynamic:
-            raise RuntimeError("unexpected runtime search path")
+        search_paths = []
+        for line in dynamic.splitlines():
+            if "RPATH" in line or "RUNPATH" in line:
+                paths = line.split("[", 1)[1].split("]", 1)[0].split(":")
+                for directory in paths:
+                    if directory != "/usr/lib/gcc120":
+                        raise RuntimeError("unexpected runtime search path: " + directory)
+                    trusted(Path(directory))
+                search_paths.extend(paths)
+        record["compiler_runtime_search_paths"] = search_paths
         libraries = []
         for line in run(["/usr/bin/ldd", binary]).splitlines():
             if "=>" in line:
