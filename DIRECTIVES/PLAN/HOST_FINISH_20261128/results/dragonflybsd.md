@@ -311,3 +311,26 @@ confinement or caller-owned mounted I/O. Source review identifies the upstream
 construction plus non-unmounting `fuse_destroy` as eligible transport interfaces.
 Actual engine integration and live native qualification remain open. No
 filesystem task tag or host assignment is marked complete.
+
+The actual pinned CryFS1.0.3 `EncryptionKey`/`Data` classes then passed through
+the replacement `UnswappableAllocator` at source
+`1023fbd5a4` (full source SHA in receipt), run `20261128T084544Z-c53a0393`.
+The native key-control binary SHA-256 is
+`c40f9c442c1c4048a3b70fc0be06eb00bf9bba2fd83b59f98f33f88d39fd86f0`.
+All key operations occurred after permanent UID/GID1300 drop. Actual upstream
+hex decode/encode, shared-copy lifetime, independent take/drop allocations,
+wipe after the final owner, actual key-object exhaustion without fallback and
+complete release before unmapping passed. The test reuses hash-verified native
+cpp-utils/Crypto++ archives from the retained build and links the new allocator
+object ahead of the archive. Administrator-controlled native libraries and the
+native compiler's `/usr/lib/gcc120` runtime directory were verified and recorded
+before executing the installed control.
+
+Earlier run `20261128T083950Z-b4647b18` failed before execution because a harness
+include directory shadowed system `time.h`; `-iquote` fixes that lookup. Run
+`20261128T084011Z-6ec38bc1` compiled/linked the same final binary but stopped at
+the harness's overly strict no-RUNPATH gate. The final gate permits only the
+verified native compiler runtime directory. All three receipts and logs remain
+under their original `cases/RUN_ID/` paths. These controls establish the actual
+key-class seam, not the full CryFS foreground/no-fork, authorized native mount,
+confinement or persistent caller-I/O workflow.
