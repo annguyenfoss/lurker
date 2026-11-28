@@ -4,7 +4,8 @@
   "stages": [
     {"name": "payload-regressions", "commands": [["{python}", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_filesystem_cli.py"]], "timeout": 120},
     {"name": "snapshot-tool", "commands": [["{python}", "scripts/host-finish/freebsd/snapshot-controls.py"]], "timeout": 90},
-    {"name": "ext4-backing", "commands": [["{python}", "scripts/host-finish/freebsd/cryptomator-backings.py", "--filesystem", "ext4", "--attempt", "2"]], "timeout": 1500}
+    {"name": "close-retained-harness-failure", "commands": [["{python}", "scripts/host-finish/freebsd/recover-ext4-backing.py"]], "timeout": 120},
+    {"name": "ext4-backing", "commands": [["{python}", "scripts/host-finish/freebsd/cryptomator-backings.py", "--filesystem", "ext4", "--attempt", "3"]], "timeout": 1500}
   ],
   "artifacts": []
 }

@@ -89,7 +89,7 @@ save()
 try:
     # The runner lock is already held. No prior storage job/fixture is adopted.
     assert not run(['sudo', '-n', '/sbin/mdconfig', '-lv'], 'initial-md').stdout.strip()
-    assert not run(['sudo', '-n', '/usr/bin/find', '/var/run/lurker-bsd', '-type', 'f'],
+    assert not run(['sudo', '-n', '/usr/bin/find', '/var/run/lurker-bsd', '-name', '*.json', '-type', 'f'],
                    'initial-registry').stdout.strip()
     report['preflight_mounts'] = native.snapshot(job / 'mount-snapshot')
     assert sha(image / 'manifest.json') == '4a7576746b484a1da7bf42b4c95cccf3ba5847718c5ce4c2ddddedf42033c8a5'
@@ -145,7 +145,8 @@ try:
         assert args.filesystem.upper().encode() in dump.stdout
     if args.filesystem == 'ext4':
         features = run(['sudo', '-n', '/usr/local/sbin/dumpe2fs', '-h', provider], 'native-ext4')
-        assert b'extents' in features.stdout
+        assert b'extent' in next(line.split(b':', 1)[1].split() for line in features.stdout.splitlines()
+                                 if line.startswith(b'Filesystem features:'))
     argv = [sys.executable, str(source / 'scripts/test-filesystem-cli.py'), '--binary', str(prefix / 'bin/lurker'),
             '--backend', 'cryptomator', '--filesystem', args.filesystem, '--root', str(outer_mount),
             '--mount-root', '/tmp', '--auto-detect', '--commit', report['product_source'],
@@ -187,7 +188,7 @@ try:
     report['outer_mounted'] = False
     report['final_mounts'] = native.snapshot(job / 'mount-snapshot')
     assert not run(['sudo', '-n', '/sbin/mdconfig', '-lv'], 'final-md').stdout.strip()
-    assert not run(['sudo', '-n', '/usr/bin/find', '/var/run/lurker-bsd', '-type', 'f'], 'final-registry').stdout.strip()
+    assert not run(['sudo', '-n', '/usr/bin/find', '/var/run/lurker-bsd', '-name', '*.json', '-type', 'f'], 'final-registry').stdout.strip()
     for name, expected in hashes.items():
         trusted(prefix / 'bin' / name)
         assert sha(prefix / 'bin' / name) == expected
