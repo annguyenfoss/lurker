@@ -1,9 +1,35 @@
 {
   "suite": "dragonfly-stage-native-cryptomator-pilot",
   "privilege_route": "compile/package as UID1300; hashed root-owned sealed data before trusted system tar; pilot JVM executes only unprivileged",
-  "stages": [{
-    "name": "compile-brokers-and-stage-pilot",
-    "commands": [["{python}", "native/folder/cryptomator/dragonfly/stage-pilot.py"]],
-    "timeout": 600
-  }]
+  "stages": [
+    {
+      "name": "compile-brokers-and-stage-pilot",
+      "commands": [
+        [
+          "{python}",
+          "native/folder/cryptomator/dragonfly/stage-pilot.py",
+          "--result",
+          "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/cryptomator-platform-20261128T143925Z-5ec1a4c2-dragonflybsd/result.json",
+          "--source",
+          "0e78e6b7e9033ea1f5d21d67dfd440cb4494e8bb"
+        ]
+      ],
+      "timeout": 600
+    },
+    {
+      "name": "native-mounted-cryptomator-directory-sync-pilot",
+      "commands": [
+        [
+          "{python}",
+          "native/folder/gocryptfs/dragonfly/pilot.py",
+          "--prefix",
+          "/usr/local/libexec/lurker-dfly-pilot/cryptomator02",
+          "--engine",
+          "cryptomator",
+          "--namespace"
+        ]
+      ],
+      "timeout": 900
+    }
+  ]
 }
