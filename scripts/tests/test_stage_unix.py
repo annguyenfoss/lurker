@@ -789,6 +789,7 @@ Version needs section '.gnu.version_r' contains 2 entries:
             self.assertEqual(0, stager.stage(args))
             installed = args.output / "share/lurker/licenses/rust/packages.json"
             self.assertEqual(installed.read_text(), "[]")
+            self.assertFalse((args.output / "share/lurker/licenses/fonts").exists())
             args.output = self.root / "invalid-package"
             (notices / "packages.json").write_text("modified")
             with self.assertRaisesRegex(ValueError, "notice inventory differs"):
@@ -1036,6 +1037,10 @@ Version needs section '.gnu.version_r' contains 2 entries:
 
     def test_desktop_native_package_requires_external_authorization_executable(self):
         args, source = self._stage_fixture()
+        font_notices = {name: ("upstream font notice " + name).encode()
+                        for name in ("InterTight-OFL.txt", "JetBrainsMono-OFL.txt", "README.md")}
+        source.read.side_effect = lambda name: (font_notices[Path(name).name]
+            if name.startswith("apps/lurker-desktop/ui/fonts/") else b"package license")
         args.desktop = True
         binary = args.binaries / "lurker-desktop"
         binary.write_bytes(b"\x7fELFfixture-never-executed")
@@ -1054,6 +1059,10 @@ Version needs section '.gnu.version_r' contains 2 entries:
         with mock.patch.object(stager, "Source", return_value=source), mock.patch.object(stager.platform, "system", return_value="Linux"), mock.patch.object(stager.shutil, "which", side_effect=sudo_present), mock.patch.object(stager, "audit_dependencies", return_value=[]):
             self.assertEqual(0, stager.stage(args))
         manifest = json.loads((args.output / "share/lurker/manifest.json").read_text())
+        for name, data in font_notices.items():
+            relative = "share/lurker/licenses/fonts/" + name
+            self.assertEqual(data, (args.output / relative).read_bytes())
+            self.assertEqual(hashlib.sha256(data).hexdigest(), manifest["files"][relative]["sha256"])
         authorization = manifest["desktop_authorization"]
         self.assertEqual(["luks"], authorization["required_for"])
         self.assertEqual({"sudo": "/trusted/sudo"}, authorization["available"])

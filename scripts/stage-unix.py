@@ -1270,6 +1270,11 @@ def stage(args):
         verify_files(prefix / "bin", {name: provenance["files"][name] for name in required})
         (share / "provenance/rust-binaries.json").write_text(json.dumps(provenance, indent=2) + "\n")
         (share / "licenses/LURKER-LICENSE").write_bytes(source.read("LICENSE"))
+        if args.desktop:
+            fonts = share / "licenses/fonts"
+            fonts.mkdir()
+            for name in ("InterTight-OFL.txt", "JetBrainsMono-OFL.txt", "README.md"):
+                (fonts / name).write_bytes(source.read("apps/lurker-desktop/ui/fonts/" + name))
         if system == "FreeBSD":
             stage_freebsd_host_setup(prefix, source)
         if "rust_notices" in provenance:
