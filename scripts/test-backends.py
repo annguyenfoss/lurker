@@ -404,9 +404,12 @@ class Suite:
         self.logs = self.root / "logs"
         self.logs.mkdir(mode=0o700)
         self.source = self.root / ("vault 密碼 with spaces" if options.backend in DIRECTORIES else "vault 密碼 with spaces.img")
-        self.mountpoint = self.root / "mount with spaces"
+        self.mount_root = self.root
+        if options.mount_root:
+            self.mount_root = Path(tempfile.mkdtemp(prefix="lurker-mounts-", dir=options.mount_root))
+        self.mountpoint = self.mount_root / "mount with spaces"
         self.mountpoint.mkdir(mode=0o700)
-        self.other_mount = self.root / "duplicate mount"
+        self.other_mount = self.mount_root / "duplicate mount"
         self.other_mount.mkdir(mode=0o700)
         self.password = "  Lurker 密碼 " + os.urandom(18).hex() + "  "
         self.wrong = "  Incorrect " + os.urandom(18).hex() + "  "
@@ -420,6 +423,7 @@ class Suite:
                        "architecture": platform.machine(), "binary": str(options.binary),
                        "binary_sha256": file_hash(options.binary), "source_commit": options.commit,
                        "root": str(self.root), "privilege_route": "unprivileged" if options.unprivileged else "native",
+                       "mount_root": str(self.mount_root),
                        "native_folder_authorization": options.native_folder_authorization,
                        "started": time.time(), "cases": [],
                        "limitations": ["No VM shutdown/fault injection, dependency audit, keyfile, full-home or desktop qualification in this suite"]}
@@ -650,7 +654,9 @@ class Suite:
         self.verify()
 
     def aliased_duplicate(self):
-        alias = self.root / "source alias"
+        # Directory backing filesystems such as exFAT need not support symlinks.
+        # The alias control belongs on the ordinary plaintext fixture filesystem.
+        alias = (self.mount_root if self.source.is_dir() else self.root) / "source alias"
         if self.source.is_dir():
             alias.symlink_to(self.source, target_is_directory=True)
         else:
@@ -914,6 +920,8 @@ def parse_args(argv=None):
     parser.add_argument("--native-folder-authorization", action="store_true",
                         help="Authorize DragonFly Go mount/close with sudo -n; create and payload stay in the login session")
     parser.add_argument("--root", default="/tmp", help="Existing parent; a new private child is always allocated")
+    parser.add_argument("--mount-root", type=Path,
+                        help="Separate existing parent for owned directory mountpoints/aliases when testing a backing filesystem")
     parser.add_argument("--size-gb", default="0.25")
     parser.add_argument("--timeout", type=float, default=240)
     parser.add_argument("--commit", help="Source SHA supplied by the verified build coordinator")
@@ -928,6 +936,10 @@ def parse_args(argv=None):
     parser.add_argument("--full-storage", action="store_true",
                         help="Run the bounded ENOSPC and recovery workload on a new file container")
     options = parser.parse_args(argv)
+    if options.mount_root:
+        options.mount_root = options.mount_root.resolve()
+        if options.backend not in DIRECTORIES or not options.mount_root.is_dir():
+            parser.error("--mount-root requires a directory backend and an existing mountpoint parent")
     if (options.filesystem or options.native_dismount) and not (
             platform.system() == "DragonFly" and options.backend == "veracrypt" and not options.unprivileged):
         parser.error("--filesystem and --native-dismount require native DragonFly VeraCrypt")

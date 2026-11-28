@@ -64,6 +64,27 @@ class HarnessTests(unittest.TestCase):
             with mock.patch.object(harness.platform, "system", return_value=system), self.assertRaises(SystemExit):
                 self.options("--native-folder-authorization")
 
+    def test_backing_directory_targets_and_aliases_use_the_separate_plaintext_fixture(self):
+        parent = self.root / "plaintext-parent"
+        parent.mkdir()
+        suite = harness.Suite(self.options("--mount-root", str(parent)))
+        self.assertEqual(suite.source.parent, suite.root)
+        self.assertNotEqual(suite.mount_root, suite.root)
+        self.assertEqual(suite.mount_root.parent, parent)
+        self.assertEqual(suite.mount_root.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(suite.mountpoint.parent, suite.mount_root)
+        self.assertEqual(suite.other_mount.parent, suite.mount_root)
+        suite.source.mkdir()
+        with mock.patch.object(suite, "cli"), mock.patch.object(suite, "verify"), \
+             mock.patch.object(harness.os.path, "ismount", return_value=False):
+            suite.aliased_duplicate()
+        self.assertTrue((suite.mount_root / "source alias").is_symlink())
+        self.assertFalse((suite.root / "source alias").exists())
+        self.assertEqual((suite.mount_root / "source alias").resolve(), suite.source)
+        self.assertEqual(suite.result["mount_root"], str(suite.mount_root))
+        with self.assertRaises(SystemExit):
+            self.options("--mount-root", str(self.root / "missing-parent"))
+
     def test_root_firefox_routes_native_bsd_backends_to_the_doas_user(self):
         args = ["--binary", str(self.binary), "--firefox", str(self.binary), "--backend"]
         account = mock.Mock(pw_uid=1300, pw_gid=1400)
