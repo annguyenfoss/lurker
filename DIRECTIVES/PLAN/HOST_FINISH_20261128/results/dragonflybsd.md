@@ -8,8 +8,12 @@ This is an active execution checkpoint, not a completion claim.
 Current checkpoint: gocryptfs and CryFS passed representative staged native pilots,
 including full payload close/reopen/append and retained busy/signal controls.
 CryFS also passed locked-memory/key-owner, namespace, transport and nine close
-authority controls. Cryptomator has a native JDK/FFM prerequisite
-pass but no native provider yet. All filesystem task tags remain incomplete.
+authority controls. Both engines also passed the eleven-mutation namespace
+workload. Cryptomator now has a compiled native provider and actual mounted
+file-I/O/normal-close evidence, but its mandatory directory-fsync gate failed.
+The ext4-backed gocryptfs pilot passed; ext4-backed CryFS failed with missing
+blocks and its attempted normal close remains unconfirmed. UFS1/HAMMER2 backing
+cases are running separately. All filesystem task tags remain incomplete.
 FUSE is now loaded as an accounted native prerequisite. Actual current jobs and
 the pending protected-product-target decision are in the shared DragonFly status.
 
@@ -676,3 +680,115 @@ gate, or allow this documented upstream limitation. No requirement has been
 relaxed while awaiting an answer. The earlier protected product-target decision
 also remains pending. Independent gocryptfs/CryFS backing qualification continues;
 all filesystem tasks and Cryptomator full qualification remain incomplete.
+
+## Namespace and backing-container checkpoint
+
+Source `3008a84b8f1d9dd0cb76796958a166ba1691af2e`, native run
+`20261128T110936Z-068bd3a5`, passed both complete namespace-enabled staged pilots.
+Fixtures are `gocryptfs-pilot-5a099b0574c75bef` and
+`cryfs-pilot-511fd4ce9c2a276e`. Each performed the unchanged reviewed namespace
+harness's eleven mutations, verified protected payload hashes, and proved the
+mutation directory absent after both inner reopens. Full payload write/reopen/
+append/final-five verification, real caller/foreign controls, busy refusal,
+SIGTERM serving, reconnected normal close and three worker/broker exit0 results
+passed for each engine. These reused the exact qualified gocbroker02 and
+cryfsmanaged05 images; this is not Lurker product admission.
+
+Native namespace identity uses held FD/path inode and device, source/type, plus
+the full signed native FSID from cached getfsstat(MNT_NOWAIT). Stock DragonFly
+vfs_syscalls.c deliberately redacts statfs/fstatfs FSIDs for the login user;
+zero FSID was not a filesystem reply. The first source3f5f18a attempt failed
+before engine launch due to a harness stream variable, then source5c678c4 failed
+argparse on a negative FSID. Source108c8a9's recovery refused the redacted FSID
+before mutations. Sourcec2626dd corrected that guard; recovery run
+`20261128T110536Z-b5f28a66` passed eleven mutations and normal close0 on the exact
+original failed gocryptfs fixture. Original failed receipts remain failed.
+
+The backing controller uses unchanged administrator-installed disk candidate
+`8ca1a4e26d5f3701c379bb256382a72b388e2078`, CLI SHA-256
+`9d6fb4e4a24ab192ec7dfcb8a3720035969517276c312354f4b0f622d6e3e93b`,
+only to provision directory backing storage. It verifies the exact filesystem
+superblock, native provider, root-private registry and caller-owned mode0700
+backing root without changing its permissions to manufacture a pass. Native disk
+qualification remains closed. Inner engine and outer backing reopen are separate
+required cases.
+
+First backing run `20261128T111138Z-51f54a33` created/mounted ext4 successfully,
+then failed before engine launch when the test credential's chmod returned
+EPERM1. Direct metadata showed UID/GID1300, not root ownership. Source
+`8e5738d04d62224be1abd523e3790a6288e9de7b` creates private credentials and backing
+keys atomically with O_EXCL/mode0600 plus fsync; it does not chmod existing files.
+Resume run `20261128T112310Z-9ab34900` authenticated the exact retained disk
+session and completed the ext4-backed gocryptfs three-mount pilot with all
+payload/namespace/privacy/busy/signal/close checks. Fixture:
+`/tmp/lhfb-o8wfh45l/gocryptfs-pilot-08e9aea29fc18f7a`.
+Its successful receipt is preserved separately. Outer backing close/reopen is
+still outstanding, so this is not a full ext4 backing qualification.
+
+The same run's CryFS fixture
+`/tmp/lhfb-o8wfh45l/cryfs-pilot-b84f689615dc4e05` authenticated and mounted as
+UID1300, then failed bitcoin.pdf verification with repeated LeafHandle.cpp:29
+`loaded != none` / `Leaf not found` errors. No namespace or reopen pass is
+claimed for it. Root state `/var/run/ldf-e85f559514ea0de1`, worker9026
+birth1795865008.008975, parent broker9025 and sudo9024 remain accounted. The outer
+ext4 target is `/tmp/lhfb-o8wfh45l`, session8803-1795864399985867254-0,
+/dev/vn4 plus metadata /dev/vn5 and mapped
+`/dev/mapper/lurker_luks1_8803_1795864399985867254_0`. Original source image/key
+remain under the first backing run's private ext4 directory.
+
+Diagnosis run `20261128T113543Z-c0274e9e` failed copying the cipher store because
+readdir/lstat listed a block whose open returned ENOENT. Revised source
+`ebb21d914846f48f7f1c85a20326eec8a125e970`, run
+`20261128T113815Z-996d0159`, preserved a321912832-byte encrypted backing copy;
+before/copied/after SHA-256 all equal
+`82c450788bc8708066514fbb6ce2cbe281186fcef378f54fa4b71fea4612ff04`.
+This proves an observed stable byte copy, not a clean filesystem or quiescent
+engine. Cipher-store traversal failed again; local-state copy verified equal.
+The actual frozen CryFS OnDiskBlockStore2.cpp contains storeDurably's temporary
+file fsync, new-block hard link/unlink, replacement rename and parent fsync.
+An independent dummy publication comparison as real UID1300 passed all128
+operations on HAMMER2 but failed the first new-block link/unlink/fsync/read on
+ext4. Follow-up read-only observation found destination block-00 still listed,
+lstat inode237/nlink2/size16414, while open returned ENOENT. The external
+fuse-ext2 source already requests single-threaded operation; adding -s would not
+explain or fix this observation. No kernel or filesystem-driver patch was made,
+and a specific upstream cause is not yet demonstrated.
+
+The original CryFS broker's ordinary close RPC timed out with EAGAIN35. At the
+last process inventory broker9025 was waiting in native unmount (trwait, later
+vinvalbu); engine9026 was alive, and no worker-exit.json was recorded. The
+plaintext mount disappearing from mount output is insufficient proof of completed
+unmount. Both source/state null aliases and the outer ext4 mount remain. Two
+read-only ls probes9277/9283 also waited in vfs_busy and are accounted; no force
+cleanup, repair or arbitrary signal was used. This failed fixture must remain
+separate from future successful tests.
+
+An additional original-underlay-FD close control compiled at source
+`1f607450a9a75825e91452eac9a06aadaeb8f678`, run
+`20261128T114912Z-f9cb9434`, with unchanged qualified gocryptfs bytes. Broker
+SHA-256 `721ca1eed2e29b31563f766c72b3c0f3ce3fa64e6458e3837faa65fcede212b0`.
+Exact staging/harness source `6657fd6b25204e6f83eba33c9e5be8945afe41ab`, run
+`20261128T114952Z-913a4aab`, passed the full pilot only through its explicitly
+protected pathname fallback. Every underlay-fchdir/unmount-dot attempt returned
+EBUSY16, including nonbusy closes. Stock sys_fchdir traverses an existing mount
+when the held directory became a mountpoint. This control therefore does not
+resolve the pending product-target policy decision.
+
+Source `3417e2a736e6b84d0f09b38e1ee135083bd95c24` permits a separately verified
+retained registry baseline, leaving the failed ext4 case untouched while testing
+new containers. Native Python syntax passed. An initial dispatch
+`20261128T115222Z-f886acbf` correctly refused the still-owned source-archive lock;
+no case ran. After verified archive completion and lock release, run
+`20261128T115239Z-1b28439c` started UFS1 then HAMMER2 backing cases. Results are
+pending; neither is claimed passed here. Operation006 archived seven more
+terminal source snapshots with full restore-inventory equality, bringing the
+total to53; artifacts/logs/fixtures remain and the historical zero-INIT regression
+snapshot is still retained. Floors were not lowered.
+
+New collected metadata/logs and their hashes are indexed at private
+`manifests/directory-backing-namespace-checkpoint.json`; original host paths are
+included. Every filesystem still needs installed CLI/helper/Slint validation,
+private closure/notices, remaining startup/security/failure cases, applicable
+device backing, affected persistence/reboot and truthful product admission.
+Cryptomator directory fsync and protected-target decisions remain unanswered.
+No deep-memory/kernel-injection debugging is queued at this checkpoint.
