@@ -474,3 +474,12 @@ borrowed to describe the live helper. The guardian must independently supervise
 its own native helper and actual mount. Default roles and common v2 stay
 unchanged; the privileged mount runtime/entry point is not enabled by this
 preparation alone.
+
+The service's optional private bootstrap callback is disabled by default and
+never runs for a public client. An opted-in root native FUSE descriptor remains
+guardian-owned until actual worker completion, owned wait0 and native absence
+permit the ordinary source-close stage. That stage validates and checked-closes
+the FUSE descriptor before the crypto source; an uncertain close is not retried.
+Terminal retirement rejects any remaining native FUSE custody. Root-mount
+watchers independently require native owner0 and nosuid while their original
+underlay/payload owner stays the caller.

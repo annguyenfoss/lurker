@@ -140,7 +140,7 @@ static inline int lfbw_bind(const char *source,const char *target,const char *ty
         (fcntl(4,F_GETFL)&(O_ACCMODE|O_APPEND))!=O_RDWR) {
         errno=ESTALE;goto done;
     }
-    if(lfbw.native_mount)lfbw.native.mount_owner=0;
+    if(lfbw.native_mount){lfbw.native.mount_owner=0;lfbw.native.require_nosuid=1;}
     lfbw.identity=m;lfbw.active=1;rc=0;
 done:
     error=errno;

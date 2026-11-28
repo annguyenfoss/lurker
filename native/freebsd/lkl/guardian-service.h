@@ -22,6 +22,7 @@ struct lfbs_binding {
     struct lfbs_native native;
     uid_t guardian_uid,payload_uid;
     int root_provider;
+    int native_fuse_fd;
 };
 struct lfbs_service {
     struct lfgr_guardian guardian;
@@ -39,6 +40,8 @@ struct lfbs_service {
     unsigned public_replies,public_refusals,public_send_errors,public_close_errors;
     int terminal_retire,terminal_executable_fd,terminal_done,terminal_error;
     uid_t public_uid;
+    int (*native_bootstrap)(void *,const struct lfg_message *);
+    void *native_bootstrap_context;
 };
 
 static inline int lfbs_source_metadata(const struct lfbs_binding *binding,int fd,struct stat *metadata) {
@@ -102,7 +105,15 @@ static inline int lfbs_flush(void *opaque,int fd,const struct lfg_message *m) {
 }
 static inline int lfbs_close_source(void *opaque,int *fd,
                                      const struct lfg_message *m) {
+    struct lfbs_binding *binding=opaque;
     if (!fd || lfbs_source(opaque,*fd,m)<0) return -1;
+    if(binding->native_fuse_fd>=0) {
+        if(!binding->root_provider || lfbg_native_fuse_fd(binding->native_fuse_fd)<0) {
+            errno=EPERM;return -1;
+        }
+        int native=binding->native_fuse_fd;binding->native_fuse_fd=-1;
+        if(close(native)<0)return -1; /* no uncertain close is ever retried */
+    }
     return lfbg_source_close(fd);
 }
 static inline int lfbs_persist(void *opaque,int fd,const struct lfg_message *m) {
@@ -152,6 +163,10 @@ static inline void lfbs_progress(struct lfbs_service *service) {
             struct lfg_message message;
             if (lfg_decode(&message,service->partial,sizeof(service->partial))!=LFG_OK)
                 lfgr_fail(&service->guardian,EPROTO,LFGR_S_WORKER);
+            else if(!service->guardian.sticky_error && service->native_bootstrap && message.kind==LFG_HELLO) {
+                if(service->native_bootstrap(service->native_bootstrap_context,&message)<0)
+                    lfgr_fail(&service->guardian,errno?errno:EPROTO,LFGR_S_READY);
+            }
             else if (!service->guardian.sticky_error &&
                      !lfgr_worker_record(&service->guardian,&message))
                 (void)lfbs_persist_current(service);
@@ -173,6 +188,7 @@ static inline int lfbs_finish_retire(struct lfbs_service *service) {
     if (!g->released || !g->retired || g->sticky_error || !g->wait_valid ||
         !WIFEXITED(g->wait_status) || WEXITSTATUS(g->wait_status) ||
         g->custody_fd!=-1 || !service->channel_eof ||
+        service->binding.native_fuse_fd!=-1 ||
         service->terminal_executable_fd<3 ||
         lfbs_status(&service->binding,g->status_fd,&g->identity)<0 ||
         lfbg_endpoint_check(&service->endpoint)<0 || lfbs_persist_current(service)<0) {
@@ -312,6 +328,7 @@ static inline int lfbs_begin_owned(struct lfbs_service *service,
     service->public_uid=getuid();
     service->binding.guardian_uid=getuid();service->binding.payload_uid=(uid_t)bind->uid;
     service->binding.root_provider=root_provider;
+    service->binding.native_fuse_fd=-1;
     service->terminal_executable_fd=-1;
     service->guardian.custody_fd=service->guardian.status_fd=-1;
     service->endpoint.directory_fd=service->endpoint.listener_fd=-1;

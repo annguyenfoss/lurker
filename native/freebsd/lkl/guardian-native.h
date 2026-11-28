@@ -14,6 +14,7 @@ struct lfbn_watch {
     char target[PATH_MAX],source[MNAMELEN];
     int underlay_fd,captured;
     uid_t owner,mount_owner;
+    int require_nosuid;
     struct stat underlay;
     struct statfs mount;
 };
@@ -84,6 +85,7 @@ static inline int lfbn_capture(struct lfbn_watch *w) {
         if(strcmp(rows[i].f_fstypename,"fusefs") ||
             strcmp(rows[i].f_mntfromname,w->source) ||
             rows[i].f_owner!=w->mount_owner || (rows[i].f_flags&MNT_RDONLY) ||
+            (w->require_nosuid && !(rows[i].f_flags&MNT_NOSUID)) ||
             (!rows[i].f_fsid.val[0] && !rows[i].f_fsid.val[1]) ||
             (w->captured && memcmp(&w->mount.f_fsid,&rows[i].f_fsid,sizeof(fsid_t)))) {
             free(rows);errno=ESTALE;return -1;
