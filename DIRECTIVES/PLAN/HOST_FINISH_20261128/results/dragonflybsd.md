@@ -2103,3 +2103,86 @@ Archive SHA-256 is
 `ab3aec05b4981edad2a57767ab2215cd36fbfa4207cfeb0c92adf38aaa14123c`;
 receipt `validation/retained-resources-20261129/20261128T221303Z-receipt.json`.
 The ordinary X11 automation prerequisite is installed for actual window testing.
+
+
+## 20. Full native package and installed CLI/helper qualified
+
+Release source `2e7b2a49551a5a028383ebbbf2501365880508e8` passed the complete
+optimized CLI/helper/Slint build, shared staging and native package creation in
+`20261128T224351Z-86871a55`. The native package has 914 payload files, including
+the manifest and both embedded-font notices. Package SHA-256:
+`42216aa79bc6c85770dcfad4312819c0c8d7ba09fd671e8379989668ea70c8b1`;
+staged archive SHA-256:
+`b377ba527471103c9802cd9e525fe3502aeb754221ae7c9382b49f6df3feb127`.
+The Go engine and C4 binding retain their section-19 hashes. All three Rust
+product binaries are byte-identical to the original 919 release build; its
+native package remains preserved separately and was never installed.
+
+The actual native package was copied to administrator-controlled storage,
+installed at `/usr/local`, removed with native `pkg`, verified absent and
+reinstalled from the same package. Both audits verified all 913 manifest entries,
+root-controlled paths, the exact manifest and package database integrity, helper
+capabilities, and actual Go/tcplay runtime probes. The first audit attempt stopped
+at the unsupported CLI `--version` argument after installation and integrity
+checks succeeded. That original harness failure and its exact controller source
+are preserved. A separate corrected continuation used `--help` and completed
+removal/reinstallation; no product change was made for the unsupported flag.
+
+Run `20261128T225451Z-967924e9` then passed against that installed package:
+20 explicit CLI checks, 20 Auto checks, the real helper's three mounted
+write/append/verify phases and all 32 refusal/ancestor-replacement/failed-startup
+recovery assertions. All new mounts from this campaign closed normally. The
+helper harness retains a legacy development-lifecycle status label; its actual
+`/usr/local` prefix, native package manifest and full payload verification identify
+this as the installed full product. The actual installed desktop window/storage
+flow remains unqualified.
+
+Canonical evidence:
+`validation/full-product-release-20261129/20261128T224351Z-86871a55/`
+(manifest `b764f255c6f6e8c2de7d5bbf4c1b148107d81da1e480a997f94307294f9565d8`),
+`validation/full-product-release-20261129/native-install/`
+(manifest `b75f698624b52750c1a4cc17b2e80b071939747a77766d557a5688c5e018d69d`),
+and `validation/installed-go-product-20261129/20261128T225451Z-967924e9/`
+(48 files, manifest `20b17ee88a292a3eb91a0e9ca85e0cfbe77f66174e98392d2de16e128f3df5a3`).
+Verified private candidate archives are retained under
+`/srv/build/lurker-host-finish-20261128/dragonflybsd/candidates/2e7b2a49551a/`.
+No public release, main merge or push was performed.
+
+## 21. Installed bounded-storage case stalled; no exhaustion pass
+
+Run `20261128T230037Z-7fbb9856` uses the same installed package and a new
+384MiB encrypted UFS1 backing. Create, mount and baseline file/rename/directory
+sync/SQLite WAL checks passed. The new capacity guard passed with source
+394,274,816 bytes and mounted 394,272,768 bytes: the 2,048-byte difference is the
+required page rounding. The previous doubled-capacity bug is not reproduced.
+
+The exhaustion phase then stalled in native buffer waits. Controller 45529
+remains live with TERM/KILL pending after the existing runner's 1,200-second
+stage timeout attempted to terminate its process group. Runner 45520 waited for
+that uninterruptible child. An identity-checked SIGINT was sent only to the
+orchestration runner; it released its active-job lock during cleanup but then
+also entered a native wait. Neither this interrupt nor the timeout is a normal
+storage close. The original runner result is preserved without rewriting its
+unfinished status. Exact storage completion and the cause of the stall remain
+unknown. No ENOSPC, resumed-write, SQLite recovery or normal-close pass is claimed.
+
+Fixture `go-backing-ufs1-56710f027af4`, outer `/tmp/lg-outer-95311e1b5f49`,
+inner `/tmp/lurker-mounts-l6g3z3pg/mount with spaces`, root session
+`/var/run/lurker-folders-1300/session-45636-1795906866204188112`, monitor 45640
+and worker 45643 are retained. The worker uses the installed engine as UID1300.
+The source, journals, private credentials and image must remain preserved.
+Known historical failed resources remain separately accounted for.
+
+The review also found that this adapter put test reports on the same filesystem
+it exhausts. That is a harness hazard requiring reports/logs outside the bounded
+backing before a retry; it is not a demonstrated cause of the native wait.
+Future native-storage observation timeouts must retain their operations rather
+than invoke the runner's forced process-group termination. These harness changes
+are pending. Guest recovery is needed before independent native validation can
+continue; an orderly recovery reboot must be recorded separately from the
+required payload persistence campaign. No forced unmount or additional storage
+worker signal was used to manufacture a passing result.
+
+Pre-interrupt state:
+`validation/installed-go-full-storage-20261129/20261128T230037Z-7fbb9856/pre-orchestrator-interrupt.json`,
+SHA-256 `67966438e193f749882ee04b706e67d67667fb859162b33155033417056e708a`.
