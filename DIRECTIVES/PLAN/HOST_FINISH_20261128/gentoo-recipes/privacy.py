@@ -8,7 +8,7 @@ assert os.uname().nodename=='gentoo-core-01' and os.geteuid()==1300
 plan=json.loads(Path(sys.argv[1]).read_text());root=Path(plan['runtime_root']);public=Path(plan['plaintext_parent']);prefix=Path(plan['prefix']);assert not root.exists() and not public.exists();root.mkdir(mode=0o700);public.mkdir(mode=0o711);public.chmod(0o711)
 for n,v in plan['binaries'].items():assert digest(prefix/'bin'/n)==v
 hpath=Path(plan['harness']);assert digest(hpath)==plan['harness_sha256'];spec=importlib.util.spec_from_file_location('h',hpath);h=importlib.util.module_from_spec(spec);spec.loader.exec_module(h)
-j={'status':'running','source_commit':plan['source_commit'],'source_file_sha256':plan['source_file_sha256'],'actual_uid':os.geteuid(),'controller_sha256':digest(__file__),'plan_sha256':digest(sys.argv[1]),'binaries':plan['binaries'],'prefix':str(prefix),'cases':[],'minimum_free_bytes':{},'started':time.time()}
+j={'status':'running','source_commit':plan['source_commit'],'source_file_sha256':plan['source_file_sha256'],'actual_uid':os.getuid(),'actual_euid':os.geteuid(),'actual_gid':os.getgid(),'actual_egid':os.getegid(),'actual_groups':os.getgroups(),'controller_sha256':digest(__file__),'plan_sha256':digest(sys.argv[1]),'binaries':plan['binaries'],'prefix':str(prefix),'cases':[],'minimum_free_bytes':{},'started':time.time()}
 def save():h.atomic_json(root/'result.json',j)
 def floor():
  for p in ['/',str(root)]:

@@ -66,6 +66,12 @@ try:
                 binaries=installed['products'], harness=str(harness), harness_sha256=sha(harness),
                 payload='/srv/lurker-native-fresh-20261127-gentoo/payload')
     assert plan['source_file_sha256'] == '7b2e26feefbe0f6ad6b7d358e67e7336a49caa60b72a9e6ed4f4dfc3c661fe35'
+    pins = {'bitcoin.pdf':'b1674191a88ec5cdd733e4240a81803105dc412d6c6708d53ab94fc248f4f553',
+            'ethereum.pdf':'d67c009c5d5a0542c8288aee3c4d470b3e2dbe6e664f72f00011543608477fa9',
+            'transformer.pdf':'bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697',
+            'page.txt':'3dd28fcbabe78fd1a6e5e0a2d5a71761328ad9680cd07eaddfce4167b07db861'}
+    assert {n:sha(Path(plan['payload']) / n) for n in pins} == pins
+    report['pinned_payload_sha256'] = pins
     run('privacy', plan)
     plan = json.loads((base / 'old-package-plan.json').read_text())
     plan.update(root=str(root / 'preservation'), mountpoint=str(root / 'old-mount'),
@@ -77,6 +83,13 @@ try:
                 namespace_harness=str(namespace), binaries=installed['products'], harness=str(harness),
                 privacy_result=str(root / 'privacy/result.json'))
     run('namespace', plan)
+    command = [sys.executable, str(source / 'scripts/test-desktop-window.py'),
+               '--binary', str(prefix / 'bin/lurker-desktop'), '--binary-sha256', installed['products']['lurker-desktop'],
+               '--commit', commit, '--expected-uid', '1300', '--output', str(root / 'desktop-window')]
+    with (root / 'desktop-window.log').open('wb') as log:
+        result = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, timeout=120)
+    report['desktop_window'] = {'command':command, 'exit_code':result.returncode}
+    assert result.returncode == 0, 'installed desktop window'
     report['status'] = 'passed'
 except BaseException as error:
     report.update(status='failed-preserved', error=repr(error))
