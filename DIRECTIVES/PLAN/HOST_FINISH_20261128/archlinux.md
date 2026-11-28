@@ -1,20 +1,131 @@
 # Arch Linux: standalone host completion plan
 
 Prepared: 2026-11-28. Planning baseline: `56587611dfe5f10a61f552d515701d29e43131f1`.
-Execution: **NOT STARTED by this handoff**. Launch exactly one owner for inventory
+Execution: **NOT STARTED by this handoff**. Launch exactly one independent Codex instance for inventory
 key `archlinux`, SSH `adjutant@archlinux-core-01`, expected Linux/x86_64.
 Assigned remaining pairs: **1**; already FINISHED: **9**.
 This file contains the full operating contract; no separate coordinator brief is
 needed to understand its scope, order, dependencies or definition of done. Referenced
 source and evidence must still be inspected before execution.
 
+## Independent instance startup
+
+The user starts a separate Codex instance and asks it to read this file and carry
+it out. That is sufficient to begin this host's retained work under the constraints
+below. No parent session, subagent API or live central coordinator is required.
+Do not spawn children. Resolve cross-host dependencies through durable files;
+report actual scope decisions to the user in THIS instance and continue other
+unblocked tasks. Do not wait for messages from an absent parent agent.
+
+Canonical repository (preserved source and historical evidence):
+`/home/adjutant/workspace/engineering/adjutant/lurker`.
+Your inventory key: **archlinux**. Your mandatory editable worktree:
+`/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-archlinux`.
+Your branch: `host-finish-20261128-archlinux`.
+Shared private coordination root:
+`/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/coordination`.
+
+1. Inspect canonical HEAD/branch/status/index and read this plan first. Determine
+   the common launch revision using:
+   `git -C /home/adjutant/workspace/engineering/adjutant/lurker log -1 --format=%H -- DIRECTIVES/PLAN/archlinux_FINISH_20261128`.
+   Save its full SHA as PLAN_BASE; confirm it contains this independent-startup
+   section and all eleven plans. The old planning baseline at this file's top is
+   historical, not a command to reset to it. Later product fixes arrive as named
+   dependency commits. Record any launch-revision difference between peers before
+   sharing artifacts; do not assume branches have identical inputs.
+2. Create parent directories under the shared coordination root, then atomically
+   mkdir `hosts/archlinux.claim` to claim this host. Write owner.json with unique
+   session UUID, instance/local process identity and start time where available,
+   timestamp, plan path, branch/worktree and remote host. Existing claim means
+   inspect/resume/conflict: verify checkpoint and local/remote jobs/locks. Resume
+   only your confirmed prior ownership or a proved terminal handover. Never steal
+   a claim solely because it is old. Runner locks remain independent safeguards;
+   this cooperative claim also covers custom SSH controllers.
+3. Use git worktree add -b with the exact branch/path above and PLAN_BASE. If
+   either already exists, inspect git worktree list, status/index, branch/owner
+   and checkpoint; safely RESUME, never reset/delete or create a duplicate.
+   ALL edits/staging/commits/runner dispatch happen in YOUR worktree. The canonical
+   checkout and another host's worktree must not be edited. No independent merges
+   to main or external pushes. Keep this plan loaded after changing directory.
+4. Old ignored target/ evidence does NOT appear in a new worktree. Resolve every
+   historical `target/goal-validation/...` or `target/remote-test/...` reference
+   against the absolute CANONICAL repository above and read it there unchanged.
+   Read tracked source from your worktree. Write NEW evidence to the canonical
+   absolute `target/goal-validation/host-finish-20261128/archlinux/` with unique run
+   subdirectories, or to your runner directory with an absolute checkpoint link.
+   Do not infer evidence is missing from an empty new-worktree target/ directory.
+5. Publish `status/archlinux.json` under the shared coordination root; only this owner
+   writes that file, using a temporary sibling plus atomic rename. Record session
+   UUID, worktree/branch, PLAN_BASE/current SHA, candidate/component hashes, tag
+   states, real active jobs/run IDs/process identities, retained storage, absolute
+   evidence/checkpoint paths, dependency requests and next action. Update at each
+   milestone and before ending. Peers read these files, NOT your conversation.
+6. Run the host preflight below, build the actual case ledger and execute the
+   first unblocked milestone. Verify actual commands/resources/prerequisites
+   before running preserved controllers. Startup alone is not a test pass.
+
+### Independent cross-instance coordination
+
+Use small durable requests/replies under the coordination root; never credentials
+or raw transcript dumps. A requester alone writes `requests/REQUEST_UUID.json`;
+the responding owner alone writes `replies/REQUEST_UUID-archlinux.json`. Use atomic
+replacement. Include from/to host, path/tag, precise requested change or commit,
+input identity and status. Check requests addressed to you and peer status at
+milestones/dependency gates, without busy polling. If a peer is not launched,
+record pending dependency and continue independent work; do not take over its host
+or implement a conflicting fix just to avoid waiting.
+
+Shared implementation authorities for this round:
+
+- openSUSE: any NEW shared Linux NTFS behavior in linux_workflow.rs. Existing
+  4cdd3e6 is already consumable; no peer reply is needed just to build/test it.
+- Fedora: shared Linux UFS2 causal investigation and eligible prerequisite remedy.
+- FreeBSD: common native/lkl protocol/runtime, shared BSD session integration and
+  shared Cryptomator lifecycle/admission behavior.
+- macOS: Darwin-specific adapters, service/provider and package integration.
+- DragonFly: its ordinary userspace engine ports and OS-specific adapters.
+- NetBSD: its retained ZFS fixture/controller/configuration and native adapters.
+- Each host: its own reports/recipes and genuinely host-local packaging changes.
+
+For overlapping folder.rs, bsd.rs, model/API/helper, shared builders/stagers or
+docs, obtain a narrow path/hunk assignment from the primary behavior owner above
+through a request/reply. FreeBSD owns common native/lkl interfaces; macOS consumes
+a committed contract or negotiates explicit transfer. No default authority permits
+overwriting another pending change. Worktree isolation prevents physical file
+collisions; these assignments prevent duplicate incompatible implementations.
+
+Publish ready fixes as full commit SHAs, prerequisite SHAs, affected paths/contracts,
+branch, check/run IDs and evidence/artifact identities in your status/reply.
+Recipients inspect and cherry-pick only named needed commits into THEIR worktree,
+record the resulting SHA and run affected native target checks. Never copy an
+uncommitted peer overlay or merge an entire branch blindly. On conflict preserve
+both inputs and resolve with the owning request/reply; no reset/discard. Donor
+passes do not qualify recipient installations. Record consumed dependencies and
+revalidate affected cases if their contracts/inputs later change.
+
+Use atomic mkdir for one of two cross-host heavy-job slots under the coordination
+root: `capacity/slot-1.claim` or `capacity/slot-2.claim`, with owner/job metadata.
+One heavy native build or VM-reboot batch per slot; one storage controller per
+host. Measure actual hypervisor/guest capacity and reduce concurrency if needed.
+Do not increase beyond two slots without a measured user-approved change. Recover
+an old slot only after verifying the owning job/session is terminal; release only
+your own completed slot. Do not hold capacity while waiting for code/dependencies.
+Code/evidence review and light read-only preflight can continue without a slot.
+
+No central merge session needs to run during host work. Finish/commit to YOUR
+branch and publish exact results. Final cross-host integration/release is a later
+user or user-designated-instance step; a host pass is not a combined release pass.
+At handback mark status terminal, account for intentional retained fixtures/jobs
+and release only your own cooperative claim after clean handover. Never delete
+runner locks or detach failed fixtures merely to release a claim.
+
 ## Mission and non-negotiable boundaries
 
 Finish this host's explicitly retained work, including implementation where needed,
 qualified installed CLI and desktop/helper behavior, final validation and reporting.
 This is an execution handoff prepared on 2026-11-28, not evidence that execution
-has started. One agent owns this entire host, across its filesystems. Do not spawn
-children or borrow another host without coordinator assignment. Six Linux distros
+has started. One independent instance owns this entire host, across its filesystems. Do not spawn
+children or borrow another host without recorded ownership assignment. Six Linux distros
 have six independent owners; shared Linux code still has one implementation.
 
 Filesystem support scores below are FINAL researched capability ceilings copied
@@ -66,49 +177,45 @@ For transport eligibility use the current native-round rules and actual transpor
 an older FUSE-T SMB recommendation does not qualify a network route.
 Use docs/remote-testing.md for runner mechanics. Read packaging/backend docs only
 for the actual changed path. Do not apply unrelated dirty ENCRYPTION.md edits as
-new scope; preserve them and resolve concrete conflicts with the coordinator.
+new scope; preserve them and resolve concrete conflicts through durable peer requests (or the user for scope decisions).
 
 ## Ownership, shared code and atomic commits
 
-Inspect worktree AND index before editing/staging. The coordinator workspace
-already contains unrelated tracked/untracked WIP, including FreeBSD guardian
-source and cut BSD kernel experiments. A file being present does not authorize
-adopting, deleting or committing it. Record its hash and ask the coordinator to
-transfer ownership of specific prerequisite WIP before editing it. Continue
-independent work while a dependency is pending. Never git add -A, reset, clean,
-stash others' work, amend or squash. Commit each ready atomic change immediately,
-with directly required checks/tests and docs, staging only owned paths/hunks.
+Inspect your assigned worktree AND index before edits/staging. Only your host
+worktree is writable for code/docs; the canonical checkout is preserved input
+with unrelated dirty/untracked WIP. Never git add -A, reset, clean, stash others'
+work, amend or squash. Commit each ready atomic change immediately with directly
+required supporting checks/docs, staging only your own paths/hunks. Branch
+isolation does not waive shared-path ownership above.
 
-Use a separate host branch/worktree, e.g. host-finish-20261128-archlinux, based on the
-coordinator's exact frozen commit. Confirm runner source selection from that
-worktree. One branch per host prevents index contention but not conflicting
-shared code: request shared-path ownership before editing. Coordinator integrates
-commits sequentially and publishes exact replacement candidate SHAs. Never push,
-merge to main or publish artifacts externally solely because this plan exists.
-If a shared index must be used, serialize git mutations through the existing
-/tmp/lurker-native-fresh-20261127-git.lock after checking its owner; a git lock is
-not an edit lock or permission to stage another agent's files.
+FreeBSD only: this handoff authorizes REVIEWED COPYING of the specifically
+retained phase-A WIP inputs from the canonical checkout into your own worktree:
+`native/freebsd/lkl/guardian-service.h`,
+`native/freebsd/lkl/guardian-platform.h`, and
+`native/freebsd/lkl/tests/guardian-service-control.c`.
+Capture original hashes, compare with the preserved input manifest, review the
+actual diff, then adapt and commit in your branch. The canonical originals must
+remain byte-for-byte unchanged. Different hashes require input reconciliation,
+not blind adoption. No other dirty source is automatically adopted; obtain a
+specific owner/user scope decision. Cut BSD kernel WIP remains historical.
 
-Shared ownership defaults: openSUSE owns any NEW Linux NTFS code change (the
-existing 4cdd3e6 fix should normally need delivery only); Fedora owns the shared
-Linux UFS2 diagnosis/prerequisite remedy; Debian/Ubuntu reproduce exact remedy
-inputs and openSUSE assesses applicability. FreeBSD owns FreeBSD-specific guardian
-and Cryptomator integration; macOS owns Darwin integration; DragonFly owns its
-userspace directory-engine port; NetBSD owns its fixture and config continuation.
-Common native/lkl/*, folder.rs, bsd.rs, model/API/helper protocol, builder/stager,
-README and ENCRYPTION.md changes need coordinator-assigned single-file ownership
-and impact review. Prefer small adapter changes. Never duplicate a shared fix per
-filesystem/distro. Send other owners commit/hash/affected scope, not whole logs.
+Use the durable authority/request/reply protocol above; do not wait for an absent
+parent. Give milestone updates in this instance and save durable checkpoints for
+peers/resume. No main merge, external push or public release is authorized here.
 
 ## First execution gate: establish facts without disturbing fixtures
 
 1. Save HEAD, git status/index, owned path hashes and the relevant assessment
    timestamps. Resolve the inventory key in scripts/remote-test/hosts.json; use
    existing SSH authentication, never copy credentials or put secrets in argv,
-   logs, commits or manifests. Use argv arrays and bounded timeouts; remote BSD
+   logs, commits or manifests. Discover existing authorized SSH/root-key and
+   sudo -n routes; do not assume a new instance knows a password from another
+   chat. If authentication actually requires missing credentials, request secure
+   user input in this instance, never store it in the plan/status or command argv.
+   Use argv arrays and bounded timeouts; remote BSD
    shell scripts go to explicit /bin/sh -s. Inspect scripts before executing them.
-2. Obtain exclusive ownership of the host and its libvirt domain through the
-   coordinator. Reconcile runner jobs and custom/root workers, PID birth/boot,
+2. Confirm exclusive host/domain ownership using the atomic claim above.
+   Reconcile runner jobs and custom/root workers, PID birth/boot,
    locks, mounts, encrypted mappings, loop/vnd/md devices, physical-disk serials,
    existing sessions and pending shutdown hooks. Do not trust an old running label
    or absence of a single PID. Retained mounts are not automatically stale.
@@ -118,7 +225,7 @@ filesystem/distro. Send other owners commit/hash/affected scope, not whole logs.
 4. Measure RAM/swap and free space for /, /tmp, source, fixture volume, Cargo
    cache/target and native cache, resolving symlinks. Plan peak link/archive space.
    One active storage/build controller per host. Start with at most two Cargo
-   workers and coordinator approval of capacity for simultaneous heavy hosts.
+   workers and the shared capacity slots for simultaneous heavy hosts.
    Do not lower safety floors to start a build or fill root/tmp.
 5. Inventory OS/driver/tool updates versus the prior approved update receipts.
    Complete genuinely pending updates/install missing eligible dependencies in a
@@ -135,7 +242,7 @@ filesystem/distro. Send other owners commit/hash/affected scope, not whole logs.
 ## Build, test and evidence contract
 
 All engineering tests, Rust/Python tests and native builds run on the assigned
-remote host, never on the coordinator. Build as login user with existing managed
+remote host, never on the local workstation. Build as login user with existing managed
 uv/rustup/nvm toolchains; honor approved BSD package exceptions. Commit source
 before remote-test dispatch. Typical workspace dispatch from the owning worktree:
 `python scripts/remote-test.py start --hosts archlinux --suite workspace`.
@@ -240,8 +347,8 @@ explicit approved bounded limitation; independently inspect raw decisive receipt
 source/package/component hashes, real installed CLI/helper/desktop behavior and
 normal cleanup. Re-run only affected final-candidate cases whose inputs changed;
 carry unchanged results with exact provenance. If shared integration changes
-other hosts/pairs, notify coordinator and qualify that affected scope before
-release. Coordinator owns the combined final candidate/integration decision.
+other hosts/pairs, publish a durable impact notice and qualify that affected scope before
+release. The eventual integration owner handles the combined final candidate/integration decision.
 Previously FINISHED classifications remain closed; any new concrete regression
 must be reported separately with matching before/after evidence.
 
