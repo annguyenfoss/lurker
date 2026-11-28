@@ -145,9 +145,9 @@ if not D.exists():
 case = D / mode; mountdir = T / mode
 outer = mountdir / 'outer'; inner = mountdir / 'inner'; U = D / (mode + '-user')
 if resume:
-    prior = D / 'cli-first-attempt.json'; assert not prior.exists()
+    prior = D / ('cli-attempt-' + str(time.time_ns()) + '.json')
     prior.write_bytes((D / 'cli.json').read_bytes()); r = json.loads(prior.read_text())
-    assert r['status'] == 'failed-preserved' and not r['cycles'] and r['error'] == "PayloadWorkerError('')"
+    assert r['mode'] == 'cli' and r['status'] == 'failed-preserved' and not r['cycles']
     r['previous_attempt'] = dict(path=str(prior), sha256=sha(prior), error=r.pop('error'))
     r['status'] = 'resuming-after-namespace-prefix-guard'
 else:
@@ -173,7 +173,9 @@ r['policy_before'] = policy
 try:
     if not resume: idle()
     else:
-        assert identity(outer) == r['outer_identity'] and os.path.ismount(inner)
+        assert identity(outer) == r['outer_identity']
+        current_inner = identity(inner)
+        assert current_inner['type'].startswith('puffs|cryfs@') and current_inner['owner'] == 1300
         chain = json.loads(cmd([C / 'cgd-chain-probe', '0', '0'])['stdout'])
         assert chain['vnd_source_inode'] == source.stat().st_ino and sha(params) == row['params_sha256']
     os.chown(node, 0, 1300); node.chmod(0o660); cmd(['/sbin/sysctl', '-w', 'vfs.generic.usermount=1'])
