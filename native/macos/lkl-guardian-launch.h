@@ -141,8 +141,60 @@ static inline int lgd_step(struct lgd_session *session, unsigned wait_ms) {
   }
   return lgs_step(&session->service, wait_ms);
 }
-/* RETIRED deliberately remains live/replayable. Production final service exit
- * and acknowledgement are unresolved; no shutdown/kill or protocol change is
- * invented here. The owner must not treat missing guardian as completion.
+/* Standalone public service entry. The calling native owner supplies a new
+ * private session directory and a private regular-file provider. This does not
+ * admit character/mapped devices or bypass source custody with a pathname.
+ * No source or status path is ever passed to the spawned worker.
  */
+static inline int lgd_main(int argc, char **argv) {
+  if (argc != 6 || !getuid() || getuid() != geteuid() ||
+      getgid() != getegid() || fcntl(0, F_GETFD) < 0 ||
+      fcntl(1, F_GETFD) < 0 || fcntl(2, F_GETFD) < 0) {
+    fprintf(stderr, "guardian requires SOURCE POINT TYPE NEW_PRIVATE_SESSION\n");
+    return 77;
+  }
+  char directory[PATH_MAX];
+  if (!realpath(argv[5], directory))
+    return 77;
+  int dir = open(directory, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+  struct stat st;
+  if (dir < 0 || fstat(dir, &st) || st.st_uid != getuid() ||
+      (st.st_mode & 0077))
+    return 77;
+  int source = open(argv[2], O_RDWR | O_NOFOLLOW | O_CLOEXEC);
+  int status = openat(dir, "status", O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW |
+                                      O_CLOEXEC, 0600);
+  if (source < 3 || status < 3 || fsync(dir) || close(dir))
+    return 77;
+  struct lgd_session session;
+  int result = lgd_start(&session, source, status, argv[3], argv[4], directory);
+  if (result == LGS_SPAWN_FAILED) {
+    fprintf(stderr, "GUARDIAN_START refused errno=%d no_worker=1\n", errno);
+    return 77;
+  }
+  if (!session.runtime_ready) {
+    /* No BIND was sent. Keep the inherited source/channel and wait only for
+     * this exact owned child's bounded BIND refusal. Never kill or infer exit.
+     * Preserve the status/source fixtures; startup was not successful. */
+    int child_status;
+    pid_t waited;
+    do {
+      waited = waitpid(session.owned_child, &child_status, 0);
+    } while (waited < 0 && errno == EINTR);
+    fprintf(stderr, "GUARDIAN_START retained errno=%d owned_wait=%d\n",
+            session.launch_error, waited == session.owned_child);
+    return 1;
+  }
+  session.service.terminal_retire = 1;
+  session.service.terminal_executable_fd = session.executable.fd;
+  fprintf(stderr, "GUARDIAN_STARTED pid=%d worker=%d source_kind=regular\n",
+          getpid(), session.owned_child);
+  for (;;) {
+    lgd_step(&session, 100);
+    if (session.service.terminal_done)
+      return session.service.terminal_error ? 1 : 0;
+    /* A worker/storage failure retains the live negative service and custody.
+     * Only the native owner can perform an explicit recovery disposition. */
+  }
+}
 #endif

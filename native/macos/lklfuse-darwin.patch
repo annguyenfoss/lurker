@@ -2,7 +2,7 @@ diff --git a/tools/lkl/lklfuse-darwin.c b/tools/lkl/lklfuse-darwin.c
 new file mode 100644
 --- /dev/null
 +++ b/tools/lkl/lklfuse-darwin.c
-@@ -0,0 +1,1649 @@
+@@ -0,0 +1,1651 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/* Native Darwin adapter derived from tools/lkl/lklfuse.c (LKL project).
 + * macFUSE 3 official vanilla callback ABI; no callback casts or bundled driver.
@@ -1397,6 +1397,8 @@ new file mode 100644
 +  return 0;
 +}
 +int main(int argc, char **argv) {
++  if (argc > 1 && !strcmp(argv[1], "--guardian-v2"))
++    return lgd_main(argc, argv);
 +  int worker_v2 = argc > 1 && !strcmp(argv[1], "--worker-v2");
 +  /* Private spawn-self entry only, never a source-path fallback. */
 +  if (worker_v2 && (argc != 4 || lgw_bind(argv[3], argv[2]))) {
