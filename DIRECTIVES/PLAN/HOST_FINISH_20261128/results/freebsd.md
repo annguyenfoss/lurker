@@ -29,21 +29,21 @@ Cryptomator rows share one native ZFS pilot, followed by individual encrypted ba
 | xfs | XFS-ENCRYPTED-QUALIFICATION | Pending implementation/qualification; historical inputs retained |
 | xfs | XFS-PACKAGE-FRONTENDS | Pending implementation/qualification; historical inputs retained |
 | ufs1 | FREEBSD-CRYPTOMATOR-REAL | Done: refreshed resources and genuine shared pilot03, normal close/persistence/busy retry; UFS1 backing remains the separate product tag |
-| ufs1 | UFS1-CRYPTOMATOR-PRODUCT | Core/build admission passes; actual UFS1 backing, privacy/namespace and delivery remain |
+| ufs1 | UFS1-CRYPTOMATOR-PRODUCT | Fresh encrypted UFS1 backing/caller/privacy/namespace/persistence pass; final affected device/package/frontends remain |
 | ufs1 | FREEBSD-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| ufs2 | UFS2-CRYPTOMATOR | Core/build admission and base-ZFS CLI smoke pass; actual encrypted ufs2 backing, privacy/namespace and package qualification remain |
+| ufs2 | UFS2-CRYPTOMATOR | Fresh encrypted UFS2 backing/caller/privacy/namespace/persistence pass; final affected device/package/frontends remain |
 | ufs2 | UFS2-PRODUCT | Pending implementation/qualification; historical inputs retained |
 | ufs2 | UFS2-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| hammer2 | HAMMER2-CRYPTOMATOR | Core/build admission and base-ZFS CLI smoke pass; actual encrypted hammer2 backing, privacy/namespace and package qualification remain |
+| hammer2 | HAMMER2-CRYPTOMATOR | Fresh encrypted HAMMER2 backing/caller/privacy/namespace/persistence pass; final affected device/package/frontends remain |
 | hammer2 | HAMMER2-CANDIDATE | Pending implementation/qualification; historical inputs retained |
 | hammer2 | HAMMER2-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| ntfs | NTFS-CRYPTOMATOR | Core/build admission and base-ZFS CLI smoke pass; actual encrypted ntfs backing, privacy/namespace and package qualification remain |
+| ntfs | NTFS-CRYPTOMATOR | Fresh encrypted NTFS backing/caller/privacy/namespace/persistence pass; final affected device/package/frontends remain |
 | ntfs | NTFS-DELIVERY | Pending implementation/qualification; historical inputs retained |
 | ntfs | NTFS-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
-| exfat | EXFAT-CRYPTOMATOR | Core/build admission and base-ZFS CLI smoke pass; actual encrypted exfat backing, privacy/namespace and package qualification remain |
+| exfat | EXFAT-CRYPTOMATOR | Fresh encrypted exFAT backing/caller/privacy/namespace/persistence and native format proof pass; final affected device/package/frontends remain |
 | exfat | EXFAT-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
 | exfat | EXFAT-CANDIDATE | Pending implementation/qualification; historical inputs retained |
-| zfs | ZFS-CRYPTOMATOR | Core/build admission and base-ZFS CLI smoke pass; actual encrypted zfs backing, privacy/namespace and package qualification remain |
+| zfs | ZFS-CRYPTOMATOR | Fresh encrypted ZFS backing/caller/privacy/namespace/persistence pass; final affected device/package/frontends remain |
 | zfs | ZFS-SHUTDOWN | Pending implementation/qualification; historical inputs retained |
 
 ## Work completed in this run
@@ -169,8 +169,44 @@ receipt/log files, SHA256
 per-file identities are in `validation/cryptomator-ext4-backing-index.json`.
 Both passwords remain private0600 files on the guest and are excluded. All four
 run/source manifests and terminal results are retained under `validation/runs/`.
-The remaining six encrypted backing rows are running sequentially in
-`20261128T082419Z-6ca668fb`, source `3c1db8350e`.
+Run `20261128T082419Z-6ca668fb`, source
+`3c1db8350e04fbcc2f1761608225d2dff2049618`, passes all six remaining encrypted
+backing rows sequentially with the same frozen product/image. Each passes the
+same three payload phases,11 namespace operations, actual foreign-user denial,
+three inner normal closes, outer normal close/reopen, unchanged ciphertext,
+fourth inner open/all five final hashes/deletion absence, then both normal closes.
+UFS1/UFS2 are independently distinguished by native dumpfs and file output;
+HAMMER2 has its native type and superblock; NTFS has a native NTFS header behind
+the generic FUSE label; ZFS has the native pool and exact single GELI provider.
+
+The exFAT file classifier returns only DOS/MBR and its native mount type is
+generic fusefs. Additional run `20261128T082740Z-0ba33ebd`, source
+`863ff38c98bcc1059fecef1bf4da84eb868b398a`, normally opens that same outer
+container and correlates its MD file/provider/native mount. A bounded native
+4096-byte read proves OEM `EXFAT   `, boot signature55aa, revision256, sector
+shift9 and cluster shift6. Header SHA256
+`a0df57b1e9100c11491e396689ea00573f0d8eab53399a001e66f5cab7b83b9f`.
+It then closes normally, with no MD remaining. No filesystem is inferred solely
+from a generic FUSE label.
+
+Across seven encrypted backing rows:77 namespace actions pass with protected
+payload hashes/metadata unchanged;21 unrelated-user list/read/mkdir attempts
+are denied. All35 final payload hashes after outer reopen match. Caller remains
+UID/EUID1300, foreign user65534; each actual backing root is UID/GID1300 mode0700
+without harness permission changes. Native format features and mounted-type
+limitations remain distinct from the directory engine's owner gate; no new
+selective ACL, journal replay or CoW claim is made.
+
+The six-row receipts and exFAT supplemental proof are in
+`validation/cryptomator-native-backing-receipts.tar`,171 regular files, SHA256
+`793ea52b7cbafcbe11500dc5f8d054d13c040be2c2e63b98f2f73ad20b4fdeb6`;
+per-file hashes are in `validation/cryptomator-native-backing-index.json`.
+`validation/cryptomator-seven-backing-summary.json` reconciles all seven complete
+receipts and records per-row native identities and final hashes. Password files
+are excluded; encrypted containers and private credentials remain on the guest.
+These are fresh GELI file-container backings with protected development-prefix
+CLI binaries. Final installed package/helper/desktop, affected physical backing,
+additional lifecycle controls and broader shutdown remain separate work.
 
 ### Native runner storage/lock correction
 
@@ -195,6 +231,29 @@ or fixture was removed. The original storage link is retained as
 buildpool, also retained in the archive above. This dataset is intentional owned
 build storage, not a test filesystem/product pass.
 
+At the seven-backing checkpoint, root/tmp headroom fell to2,157,686,784 bytes,
+only about10MiB above the unchanged2GiB floor. Source
+`ca12f045dc49b636015bfe1da822bb36b4f2e0e7`, run
+`20261128T083001Z-1419bc00`, preserved two terminal passed historical run trees
+(`20261119T200542Z-3b2501de-freebsd`, `20261119T204122Z-30b37113-freebsd`) under
+`/srv/lurker-fresh-20261127/host-finish-20261128-historical-run-storage`.
+All956 entries' content, mode, UID/GID, mtime and symlink targets match before
+and after native cp-a; the original path now links to its exact preserved tree.
+Only verified duplicate copies were reclaimed; historical source/results remain.
+The current native runner lock stays at `/tmp/lurker-matrix-1300/active-job`.
+
+That run fails only its final assumption that immediate ZFS space reclamation
+would exceed400MiB: the immediate sample gains about278MiB, while the next sample
+shows about557MiB reclaimed. Its operation receipt prematurely says passed;
+the authoritative runner failure is retained. Source
+`866397da922c7d7243b3a16edad4eb7b3286011b` adds a read-only revalidation path and
+checks the actual2GiB floor plus256MiB margin rather than an assumed immediate
+allocation delta. Run `20261128T083057Z-60d23a27` rechecks all956 preserved
+entries and both original aliases; it passes at2,741,248,000 bytes free. No
+second copy/reclamation ran. Safe manifest/receipt archive:
+`validation/storage-headroom-receipts.tar`,4 files, SHA256
+`42c4684896148998b9c5ef8b23ba68ada21fc3b517a79a88c8265e948e627d15`.
+
 ## Per-filesystem checkpoint
 
 | Filesystem | Already done (carried under original identity) | Work completed in this run | Still remaining |
@@ -202,15 +261,15 @@ build storage, not a test filesystem/product pass.
 | ext4 | Installed native/container/device and admitted directory methods | Shared pilot plus fresh encrypted ext4 Cryptomator payload/privacy/namespace/inner-and-outer persistence; preserved failed shutdown ciphertext | Affected physical/device and final package/frontends, original writable-reopen failure and broader shutdown |
 | btrfs | Native formatter, final12 regular/GELI512 driver and primitives | Service composition11 and six platform regressions | Real custody/bootstrap/ACK/worker, core admission, encrypted containers/devices, reboot and package/frontends |
 | xfs | Native formatter, final12 regular/GELI512 driver and primitives | Same service/primitive controls | Remaining XFS-GUARDIAN, core custody, encrypted qualification, package/frontends |
-| ufs1 | Installed native/container/device and admitted directory methods | FREEBSD-CRYPTOMATOR-REAL shared pilot | UFS1 Cryptomator product/backing/delivery and broader shutdown |
-| ufs2 | Installed native/container/device and admitted directory methods | Shared genuine pilot | Actual encrypted UFS2 Cryptomator backing, product/delivery and broader shutdown |
-| hammer2 | Installed native/container/device and admitted directory methods | Shared genuine pilot | Actual encrypted HAMMER2 Cryptomator backing, candidate/delivery and broader shutdown |
-| ntfs | Installed native/container/device and admitted directory methods; settled PEFS/CryFS restrictions remain closed | Shared genuine pilot | Actual encrypted NTFS Cryptomator backing, delivery and broader shutdown |
-| exfat | Installed native/container/device and admitted directory methods; settled PEFS/CryFS restrictions remain closed | Shared genuine pilot | Actual encrypted exFAT Cryptomator backing, candidate/delivery and broader shutdown |
-| zfs | Installed native/container/device and admitted directory methods; scoped configured VC/ZFS+gocryptfs reboot | Genuine small Cryptomator pilot on base native ZFS | Product/encrypted ZFS backing/delivery and broader method/layer shutdown |
+| ufs1 | Installed native/container/device and admitted directory methods | Shared pilot plus encrypted UFS1 Cryptomator payload/privacy/namespace/inner-and-outer persistence | Affected physical/device and final package/frontends; lifecycle/shutdown |
+| ufs2 | Installed native/container/device and admitted directory methods | Shared pilot plus encrypted UFS2 Cryptomator payload/privacy/namespace/inner-and-outer persistence | Affected physical/device and final package/frontends; lifecycle/shutdown |
+| hammer2 | Installed native/container/device and admitted directory methods | Shared pilot plus encrypted HAMMER2 Cryptomator payload/privacy/namespace/inner-and-outer persistence | Affected physical/device and final package/frontends; lifecycle/shutdown |
+| ntfs | Installed native/container/device and admitted directory methods; settled PEFS/CryFS restrictions remain closed | Shared pilot plus encrypted NTFS Cryptomator payload/privacy/namespace/inner-and-outer persistence | Affected physical/device and final package/frontends; lifecycle/shutdown |
+| exfat | Installed native/container/device and admitted directory methods; settled PEFS/CryFS restrictions remain closed | Shared pilot plus encrypted exFAT Cryptomator payload/privacy/namespace/inner-and-outer persistence and native signature | Affected physical/device and final package/frontends; lifecycle/shutdown |
+| zfs | Installed native/container/device and admitted directory methods; scoped configured VC/ZFS+gocryptfs reboot | Shared pilot plus encrypted ZFS Cryptomator payload/privacy/namespace/inner-and-outer persistence | Affected physical/device and final package/frontends; broader method/layer shutdown |
 
 ## Accounted state and next actions
 
 At the post-pilot checkpoint, only base root/build pools/mounts were present. The later checkpoint additionally retains the accounted native runner dataset above; no Java, guardian, Cargo/rustc, fixture mount, MD or native session remains. Host runner lock absent. Failed/partial pilot directories, private credentials, all receipts and the protected ext4 ciphertext are intentionally retained for this owner. Temporary short directories contain closed sessions only; no path was force-removed. Existing shutdown hooks/target lists remain unchanged and activation remains absent. No reboot, force/repair, custom kernel or deep-memory operation ran.
 
-Next: use the frozen CLI/helper and the single new native image for actual encrypted ext4/UFS1/UFS2/HAMMER2/NTFS/exFAT/ZFS directory backings, caller/privacy/namespace controls and persistence. Reuse the reviewed payload/namespace harness with a small native FreeBSD mount-snapshot adapter; do not infer FreeBSD identity from Linux mountinfo. Install any privileged test CLI/helper into an identified root-controlled prefix with matching hashes before elevation. Continue real guardian/provider/core integration, diagnose a separate ext4 working copy, and then stage justified broader shutdown cohorts. Full affected remote workspace/native/package/CLI/helper/desktop validation remains required after tracks converge. No user decision is currently required; these are unfinished authorized tasks, not a scope reduction or external blocker.
+Next: diagnose the original ext4 writable-reopen failure on a separate protected copy, finish retained Cryptomator failure/device/delivery controls, and continue real guardian/provider/core integration before justified broader shutdown cohorts. Reuse the frozen binaries and single native image wherever inputs remain unchanged. Full affected remote workspace/native/package/CLI/helper/desktop validation remains required after tracks converge. No user decision is currently required; these are unfinished authorized tasks, not a scope reduction or external blocker.
