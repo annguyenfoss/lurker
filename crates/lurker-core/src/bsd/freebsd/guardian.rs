@@ -11,7 +11,7 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 const COMPONENT: &str = "/usr/local/sbin/lklfuse-host-guardian";
-const MARKER: &str = "freebsd-lkl-guardian-3";
+const MARKER: &str = "freebsd-lkl-guardian-4";
 const FRAME: usize = 512;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -225,6 +225,7 @@ impl Lease {
         if !m.is_dir() || m.uid() != owner.uid || m.mode() & 0o7777 != 0o700 {
             return Err(AppError::new("The FreeBSD guardian requires an empty private mountpoint owned by the invoking user."));
         }
+        crate::trust::trusted_runtime_directory(target.parent().ok_or_else(retained)?)?;
         let directory = registry.directory.join(format!("guardian-{}", session.id));
         fs::DirBuilder::new()
             .mode(0o700)
@@ -273,7 +274,7 @@ impl Lease {
             .try_clone()
             .map_err(|e| AppError::io("Duplicate guardian log", e))?;
         let child = Command::new(&self.component)
-            .arg("--guardian-root-v2")
+            .arg("--guardian-root-v3")
             .arg(&self.directory)
             .arg(&self.provider.path)
             .arg(&self.target)
@@ -576,7 +577,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "requires installed root-controlled native guardian3, root test ELF, idle native registry and disposable FreeBSD GELI fixtures"]
+    #[ignore = "requires installed root-controlled native guardian4, root test ELF, idle native registry and disposable FreeBSD GELI fixtures"]
     fn native_new_filesystem_owner_and_persisted_core_bootstrap() {
         use super::super::super::{Credential, Mounted};
         use crate::CreateFilesystem;
@@ -588,6 +589,13 @@ mod tests {
         assert_eq!(owner.uid, 1300);
         let registry = Registry::open().unwrap();
         assert!(registry.records().unwrap().is_empty());
+        let targets = Path::new("/var/run/lurker-core-guardian-init-20261128");
+        match fs::DirBuilder::new().mode(0o711).create(targets) {
+            Ok(()) => sync_directory(targets.parent().unwrap()).unwrap(),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (),
+            Err(e) => panic!("create root-managed init parent: {e}"),
+        }
+        crate::trust::trusted_runtime_directory(targets).unwrap();
         // keep() precedes any resource acquisition. Panic must preserve files,
         // native sessions, guardians and mounts without recursive cleanup.
         let work = tempfile::Builder::new()
@@ -658,7 +666,7 @@ mod tests {
             let credential = Credential::Keyfile(keyfile);
             let target = tempfile::Builder::new()
                 .prefix("lfbg-core-init-")
-                .tempdir_in("/tmp")
+                .tempdir_in(targets)
                 .unwrap()
                 .keep();
             // This is a newly created, unmounted underlay, before acquisition.
