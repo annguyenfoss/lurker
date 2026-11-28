@@ -1,13 +1,11 @@
 # DragonFly BSD host finish execution
 
-> Current disposition — withdrawn from the release at the user's request.
-> The custom DragonFly directory-engine/security/lifecycle work is archived under
-> `DIRECTIVES/INVENTIONS/20261128-dragonfly-directory/`. All branch-added runtime,
-> builder and native prototype/recipe integration is reverted to the handoff
-> baseline. The observations below are historical research, not active work,
-> current release support or permission to resume. Proven native disk results
-> remain separate. Retained failed resources are documented in the archive.
-
+> Current disposition — ORIGINAL GOAL ACTIVE. The user clarified that the
+> no-invention reminder and archive/revert request were side work, not a
+> cancellation of the DragonFly assignment. Archived inventions remain inactive.
+> Continue eligible upstream/OS integration and qualification; do not count
+> historical prototypes as release support or silently drop required tasks.
+> Current code/evidence reassessment is recorded at the end of this report.
 
 Branch: `host-finish-20261128-dragonflybsd`. Handoff:
 `c8148ab2010aad831da7984e3ccf965fa08d32ae` (all eleven host plans present).
@@ -1276,3 +1274,43 @@ withdrawal documentation/evidence; active product/native/builder sources still
 match the handoff baseline exactly. Failed historical CryFS resources remain
 isolated, retained and documented; this is not a clean-host or directory-support
 completion claim. The user's archive/revert request is complete.
+
+### Resumed original goal — code and evidence reassessment
+
+The user clarified after the archive side work: "resume working", "those messages
+are reminder and side work", and "assess the goal current status from code and
+testing progress and resume". The earlier statement that the directory campaign
+was superseded was my mistaken interpretation. It is corrected here. The goal
+remains active; the no-invention release boundary and inactive archive remain.
+
+Code at `c8d40415cca1f40de64b7372093ebe99db38ee69` is the restored baseline:
+`model.rs::supports_platform` and `folder.rs::supported` exclude gocryptfs,
+CryFS and Cryptomator on DragonFly. There is no current directory broker/provider,
+shared-core dispatch, package or installed frontend route for these engines.
+The archived six Rust modules were never fully integrated or qualified. Baseline
+workspace134/0/5 ignored and builder19/0 prove compilation/unit regression only.
+They do not close directory-engine tags.
+
+| Required work | Current code / actual evidence | Remaining work |
+| --- | --- | --- |
+| Native LUKS1/VeraCrypt on all five filesystems | Already qualified candidate8ca; unchanged installed product and original matrices/reboot/frontend proof | Keep closed; no new native disk campaign |
+| Go port/build and close (`GOCRYPTFS-PORT`, `DFLY-GOCRYPTFS-PORT`, `DF-GOCRYPTFS-PORT`, `NTFS-GOCRYPTFS-PORT`, `GOC-PORT`) | Historical native ABI/build, target close and recovery controls passed, but port/broker source is archived and not admitted | Review ordinary ABI/syscall adaptation separately from novel mechanisms; eligible transport, shared builder/core and installed qualification remain |
+| Native directory broker/close (`DFLY-DIRECTORY-BROKER`, `DIR-BROKER-CLOSE`) | Historical custom broker/authority implementation; newest core/terminal-proof changes unqualified and reverted | Prefer documented OS mount/normal-unmount facilities and shared lifecycle; do not reactivate custom authority framework wholesale |
+| CryFS (`CRYFS-BROKER`, `DFLY-CRYFS-CALLER`, `DF-CRYFS-CALLER`, `NTFS-CRYFS-BROKER`) | Upstream actual-user mlock EPERM; root control succeeded; patched full-engine pilots depended on the withdrawn custom allocator | No eligible upstream unprivileged locked-memory route established; keep task open, record exact provider constraint; no custom arena, disabled locking or root data-I/O fallback |
+| Cryptomator (`CRYPTOMATOR-PROVIDER`, `DFLY-CRYPTOMATOR-PROVIDER`, `DF-CRYPTOMATOR-PROVIDER`, `NTFS-CRYPTOMATOR-PROVIDER`) | Historical custom native provider/bridge/sync pilots passed; current shared build/admission still excludes DragonFly | Review released upstream/provider facilities and smallest ordinary native adaptation; complete eligible runtime/closure and installed lifecycle |
+| Five backing/product tasks (`EXT4-DIRECTORY-QUALIFICATION`, `DFLY-UFS1-DIRECTORY-QUALIFICATION`, `DF-DIRECTORY-PRODUCT`, `NTFS-DIRECTORY-QUALIFICATION`, `DIR-EXFAT-QUALIFY`) | Historical staged ext4/UFS1/HAMMER2/NTFS experiments passed, including outer reopen; no installed eligible directory-route qualification. exFAT failed harness symlink control before inner worker | Current eligible engine route first, then full backing cases, applicable devices and ordinary reboot; preserve historical receipts under their original identities |
+| Product delivery and failure/recovery | No admitted directory CLI/helper/Slint/package. Go/Cryptomator historical failed sessions separately closed; old CryFS failures still retained | Shared core/helper, builders/notices, installed frontends, wrong-credential/alias/overwrite/start/close/recovery cases and final inventory remain |
+
+Read-only resumed preflight confirms original boot1795847076.868399450 and no
+runner lock. Free bytes: root6959726592, tmp466542592, ordinary work disk1531510784.
+The exFAT disposable outer backing was normally closed in the prior verification;
+two older ext4/UFS1 outer sessions and old CryFS aliases/workers remain retained.
+The host claim was safely reacquired for this resumed goal.
+
+Immediate resumed work: inspect installed native mount_fusefs/normal unmount and
+stock public FUSE privilege checks; compare upstream platform/provider support;
+then continue only the smallest eligible integration. Generic vfs.usermount is
+not assumed to grant FUSE access: stock fuse_mount separately calls the root-only
+SYSCAP_NOMOUNT_FUSE check. No sysctl, package, kernel, mount or worker was changed
+by this source/manual review. Archived inventions remain inactive. A provider gap
+is an incomplete requirement, not permission to abandon the goal.

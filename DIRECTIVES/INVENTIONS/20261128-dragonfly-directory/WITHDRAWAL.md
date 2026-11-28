@@ -30,9 +30,10 @@ passed and its host lock is absent. `withdrawal-evidence-index.json` retains the
 final native results/log/cleanup hashes.
 
 Historical pilots and source implementations are not release support claims.
-The outstanding directory-engine campaign was superseded by the user's archive
-and revert instruction. Future work must start with an explicit new review,
-using the policy in `DIRECTIVES/INVENTIONS/README.md`.
+Correction after user clarification: archive/revert was side work; the original
+directory-engine campaign remains active. The earlier "superseded" disposition
+was an interpretation error. Continue eligible proven integration while keeping
+these unproven inventions inactive, under `DIRECTIVES/INVENTIONS/README.md`.
 
 For later integration: a checkout that never consumed the experimental series
 needs the archive/documentation commits only. Do not blindly apply the rollback
@@ -46,3 +47,10 @@ subsequent commits change documentation/evidence indexes only. Final disposition
 archive and rollback complete; no further experimental engine, provider, memory
 allocator or lifecycle work is active or queued. Retained failed host fixtures
 remain isolated and accounted in `RECOVERY.md`; this is not a claim of a clean host.
+
+The user's subsequent resume instruction restores the original goal, not blanket
+permission to reactivate this archive. Ordinary native API/ABI wrappers are to be
+assessed on their actual effect and upstream provenance, separately from the
+custom security allocator and replacement lifecycle protocol. Source samples here
+remain historical reference, including ordinary adapter context preserved with
+the connected experiment; archive membership alone is not a technical verdict.
