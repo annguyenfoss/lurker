@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read native UI authorization and compiler inputs for the bounded finish batch."""
+"""Read frozen artifact and compiler inputs for the bounded CLI finish batch."""
 import hashlib
 import json
 import os
@@ -18,15 +18,6 @@ def run(argv):
     p = subprocess.run(argv, capture_output=True, text=True, timeout=45)
     record['commands'].append({'argv': argv, 'exit': p.returncode, 'stdout': p.stdout, 'stderr': p.stderr})
     return p
-swift = '''import AppKit
-import ApplicationServices
-import Foundation
-let result: [String: Any] = ["accessibility": AXIsProcessTrusted(), "post_event": CGPreflightPostEventAccess(), "screen_capture": CGPreflightScreenCaptureAccess(), "console_uid": getuid(), "frontmost_bundle": NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""]
-print(String(data: try JSONSerialization.data(withJSONObject: result, options: [.sortedKeys]), encoding: .utf8)!)
-'''
-p = run(['/usr/bin/swift', '-e', swift])
-assert p.returncode == 0, p.stderr
-record['native_ui_preflight'] = json.loads(p.stdout)
 pristine = Path.home() / '.cache/lurker/native/folder-build/cryfs-5d0cc36785d93e12250696a3ffc928042f2e8d61'
 for args in [['git','-C',str(pristine),'status','--porcelain'], ['git','-C',str(pristine),'rev-parse','HEAD'], ['/usr/bin/xcode-select','-p'], ['/usr/bin/xcrun','--find','clang++']]:
     run(args)
@@ -36,4 +27,4 @@ run(['/usr/sbin/sysctl','-n','kern.boottime'])
 run(['/bin/df','-k','/private/tmp',str(pristine)])
 run(['/usr/bin/memory_pressure','-Q'])
 (job/'finish-preflight.json').write_text(json.dumps(record, indent=2)+'\n')
-print(json.dumps({'receipt':str(job/'finish-preflight.json'), 'native_ui_preflight':record['native_ui_preflight']}))
+print(json.dumps({'receipt':str(job/'finish-preflight.json')}))
