@@ -660,6 +660,19 @@ mod tests {
         let format =
             std::env::var("LURKER_DESKTOP_NATIVE_FORMAT").unwrap_or_else(|_| "gocryptfs".into());
         let backend = lurker_core::VolumeType::parse(&format).expect("backend name");
+        let filesystem = std::env::var("LURKER_DESKTOP_NATIVE_FILESYSTEM").ok();
+        if let Some(filesystem) = &filesystem {
+            assert!(cfg!(target_os = "linux") && !backend.is_directory());
+            lurker_core::CreateFilesystem::parse(filesystem).expect("filesystem name");
+        }
+        let evidence = |phase: &str| {
+            eprintln!(
+                "DESKTOP_STORAGE_EVENT {}",
+                serde_json::json!({
+                    "phase": phase, "filesystem": filesystem, "uid": lurker_core::effective_uid()
+                })
+            );
+        };
         assert!(backend.supports_platform(std::env::consts::OS));
         let unprivileged =
             std::env::var("LURKER_DESKTOP_NATIVE_UNPRIVILEGED").as_deref() == Ok("1");
@@ -809,6 +822,9 @@ mod tests {
                 .into(),
             );
             render(&window);
+            if let Some(filesystem) = &filesystem {
+                ui.set_create_filesystem(filesystem.as_str().into());
+            }
             ui.set_create_target_kind(
                 if physical_partition {
                     "partition"
@@ -830,6 +846,8 @@ mod tests {
             ui.set_create_size(
                 if cfg!(target_os = "dragonfly") && backend == lurker_core::VolumeType::Veracrypt {
                     "260"
+                } else if filesystem.as_deref() == Some("ufs2") {
+                    "512"
                 } else if cfg!(target_os = "linux") {
                     "256"
                 } else {
@@ -843,6 +861,7 @@ mod tests {
             ui.invoke_submit_create();
             wait();
             assert!(source.exists());
+            evidence("created");
             assert_eq!(ui.get_create_passphrase(), "");
             ui.set_current_view("manage".into());
             render(&window);
@@ -872,6 +891,30 @@ mod tests {
                 ui.invoke_submit_mount();
                 wait();
                 assert_eq!(ui.get_mount_passphrase(), "");
+                if let Some(filesystem) = &filesystem {
+                    let observed = std::process::Command::new("findmnt")
+                        .args(["--noheadings", "--output", "FSTYPE", "--mountpoint"])
+                        .arg(&mountpoint)
+                        .output()
+                        .unwrap();
+                    assert!(observed.status.success());
+                    let observed = String::from_utf8(observed.stdout).unwrap();
+                    assert!(
+                        match filesystem.as_str() {
+                            "ntfs" => matches!(observed.trim(), "ntfs" | "ntfs3"),
+                            "ufs2" => observed.trim() == "fuse.ufs",
+                            _ => observed.trim() == filesystem,
+                        },
+                        "requested {filesystem}, mounted {observed}"
+                    );
+                    eprintln!(
+                        "DESKTOP_STORAGE_EVENT {}",
+                        serde_json::json!({
+                            "phase": "mounted", "filesystem": filesystem, "uid": uid,
+                            "fstype": observed.trim(), "mountpoint": mountpoint
+                        })
+                    );
+                }
                 if unprivileged {
                     let volumes = state.active_volumes.lock().unwrap();
                     let volume = volumes
@@ -895,12 +938,15 @@ mod tests {
                     .expect("own native session listed");
                 ui.invoke_unmount_volume(index as i32);
                 wait();
-                assert!(!state
-                    .active_volumes
-                    .lock()
-                    .unwrap()
-                    .iter()
-                    .any(|volume| owns_volume(volume)));
+                assert!(
+                    !state
+                        .active_volumes
+                        .lock()
+                        .unwrap()
+                        .iter()
+                        .any(|volume| owns_volume(volume))
+                );
+                evidence("closed");
             };
             mount(true);
             if !backend.is_directory() && !cfg!(target_os = "macos") {
@@ -930,12 +976,44 @@ mod tests {
             std::io::Write::write_all(&mut file, &payload).unwrap();
             file.sync_all().unwrap();
             drop(file);
+            evidence("payload_written");
             unmount();
             mount(false);
             assert_eq!(
                 std::fs::read(mountpoint.join("payload.bin")).unwrap(),
                 payload
             );
+            if filesystem.is_some() {
+                let mut file = std::fs::OpenOptions::new()
+                    .append(true)
+                    .open(mountpoint.join("payload.bin"))
+                    .unwrap();
+                file.write_all(b"desktop persisted append\n").unwrap();
+                file.sync_all().unwrap();
+                drop(file);
+                let mut second = std::fs::File::create(mountpoint.join("second.txt")).unwrap();
+                second.write_all(b"desktop new file\n").unwrap();
+                second.sync_all().unwrap();
+                drop(second);
+                std::fs::File::open(&mountpoint)
+                    .unwrap()
+                    .sync_all()
+                    .unwrap();
+                evidence("payload_appended");
+                unmount();
+                mount(false);
+                let mut expected = payload.clone();
+                expected.extend_from_slice(b"desktop persisted append\n");
+                assert_eq!(
+                    std::fs::read(mountpoint.join("payload.bin")).unwrap(),
+                    expected
+                );
+                assert_eq!(
+                    std::fs::read(mountpoint.join("second.txt")).unwrap(),
+                    b"desktop new file\n"
+                );
+                evidence("payload_verified");
+            }
             unmount();
         }));
         // Prefer the listed source identity. Linux native rows expose only the
@@ -957,6 +1035,7 @@ mod tests {
             std::panic::resume_unwind(failure);
         }
         std::fs::remove_dir_all(&fixture).unwrap();
+        evidence("fixture_removed");
     }
 
     #[test]
