@@ -1,0 +1,147 @@
+{
+  "suite": "freebsd-installed-guardian05-file-and-owned-device-products",
+  "privilege_route": "login caller; install verified CLI/helper under root prefix; actual GELI/private VeraCrypt and external native guardian05",
+  "stages": [
+    {
+      "name": "workspace-check",
+      "commands": [
+        [
+          "env",
+          "CARGO_HOME=/srv/lurker-fresh-20261127/cargo-home",
+          "CARGO_TARGET_DIR=/srv/lurker-fresh-20261127/cache/cargo/2cdf04fe079cd0fda5b5/target",
+          "CARGO_PROFILE_DEV_DEBUG=0",
+          "CARGO_INCREMENTAL=0",
+          "CARGO_BUILD_JOBS=2",
+          "cargo",
+          "check",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ]
+      ],
+      "timeout": 1800
+    },
+    {
+      "name": "workspace-test",
+      "commands": [
+        [
+          "env",
+          "LURKER_UI_SNAPSHOT_DIR=/srv/lurker-fresh-20261127/host-finish-20261128-desktop-filesystem-01",
+          "CARGO_HOME=/srv/lurker-fresh-20261127/cargo-home",
+          "CARGO_TARGET_DIR=/srv/lurker-fresh-20261127/cache/cargo/2cdf04fe079cd0fda5b5/target",
+          "CARGO_PROFILE_DEV_DEBUG=0",
+          "CARGO_INCREMENTAL=0",
+          "CARGO_BUILD_JOBS=2",
+          "cargo",
+          "test",
+          "--workspace",
+          "--locked",
+          "--offline"
+        ]
+      ],
+      "timeout": 1800
+    },
+    {
+      "name": "cli-helper-build",
+      "commands": [
+        [
+          "env",
+          "CARGO_HOME=/srv/lurker-fresh-20261127/cargo-home",
+          "CARGO_TARGET_DIR=/srv/lurker-fresh-20261127/cache/cargo/2cdf04fe079cd0fda5b5/target",
+          "CARGO_PROFILE_DEV_DEBUG=0",
+          "CARGO_INCREMENTAL=0",
+          "CARGO_BUILD_JOBS=2",
+          "cargo",
+          "build",
+          "-p",
+          "lurker-cli",
+          "-p",
+          "lurker-helper",
+          "--locked",
+          "--offline"
+        ]
+      ],
+      "timeout": 1200
+    },
+    {
+      "name": "snapshot-tool",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/snapshot-controls.py"
+        ]
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "installed-geli-files",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/guardian-product.py",
+          "--attempt",
+          "7",
+          "--backend",
+          "geli",
+          "--candidate-id",
+          "7",
+          "--install-candidate"
+        ]
+      ],
+      "timeout": 3600
+    },
+    {
+      "name": "installed-veracrypt-files",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/guardian-product.py",
+          "--attempt",
+          "8",
+          "--backend",
+          "veracrypt",
+          "--candidate-id",
+          "7"
+        ]
+      ],
+      "timeout": 3600
+    },
+    {
+      "name": "installed-geli-devices",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/guardian-product.py",
+          "--attempt",
+          "9",
+          "--backend",
+          "geli",
+          "--candidate-id",
+          "7",
+          "--device-plan",
+          "/var/run/lurker-host-finish-device-plan-20261128-01.json"
+        ]
+      ],
+      "timeout": 3600
+    },
+    {
+      "name": "installed-veracrypt-devices",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/guardian-product.py",
+          "--attempt",
+          "10",
+          "--backend",
+          "veracrypt",
+          "--candidate-id",
+          "7",
+          "--device-plan",
+          "/var/run/lurker-host-finish-device-plan-20261128-01.json"
+        ]
+      ],
+      "timeout": 3600
+    }
+  ],
+  "artifacts": []
+}
