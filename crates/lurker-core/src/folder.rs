@@ -1229,6 +1229,8 @@ fn mount_inner(
     }
     #[cfg(target_os = "freebsd")]
     let boot_id = freebsd_boot_id()?;
+    #[cfg(target_os = "dragonfly")]
+    let dragonfly = Some(dragonfly::binding(&source, &mountpoint)?);
     let dir = runtime
         .path
         .join(format!("session-{}-{}", std::process::id(), nonce()));
@@ -1238,8 +1240,6 @@ fn mount_inner(
     let managed = if c.volume_type == VolumeType::Cryptomator { Some(managed::Lease::new()?) } else { None };
     #[cfg(target_os = "freebsd")]
     let managed_underlay = if managed.is_some() { Some(Identity::read(&mountpoint)?) } else { None };
-    #[cfg(target_os = "dragonfly")]
-    let dragonfly = Some(dragonfly::binding(&source, &mountpoint)?);
     let mut session = Session {
         schema: SCHEMA,
         backend: c.volume_type,

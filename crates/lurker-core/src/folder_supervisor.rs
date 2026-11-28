@@ -192,7 +192,17 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
     }
     let mut command = backend_command(session.backend, &executable);
     #[cfg(target_os = "dragonfly")]
-    let mut native = dragonfly::prepare(&session, &mut command, &mut args)?;
+    let mut native = match dragonfly::prepare(&session, &mut command, &mut args) {
+        Ok(held) => held,
+        Err(error) => {
+            // No backend or native mount has been started. Preserve a failed
+            // result so the frontend can retire this unmounted startup after
+            // observing this monitor's exit, as it does for spawn failures.
+            write_record(&dir, "backend-result.json", &BackendResult { code: None, signal: None,
+                closed_ack: false, diagnostic: "Native source/target preparation refused before engine startup.".into() })?;
+            return Err(error);
+        }
+    };
     command
         .args(args)
         .stdout(Stdio::piped())
