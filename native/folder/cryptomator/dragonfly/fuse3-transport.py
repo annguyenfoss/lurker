@@ -39,7 +39,11 @@ def main():
         run(["/usr/bin/cc","-std=gnu11","-O2","-Wall","-Wextra","-Werror","-D_FILE_OFFSET_BITS=64",
              "-I/usr/local/include/fuse3","-I"+str(native),here/"fuse3-transport.c","-L/usr/local/lib","-lfuse3","-o",binary])
         result["binary_sha256"]=sha(binary)
-        result["control"]=json.loads(run([binary]))
+        output=run([binary])
+        records=[json.loads(line) for line in output.splitlines() if line.startswith("{")]
+        if len(records)!=1 or "status" not in records[0]:
+            raise RuntimeError("one structured native prerequisite result required")
+        result["control"]=records[0]
         result["dependency_resolution"]=run(["/usr/bin/ldd",binary])
         result["status"]=result["control"]["status"]
     finally:
