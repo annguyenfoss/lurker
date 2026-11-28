@@ -19,6 +19,7 @@ import pty
 import pwd
 import re
 import select
+import shutil
 import signal
 import sqlite3
 import subprocess
@@ -94,6 +95,17 @@ def file_hash(path):
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def administrator_executable(path):
+    path = Path(path).resolve(strict=True)
+    if not path.is_file() or not os.access(path, os.X_OK):
+        raise ValueError("Native authorization requires an executable: " + str(path))
+    for entry in [path, *path.parents]:
+        metadata = entry.stat()
+        if metadata.st_uid != 0 or metadata.st_mode & 0o022:
+            raise ValueError("Native authorization requires administrator-owned paths: " + str(entry))
+    return path
 
 
 def validate_full_storage(parser, options):
@@ -408,6 +420,7 @@ class Suite:
                        "architecture": platform.machine(), "binary": str(options.binary),
                        "binary_sha256": file_hash(options.binary), "source_commit": options.commit,
                        "root": str(self.root), "privilege_route": "unprivileged" if options.unprivileged else "native",
+                       "native_folder_authorization": options.native_folder_authorization,
                        "started": time.time(), "cases": [],
                        "limitations": ["No VM shutdown/fault injection, dependency audit, keyfile, full-home or desktop qualification in this suite"]}
         atomic_json(self.root / "owner.json", {"schema": SCHEMA, "pid": os.getpid(), "uid": os.geteuid(), "created": time.time()})
@@ -421,6 +434,8 @@ class Suite:
         args = [str(self.options.binary), "--color=never", action, "--type", kind]
         if self.options.unprivileged:
             args.append("--unprivileged")
+        if self.options.native_folder_authorization and action != "create":
+            args = [str(self.options.native_folder_sudo), "-n", "--", *args]
         return args + list(map(str, operands))
 
     def cli(self, args, expected=True, password=None):
@@ -896,6 +911,8 @@ def parse_args(argv=None):
                         help="Select the DragonFly VeraCrypt create profile. FAT32 tests synced ASCII files.")
     parser.add_argument("--native-dismount", action="store_true",
                         help="Exercise recovery after a native unmount of the owned DragonFly VeraCrypt fixture")
+    parser.add_argument("--native-folder-authorization", action="store_true",
+                        help="Authorize DragonFly Go mount/close with sudo -n; create and payload stay in the login session")
     parser.add_argument("--root", default="/tmp", help="Existing parent; a new private child is always allocated")
     parser.add_argument("--size-gb", default="0.25")
     parser.add_argument("--timeout", type=float, default=240)
@@ -924,6 +941,17 @@ def parse_args(argv=None):
     options.binary = options.binary.resolve()
     if not options.binary.is_file() or not os.access(options.binary, os.X_OK):
         parser.error("--binary must name an existing executable artifact")
+    if options.native_folder_authorization:
+        if platform.system() != "DragonFly" or options.backend != "gocryptfs" or os.geteuid() == 0:
+            parser.error("--native-folder-authorization requires DragonFly Go tests as the login user")
+        try:
+            options.binary = administrator_executable(options.binary)
+            sudo = shutil.which("sudo", path="/usr/local/bin:/usr/bin:/bin")
+            if not sudo:
+                raise ValueError("sudo is required for the selected native folder test route")
+            options.native_folder_sudo = administrator_executable(sudo)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
     if options.payload:
         options.payload = options.payload.resolve()
         if not options.payload.is_dir():

@@ -45,6 +45,25 @@ class HarnessTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     harness.parse_args([*args[:-1], "gocryptfs"])
 
+    def test_native_folder_authorization_is_explicit_and_uses_only_trusted_programs(self):
+        with mock.patch.object(harness.platform, "system", return_value="DragonFly"):
+            plain = harness.Suite(self.options())
+            self.assertEqual(plain.args("mount")[0], str(self.binary))
+            with self.assertRaises(SystemExit):
+                self.options("--native-folder-authorization")
+            with mock.patch.object(harness, "administrator_executable", side_effect=lambda p: Path(p)) as trusted, \
+                 mock.patch.object(harness.shutil, "which", return_value="/usr/local/bin/sudo"):
+                suite = harness.Suite(self.options("--native-folder-authorization"))
+            self.assertEqual(trusted.call_args_list, [mock.call(self.binary), mock.call("/usr/local/bin/sudo")])
+        self.assertEqual(suite.args("create")[0], str(self.binary))
+        for action in ["mount", "unmount", "session-close"]:
+            self.assertEqual(suite.args(action)[:4], ["/usr/local/bin/sudo", "-n", "--", str(self.binary)])
+        with self.assertRaisesRegex(ValueError, "administrator-owned"):
+            harness.administrator_executable(self.binary)
+        for system in ["Linux", "FreeBSD", "OpenBSD", "NetBSD", "Darwin"]:
+            with mock.patch.object(harness.platform, "system", return_value=system), self.assertRaises(SystemExit):
+                self.options("--native-folder-authorization")
+
     def test_root_firefox_routes_native_bsd_backends_to_the_doas_user(self):
         args = ["--binary", str(self.binary), "--firefox", str(self.binary), "--backend"]
         account = mock.Mock(pw_uid=1300, pw_gid=1400)
