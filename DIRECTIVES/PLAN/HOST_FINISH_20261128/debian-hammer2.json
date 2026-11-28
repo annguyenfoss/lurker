@@ -1,0 +1,10 @@
+{
+  "suite": "debian-host-finish-installed-hammer2-7.3",
+  "privilege_route": "login-user-installed-cli-and-helper",
+  "inner_filesystem": "hammer2",
+  "stages": [
+    {"name": "hammer2-scopes", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-cases.py", "hammer2", "--run", "hammer2-installed-1"]], "timeout": 1200},
+    {"name": "layered-reopen", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-reopen-scopes.py", "hammer2-installed-1"]], "timeout": 600}
+  ],
+  "artifacts": []
+}
