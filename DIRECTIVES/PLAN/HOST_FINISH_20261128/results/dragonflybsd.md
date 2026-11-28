@@ -268,3 +268,46 @@ FreeBSD's shared behavior owner has explicitly approved DragonFly-only admission
 and cfg dispatch hunks after the native pilot, preserving FreeBSD managed
 lifecycle/provider contracts. The agreement is in its shared status file's
 `dependency_responses`; no uncommitted peer overlay was consumed.
+
+## Native pathname-close and CryFS allocator controls
+
+The public native unmount interface accepts a pathname, with no MNT_BYFSID or
+descriptor-based equivalent in the matching native headers/source. The ordinary
+held-cwd control (`c88ac7db2a7dfddc5a1f23877ab6090dac539192`) opens the mounted
+root, checks its native FSID, forks a native helper, closes the parent's duplicate
+before a pipe barrier releases the child, then tries `fchdir`, close, and
+`unmount(".", 0)`. Build run `20261128T081959Z-d0abd3f9` passed with Werror;
+pilot `20261128T082036Z-277c9ef1`, harness
+`d4ca63088c40d372a3bd8984bfbe4e554e53969f`, reproduced EBUSY even without an
+external busy worker. Its protected-path fallback completed all three normal
+closes with worker/broker exit0 and all payload hashes intact. No forced close,
+kernel modification or debugger was used. This is a failed alternative close
+primitive, not arbitrary user-path safety proof. The receipt is preserved at
+`cases/20261128T082036Z-277c9ef1/receipt.json` in private evidence. The user was
+asked whether app-managed protected targets are acceptable for the DragonFly
+product; that decision remains pending. Independent engine work continues.
+
+CryFS native dummy-key arena source
+`1526f1b615fe501e5e2c5b5a1388e7417420e307` passed run
+`20261128T083527Z-e3c3a82c` on the unchanged stock host cohort. The control
+binary SHA-256 is
+`7f3553fad68af26d2d5ad3a13c3c3aba56b4679ca4134962bf5c83c095171b8b`;
+only its verified administrator-controlled installed copy was elevated.
+Native caller UID/EUID1300 still reproduces `mlock` EPERM1. The candidate
+locks/touches an empty guarded, non-core, non-inherited 1MiB arena as root,
+permanently drops real/effective/saved UID/GID and supplementary groups to1300,
+refuses root regain and permits key allocation only after that drop. Dummy-key
+controls prove full-page wipe before reuse, bad-size/double-free refusal,
+hard exhaustion without heap fallback, 800 concurrent allocation/release cycles,
+live-allocation close refusal, fork refusal before child creation (exit78),
+and final unmapping after a locked wipe. All checks passed; the runner's generic
+Rust test counter is0 because these are native C assertions, not Rust tests.
+Full command identities/logs and control JSON are retained under
+`cases/20261128T083527Z-e3c3a82c/`.
+
+This does not yet prove actual CryFS key lifetimes, its complete no-fork path,
+confinement or caller-owned mounted I/O. Source review identifies the upstream
+`UnswappableAllocator` as the key-storage seam and public libfuse2 channel
+construction plus non-unmounting `fuse_destroy` as eligible transport interfaces.
+Actual engine integration and live native qualification remain open. No
+filesystem task tag or host assignment is marked complete.
