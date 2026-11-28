@@ -269,7 +269,8 @@ def main():
             env = dict(os.environ, LURKER_DESKTOP_NATIVE_TEST="1", LURKER_DESKTOP_NATIVE_ROOT=str(backing),
                 LURKER_DESKTOP_NATIVE_HELPER=str(candidate / "Contents/MacOS/lurker-helper"),
                 LURKER_DESKTOP_NATIVE_FORMAT=backend, LURKER_DESKTOP_NATIVE_EXPECT_UID="501",
-                LURKER_DESKTOP_NATIVE_PAYLOAD_DIR=str(args.payload_dir))
+                LURKER_DESKTOP_NATIVE_PAYLOAD_DIR=str(args.payload_dir),
+                LURKER_DESKTOP_NATIVE_RETAIN_CLOSED_FIXTURE="1")
             env.pop("LURKER_DESKTOP_NATIVE_FILESYSTEM", None)
             value = run([test, "--ignored", "--exact", "tests::native_gui_callbacks_create_mount_reopen_and_unmount",
                          "--nocapture", "--test-threads=1"], timeout=600, env=env)
@@ -280,7 +281,11 @@ def main():
             lines = value.stderr.decode(errors="replace").splitlines()
             for name, wanted in hashes.items():
                 assert any(line.startswith(wanted + "  ") and line.endswith("/" + name) for line in lines)
-            result["desktop_callback"] = {"status": "passed", "test_binary": str(test), "sha256": digest(test),
+            retained = [line.removeprefix("normally closed native GUI fixture retained: ") for line in lines
+                        if line.startswith("normally closed native GUI fixture retained: ")]
+            assert len(retained) == 1 and Path(retained[0]).parent == backing
+            assert Path(retained[0]).is_dir() and not (Path(retained[0]) / "mount").is_mount()
+            result["desktop_callback"] = {"retained_closed_fixture": retained[0], "status": "passed", "test_binary": str(test), "sha256": digest(test),
                 "five_payload_sha256": hashes, "ciphertext_backing": result["backing_native"]}
             save()
         run(["/sbin/umount", backing])

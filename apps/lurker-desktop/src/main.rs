@@ -1033,18 +1033,12 @@ mod tests {
             eprintln!("retained native GUI fixture: {}", fixture.display());
             std::panic::resume_unwind(failure);
         }
-        // Use Darwin's ordinary recursive removal for this disposable test
-        // directory after every encrypted session has normally closed. The
-        // macFUSE ext4 backing rejects Rust's recursive remover with ENOTEMPTY
-        // even when native enumeration is empty; /bin/rm -r succeeds normally.
-        if cfg!(target_os = "macos") {
-            assert!(std::process::Command::new("/bin/rm")
-                .arg("-r")
-                .arg(&fixture)
-                .status()
-                .unwrap()
-                .success());
-            assert!(!fixture.exists());
+        if std::env::var_os("LURKER_DESKTOP_NATIVE_RETAIN_CLOSED_FIXTURE").as_deref()
+            == Some(std::ffi::OsStr::new("1"))
+        {
+            // Keep normally closed encrypted test data for the host controller's
+            // evidence inventory, like the corresponding CLI fixture harness.
+            eprintln!("normally closed native GUI fixture retained: {}", fixture.display());
         } else {
             std::fs::remove_dir_all(&fixture).unwrap();
         }

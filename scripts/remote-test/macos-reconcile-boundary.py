@@ -9,7 +9,7 @@ import subprocess
 
 assert os.getuid() == os.geteuid() == 501
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--fixture", choices=["lurker-boundary-ext4-x61hjymq", "lurker-boundary-ext4-dxdvl8zd"], required=True)
+parser.add_argument("--fixture", choices=["lurker-boundary-ext4-x61hjymq", "lurker-boundary-ext4-dxdvl8zd", "lurker-boundary-ext4-g1v822k1"], required=True)
 args = parser.parse_args()
 root = Path("/private/tmp") / args.fixture
 old = json.loads((root / "result.json").read_text())

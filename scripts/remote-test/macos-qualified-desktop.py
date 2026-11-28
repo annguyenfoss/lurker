@@ -72,7 +72,7 @@ for relative, digest in manifest["rust_ui_source_inputs"].items():
         run(["/usr/bin/patch", "--batch", "--forward", "-o", expected, original, patch])
         assert sha(expected) == sha(tree / relative)
         record["test_only_source_correction"] = {"patch": str(patch), "sha256": sha(patch),
-            "scope": "Only the disposable native test fixture cleanup after successful session closes; production callbacks and shipped bytes unchanged"}
+            "scope": "Only optional retention of the normally closed disposable test fixture for evidence; production callbacks and shipped bytes unchanged"}
 verify_frozen()
 if not args.prepare_backing_tests:
     # Launch the actual delivered winit/software-rendered desktop, with no storage
