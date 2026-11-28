@@ -981,3 +981,33 @@ administrator-controlled paths, and permits the same backing/helper/recovery
 controllers to target the real installed prefix. Its native unittest passed,
 including rejection of a modified helper. This does not change the frozen
 product binaries or manufacture a development manifest for an installed package.
+
+
+Commit `c6b2d27021ae6d90b9766f4f0499c2e09721ef4f` extends the capacity comparison
+to every mount in the five-backing controller. Its native regression test passed
+one test with three cases: the corrected UFS1 page count is accepted; the actual
+historical doubled capacity and an excessive rounding discrepancy are refused.
+These controls do not constitute execution of the pending installed matrix.
+
+The full-desktop notice review found that the stager omitted standalone notices
+for its embedded Inter Tight and JetBrains Mono fonts. Commit
+`2e7b2a49551a5a028383ebbbf2501365880508e8` adds the unchanged pinned upstream texts,
+their provenance and conditional desktop-package staging. All seven TTFs match
+the source being compiled; their copyright metadata matches the supplied notices.
+Native controls passed: 59 staging, 6 BSD-package, 8 archive and 19 build-controller
+tests (92 total, zero failed). Evidence is in
+`validation/full-product-release-20261129/`, manifest SHA-256
+`19e5a157128b69fad5088af94c67be3822303cb5c62996f8c24954eb35b52e14`.
+The original 919 release job remains in progress and is preserved. Before any
+installation, build/package the notice-corrected 2e7 revision using the existing
+compiler cache and unchanged verified Go artifact. No installed-package or
+installed-desktop pass is claimed for either revision yet.
+
+A private read-only archive preserved 428 protected journal entries and process/
+boot/mount observations, excluding mounted aliases before stat or traversal.
+The same 14 old retained mount rows remain among 28 total native rows. Skipped
+paths are explicit; this is not a complete storage backup or a close receipt.
+Archive SHA-256 is
+`ab3aec05b4981edad2a57767ab2215cd36fbfa4207cfeb0c92adf38aaa14123c`;
+receipt `validation/retained-resources-20261129/20261128T221303Z-receipt.json`.
+The ordinary X11 automation prerequisite is installed for actual window testing.
