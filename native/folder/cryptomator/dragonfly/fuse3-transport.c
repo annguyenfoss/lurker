@@ -17,7 +17,7 @@
 #include <unistd.h>
 
 #define CHECK(c) do {if(!(c)){fprintf(stderr,"FUSE3 check failed line %d errno %d\n",__LINE__,errno);exit(1);}}while(0)
-struct observation {int fd,reads,writes,initialized,destroyed;unsigned major,minor;};
+struct observation {int fd,reads,writes,initialized,destroyed,device_eof;unsigned major,minor;};
 static ssize_t receive_bytes(int fd,void *data,size_t size,void *userdata) {
     struct observation *o=userdata;CHECK(o && fd==o->fd);o->reads++;
     ssize_t got;do {got=read(fd,data,size);}while(got<0 && errno==EINTR);
@@ -27,6 +27,7 @@ static ssize_t receive_bytes(int fd,void *data,size_t size,void *userdata) {
         CHECK(header.len==(uint32_t)got && header.opcode==FUSE_INIT &&
               got==(ssize_t)(sizeof(header)+sizeof(struct fuse_init_in)));
     }
+    if(!got && o->device_eof) {errno=ENODEV;return -1;}
     return got;
 }
 static ssize_t send_bytes(int fd,struct iovec *iov,int count,void *userdata) {
@@ -39,10 +40,11 @@ static void initialized(void *userdata,struct fuse_conn_info *conn) {
 }
 static void destroyed(void *userdata) {struct observation *o=userdata;CHECK(o);o->destroyed++;}
 
-int main(void) {
+int main(int argc,char **arguments) {
     CHECK(getuid()==1300 && geteuid()==1300);
+    CHECK(argc==1 || (argc==2 && !strcmp(arguments[1],"--device-eof")));
     int endpoints[2];CHECK(socketpair(AF_UNIX,SOCK_SEQPACKET,0,endpoints)==0);
-    struct observation seen={.fd=endpoints[0]};
+    struct observation seen={.fd=endpoints[0],.device_eof=argc==2};
     char *argv[]={"dfly-fuse3-transport",NULL};
     struct fuse_args args=FUSE_ARGS_INIT(1,argv);
     struct fuse_lowlevel_ops operations={.init=initialized,.destroy=destroyed};
@@ -77,15 +79,18 @@ int main(void) {
     CHECK(seen.initialized==1 && seen.reads==1 && seen.writes==1 && seen.major==7 && seen.minor==FUSE_KERNEL_MINOR_VERSION);
     close(endpoints[1]);
     int loop=fuse_session_loop(session);
-    CHECK(loop==0); // No mount existed: zero loop exit alone is not close proof.
+    CHECK(loop==(seen.device_eof ? 0 : -EIO));
+    // Mapping endpoint end to the documented device indication yields zero
+    // even though no mount existed. Zero loop exit is not unmount authority.
     fuse_session_destroy(session);fuse_opt_free_args(&args);
     errno=0;CHECK(fcntl(endpoints[0],F_GETFD)==-1 && errno==EBADF && seen.destroyed==1);
     printf("{\"status\":\"passed-native-fuse3-custom-io-controls\",\"uid\":%u,\"euid\":%u,"
            "\"custom_io_size\":%zu,\"read_offset\":%zu,\"writev_offset\":%zu,\"clone_fd_offset\":%zu,"
            "\"native_kernel_minor\":%u,\"observed_request_minor\":%u,\"reply_minor\":%u,\"reply_body_bytes\":%zu,"
            "\"zero_id_preserved\":true,\"destroy_once\":true,\"owned_descriptor_closed\":true,"
-           "\"unmounted_peer_eof_loop_exit\":%d,\"mounted_provider_qualified\":false}\n",
+           "\"unmounted_peer_eof_loop_exit\":%d,\"device_eof_mapping\":%s,\"mounted_provider_qualified\":false}\n",
            getuid(),geteuid(),sizeof(io),offsetof(struct fuse_custom_io,read),offsetof(struct fuse_custom_io,writev),
-           offsetof(struct fuse_custom_io,clone_fd),FUSE_KERNEL_MINOR_VERSION,seen.minor,result.minor,sizeof(result),loop);
+           offsetof(struct fuse_custom_io,clone_fd),FUSE_KERNEL_MINOR_VERSION,seen.minor,result.minor,sizeof(result),loop,
+           seen.device_eof ? "true" : "false");
     return 0;
 }
