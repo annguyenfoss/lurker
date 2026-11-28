@@ -1,30 +1,94 @@
-# macOS host finish — strict validation continuation
+# macOS host finish — completed within the CLI-only scope
 
-The user requested completion of the stricter follow-up validation identified by
-read-only review. Seven named tasks retain their completed scoped results;
-BTRFS-QUALIFICATION and MAC-XFS-INSTALLED await actual shipped release-desktop
-storage workflows, and CRYFS-EXFAT-EIO awaits a source-pristine comparator.
-The earlier CLI/backend/callback passes below remain valid; their original
-blanket completion claim did not establish those stricter boundaries.
+The current user instruction is: “testing the desktop app is OUT of scope.
+only need to test cli”. That instruction supersedes the earlier desktop
+qualification wording for this completion batch. All ten named tasks are
+accounted for within that CLI scope; no required CLI work remains. Actual
+release-desktop storage interaction was not performed and is not a pending gate.
+Earlier helper/callback results remain historical integration evidence.
 No capability rating was changed. Buran was never rebooted or shut down.
 
-Continuation preflight `20261128T141242Z-220b0d28` verifies the frozen bundle is
-unchanged, the original boot remains current, no runner/storage job is active,
-and only the six already-inventoried negative guardians remain. Native UI access
-reports Accessibility/event posting/screen capture denied. A separately prepared,
-administrator-owned external UI tool is installed at
-`/usr/local/libexec/lurker-qualification/release-ui-20261128/Lurker Release UI Qualification.app`;
-run `20261128T141437Z-c2a95bbb` compiled/signed/launched it and confirmed the same
-permission boundary. The user has been asked to enable its ordinary macOS
-permissions; no privacy database, boot or security policy was altered.
-A pristine pinned CryFS build is running as `20261128T141614Z-ca8ad6d4`, with
-external LLVM19 and pkg-config selection, without changing upstream source.
-The sections below record the preceding completed host batch and its limits.
+## CLI-only closing validation
+
+The literal unmodified-upstream CryFS comparison is now complete. Run
+`20261128T141614Z-ca8ad6d4`, source
+`a1a825134b5096475fef3ef2f9aa4eedc0d9ede5` (full source identity is also recorded
+in its runner result), built CryFS 1.0.3 at upstream revision
+`5d0cc36785d93e12250696a3ffc928042f2e8d61` with **zero source patches**.
+All **1,487 tracked files**, including recursive submodule inputs, have identical
+SHA-256 inventories before and after the build; Git's tracked diff is empty.
+This includes the unchanged `Fuse.cpp`, CMake files and `IdWrapper.h` that the
+older comparator had adapted.
+
+The already-installed LLVM 19.1.7 compiler and its libc++19 headers avoid the
+newer compiler/header compatibility changes. The normal external pkg-config
+search path selects the same installed FUSE-T 1.2.9 runtime using a byte-identical
+copy of `fuse-t.pc` named `fuse.pc`; upstream source/CMake remain untouched.
+Locked Conan dependencies are reused. The executable links the native system
+libc++ runtime, installed libomp and the same FUSE-T library; compiler flags,
+source inventories, dependencies and actual loader paths are retained. This is
+a Buran-native control, not an older-macOS compatibility or shipping claim.
+Pristine upstream executable SHA-256:
+`0c800df4e05c7479be3af6c612a3c7afc5f73b0e5d22e0580963ad80fc3946b2`.
+The frozen application and all shipped engine bytes remain unchanged.
+
+Run `20261128T142131Z-9e3541b6` passed the same-backing comparison:
+
+- Corrected installed CLI: all **15 namespace/syscall operations return 0**.
+- Literal pristine upstream engine: mkdir returns 0; each chmod 0755/0700/0755
+  returns EIO 5. The other twelve operations return 0. Its actual log traces the
+  assertion through `DirEntryList::setMode`, `FilesystemImpl::chmod`, the unchanged
+  FUSE callback and `libfuse-t-1.2.9`.
+- Both routes preserve protected hashes and deleted-name absence after normal
+  reopen. Both direct engine children exit 0 and the actual backing driver
+  exits 0 after ordinary unmount. This is an expected-negative upstream control
+  paired with a successful corrected CLI, not an upstream success claim.
+
+The final fixture is `/private/tmp/lurker-boundary-exfat-1_z3gitp`, normally
+closed. The preceding run `20261128T142018Z-194dc37e` reached the same actual
+outcomes and normal exits, then failed its wrapper's route-name assertion:
+its explicit upstream engine had been labeled `direct-packaged-engine`.
+Original failed runner/log/receipt remain preserved; commit
+`1b1355d87f752fcedbc8a70d5d4363e428c644bd` (full identity in runner metadata) corrects only that diagnostic
+label before the successful fresh rerun. Its normally closed earlier fixture
+is `/private/tmp/lurker-boundary-exfat-95j5qq8n`.
+
+Final run `20261128T142243Z-7ecef2bb` passes the CLI-only finish audit, checking
+all frozen installed bundle hashes/symlinks, root protection, strict signatures,
+unchanged earlier XFS/Btrfs/APFS/ext4/exFAT CLI receipts, the pristine comparison,
+empty owned mount/crypto/session inventories and restored native prerequisite.
+Earlier four-open/five-payload/refusal/recovery CLI passes remain valid under
+the exact unchanged product identities. No new Cargo run is needed for these
+Python-only harness/documentation changes; the frozen product's workspace
+check and 161/0/12 remain recorded below. The six intentional negative guardians
+still match their authenticated PID/birth/sticky-error/actual-worker-exit records.
+Boot remains `1795846978.652740`.
+
+The earlier UI authorization preflight reported denied permissions. The user
+then excluded desktop testing, so no permission or security setting was changed.
+The unused administrator-installed UI tool was removed in stage
+`remove-unused-ui-tool` of run `20261128T142018Z-194dc37e`; its temporary source
+helpers were removed in commit `5dcb55288e8110b2c4c77e462b88f973428de4e6`. No UI permission or desktop test is
+required to finish the clarified scope.
+
+Closing evidence under the same private root:
+`pristine-cryfs-build.json`, `pristine-cryfs-comparison.json`,
+`cli-finish-audit.json`, `cli-finish-post-run.json` and
+`cli-finish-evidence-manifest.json`. The additional archive
+`cli-finish-evidence.tgz` contains **76 individually SHA-verified files**,
+SHA-256 `a81ed6ea0d3c49653364595db613824fd98daa342006d70f85790e8f6ed7a05e`.
+It preserves the unchanged-source build/compiler/loader inventories, native
+control logs, original route-label assertion and UI-tool removal. Raw images,
+password files and binaries are excluded. The original evidence archives and
+failed receipts below are preserved with their original identities.
+
+## Original frozen delivery and host evidence
 
 Branch: `host-finish-20261128-macos`.
 Handoff: `c8148ab2010aad831da7984e3ccf965fa08d32ae`.
 Frozen product source: `b1219d28fd90bbc26c0c20378fe27fc66efd34df`.
-Final audit source: `12e7e3a720c2d0060f498ef6cac162e6c26ac2c8`.
+Original installed audit source: `12e7e3a720c2d0060f498ef6cac162e6c26ac2c8`.
+CLI-only closing audit source: `984046111ecf4fc0eb92adaf13b2afc5e3538b30`.
 The final report commit is the commit introducing this completed report; all
 product changes are ancestors of the frozen product source. Later Rust edits
 are confined to the ignored native GUI test's optional artifact retention.
@@ -35,10 +99,10 @@ No merge to main, push, public signing or publication was performed.
 | Filesystem | Already done (reused historical scope) | Work completed in this run | Still remaining |
 | --- | --- | --- | --- |
 | ext4 | Recorded encrypted image/directory payload and inner-filesystem namespace/deletion/reopen | **EXT4-GOCRYPTFS-RMDIR done:** reproduced product/direct pinned-engine Rmdir ENOTEMPTY; attributed the upstream directory-IV/AppleDouble boundary; qualified fresh ciphertext backing with documented `noapplexattr`, actual CLI/direct namespace and exact-helper GUI payload/reopens | None assigned. Existing sidecars are preserved; xattr/resource-fork workloads and immediate recursive deletion of the disposable ciphertext fixture are outside the demonstrated boundary |
-| Btrfs | Older native formatter/RW and compile/refusal controls under their original artifacts | **BTRFS-GUARDIAN, BTRFS-PRODUCT, BTRFS-QUALIFICATION done:** public native service/caller and terminal exit, released-library real mounts, sticky-error/custody controls, core/registry/fencing and actual encrypted VeraCrypt regular-file provider, exact installed CLI and GUI/helper workflows | None assigned. Mapped/Apple/physical/read-only providers are refused by this route; no reboot result is claimed |
-| XFS | Older native formatter/RW and compile/refusal controls under their original artifacts | **MAC-XFS-SERVICE, MAC-XFS-NATIVE-PILOT, MAC-XFS-CORE-CREATE, MAC-XFS-INSTALLED done:** corresponding native service/real-library pilot/provider/core/owned-close and exact installed frontend/lifecycle/refusal/recovery qualification | None assigned. Same provider boundary; external administrator-controlled prerequisites remain required |
+| Btrfs | Older native formatter/RW and compile/refusal controls under their original artifacts | **BTRFS-GUARDIAN, BTRFS-PRODUCT, BTRFS-QUALIFICATION done:** public native service/caller and terminal exit, released-library real mounts, sticky-error/custody controls, core/registry/fencing and actual encrypted VeraCrypt regular-file provider, exact installed CLI workflows, with prior helper/callback integration evidence | None assigned under the user’s CLI-only scope. Mapped/Apple/physical/read-only providers are refused by this route; no reboot result is claimed |
+| XFS | Older native formatter/RW and compile/refusal controls under their original artifacts | **MAC-XFS-SERVICE, MAC-XFS-NATIVE-PILOT, MAC-XFS-CORE-CREATE, MAC-XFS-INSTALLED done:** corresponding native service/real-library pilot/provider/core/owned-close and exact installed CLI/lifecycle/refusal/recovery qualification | None assigned under the user’s CLI-only scope. Same provider boundary; external administrator-controlled prerequisites remain required |
 | APFS | Six recorded native/directory payload lifecycles and deletion/reopen checks | **APFS-MOUNT-PRIVACY done:** native owners-on/off controls, narrow hdiutil/diskutil owners-on correction, actual foreign denial with public positive control, mounted deletion and exact installed three-cycle payload regression plus GUI callbacks | None assigned. Existing UID99 metadata is preserved rather than silently chowned |
-| exFAT | Recorded encrypted image/directory/frontend payload and reopen workflows | **CRYFS-EXFAT-EIO done:** independently separated mkdir success from chmod EIO, matched pinned transport/compiler comparator, Darwin adapter mode-type normalization, corrected exact packaged CLI/direct namespace and GUI/helper five-payload regression | None assigned. Claim is the recorded macFUSE ciphertext backing + local FUSE-T FSKit plaintext route |
+| exFAT | Recorded encrypted image/directory/frontend payload and reopen workflows | **CRYFS-EXFAT-EIO done:** independently separated mkdir success from chmod EIO, literal pristine upstream comparator (closing batch), Darwin adapter mode-type normalization and corrected exact packaged CLI/direct namespace/reopen regression | None assigned. Claim is the recorded macFUSE ciphertext backing + local FUSE-T FSKit plaintext route |
 
 ## Exact delivery and changes
 
@@ -196,12 +260,13 @@ blanket deletion policy. Existing sidecars are never removed. Source controls
 and the native mount-option reference are recorded below and in
 `native/macos/fuse-ext2-macfuse.md`.
 
-CryFS: the comparator retains necessary pinned Darwin compiler/FUSE-T transport
+CryFS: the original comparator retains necessary pinned Darwin compiler/FUSE-T transport
 compatibility, explicitly excluding the Lurker chmod/durability/publication
 repairs; it is not called an all-files-pristine build. It establishes mkdir 0 and
 chmod EIO when FSKit passes permissions-only mode bits into the pinned upstream
 type assertion. The narrow Darwin adapter restores missing type bits from lstat;
-matched fixed and final packaged cases pass. No crypto profile changed.
+matched fixed and final packaged cases pass. The CLI-only closing batch adds
+the literal source-pristine control described above. No crypto profile changed.
 
 Three final GUI attempts passed all payload/normal-close checks but failed
 immediate recursive deletion of the disposable ciphertext fixture:
