@@ -1,0 +1,15 @@
+{
+  "suite": "gentoo-ntfs-native-package-exact-java-sdk",
+  "stages": [
+    {
+      "name": "native-package-exact-java-sdk",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/gentoo-recipes/import-sdk-package.py"
+        ]
+      ],
+      "timeout": 3000
+    }
+  ]
+}

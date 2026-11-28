@@ -1,0 +1,15 @@
+{
+  "suite": "gentoo-ntfs-same-artifact-package-continuation",
+  "stages": [
+    {
+      "name": "continue-package",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/gentoo-recipes/continue-package.py"
+        ]
+      ],
+      "timeout": 4000
+    }
+  ]
+}
