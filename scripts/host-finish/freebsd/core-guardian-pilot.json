@@ -1,0 +1,8 @@
+{
+  "suite": "freebsd-native-core-guardian-new-filesystem-pilot",
+  "privilege_route": "build as login user; install and verify root-controlled native driver and core test ELFs before sudo execution",
+  "stages": [
+    {"name": "core-guardian-new-format-pilot", "commands": [["{python}", "scripts/host-finish/freebsd/core-guardian-pilot.py"]], "timeout": 2400}
+  ],
+  "artifacts": []
+}

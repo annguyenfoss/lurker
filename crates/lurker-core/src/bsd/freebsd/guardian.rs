@@ -452,16 +452,25 @@ impl Lease {
     }
 
     pub(in crate::bsd) fn released(&self) -> AppResult<()> {
-        let reply = self.rpc("close")?;
-        if reply.state != 6
-            || reply.flags != 127
-            || reply.checks != 1023
-            || reply.wait_kind != 1
-            || reply.wait_value != 0
-        {
-            return Err(retained());
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_secs(45) {
+            let reply = self.rpc("close")?;
+            if reply.state == 6 {
+                if reply.flags == 127
+                    && reply.checks == 1023
+                    && reply.wait_kind == 1
+                    && reply.wait_value == 0
+                {
+                    return Ok(());
+                }
+                return Err(retained());
+            }
+            if !matches!(reply.state, 2..=4) {
+                return Err(retained());
+            }
+            std::thread::sleep(Duration::from_millis(25));
         }
-        Ok(())
+        Err(retained())
     }
 
     pub(in crate::bsd) fn retire(&self) -> AppResult<()> {
@@ -564,5 +573,231 @@ mod tests {
         assert!(p.boot_sec <= p.birth_sec);
         assert!(Process::capture(0).is_err());
         assert!(Process::capture(u32::MAX).is_err());
+    }
+
+    #[test]
+    #[ignore = "requires installed root-controlled native guardian3, root test ELF, idle native registry and disposable FreeBSD GELI fixtures"]
+    fn native_new_filesystem_owner_and_persisted_core_bootstrap() {
+        use super::super::super::{Credential, Mounted};
+        use crate::CreateFilesystem;
+        use std::io::Write;
+        use std::os::fd::AsRawFd;
+        super::super::super::require_root().unwrap();
+        let owner = crate::new_filesystem::invoking_owner().unwrap();
+        assert_eq!(owner.uid, 1300);
+        let registry = Registry::open().unwrap();
+        assert!(registry.records().unwrap().is_empty());
+        // keep() precedes any resource acquisition. Panic must preserve files,
+        // native sessions, guardians and mounts without recursive cleanup.
+        let work = tempfile::Builder::new()
+            .prefix("core-guardian-new-fs-")
+            .tempdir_in("/srv/lurker-fresh-20261127")
+            .unwrap()
+            .keep();
+        println!("CORE_GUARDIAN_FIXTURE={}", work.display());
+        let payload_script = Path::new("/usr/local/libexec/lurker-native-fresh-20261127-final-scripts/native-caller-payload.py");
+        let payload_helper = payload_script.with_file_name("test-mounted-payload.py");
+        let mut receipt = serde_json::json!({"scope": "new native format, normal root assignment, caller payload, core saved-context bootstrap and live close primitives; public product admission remains guarded", "fixture": work,
+            "component_sha256": component_hash(Path::new(COMPONENT)).unwrap(),
+            "payload_script_sha256": crate::sha256::hex_digest(&crate::trust::trusted_runtime_file(payload_script, 1024 * 1024).unwrap()),
+            "payload_helper_sha256": crate::sha256::hex_digest(&crate::trust::trusted_runtime_file(&payload_helper, 1024 * 1024).unwrap()),
+            "rows": [], "status": "running"});
+        let write_receipt = |value: &serde_json::Value| {
+            let bytes = serde_json::to_vec_pretty(value).unwrap();
+            let mut file = OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .mode(0o600)
+                .open(work.join("result.json"))
+                .unwrap();
+            file.write_all(&bytes).unwrap();
+            file.sync_all().unwrap();
+        };
+        write_receipt(&receipt);
+        for selected in [CreateFilesystem::Xfs, CreateFilesystem::Btrfs] {
+            let filesystem = selected.as_str();
+            let root = work.join(filesystem);
+            fs::create_dir(&root).unwrap();
+            let image = root.join("encrypted.img");
+            let file = OpenOptions::new()
+                .read(true)
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(&image)
+                .unwrap();
+            file.set_len(
+                (if selected == CreateFilesystem::Xfs {
+                    512u64
+                } else {
+                    2048
+                }) * 1024
+                    * 1024
+                    + 512,
+            )
+            .unwrap();
+            file.sync_all().unwrap();
+            let keyfile = root.join("test.key");
+            let mut secret = [0u8; 64];
+            std::fs::File::open("/dev/urandom")
+                .unwrap()
+                .read_exact(&mut secret)
+                .unwrap();
+            let mut key = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(&keyfile)
+                .unwrap();
+            key.write_all(&secret).unwrap();
+            key.sync_all().unwrap();
+            secret.fill(0);
+            let credential = Credential::Keyfile(keyfile);
+            let target = tempfile::Builder::new()
+                .prefix("lfbg-core-init-")
+                .tempdir_in("/tmp")
+                .unwrap()
+                .keep();
+            let underlay = OpenOptions::new()
+                .read(true)
+                .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+                .open(&target)
+                .unwrap();
+            assert_eq!(
+                unsafe { libc::fchown(underlay.as_raw_fd(), owner.uid, owner.gid) },
+                0
+            );
+            let target_metadata = underlay.metadata().unwrap();
+            assert_eq!(target_metadata.uid(), 1300);
+            assert_eq!(target_metadata.mode() & 0o7777, 0o700);
+            drop(underlay);
+            let index = receipt["rows"].as_array().unwrap().len();
+            receipt["rows"].as_array_mut().unwrap().push(serde_json::json!({"filesystem": filesystem, "image": image, "target": target, "phases": [], "status": "running"}));
+            write_receipt(&receipt);
+            for operation in ["write", "append", "verify"] {
+                let backing = super::super::attach_file(&image, false).unwrap();
+                let mut session = old_session();
+                session.id = super::super::super::unique_id();
+                session.source = image.clone();
+                session.identity = Identity::read(&image).unwrap();
+                session.backing = Some(backing.clone());
+                session.mapped = None;
+                session.intended_mountpoint = Some(target.clone());
+                registry.save(&session).unwrap();
+                if operation == "write" {
+                    super::super::format_with_filesystem(
+                        &backing,
+                        crate::CreateCipher::Aes,
+                        &credential,
+                        Some(selected),
+                    )
+                    .unwrap();
+                }
+                let mapped = super::super::unlock(&backing, false, &credential).unwrap();
+                session.mapped = Some(mapped.clone());
+                registry.save(&session).unwrap();
+                if operation == "write" {
+                    super::super::make_selected_filesystem(&mapped, Some(selected)).unwrap();
+                }
+                mount(&registry, &mut session, &target, filesystem).unwrap();
+                let mounted: Mounted = super::super::super::mounts()
+                    .unwrap()
+                    .into_iter()
+                    .find(|m| m.target == target)
+                    .unwrap();
+                session.mounted = Some(mounted);
+                registry.save(&session).unwrap();
+                let root_fd = OpenOptions::new()
+                    .read(true)
+                    .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+                    .open(&target)
+                    .unwrap();
+                let initial_uid = root_fd.metadata().unwrap().uid();
+                if operation == "write" {
+                    assert_eq!(initial_uid, 0);
+                    crate::new_filesystem::assign_root(&root_fd, owner).unwrap();
+                }
+                let root_metadata = root_fd.metadata().unwrap();
+                assert_eq!(
+                    (
+                        root_metadata.uid(),
+                        root_metadata.gid(),
+                        root_metadata.mode() & 0o7777
+                    ),
+                    (owner.uid, owner.gid, 0o700)
+                );
+                drop(root_fd);
+                // Discard the in-memory lease and use the actual root journal.
+                let id = session.id.clone();
+                drop(session);
+                let mut saved = registry
+                    .records()
+                    .unwrap()
+                    .into_iter()
+                    .find(|s| s.id == id)
+                    .unwrap();
+                let lease = saved.freebsd_guardian.as_ref().unwrap();
+                assert_eq!(lease.rpc("query").unwrap().state, 2);
+                let pid = lease.process.as_ref().unwrap().pid;
+                let payload = exec(
+                    "/usr/local/bin/sudo",
+                    &[
+                        "-n".into(),
+                        "-u".into(),
+                        "#1300".into(),
+                        "/usr/local/bin/python3.14".into(),
+                        payload_script.as_os_str().into(),
+                        operation.into(),
+                        target.as_os_str().into(),
+                        "/srv/lurker-fresh-20261127/payload".into(),
+                    ],
+                    None,
+                )
+                .unwrap();
+                let proof: serde_json::Value = serde_json::from_str(&payload).unwrap();
+                assert_eq!(proof["real_uid"], 1300);
+                assert_eq!(proof["effective_uid"], 1300);
+                exec("/sbin/umount", &[target.as_os_str().into()], None).unwrap();
+                saved.freebsd_guardian.as_ref().unwrap().released().unwrap();
+                saved.mounted = None;
+                saved.intended_mountpoint = None;
+                registry.save(&saved).unwrap();
+                super::super::close(&mapped).unwrap();
+                saved.mapped = None;
+                registry.save(&saved).unwrap();
+                super::super::detach_file(&backing).unwrap();
+                saved.backing = None;
+                registry.save(&saved).unwrap();
+                saved.freebsd_guardian.as_ref().unwrap().retire().unwrap();
+                let mut status = -1;
+                assert_eq!(
+                    unsafe { libc::waitpid(pid as i32, &mut status, 0) },
+                    pid as i32
+                );
+                assert_eq!(status, 0);
+                saved.freebsd_guardian = None;
+                registry.save(&saved).unwrap();
+                registry.remove(&saved).unwrap();
+                receipt["rows"][index]["phases"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(serde_json::json!({
+                    "operation": operation, "initial_filesystem_uid": initial_uid,
+                    "uid": root_metadata.uid(), "gid": root_metadata.gid(), "mode": "0700",
+                    "guardian_pid": pid, "guardian_owned_wait": status,
+                    "persisted_lease_reloaded": true, "payload": proof, "status": "passed"}));
+                write_receipt(&receipt);
+            }
+            receipt["rows"][index]["status"] = "passed".into();
+            write_receipt(&receipt);
+        }
+        assert!(registry.records().unwrap().is_empty());
+        receipt["status"] = "passed".into();
+        write_receipt(&receipt);
+        println!(
+            "CORE_GUARDIAN_RESULT={}",
+            work.join("result.json").display()
+        );
     }
 }
