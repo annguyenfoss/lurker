@@ -1,49 +1,55 @@
-# Independent host goal prompts — 2026-11-28
+# Explicit host assignments — 2026-11-28
 
-Start one fresh Codex instance per host and tell it, for example:
+## Instruction applied to every plan
+
+Write a standalone goal prompt for one independent Codex instance on one host.
+Include only the filesystems that have assigned remaining tasks. For each, state
+specifically what is already done, cite its evidence, and list exactly what still
+needs to be done. Do not include completed pairs, numeric completion/capability
+rankings or instructions to implement a filesystem and then skip it. Use concrete
+facts, task boundaries and acceptance criteria.
+
+Do not invent additional scope. Ordinary implementation details and directly
+required validation for an assigned task are authorized. If a new filesystem,
+backend, feature, test campaign or redesign becomes genuinely necessary, explain
+the finding and proposed change in a follow-up question, and wait for the user's
+answer before that expansion. Continue independent assigned tasks meanwhile.
+
+Do not overengineer or invent kernel behavior. Use available documented native
+facilities or established upstream/mainstream patches and minimal integration.
+Do not replace missing host capabilities with a bespoke complex system.
+
+## Launch
+
+Give each fresh instance only its host's absolute plan path, for example:
 
 ```text
 Read /home/adjutant/workspace/engineering/adjutant/lurker/DIRECTIVES/PLAN/HOST_FINISH_20261128/archlinux.md and carry it out.
 ```
 
-Each file is a standalone goal prompt with:
+Each prompt includes context, prerequisites/access, isolated worktree startup,
+completed-work facts, exact tasks, validation, reporting and definition of done.
+No parent session is needed. Separate worktrees and small per-host status files
+allow shared-fix exchange without editing the same checkout. No instances or
+host operations were started by this documentation.
 
-1. Project context, assigned scope and goal.
-2. Prerequisites, host/tool access, isolated worktree and evidence locations.
-3. Ordered host-specific actions and every retained work tag.
-4. Validation benchmark, reporting and definition of done.
-
-Special notes require minimal integration, no overengineering and no invented
-kernel behavior or large bespoke replacement system. Use available documented
-facilities or established upstream/mainstream patches; stop an ineligible branch,
-report the concrete constraint and continue independent eligible tasks.
-
-No parent session, subagents or live central coordinator are needed. Instances
-use separate branches/worktrees and short per-host status files for shared-fix
-exchange. Canonical source/WIP/historical evidence stays preserved. Instances
-commit their host work; final combined integration/release is a later explicit
-user/designated-instance step. No new coordination framework is required.
-
-| Host | Standalone goal prompt | Remaining pairs |
+| Host | Goal prompt | Assigned filesystems |
 | --- | --- | --- |
-| Arch Linux | [archlinux.md](archlinux.md) | 1 |
-| Debian | [debian.md](debian.md) | 3 |
-| Ubuntu | [ubuntu.md](ubuntu.md) | 2 |
-| Fedora | [fedora.md](fedora.md) | 2 |
-| openSUSE | [opensuse.md](opensuse.md) | 10 |
-| Gentoo | [gentoo.md](gentoo.md) | 1 |
-| FreeBSD | [freebsd.md](freebsd.md) | 9 |
-| NetBSD | [netbsd.md](netbsd.md) | 7 |
-| OpenBSD | [openbsd.md](openbsd.md) | 0 |
-| DragonFly BSD | [dragonflybsd.md](dragonflybsd.md) | 5 |
-| macOS | [macos.md](macos.md) | 5 |
+| Arch Linux | [archlinux.md](archlinux.md) | ntfs |
+| Debian | [debian.md](debian.md) | ufs2, hammer2, ntfs |
+| Ubuntu | [ubuntu.md](ubuntu.md) | ufs2, ntfs |
+| Fedora | [fedora.md](fedora.md) | ufs2, ntfs |
+| openSUSE | [opensuse.md](opensuse.md) | ext4, btrfs, xfs, apfs, ufs1, ufs2, hammer2, ntfs, exfat, zfs |
+| Gentoo | [gentoo.md](gentoo.md) | ntfs |
+| FreeBSD | [freebsd.md](freebsd.md) | ext4, btrfs, xfs, ufs1, ufs2, hammer2, ntfs, exfat, zfs |
+| NetBSD | [netbsd.md](netbsd.md) | ext4, ufs1, ufs2, hammer2, ntfs, exfat, zfs |
+| DragonFly BSD | [dragonflybsd.md](dragonflybsd.md) | ext4, ufs1, hammer2, ntfs, exfat |
+| macOS | [macos.md](macos.md) | ext4, btrfs, xfs, apfs, exfat |
 
-Scope is unchanged: 45 unfinished pairs, 108 work tags, 65 protected FINISHED
-pairs. Filesystem support scores stay fixed. OpenBSD has no retained pair work;
-its prompt preserves closure and allows only concrete affected shared-change
-validation. Do not invent tasks to keep its instance busy.
+OpenBSD has no assigned work. Do not launch an instance for it in this round.
+openbsd.md is a no-work placeholder so the previously supplied path remains
+unambiguous; it assigns no reconnaissance, maintenance, build or test operation.
 
-These are prepared prompts, not execution results. No host instances, worktrees,
-builds, live tests or remote host changes were started by this documentation.
-manifest.json records scope and each plan's committed revision/hash. Large logs,
-artifacts and payloads stay under ignored target/goal-validation/ directories.
+Scope: 45 assigned OS/filesystem pairs and 108 named tasks. manifest.json contains
+only assignments and plan identities, not completed pairs or progress rankings.
+Final cross-host integration/release requires a later explicit assignment.
