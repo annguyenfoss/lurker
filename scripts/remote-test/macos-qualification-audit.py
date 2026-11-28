@@ -66,6 +66,18 @@ if args.boundary_job:
         "normal_empty_rmdir_retry": retry, "normal_backing_exit_proof": recovery["proof"]}
 
 
+    second = Path("/private/tmp/lurker-boundary-ext4-dxdvl8zd")
+    failure2 = json.loads((second / "result.json").read_text())
+    cleanup2 = json.loads((second / "gui-cleanup-native-rm.json").read_text())
+    recovery2 = json.loads((second / "normal-backing-close.json").read_text())
+    assert failure2["status"] == "failed-retained" and "lurker-desktop-tests exit 101" in failure2["error"]
+    assert cleanup2["exit"] == 0 and not cleanup2["exists"] and cleanup2["listing"] == []
+    assert recovery2["proof"]["native_exit_wait"] == [1, 0] and not recovery2["backing_mounted"]
+    record["bounded_retry_gui_fixture_cleanup_failure"] = {"receipt": str(second / "result.json"),
+        "sha256": sha(second / "result.json"), "original_remains_failed": True,
+        "ordinary_native_recursive_cleanup": cleanup2, "normal_backing_exit_proof": recovery2["proof"]}
+
+
 def receipt(stage, source_job=job):
     lines = [line for line in (source_job / (stage + ".log")).read_text().splitlines() if line.startswith("{")]
     summary = json.loads(lines[-1])
