@@ -570,6 +570,10 @@ int main(int argc, char **argv) {
         !(st.st_mode & 0077));
   char self[PATH_MAX];
   CHECK(realpath(argv[0], self));
+  CHECK(!lgs_component_prefix("/usr/bin/true", 0));
+  CHECK(lgs_component_prefix("/private/tmp/untrusted-component", 0) < 0);
+  CHECK(lgs_component_prefix(self, 0) < 0);
+  CHECK(!lgs_component_prefix(self, getuid()));
   const char *modes[] = {
       "normal",           "busy",         "lost-reply",
       "partial-public",   "startup-hang", "partial-hang",

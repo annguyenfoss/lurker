@@ -26,6 +26,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("filesystem", choices=["xfs", "btrfs"])
     parser.add_argument("--driver-build", type=Path, required=True)
+    parser.add_argument("--installed-driver", type=Path)
+    parser.add_argument("--public-caller", action="store_true")
     args = parser.parse_args()
     assert sys.platform == "darwin" and os.getuid() == os.geteuid() == 501
     os.umask(0o077)
@@ -34,8 +36,12 @@ def main():
     image, point = root / "source.img", root / "mount"
     point.mkdir(mode=0o700)
     build = json.loads((args.driver_build / "build-manifest.json").read_text())
-    driver = args.driver_build / "lklfuse-macfuse"
+    driver = args.installed_driver or args.driver_build / "lklfuse-macfuse"
     assert sha(driver) == build["binary"]["sha256"]
+    if args.installed_driver:
+        for path in [driver.resolve(strict=True), *driver.resolve(strict=True).parents]:
+            st = path.stat()
+            assert st.st_uid == 0 and not st.st_mode & 0o022
     assert build["archive"]["sha256"] == "393adeda69a338c8085c68c5178337c27f67c6ba99d0f8db454be0b3827314cd"
     result = {"status": "running", "root": str(root), "image": str(image),
               "filesystem": args.filesystem, "source_commit": os.environ["LURKER_TEST_SOURCE_COMMIT"],
@@ -108,7 +114,8 @@ def main():
             save()
 
             def rpc(action):
-                completed = run([client, directory, action], expected=None, timeout=8)
+                argv = [driver, "--guardian-rpc-v2", directory, action] if args.public_caller else [client, directory, action]
+                completed = run(argv, expected=None, timeout=8)
                 if completed.returncode:
                     return None
                 frame = completed.stdout
