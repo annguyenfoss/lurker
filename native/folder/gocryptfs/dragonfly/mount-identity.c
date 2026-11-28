@@ -12,7 +12,8 @@
 #include <unistd.h>
 
 int main(int argc,char **argv) {
-    if(argc!=3 || getuid()!=1300 || geteuid()!=1300 || strncmp(argv[1],"/var/run/ldf-",13)) return 77;
+    if(argc!=3 || getuid()!=1300 || geteuid()!=1300 ||
+       (strncmp(argv[1],"/var/run/ldf-",13) && strncmp(argv[1],"/tmp/ldfp-",10))) return 77;
     char *end;long number=strtol(argv[2],&end,10);
     if(*end || number<3 || number>65535) return 77;
     struct statfs held,named;struct stat a,b;
@@ -22,7 +23,7 @@ int main(int argc,char **argv) {
        strcmp(held.f_mntonname,argv[1]) || strcmp(named.f_mntonname,argv[1]) ||
        strcmp(held.f_mntfromname,named.f_mntfromname) || held.f_flags&MNT_RDONLY || named.f_flags&MNT_RDONLY) return 1;
     if(strspn(held.f_mntfromname,"abcdefghijklmnopqrstuvwxyz0123456789/-")!=strlen(held.f_mntfromname) ||
-       strspn(argv[1],"abcdefghijklmnopqrstuvwxyz0123456789/-")!=strlen(argv[1])) return 1;
+       strspn(argv[1],"abcdefghijklmnopqrstuvwxyz0123456789/_-")!=strlen(argv[1])) return 1;
     // Native statfs/fstatfs redact FSID for the login user (vfs_syscalls.c).
     // Use the same positive cached native snapshot as the root broker, then
     // bind it to the held/path inode and device. Omission is never accepted.
