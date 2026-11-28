@@ -34,21 +34,26 @@ def run(argv):
     subprocess.run(argv, check=True, timeout=1800)
 
 
-run([sys.executable, tree / "scripts/build-macos-backends.py", "--fuse-runtime", "macfuse",
-     "--cache-dir", Path.home() / ".cache/lurker/macos-backends-1.26.31", "--jobs", "2", "--offline",
-     "--output-dir", target / "macos-backends"])
 vc = target / "macos-backends"
+if not vc.exists():
+    run([sys.executable, tree / "scripts/build-macos-backends.py", "--fuse-runtime", "macfuse",
+         "--cache-dir", Path.home() / ".cache/lurker/macos-backends-1.26.31", "--jobs", "2", "--offline",
+         "--output-dir", vc])
 verify_veracrypt_manifest(vc, json.loads((vc / "provenance.json").read_text()), tree)
-run([sys.executable, tree / "scripts/build-folder-backends.py", "gocryptfs",
-     "--cache", Path.home() / ".cache/lurker/native/folder-build", "--jobs", "2",
-     "--output", target / "backends"])
 folders = target / "backends"
+if not (folders / "gocryptfs.json").exists():
+    run([sys.executable, tree / "scripts/build-folder-backends.py", "gocryptfs",
+         "--cache", Path.home() / ".cache/lurker/native/folder-build", "--jobs", "2",
+         "--output", folders])
 verify_folder_manifest(folders, "gocryptfs", json.loads((folders / "gocryptfs.json").read_text()), tree, "arm64")
 fixed = Path.home() / ".cache/lurker/remote-test/native/6c3a9abb281b7cc395d4/fixed-backends"
 verify_folder_manifest(fixed, "cryfs", json.loads((fixed / "cryfs.json").read_text()), tree, "arm64")
 for relative in ["cryfs", "cryfs.json", "cryfs-libs", "licenses/cryfs"]:
     source, destination = fixed / relative, folders / relative
-    assert not destination.exists()
+    if destination.exists():
+        if source.is_file():
+            assert sha256(source) == sha256(destination)
+        continue  # Full digest-bound inventory is checked below.
     destination.parent.mkdir(parents=True, exist_ok=True)
     if source.is_dir():
         shutil.copytree(source, destination, symlinks=True)
@@ -57,8 +62,8 @@ for relative in ["cryfs", "cryfs.json", "cryfs-libs", "licenses/cryfs"]:
 crypto = Path.home() / ".cache/lurker/release-cargo/release/backends/cryptomator"
 manifest = json.loads((crypto / "manifest.json").read_text())
 verify_cryptomator_manifest(crypto, manifest, tree, "arm64")
-assert not (folders / "cryptomator").exists()
-shutil.copytree(crypto, folders / "cryptomator", symlinks=True)
+if not (folders / "cryptomator").exists():
+    shutil.copytree(crypto, folders / "cryptomator", symlinks=True)
 verify_cryptomator_manifest(folders / "cryptomator", manifest, tree, "arm64")
 verify_folder_manifest(folders, "cryfs", json.loads((folders / "cryfs.json").read_text()), tree, "arm64")
 for name, path in {"veracrypt": vc / "lurker-veracrypt", "gocryptfs": folders / "gocryptfs",
