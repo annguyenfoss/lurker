@@ -11,9 +11,9 @@ assert os.getuid() == os.geteuid() == 1300 and os.uname().nodename == "debian-co
 os.umask(0o077)
 repo = Path(__file__).resolve().parents[3]
 base = Path("/var/tmp/lurker-native-fresh-20261127-debian-storage/host-finish-20261128")
-out = base / "desktop-storage-1"
+out = base / "desktop-storage-2"
 out.mkdir(mode=0o700)
-root = Path("/tmp/lurker-debian-host-finish-desktop-storage-1")
+root = Path("/tmp/lurker-debian-host-finish-desktop-storage-2")
 root.mkdir(mode=0o700)
 sha = lambda p: hashlib.file_digest(open(p, "rb"), "sha256").hexdigest()
 package = json.loads((base / "package-6b58e2cb2f0e/result.json").read_text())
@@ -68,6 +68,21 @@ try:
     binary = Path(artifacts[0])
     report.update(test_binary=str(binary), test_binary_sha256=sha(binary),
                   build_log=str(build_log), build_log_sha256=sha(build_log))
+    default_log = out / "default-create.log"
+    default_env = {k: v for k, v in os.environ.items() if not k.startswith(("LD_", "LURKER_"))}
+    default_env.update(PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                       LURKER_DESKTOP_NATIVE_TEST="1", LURKER_DESKTOP_NATIVE_ROOT=str(root),
+                       LURKER_DESKTOP_NATIVE_HELPER=str(prefix / "lurker-helper"),
+                       LURKER_DESKTOP_NATIVE_FORMAT="luks", LURKER_DESKTOP_NATIVE_EXPECT_UID="1300")
+    with default_log.open("xb") as stream:
+        default = subprocess.run([str(binary), "tests::native_gui_callbacks_create_mount_reopen_and_unmount",
+                                  "--exact", "--ignored", "--nocapture", "--test-threads=1"],
+                                 env=default_env, stdin=subprocess.DEVNULL, stdout=stream,
+                                 stderr=subprocess.STDOUT, timeout=420)
+    report["default_create"] = {"exit_code": default.returncode, "log": str(default_log),
+                                "log_sha256": sha(default_log)}
+    save()
+    assert default.returncode == 0 and "1 passed; 0 failed" in default_log.read_text()
     for fs in ("ntfs", "ufs2"):
         assert min(shutil.disk_usage(p).free for p in ("/", base)) >= 2 * 1024**3
         assert shutil.disk_usage(root).free >= 1024**3
@@ -86,13 +101,13 @@ try:
         text = log.read_text()
         events = [json.loads(line.split("DESKTOP_STORAGE_EVENT ", 1)[1]) for line in text.splitlines()
                   if line.startswith("DESKTOP_STORAGE_EVENT ")]
-        row = {"filesystem": fs, "backend": "luks", "source_kind": "file", "argv": command,
+        row = {"filesystem": fs, "backend": "luks", "source_kind": "file", "create_route": "installed helper fixture preparation", "argv": command,
                "exit_code": result.returncode, "log": str(log), "log_sha256": sha(log),
                "events": events, "status": "failed"}
         report["cases"].append(row)
         save()
         assert result.returncode == 0 and "1 passed; 0 failed" in text, fs
-        assert [e["phase"] for e in events] == ["created", "mounted", "payload_written", "closed",
+        assert [e["phase"] for e in events] == ["prepared_by_helper", "mounted", "payload_written", "closed",
                 "mounted", "payload_appended", "closed", "mounted", "payload_verified", "closed", "fixture_removed"]
         assert all(e["uid"] == 1300 and e["filesystem"] == fs for e in events)
         assert not list(root.iterdir())

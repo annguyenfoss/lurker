@@ -858,11 +858,29 @@ mod tests {
             ui.set_create_size_unit("MB".into());
             ui.set_create_passphrase(fixture_password.as_str().into());
             ui.set_create_confirm(fixture_password.as_str().into());
-            ui.invoke_submit_create();
-            wait();
+            if let Some(filesystem) = &filesystem {
+                // Linux desktop creation uses its native default filesystem.
+                // Prepare explicit-filesystem fixtures through the installed helper;
+                // qualify their supported Auto-open route with the callbacks below.
+                let mut command = super::build_create_command(
+                    &ui.get_create_target_kind(), &ui.get_create_format(),
+                    &ui.get_create_file_path(), &ui.get_create_file_name(),
+                    &ui.get_create_partition(), &ui.get_create_size(),
+                    &ui.get_create_size_unit(), &ui.get_create_cipher(),
+                    &ui.get_create_passphrase(), &ui.get_create_confirm(),
+                    &ui.get_create_auth_method(), &ui.get_create_key_file(),
+                ).unwrap();
+                command.filesystem = Some(lurker_core::CreateFilesystem::parse(filesystem).unwrap());
+                let response = super::run_helper(&helper, lurker_core::CommandAction::Create(command)).unwrap();
+                assert!(response.ok, "fixture preparation failed: {response:?}");
+                evidence("prepared_by_helper");
+            } else {
+                ui.invoke_submit_create();
+                wait();
+                evidence("created");
+                assert_eq!(ui.get_create_passphrase(), "");
+            }
             assert!(source.exists());
-            evidence("created");
-            assert_eq!(ui.get_create_passphrase(), "");
             ui.set_current_view("manage".into());
             render(&window);
             let mount = |include_peer| {

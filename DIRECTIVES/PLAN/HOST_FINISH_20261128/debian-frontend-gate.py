@@ -1,7 +1,7 @@
 """Acceptance gate shared by the final audit and its receipt regression checks."""
 import json
 
-PHASES = ["created", "mounted", "payload_written", "closed", "mounted", "payload_appended",
+PHASES = ["prepared_by_helper", "mounted", "payload_written", "closed", "mounted", "payload_appended",
           "closed", "mounted", "payload_verified", "closed", "fixture_removed"]
 
 
@@ -14,6 +14,10 @@ def validate(receipt, product_commit, products, sha, inputs_sha256):
     assert receipt["driver_sha256"] == "0526e98913c851c8c8781f174f295e57dcdae082c8c1889dbd6c22337e6ec65c"
     assert sha(receipt["test_binary"]) == receipt["test_binary_sha256"]
     assert sha(receipt["build_log"]) == receipt["build_log_sha256"]
+    default = receipt["default_create"]
+    assert default["exit_code"] == 0 and sha(default["log"]) == default["log_sha256"]
+    with open(default["log"]) as stream:
+        assert "1 passed; 0 failed" in stream.read()
     assert len(receipt["cases"]) == 2 and {x["filesystem"] for x in receipt["cases"]} == {"ntfs", "ufs2"}
     for case in receipt["cases"]:
         assert case["status"] == "passed" and case["exit_code"] == 0
