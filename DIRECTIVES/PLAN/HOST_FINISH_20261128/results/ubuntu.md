@@ -306,3 +306,13 @@ Remote test root:
 **Still remaining:** None for the five assigned Ubuntu tags. The identity gap
 required a test-harness change and actual native testing; both are now complete.
 Capability ratings and the previously documented scope/limits remain unchanged.
+
+## Evidence preservation before branch retirement
+
+At the user's merge-and-close instruction, all 60 ignored worktree files
+(393,288,420 bytes), including runner logs, manifests and frozen source archives,
+were moved to the canonical checkout at their same relative `target/remote-test/`
+paths. Every destination file's size and SHA256 was verified. The private custody
+inventory is `target/goal-validation/host-finish-20261128/ubuntu/worktree-retirement-files.json`.
+Existing qualification evidence remains in the canonical checkout, and packaged
+artifacts remain under `/srv/build/lurker-host-finish-20261128-ubuntu/`.
