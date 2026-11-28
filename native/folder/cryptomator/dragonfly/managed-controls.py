@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compile the caller-only bridge and exercise its actual I/O/authority callbacks."""
+import argparse
 import hashlib
 import json
 import os
@@ -13,16 +14,23 @@ def sha(path):
 
 
 def main():
-    if platform.system()!="DragonFly" or os.getuid()!=1300 or os.geteuid()!=1300:
-        raise RuntimeError("native login UID1300 required")
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output",type=Path)
+    parser.add_argument("--kernel-headers",type=Path,default=Path(os.environ.get("LURKER_DRAGONFLY_KERNEL_HEADERS","/usr/src/sys")))
+    args=parser.parse_args()
+    if platform.system()!="DragonFly" or not os.getuid() or os.geteuid()!=os.getuid():
+        raise RuntimeError("native unprivileged login user required")
     library=Path("/usr/local/lib/libfuse3.so.4")
     if sha(library)!="a30396db0245531d84f34cef681fb670f9cdb628a029bf00b227e2eba27b2a71":
         raise RuntimeError("qualified external FUSE3 cohort changed")
     here=Path(__file__).resolve().parent
-    work=Path(os.environ["LURKER_NATIVE_CACHE_DIR"])/("cryptomator-managed-"+Path(os.environ["LURKER_TEST_JOB_DIR"]).name)
+    work=args.output or Path(os.environ["LURKER_NATIVE_CACHE_DIR"])/("cryptomator-managed-"+Path(os.environ["LURKER_TEST_JOB_DIR"]).name)
     work.mkdir(mode=0o700)
-    native=Path.home()/".cache/lurker/native-fresh-20261127-dragonflybsd/base-source/sys"
-    record={"status":"incomplete","source":os.environ["LURKER_TEST_SOURCE_COMMIT"],
+    native=args.kernel_headers.resolve(strict=True)
+    source_commit=os.environ.get("LURKER_TEST_SOURCE_COMMIT") or os.environ.get("LURKER_BUILD_SOURCE_COMMIT")
+    if not source_commit:
+        source_commit=subprocess.check_output(["git","-C",str(here.parents[3]),"rev-parse","HEAD"],text=True).strip()
+    record={"status":"incomplete","source":source_commit,
             "library_sha256":sha(library),"inputs":{n:sha(here/n) for n in
                 ["managed.c","managed-transport-control.c","close-authority-control.c"]},"commands":[]}
     def run(argv):

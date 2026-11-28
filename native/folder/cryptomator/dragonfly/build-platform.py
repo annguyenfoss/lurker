@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build actual native platform/provider modules; no product admission or mount."""
+import argparse
 import hashlib
 import importlib.util
 import json
@@ -21,19 +22,30 @@ def module(name,path):
     loaded=importlib.util.module_from_spec(spec);spec.loader.exec_module(loaded);return loaded
 
 
-def main():
-    if platform.system()!="DragonFly" or os.getuid()!=1300 or os.geteuid()!=1300:
-        raise RuntimeError("native login UID1300 required")
+def main(arguments=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work",type=Path)
+    parser.add_argument("--cache",type=Path,default=Path.home()/".cache/lurker/cryptomator-distfiles")
+    parser.add_argument("--java-home",type=Path,default=Path("/usr/local/openjdk25"))
+    parser.add_argument("--maven",default="mvn")
+    parser.add_argument("--kernel-headers",type=Path,default=Path(os.environ.get("LURKER_DRAGONFLY_KERNEL_HEADERS","/usr/src/sys")))
+    args=parser.parse_args(arguments)
+    if platform.system()!="DragonFly" or not os.getuid() or os.geteuid()!=os.getuid():
+        raise RuntimeError("native unprivileged login user required")
     here=Path(__file__).resolve().parent;source=here.parent;root=here.parents[3]
     helpers=module("reviewed_source_helpers",root/"scripts/build-freebsd-cryptomator.py")
     shared=module("reviewed_runtime_builder",root/"scripts/build-cryptomator.py")
     sys.path.insert(0,str(here));import prepare,generate
-    work=Path.home()/".cache/lurker/host-finish-20261128-dragonflybsd"/("cryptomator-platform-"+Path(os.environ["LURKER_TEST_JOB_DIR"]).name)
+    work=args.work or Path.home()/".cache/lurker/host-finish-20261128-dragonflybsd"/("cryptomator-platform-"+Path(os.environ["LURKER_TEST_JOB_DIR"]).name)
+    work=work.absolute()
+    source_commit=os.environ.get("LURKER_TEST_SOURCE_COMMIT") or subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip()
     work.mkdir(mode=0o700)
-    java=Path("/usr/local/openjdk25")
-    env=os.environ.copy();env.update(JAVA_HOME=str(java),PATH=str(java/"bin")+os.pathsep+env.get("PATH",""),MAVEN_OPTS="-Xmx768m",PYTHONDONTWRITEBYTECODE="1")
+    java=args.java_home.resolve(strict=True)
+    maven=shutil.which(args.maven)
+    if not maven:raise RuntimeError("Maven build prerequisite missing")
+    env=os.environ.copy();env.update(JAVA_HOME=str(java),PATH=str(java/"bin")+os.pathsep+env.get("PATH",""),MAVEN_OPTS="-Xmx768m",PYTHONDONTWRITEBYTECODE="1",LURKER_BUILD_SOURCE_COMMIT=source_commit)
     for name in ["JAVA_TOOL_OPTIONS","JDK_JAVA_OPTIONS","_JAVA_OPTIONS","CLASSPATH","LD_LIBRARY_PATH","LD_PRELOAD"]:env.pop(name,None)
-    record={"status":"incomplete","source":os.environ["LURKER_TEST_SOURCE_COMMIT"],"commands":[],"started_epoch":time.time(),
+    record={"status":"incomplete","source":source_commit,"commands":[],"started_epoch":time.time(),
             "scope":"native actual provider/platform candidate; no mount/install/product admission"}
     def save():
         (work/"result.json").write_text(json.dumps(record,indent=2)+"\n")
@@ -53,20 +65,22 @@ def main():
         run(label+"-javac",[java/"bin/javac","--release","25","--module-path",os.pathsep.join(map(str,path)),"-d",classes,"@"+str(listing)])
         run(label+"-jar",[java/"bin/jar","--create","--date=2026-11-28T00:00:00Z","--file",destination,"-C",classes,"."])
     try:
-        abi=Path.home()/".cache/lurker/host-finish-20261128-dragonflybsd/jfuse-abi-20261128T103321Z-d03d792f-dragonflybsd"
+        abi=work/"abi"
+        run("native-abi-controls",[sys.executable,here/"probe.py","--output",abi,"--cc","/usr/bin/cc","--java-home",java],timeout=420)
         previous=json.loads((abi/"probe-result.json").read_text())
-        if previous["status"]!="passed-native-header-and-ffm" or sha(abi/"abi-profile.json")!="1fa9ad591ea88e85fe2dfc81cf5b8b5360146efef613bd28dd352dab221d4027":
-            raise RuntimeError("native ABI gate differs")
-        for name in ["abi_schema.py","generate.py","abi-probe.c","probe.py"]:
-            if sha(here/name)!=previous["source_files"][name]:raise RuntimeError("native ABI source changed")
+        actual=json.loads((abi/"abi-profile.json").read_text())
+        reference=json.loads((here/"qualified-abi.json").read_text())
+        signature=lambda profile:{key:value for key,value in profile.items() if key not in ["uid","euid"]}
+        if previous["status"]!="passed-native-header-and-ffm" or signature(actual)!=signature(reference):
+            raise RuntimeError("native ABI differs from the qualified structure/constant cohort")
         record["abi_gate"]={"receipt":str(abi/"probe-result.json"),"sha256":sha(abi/"probe-result.json"),"controls":previous["memory_tests"]}
         # Rebuild and exercise the bridge from this frozen source. Identity or
         # authority changes must not consume a historical bridge control gate.
-        run("native-bridge-controls",[sys.executable,here/"managed-controls.py"],timeout=300)
-        bridge=Path(os.environ["LURKER_NATIVE_CACHE_DIR"])/("cryptomator-managed-"+Path(os.environ["LURKER_TEST_JOB_DIR"]).name)
+        bridge=work/"bridge"
+        run("native-bridge-controls",[sys.executable,here/"managed-controls.py","--output",bridge,"--kernel-headers",args.kernel_headers],timeout=300)
         gate=json.loads((bridge/"result.json").read_text())
         if (gate["status"]!="passed-native-managed-fuse3-transport-and-authority-controls"
-                or gate["source"]!=os.environ["LURKER_TEST_SOURCE_COMMIT"]
+                or gate["source"]!=source_commit
                 or sha(bridge/"libdflyfuse.so")!=gate["bridge_sha256"]
                 or any(sha(here/name)!=digest for name,digest in gate["inputs"].items())):
             raise RuntimeError("native bridge gate differs")
@@ -74,11 +88,11 @@ def main():
         record["source_files"]={str(p.relative_to(root)):sha(p) for p in source.rglob("*") if p.is_file() and "__pycache__" not in p.parts and "target" not in p.parts}
         record["source_files"].update({name:sha(root/name) for name in ["scripts/build-cryptomator.py","scripts/build-freebsd-cryptomator.py"]})
         configuration=json.loads((source/"freebsd/sources.json").read_text())
-        cache=Path.home()/".cache/lurker/host-finish-20261128-dragonflybsd/cryptomator-distfiles";cache.mkdir(mode=0o700,exist_ok=True)
+        cache=args.cache.absolute();cache.mkdir(mode=0o700,parents=True,exist_ok=True)
         inputs={name:helpers.verified_download(item,cache,False) for name,item in configuration["archives"].items()}
         project=work/"helper-source";shutil.copytree(source,project,ignore=shutil.ignore_patterns("target","__pycache__"))
         shutil.copyfile(here/"DragonFlyPilotMain.java",project/"src/main/java/org/lurker/cryptomator/DragonFlyPilotMain.java")
-        run("original-helper-and-pilot",["/usr/local/bin/mvn","-B","-q","-f",project/"pom.xml","-DskipTests","package"],timeout=600)
+        run("original-helper-and-pilot",[maven,"-B","-q","-f",project/"pom.xml","-DskipTests","package"],timeout=600)
         modules=project/"target/mods";shared.verify_dependencies(modules)
         record["locked_runtime_jars"]={p.name:sha(p) for p in modules.glob("*.jar")}
         image=work/"image";image.mkdir();shutil.copytree(modules,image/"mods")
@@ -130,6 +144,7 @@ def main():
     finally:
         record["finished_epoch"]=time.time();save()
         print(json.dumps({"status":record["status"],"result":str(work/"result.json")}))
+    return work
 
 
 if __name__=="__main__":

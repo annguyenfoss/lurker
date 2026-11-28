@@ -9,7 +9,7 @@ static void init_control(void *data,struct fuse_conn_info *connection) {
 }
 static void destroy_control(void *data) {CHECK(data==&state);destroyed_count++;}
 int main(void) {
-    CHECK(getuid()==1300 && geteuid()==1300);
+    CHECK(getuid()!=0 && geteuid()==getuid());
     int sockets[2],ack[2];CHECK(socketpair(AF_UNIX,SOCK_SEQPACKET,0,sockets)==0 && pipe(ack)==0);
     int fd=fcntl(sockets[0],F_DUPFD_CLOEXEC,16),peer=fcntl(sockets[1],F_DUPFD_CLOEXEC,16);
     int reader=fcntl(ack[0],F_DUPFD_CLOEXEC,16),writer=fcntl(ack[1],F_DUPFD_CLOEXEC,16);
@@ -22,7 +22,7 @@ int main(void) {
     struct fuse_custom_io io={.read=receive_request,.writev=send_reply};
     CHECK(fuse_session_custom_io(session,&io,sizeof(io),3)==0);
     struct {struct fuse_in_header header;struct fuse_init_in body;} packet={
-        .header={.len=sizeof(packet),.opcode=FUSE_INIT,.unique=0,.nodeid=1,.uid=1300,.gid=1300},
+        .header={.len=sizeof(packet),.opcode=FUSE_INIT,.unique=0,.nodeid=1,.uid=getuid(),.gid=getgid()},
         .body={.major=FUSE_KERNEL_VERSION,.minor=FUSE_KERNEL_MINOR_VERSION,.max_readahead=65536}};
     CHECK(write(peer,&packet,sizeof(packet))==(ssize_t)sizeof(packet));
     struct fuse_buf buffer={0};CHECK(fuse_session_receive_buf(session,&buffer)==(int)sizeof(packet));

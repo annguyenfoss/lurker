@@ -34,7 +34,7 @@ static void finish(struct control *c,int allowed) {
     close(c->reader);close(5);close(7);
 }
 int main(void) {
-    CHECK(getuid()==1300 && geteuid()==1300 && signal(SIGPIPE,SIG_IGN)!=SIG_ERR);
+    CHECK(getuid()!=0 && geteuid()==getuid() && signal(SIGPIPE,SIG_IGN)!=SIG_ERR);
     struct control c;
     setup(&c);
     int native_access_mode=fcntl(7,F_GETFL)&O_ACCMODE;
