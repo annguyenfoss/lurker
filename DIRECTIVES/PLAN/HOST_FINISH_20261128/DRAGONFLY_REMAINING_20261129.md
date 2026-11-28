@@ -482,3 +482,40 @@ fixture does not repair it or prove kernel error reporting. The next product ste
 is shared Go builder/native-tool provenance, followed by minimal integration with
 the existing core/helper/supervisor/session journal. Current directory admission
 remains off. Cryptomator and bounded CryFS work remain independent and pending.
+
+
+## 9. Shared Go builder and its mounted artifact qualified
+
+Builder commit `44b8037b9d93e2cf01490b1cac72ffcd66260d21` and pilot recipe commit
+`a974f8c7d3fae09dc05e8fae9dafdcddd25c6c88` connect the ordinary port to
+`scripts/build-folder-backends.py`. Engine patch selection is DragonFly-only.
+The exact engine-required Go-FUSE module is checked against go.sum and
+`go mod verify` before copying/patching privately. The shared module cache is
+never patched or chmodded. The build also produces the small native tool with
+source/header/compiler hashes. Other OS build paths remain unchanged.
+
+Run `20261128T184155Z-85cb05e5` is terminal **passed**: 22 builder tests, actual
+shared Go/native-tool builds, 29 Go-module identities and 60 notice files, plus
+the representative mounted pilot using those exact shared artifacts. All 60
+notices were independently rehashed on collection. The pilot passed native
+RW/caller identity, payload/namespace/foreign-denial/busy/signal controls,
+write/reopen/append/final hashes and three normal unmounts with actual exit 0.
+This establishes the staged shared-builder result, not core/helper/package admission.
+
+Engine SHA-256:
+`472f5308c81cea8d4f56e407d43ccf0cc8228c8033c265e1504b7295fd3f7f2c`;
+native tool SHA-256:
+`d94d4e1c7f6a327bbc197a53f3a2e744a4168f69989d2d2f1b9fb7dd7f6b3c3f`.
+Canonical evidence: `validation/native-go-adapter-20261129/20261128T184155Z-85cb05e5/`.
+Its 70 collected files include notices and build/stage/engine/namespace/root
+receipts; collection manifest SHA-256:
+`f2b12d6ffc9f3cfefd8bdb49f6dbd22ec7cc44dd984a37287c406d2ba26f9d43`.
+Root receipt SHA-256:
+`d044473fc71336c1a456a57d9b83e910f9e7f90657863ef09983ef6e2958010d`.
+Builder manifest SHA-256:
+`c35f1daa745a3454c1c1f49bbfd31ffb3793bfae82d9e53b05c53d55b8305362`.
+
+Next: connect ordinary native observations and caller-owned startup/checked close
+to the existing shared supervisor/journal, then admit the demonstrated Go route
+and qualify actual core/CLI/helper/Slint/package behavior. Current product
+admission is still off. Previous retained failures remain separate obligations.
