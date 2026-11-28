@@ -57,7 +57,90 @@ Initial inventories, storage/lock checks, maintenance output and prior recipe
 inspection are under `preflight/`. Coordination owner/checkpoint is the sibling
 `coordination/debian.json`, with atomic claim `coordination/claims/debian`.
 
-Next: build the exact committed workspace remotely, stage the identified native
-backends and produce this distro's package, then execute affected installed tests.
-All six tasks remain incomplete at this checkpoint. No deep-memory/kernel-debug
-operation is currently queued.
+## NTFS installed milestone
+
+NTFS-DEPLOY, NTFS-PRIVACY and NTFS-NAMESPACE pass within the assigned file-container
+and directory-backing scope. Product source is frozen at
+`6b58e2cb2f0ea7344f9ac101d691e39a7ca0ae02`; harness revisions are independently
+identified by the jobs below. No product source change was necessary.
+
+| Gate | Run | Actual result |
+| --- | --- | --- |
+| Workspace check/test/all three products | `20261128T072600Z-046f7650` | Passed; 199 passed, 0 failed, 15 ignored; one worker, managed Rust 1.100.0 |
+| Exact-source staging and Debian native package | `20261128T072753Z-00b24c08` | Passed; current stager verifies all backend input provenance, dependencies and notices |
+| Installed package, four fresh native privacy workflows, four namespace scopes | `20261128T073208Z-e86bf717` | Passed; actual UID/EUID/GID 1300, native ntfs3 plus independent NTFS superblocks; all 44 namespace actions and four zero-exit workers |
+| Both-layer reopens, old-metadata preservation, installed desktop launcher | `20261128T073558Z-7055f97e` | Passed; four scopes retain all five payload hashes and namespace absence after reopening backing and plaintext; two old-fixture reopens preserve all recorded metadata/inodes/hashes; real X11 software-rendered window |
+
+Package: `0.1.0+hostfinish20261128.6b58e2cb2f0e`.
+Debian package SHA-256:
+`e3c4bcc6601c553a7116ec007f93eafaeeb5840b3db7b6d225cc5cff7f297ff4`.
+Staging archive SHA-256:
+`9afb4e2a374ca32451fb6faaf9b85888afe8fda0cc01ff6149679239b3e8f859`.
+
+| Installed component | SHA-256 |
+| --- | --- |
+| CLI | `541a10f8c0daf06debc81f06a6700a622d27aba2125f1a309317d6bcadfa229c` |
+| Helper | `42247efaa6db594c12f67ff8f2e9d9cb19daba18688d3812033b812eae4981a7` |
+| Desktop | `51cd50080880faf49568b3d7f810e8ce397d533a712048cd2750663238801c6c` |
+
+Native-only VeraCrypt creator, gocryptfs 2.7, stable CryFS 1.0.3 and the existing
+exact-source Cryptomator Linux SDK were reused through strict staging validation.
+No filesystem driver/FUSE runtime was bundled. All 1,115 installed manifest files
+and administrator-controlled ancestors were verified; Rust notices match the
+Cargo JSON log and package source; `dpkg -V lurker` is empty. The previous e927
+installer is retained, and the new installer was copied into an administrator-owned
+prefix before installation. No external/public release was performed.
+
+Four fresh AES routes (CLI LUKS1, LUKS2, privileged VeraCrypt and helper LUKS2)
+each passed write/sync, normal close, reopen/verify/append/new file, normal close,
+reopen/five-hash verification. Twelve privacy observations show caller 1300:1300,
+root mode 0700, successful owner operations before/after **48 actual foreign
+denials** (list/read/write/create), UID/EUID 65534, no effective capabilities,
+and independently traversed ancestors/public control. No test-side root chmod
+or chown supplied the correction. Binary keyfiles retain the approved profiles;
+directory engines used generated private passphrases.
+
+The separate disposable old-root clone deliberately sets root 0755, payload
+directory 0751, page 0604 and marker 0640 as the ordinary owner, records all
+ownership/modes/inodes/data, closes normally, then verifies identical inventories
+on two ordinary opens. Its original ciphertext remains hash-identical. This is
+preservation-only, with no privacy claim for that permissive old root.
+
+The native inner NTFS and actual packaged gocryptfs/CryFS/Cryptomator plaintext
+scopes all passed the frozen `0071bd80c7e9d45e37a163630836b78f6a0d8cf9` namespace
+harness. Each protected real PDF/text payload and metadata, ran eleven actual
+caller operations, exited zero and closed normally. An additional backing remount
+and individual plaintext reopens verified all five hashes and absence of each
+deleted namespace. Installed helper responses are strict whole-stdout JSON.
+
+The installed desktop launcher rendered a 1280×860 X11/winit software window
+with 1,125 sampled colors, no loader overrides, private authenticated display,
+TCP disabled and all owned display resources reaped. Desktop storage callbacks
+remain covered only by their prior default-filesystem receipts; the affected
+NTFS storage frontend path is the actual installed helper. No new NTFS UI selector
+or NTFS-specific desktop callback claim is made.
+
+Limits: the assigned first-four file routes and four namespace scopes were run;
+new device, password CLI, other helper-backend/cipher permutations and NTFS reboot
+cases were not added. Prior device/desktop/reboot evidence retains its original
+identities. The optional unprivileged VeraCrypt route is outside this candidate's
+native-only packaging/assignment scope.
+
+Decisive local receipt index: `validation/ntfs-closeout.json` under the private
+evidence root. Complete native results/logs/closed fixtures and installer remain
+under `/var/tmp/lurker-native-fresh-20261127-debian-storage/host-finish-20261128/`:
+`package-6b58e2cb2f0e`, `install.json`, `ntfs-installed-1`,
+`ntfs-installed-1-reopen`, `old-ntfs-preservation-1`, `desktop-window`,
+and byte-compared `retained-jobs`. The local runner manifests/results remain in
+this worktree's `target/remote-test/` by the exact IDs above.
+
+No NTFS test mounts, mappers, loop devices or backend/display workers remain.
+Before the HAMMER2 window, all terminal runner sources/results and desktop
+evidence were copied off `/tmp` and compared. A retention inventory's final
+GRUB read used the wrong absolute `grub-editenv` path and failed; preceding copies,
+comparisons and hashes completed, and the correct installed command was then used.
+The failed invocation remains in `preflight/pre-hammer2-retention.txt`.
+
+Next: the exclusive retained 7.3.4 HAMMER2 window, then Fedora's agreed UFS2
+diagnosis/remedy and Debian validation. Those three task tags remain incomplete.
+No deep-memory/kernel-debug operation is currently queued.
