@@ -249,20 +249,82 @@ preserved. Buran boot remains `1795846978.652740`; softwareupdate reports no new
 software. No Buran reboot/shutdown, USB write, boot-policy change, kernel
 injection or deep-memory inspection occurred.
 
+## Protected component, real encrypted provider and core milestones
+
+Run `20261128T081734Z-4ca569b9`, source
+`a0c2b7e5e5e8fa14eef8c20831991a58ffd5cb97`, passes the native service controls
+(576 reported checks, 13 cases), protected administrator installation, and both
+real XFS/Btrfs regular-file pilots through the public component-bound caller.
+The installed prerequisite is
+`/usr/local/libexec/lurker-filesystems/host-finish-20261128-a0c2b7e5e5e8`;
+driver SHA-256 `30da7fe3252270ee6c8d7c89cd08dd4eb5a9b80c7b1a1253bdcd0c5d58fe16f8`.
+It and every resolved ancestor are root-owned and deny group/other writes.
+The same root-owned binary beneath `/private/tmp/lgs-unsafe-iok5a0dm` is refused
+before worker creation. Only native OS install/copy/signing tools run elevated;
+all drivers, formatters, engines and product tests run as UID/EUID501.
+
+Run `20261128T081922Z-38801ab1`, harness
+`a1a132f0ffbc9b5da584fc430f128e85881496ce`, passes actual VeraCrypt decrypted-file
+provider pilots for XFS (`lgp-xfs-5sb6qwar`) and Btrfs (`lgp-btrfs-1vnyzxt5`).
+The exact baseline engine is
+`e0646095fd9b45d1066b811f5962ddde217aac2c3d71ab635f2b325a49bfa6aa`.
+Each uses a fresh encrypted file, native formatter, checked private regular
+`volume.dmg` identity/geometry, correlated normal native-device detach, actual
+macFUSE BIND/READY/FSID, RW canary and namespace operations, normal unmount,
+checked worker drain/flush/exit0, outer crypto close, terminal guardian exit0,
+and a second authenticated open. Provider inode/device identities are captured
+anew on each crypto open. No mapped/Apple/physical provider is admitted by this
+proof. Raw receipts and service logs are in
+`installed-and-encrypted-pilot-logs.tgz` under this report's evidence root.
+
+Core integration `179bd2577d` plus correction `856e00e77123a90ceced610d0a8a8a806cf09e8b`
+adds native Session kinds that legacy helpers cannot decode, a protected
+external-prerequisite capability check, exact component/source/status/boot/
+process/native binding correlation, and checked public close/retire calls.
+Persisted frames remain discovery/identity only; each release uses a fresh
+live authenticated reply. Interrupted outer-close recovery still requires live
+clean storage release. Fresh native formatting copies blank metadata only,
+initializes the new root through the guardian, and normally closes before
+publishing ciphertext. Existing metadata is preserved on ordinary open.
+New native routes never select VM/SSHFS; legacy close code is retained.
+Read-only and mapped/Apple providers remain explicitly refused. New encrypted
+file minimums are 513MiB XFS and 2049MiB Btrfs including encryption headers.
+
+The first core compile (`20261128T082458Z-85e8ef4c`) found the opaque libc FSID
+representation and one obsolete format dispatch; both were corrected in
+`856e00e77123a90ceced610d0a8a8a806cf09e8b`. Run
+`20261128T082532Z-0017da03` then passed workspace check, **159 tests, zero failures,
+12 ignored**, and built the three development products.
+
+Run `20261128T082734Z-ae803040` uses those exact Rust products in a separately
+identified root-owned development app copied with unchanged qualified engines;
+this is not the final DMG. Both XFS and Btrfs pass encrypted Create and three
+normal mount/close cycles, four original pinned payloads then append/new fifth
+file, with all five bytes/hashes verified after reopening. Source is
+`856e00e77123a90ceced610d0a8a8a806cf09e8b`, staging harness
+`a3d550795306` (full SHA in runner manifest). Fixtures are
+`/private/tmp/lurker-fs-cli-y0ybply6` (XFS) and
+`/private/tmp/lurker-fs-cli-ndr2u4qx` (Btrfs); neither remains mounted.
+Actual Btrfs native discovery takes longer because native hdiutil probes precede
+the fallback; it completed within the bounded product harness.
+
+Desktop change `e786d6eb563da8359881985355cfd9a5acf7b4b3` exposes the existing
+native file-container selection and extends the real callback test to optional
+five-payload verification. Its new checks and helper capability fence are still
+pending. Shared additive helper/desktop hunks were requested from the FreeBSD
+behavior owner through `coordination/macos.json`; no common native/lkl edit was
+made. The goal remains active.
+
 ## Next exact work
 
-1. Admit administrator-controlled components safely. The prototype self check
-   still requires login-user executable ownership; it needs a narrow protected-
-   prefix policy and an exact administrator-owned prerequisite test.
-2. Complete the public driver/core caller contract, native Session/Registry,
-   source/component/status/native identities, helper capability fencing and owned
-   recovery with actual VeraCrypt decrypted-file providers. Keep Apple/mapped/
-   physical scopes refused pending their independent proofs. Add actual busy,
-   fault and failure-custody controls using the released library and provider.
-3. Re-run workspace checks for final Rust changes and stage one frozen DMG using
-   unchanged verified engines plus corrected CryFS. Validate extracted exact
-   CLI/helper/desktop hashes, dependencies, signing/escalation/callbacks, all three
-   bounded regressions and encrypted Btrfs/XFS workflows with five payload hashes.
-4. Reconcile owned resources and commit the final report. No late-stage operation
-   is queued. The goal remains active; required product/package work remains for
-   every named task group. No support score or established historical scope changes.
+1. Finish shared additive macOS helper fencing after ownership agreement; run
+   affected desktop and workspace checks. Qualify the native routes' actual busy
+   close, identity refusal/recovery, caller/foreign access and namespace checks.
+2. Reuse verified unchanged engine inputs and corrected CryFS, freeze one native
+   DMG and validate its exact extracted CLI/helper/desktop package, dependencies,
+   signing/trusted installation, launch/callbacks, the three bounded regressions
+   and encrypted Btrfs/XFS five-payload workflows.
+3. Reconcile final jobs/resources and commit the final report. Four original
+   negative guardians remain intentional; no new retained native failure or
+   deep-memory/kernel-debugging operation is currently queued. Required final
+   product/package work remains; no established support score changes.
