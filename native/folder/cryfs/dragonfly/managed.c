@@ -60,8 +60,9 @@ int df_cryfs_bootstrap(int argc,const char *argv[]) {
     if(snprintf(target,sizeof(target),"%s/m",prefix)>=(int)sizeof(target) ||
        snprintf(localstate,sizeof(localstate),"%s/s",prefix)>=(int)sizeof(localstate) ||
        strcmp(target,mount_path) || strcmp(localstate,state_path)) return -1;
-    struct stat state,fuse,device,ack,input;
+    struct stat state,mount_target,fuse,device,ack,input;
     if(lstat(prefix,&state) || !S_ISDIR(state.st_mode) || state.st_uid || state.st_mode&0022 ||
+       lstat(target,&mount_target) || !S_ISDIR(mount_target.st_mode) || mount_target.st_uid || (mount_target.st_mode&07777) ||
        stat("/dev/fuse",&device) || fstat(3,&fuse) || !S_ISCHR(fuse.st_mode) || fuse.st_rdev!=device.st_rdev ||
        fstat(5,&ack) || !S_ISFIFO(ack.st_mode) || fstat(0,&input) || !S_ISFIFO(input.st_mode) ||
        !same_directory(4,source_path,uid) || !same_directory(6,state_path,uid)) return -1;

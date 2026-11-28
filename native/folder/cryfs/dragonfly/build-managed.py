@@ -41,7 +41,7 @@ def main():
     work.mkdir(mode=0o700)
     if shutil.disk_usage(work).free < 1024 ** 3:
         raise RuntimeError("less than 1GiB free")
-    prefix = "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged01"
+    prefix = "/usr/local/libexec/lurker-dfly-pilot/cryfsmanaged02"
     native_headers = old.parent / "base-source/sys"
     record = {"status": "incomplete", "source": os.environ["LURKER_TEST_SOURCE_COMMIT"],
               "scope": "native candidate compilation; no mounted or installed product qualification",
@@ -59,9 +59,9 @@ def main():
             raise RuntimeError("native command failed; see " + str(log))
         return log.read_text()
     try:
-        # These three translation units own the changed behavior. Link their
+        # These translation units own the changed behavior. Link their
         # complete replacement objects before the verified upstream archives.
-        names = ["src/cryfs-cli/main.cpp", "src/fspp/fuse/Fuse.cpp", "src/cpp-utils/system/memory_nonwindows.cpp"]
+        names = ["src/cryfs-cli/main.cpp", "src/fspp/fuse/Fuse.cpp", "src/cpp-utils/system/memory_nonwindows.cpp", "src/cryfs-cli/Cli.cpp"]
         record["original_translation_units"] = {}
         for name in names:
             destination = work / name

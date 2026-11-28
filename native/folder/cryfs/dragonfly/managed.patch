@@ -97,3 +97,19 @@
  }
  
  int Fuse::mkdir(const bf::path &path, ::mode_t mode) {
+--- a/src/cryfs-cli/Cli.cpp
++++ b/src/cryfs-cli/Cli.cpp
+@@ -361,7 +361,13 @@
+ 		_checkDirAccessible(bf::absolute(options.baseDir()), "base directory", options.createMissingBasedir(), ErrorCode::InaccessibleBaseDir);
+ 
+ 		if (!options.mountDirIsDriveLetter()) {
++#ifndef __DragonFly__
+ 			_checkDirAccessible(options.mountDir(), "mount directory", options.createMissingMountpoint(), ErrorCode::InaccessibleMountDir);
++#else
++            // The managed bootstrap verifies this exact broker-owned mode0000
++            // target. Only the root broker may populate it by native mounting;
++            // the caller must never write a pre-mount probe into that target.
++#endif
+ 			_checkMountdirDoesntContainBasedir(options);
+ 		} else {
+ 			if (bf::exists(options.mountDir())) {
