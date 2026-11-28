@@ -204,3 +204,127 @@ images. No new storage test, reboot, production change or host-policy change was
 needed. See `results/freebsd.md`, final delivery addendum, for archive/manifest
 hashes, package paths and evidence. F1/F2 and their delivery portions across all
 nine filesystem rows are complete; no blocker remains.
+
+## Second review: failed, blocked, ignored and historical crashed work
+
+The further user-requested review reread the complete current canonical plan,
+SHA256 `9848c4dfa1bae4f7a1a18ebdcd6980e5833ea51cec592508737404be32acf130`,
+against branch HEAD `2efae15e3c4a9b7a1fbafc8b19178ed0984d4f58`. Canonical
+commit `5990d2f` removes peer-approval dependencies from this branch's older plan;
+the 29 tags, filesystem scope and acceptance requirements are unchanged. No
+peer approval or cross-host integration is being treated as pending work.
+
+**No additional unfinished assigned task was identified.** This does not mean
+every historical attempt passed or every historical cause is known. The stock
+shutdown and damaged-image refusal remain failed results, as explained below.
+
+All 24 receipt archives and their 4,392 regular-file entries were independently
+rehashed: every archive matches the report and every full file map matches its
+original index. All 78 FreeBSD runner manifests have terminal results: 54 passed,
+22 failed and two blocked. None lacks a result or is running/queued/incomplete.
+The table accounts for every unsuccessful dispatch. Original full run IDs resolve
+under this worktree's `target/remote-test/`; safe native receipts and their exact
+archive identities remain in the main result report.
+
+| Unsuccessful run | Failure and disposition | Later completion run(s) |
+| --- | --- | --- |
+| `20261128T072701Z-89ad43bb` | Pilot parent mode0755; explicit0700 creation fixed | `20261128T073628Z-4e39e25c` |
+| `20261128T072908Z-8c05e962` | Disk preflight blocked; verified owned storage relocation, unchanged floor | `20261128T073118Z-4561fa2b`, `20261128T073158Z-89f54cee` |
+| `20261128T073118Z-4561fa2b` | Spawn link lacked pthread; targeted spawn regression then passed | `20261128T073158Z-89f54cee` |
+| `20261128T073417Z-35155b0a` | Second startup observation failed; endpoint publication ordering corrected, exact retained session normally recovered; original timing cause unproven | `20261128T073628Z-4e39e25c` |
+| `20261128T075220Z-2e780ed0` | mail/lurker repository collision; origin-checked temporary local-package lock, no pending upgrade, prior lock restored | `20261128T075331Z-5d8d4fce` |
+| `20261128T075812Z-6d4d5f5f` | Stale desktop format count; expectation corrected, workspace and real CLI pass | `20261128T075953Z-0687de85` |
+| `20261128T082012Z-b4c9e691` | Harness execv relative sudo; absolute path corrected | `20261128T082241Z-4c2a76b1` |
+| `20261128T082049Z-95121d35` | Harness extents/extent token; exact retained outer mount normally closed, new complete backing passes | `20261128T082241Z-4c2a76b1` |
+| `20261128T083001Z-1419bc00` | Immediate ZFS reclamation delta assumption; all 956 entries/aliases and actual headroom reverified, no second reclamation | `20261128T083057Z-60d23a27` |
+| `20261128T094739Z-f7b2a723` | Harness rejected expected log descriptors; exact live session normally recovered, corrected custody check and new encrypted pilots pass | `20261128T094859Z-bedbc704` |
+| `20261128T101205Z-b1ce888f` | Unmounted core target0755; explicit private leaf creation, later complete new-format pilot passes | `20261128T105208Z-731f3b13` |
+| `20261128T101330Z-25572494` | Real root opendir EPERM; saved-binding normal recovery, documented root mount helper fixes FUSE policy boundary | `20261128T102058Z-7c4f5232`, `20261128T105208Z-731f3b13` |
+| `20261128T110532Z-9450c63b` | Rust numeric/boolean compile error; corrected, workspace and native cleanup/recovery pass | `20261128T110602Z-22244b38`, `20261128T110810Z-b453cd69` |
+| `20261128T112502Z-92a9ca37` | Path.open opener unsupported; exclusive0600 descriptor creation corrected | `20261128T113103Z-a12eb062` |
+| `20261128T112712Z-d7a1a219` | Harness omitted explicit sudo; invocation corrected | `20261128T113103Z-a12eb062` |
+| `20261128T112839Z-9de31732` | Harness confused helper JSON failure with transport exit; assertion corrected, completed CLI row retained, remaining helper/Btrfs pass | `20261128T113103Z-a12eb062` |
+| `20261128T121025Z-be3d5bb9` | Pinned VeraCrypt patch context mismatch; exact include context corrected | `20261128T121627Z-835062a8` |
+| `20261128T121500Z-d4a06a1b` | Cache alias/resolved-path comparison; same verified prepared inputs resumed with fresh output | `20261128T121627Z-835062a8` |
+| `20261128T122750Z-b0082184` | Test used format-target API for partitioned whole-disk inspection; read-only diskinfo/GEOM inspection used, product safety guard retained | `20261128T123330Z-86f923a9` |
+| `20261128T135738Z-32e24564` | Combined Cargo feature graph changed qualified CLI/helper bytes; separate product graphs restore exact qualified bytes | `20261128T135914Z-d41aeffa` |
+| `20261128T140514Z-141e298e` | Wrong Cargo target spelling; lookup corrected, real callback cases complete across later attempts | `20261128T142645Z-fd6c2037` |
+| `20261128T140759Z-8f185cce` | GUI VeraCrypt/Btrfs system/tmp capacity; same request passes on owned buildpool fixture storage, final callback aggregate completes | `20261128T142645Z-fd6c2037` |
+| `20261128T141411Z-d1202179` | Test-only NTFS recursive deletion after successful lifecycle; exact outer backing normally closed, retain-fixture test option, NTFS/exFAT/ZFS freshly pass | `20261128T142645Z-fd6c2037` |
+| `20261128T142926Z-a0f135f0` | Uppercase runner stage rejected before mutation; valid lowercase recipe and actual reboot pass | `20261128T142946Z-49eb15db`, `20261128T145220Z-ac1a73e6` |
+
+Some subordinate receipts still say running, preflight or rust-build because
+an exception preceded a terminal update. Their original bytes remain unchanged;
+the authoritative runner failures, later recoveries and fresh host inventory
+reconcile their resources. They are not counted as live jobs or original passes.
+
+### The 19 default-suite ignores
+
+Six new operational entries ran explicitly outside the default workspace suite:
+the real Cryptomator pilot, its bounded payload worker, retained Cryptomator
+recovery, guardian core bootstrap, retained guardian recovery and actual GUI
+callbacks. Pilot 03 includes three successful payload-worker invocations; core
+recovery 03 and device 11/12 stdout show the designated tests passing; the GUI
+archive contains all 15 successful callback outputs across attempts 02/03/04.
+They were not abandoned because cargo test ignores them by default.
+
+One earlier Java/Rust managed-close interoperability control passed explicitly
+in historical native-v3, with four fake-resource cases and separately labeled
+manual test cleanup. New real mounts/persistence/busy retry supply product proof.
+
+The other 12 are pre-existing native physical identity, generic detach recovery,
+Auto/alias/coexistence/initialization and VeraCrypt runtime/trust/recovery
+controls. They are not claimed as freshly executed by the 181-pass workspace
+receipt. The assignment does not request rerunning every unchanged opt-in test;
+directly affected behavior has separate real guardian/container/device/installed
+product recovery and refusal evidence. Comparing those cases with the assigned
+changes found no omitted required check. The external builder's three conditional
+policy-test skips likewise do not supply mount proof; actual native image builds,
+installed guardian and encrypted product cases ran separately.
+
+### Older blocked/crashed work and technical limits
+
+The obsolete v5 asynchronous FUSE-startup failure left an uninitialized mount
+and kernel-blocked recovery operations, also blocking the old Java FileStore
+factory. Its forced recovery never became a normal-close pass. The earlier round
+preserved RAM/disks and performed a separately recorded cold operational recovery;
+all six old process identities disappeared. The later client completes constructors/
+startup before mount publication and native INIT before READY. Final external
+prerequisite, genuine Cryptomator and guardian/product runs validate the replacement
+paths. The v5 state is historical evidence, not a pending mount, factory or debugger
+job. Earlier provider compilation, Maven-origin/dependency and Rust fixture-compile
+failures also have later successful native build/control receipts in
+`NATIVE_FRESH_20261127/FREEBSD_RESULTS.md`; they are not remaining source work.
+
+Two boundaries must remain explicit:
+
+- Stock shutdown is still a failed historical result, and its initiating ZFS
+  suspension is not conclusively explained. Track C expressly allows precise
+  reconciliation through eligible application/configuration work. Configured 43+18
+  ordinary reboots satisfy that alternative across the affected route/source-kind
+  rows, with nonforced writable reopen, five hashes and new caller writes. This
+  requires the delivered administrator service/order/watchdog setup. It does not
+  promise stock shutdown safety or protection when mounts cannot normally close.
+- The historical damaged ext4 image was never repaired. Native/product copies
+  reproduced the unclean-filesystem refusal without changing ciphertext. Fresh
+  ext4 native, directory and file-backed workflows passed the required configured
+  reboots. Repairing the historical image is not needed to establish that accepted
+  route, and the user subsequently ordered its three image files purged. No failed
+  image is counted as successful writable recovery.
+
+Settled PEFS/CryFS NTFS/exFAT exclusions and cut kernel experiments remain outside
+the assigned repairs. No required deep-memory/kernel-debugging operation is queued.
+Main integration, push and public release are explicitly later work.
+
+Read-only SSH observation at 15:47:27 UTC confirms the same qualified CLI/helper/
+desktop, guardian, installed manifest and revised guide hashes; both helper keys
+are 1. Boot and original rc.conf hash are unchanged. MD/GELI/native sessions and
+both runner locks are absent; no test worker or fixture mount remains. Owned
+service/targets and the three purged files are absent. This review changed no
+host configuration, package, storage or process and ran no new engineering test.
+
+Private evidence: canonical
+`target/goal-validation/host-finish-20261128/freebsd/audit-failures-20261128/`
+contains `evidence-review.json`, `failure-dispositions.json` and
+`host-observation.json`. The result report retains the nine-filesystem/29-tag
+ledger and exact implementation, frontend, package and reboot artifact identities.

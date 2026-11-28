@@ -1373,3 +1373,15 @@ counter0/0/0). Prior workspace181/0/19, desktop47/0/1 and native/frontend/reboot
 receipts remain applicable to the unchanged product/runtime bytes. No additional
 storage campaign, reboot, host-policy change, push or merge ran. Both audit
 findings and all assigned delivery work are complete; no required task remains.
+
+### Further failure/skip review
+
+The second review in `../AUDIT_FREEBSD_20261128.md` accounts individually for
+all 22 failed and two blocked dispatches among 78 terminal FreeBSD runner results,
+all 19 default-suite ignores, and the older blocked v5 FUSE/Java state. It rehashes
+all 24 receipt archives / 4,392 regular files and refreshes the host read-only.
+No additional unfinished assigned task was found. The historical stock-shutdown
+cause remains unknown and the old ext4 image was never repaired; the documented
+configured 43+18 reboot alternative and the later user-authorized purge remain
+their explicit dispositions. No stock-shutdown or historical-image-repair pass
+is claimed, and no new engineering test or host mutation ran for this review.
