@@ -1,9 +1,10 @@
 # NetBSD host-finish results — 2026-11-28
 
-ZFS real alias/identity controls and configured encrypted-CGD shutdown/reboot
-have passed. The eleven namespace cases are running serially; ledger outcome
-consolidation and final terminal inventory remain pending. This is an interim
-checkpoint, not a completed assignment.
+All fourteen assigned tasks are complete on the recorded installed candidate.
+The real ZFS controls and configured encrypted-CGD shutdown/reboot passed on an
+explicitly identified replacement fixture; all eleven namespace cases passed,
+the six ledgers are consolidated, and final host inventory is reconciled.
+The historical original and its failed diagnostic clone remain preserved.
 
 Branch: `host-finish-20261128-netbsd`, dedicated worktree
 `/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-netbsd`.
@@ -108,40 +109,95 @@ stop; `postboot-disk-reconcile-resolved.json` and
 `cases/zfs/postboot-workdisk.json` record the corrected identity reconciliation.
 No second shutdown was issued.
 
-## Task ledger and remaining work
+## Task ledger and completed namespace validation
 
-| Filesystem | Established work reused | Current-run validation | Still remaining |
+Every listed tag below is complete. No assigned engineering test, delivery,
+cleanup or final-stage debugging task remains pending.
+
+| Filesystem | Established work reused | Work completed in this run | Completed tags / remaining |
 | --- | --- | --- | --- |
-| ext4 | Installed8e CGD/CryFS payload, permissions, persistence | Two namespace cases running in serial batch | NETBSD-EXT4-DELETE completion; NETBSD-EXT4-LEDGER outcome integration |
-| UFS1 | Installed8e CGD/CryFS payload, permissions, persistence | Two namespace cases running in serial batch | UFS1-NAMESPACE completion; UFS1-LEDGER outcome integration |
-| UFS2 | Installed8e native CGD/CryFS payload, permissions, persistence | Two namespace cases running in serial batch | UFS2-DELETE completion; UFS2-LEDGER outcome integration |
-| HAMMER2 | Existing write-enabled cohort and installed8e workflows | Two namespace cases pending in serial batch | HAMMER2-NAMESPACE; HAMMER2-LEDGER outcome integration |
-| NTFS | Installed8e CGD continuation/CryFS; socket prerequisite | Two clone cases pending in serial batch | NTFS-DELETE; NTFS-LEDGER outcome integration |
-| exFAT | Installed8e CGD continuation/device; settled CryFS restriction | One CGD clone case pending in serial batch | NETBSD-EXFAT-NAMESPACE; NETBSD-EXFAT-LEDGER outcome integration |
-| ZFS | Installed8e lifecycle, standalone hook, mock controls | Real controls and configured encrypted-CGD reboot passed on replacement | Final aggregate/report inventory only |
+| ext4 | Installed8e CGD/CryFS payload, permissions, persistence | Both namespace scopes passed; ledger corrected and consolidated | NETBSD-EXT4-DELETE; NETBSD-EXT4-LEDGER. None remaining. |
+| UFS1 | Installed8e CGD/CryFS payload, permissions, persistence | Both namespace scopes passed; ledger corrected and consolidated | UFS1-NAMESPACE; UFS1-LEDGER. None remaining. |
+| UFS2 | Installed8e native CGD/CryFS payload, permissions, persistence | Both namespace scopes passed; ledger corrected and consolidated | UFS2-DELETE; UFS2-LEDGER. None remaining. |
+| HAMMER2 | Existing write-enabled cohort and installed8e workflows | Both namespace scopes passed on fresh 1.25 GiB container; ledger consolidated | HAMMER2-NAMESPACE; HAMMER2-LEDGER. None remaining. |
+| NTFS | Installed8e CGD continuation/CryFS; socket prerequisite | Both namespace scopes passed on clone; normal close continuation passed; ledger consolidated | NTFS-DELETE; NTFS-LEDGER. None remaining. |
+| exFAT | Installed8e CGD continuation/device; settled CryFS restriction | CGD clone namespace scope passed; ledger consolidated | NETBSD-EXFAT-NAMESPACE; NETBSD-EXFAT-LEDGER. None remaining. |
+| ZFS | Installed8e lifecycle, standalone hook, mock controls | Real alias/identity controls and configured encrypted-CGD reboot passed on replacement | ZFS-ALIAS-CONTINUATION; ZFS-CGD-REBOOT. None remaining under the recorded fixture substitution. |
 
-Run 01 corrected twelve finite source/package/CLI/engine/receipt cells while
-preserving historical dispositions and failures. The six ledger tasks still
-need the current namespace outcomes. CryFS/exFAT remains excluded under its
-settled atomic-publication limit. Support findings/ratings remain unchanged.
+`cases/namespace/result.json` records six CGD/native inner-filesystem cases and
+five CryFS directory-encryption cases over those named native backings.
+`cases/namespace/controller-exit.json` records actual successful final controller
+exit. All eleven cases prove UID/EUID/GID/EGID 1300 and groups [1300], stable native
+mount identity across each worker, file and nonempty-directory rename within and
+between parents, synced unlink/rmdir, normal reopen absence and protected hashes.
+The pinned private harness's bounded worker checks native waitpid normal exit 0
+and successful child JSON before returning; CLI process exits are also recorded.
 
-Namespace controller `badbf151` (full SHA in source manifest) requires both real
-phase-A and configured-reboot success before dispatch. It preserves original
-NTFS/exFAT inputs and reclaims only fully passed new 128 MiB fixtures to retain
-the 512 MiB space reserve. Failure fixtures are never automatically deleted.
-Temporary usermount/putter permissions must be restored and recorded before the
-assignment can be declared complete. No deep-memory/kernel debugging is queued.
+The first aggregate stopped at NTFS's final backing close with native Device busy,
+after both namespace scopes and their reopen proofs had passed. Its unchanged
+receipt is `cases/namespace/result-first-attempt.json`, with failed controller
+exit in `controller-first-exit.json` and decisive `ntfs/unmount-*.log`.
+The exact mounted source/session/FSID and protected hashes were revalidated;
+`fstat -f` listed no consumers. One ordinary installed-CLI close retry then exited
+zero, leaving all mappings idle. The continuation ran only the remaining exFAT
+case, preserved prior passes/failure, and restored scoped policy. No force,
+provider signal, automatic product retry feature or claim of a diagnosed provider
+root cause was introduced. This follows the previously qualified normal-close
+continuation scope; the initial busy refusal remains a visible lifecycle limit.
+
+`results/netbsd-ledger-corrections.json` contains the twelve corrected before/after
+cells and eleven integrated namespace outcomes, with selectors/hashes into actual
+receipts. Its complete corrected 130-cell ledger is `cases/applicability-final.json`.
+`validation/task-results.json` carries the consolidated outcome references.
+Historical dispositions/counts remain 12 passed, 2 blocked, 56 unavailable and
+60 not applicable; these are applicability cells, not this batch's test counts.
+The settled CryFS/exFAT atomic-publication and ReFUSE writable-mmap/SQLite WAL
+limits and all finalized support findings/ratings remain unchanged.
+
+## Terminal host inventory and retained evidence
+
+`validation/terminal-inventory.json`, extracted from successful raw
+`logs/final-inventory-and-restore.json`, records all eight CGD/four vnode units
+idle, no imported pool, no product/test/provider controller process, both shutdown
+hooks absent, usermount restored to 0, /dev/putter restored root:wheel 0600 with
+its original inode/rdev, and kern.sbmax unchanged at 4194304.
+Only the three original base mounts remain; the identified work FFS was normally
+unmounted. The owned runner lock was released. Empty owned plaintext mountpoint
+directories and the empty core registry were removed after identity/flock checks.
+No sudoers or package authorization change was made.
+
+Final hashing reconfirmed the original ZFS image/parameters unchanged and the
+original NTFS/exFAT images/parameters byte-identical to their clone inputs.
+Only fully passed new 128 MiB UFS1/UFS2/ext4 fixtures were reclaimed. Closed
+HAMMER2/NTFS/exFAT test images and the successful ZFS replacement remain on the
+unmounted work FFS with their mandatory metadata and private credentials;
+run 01's original failed image and diagnostic clone remain untouched.
+The test data directories and namespace-user logs remain for evidence review;
+administrator-controlled scripts/probes and prior source variants remain under
+the recorded /opt prefix. Their custodian is this report, with future removal
+only as deliberate evidence retention cleanup after integration; no test depends
+on keeping a mount or mapping live. Final free space before normal unmount was
+2,586,766 KiB on work FFS and 1,962,428 KiB on root.
+
+No deep-memory inspection or kernel injection/debugging was needed or queued.
+There is no main merge, external push or release in this handback.
 
 ## Source commits and checks
 
-- `98e73b3`: reviewed-v4 fresh-fixture adaptation (full SHA in manifest).
+- `98e73b3ff8d66c605dbc64cf41980f36d5cc2d84`: reviewed-v4 fresh-fixture adaptation.
 - `00f9c822c9c096e787e2e9385a7374e8e2fec011`: mounted block-node identity capture and retained creation resume.
 - `e4b60377521713411156d7ab07502b6f2fc95d73`: configured CGD reboot controller.
 - `badbf156f80ecb3e0b40e4e7b205f86fd5dde12e`: namespace release from exact replacement and reboot receipts.
 - `ea7a470b39e282f9b0217e1baccb7ea7f8808838`: cross-boot GPT/FFS identity reconciliation.
+- `7cc58b244596412d8bdf5c24705a9becd829fa5a`: normal NTFS close continuation and remaining exFAT case.
+- `ddfe8a2b20d2d6ebd1aa75ea7bd20598f00122b5`: all six ledger outcome consolidations.
 
 Each recipe change passed native NetBSD Python syntax checks and diff review
-before its committed source was deployed. Actual phase-A, hook and preimport/
-reopen processes exited zero; expected busy/negative worker exits remain explicit.
-Final namespace aggregate, ledger receipts and terminal cleanup will supersede
-this interim checkpoint.
+before its committed source was deployed. Actual phase-A, configured shutdown
+hook, preimport/reopen and final namespace continuation processes exited zero;
+expected busy/negative worker exits and the first failed namespace controller
+exit remain explicit. Exact harness sources, executed variants and hashes are
+recorded in `manifests/source.json`; collected file hashes are in the three
+collection manifests and the final `manifests/evidence-files.json`.
+No product Rust code changed, so existing installed package/helper/desktop and
+workspace results retain their original identities without unnecessary reruns.

@@ -7,7 +7,7 @@
     "sha256": "39a9bbfa313edc67dfc08fcdadbcd4054c55bdf320e52e3a35b80878880bb3e8"
   },
   "corrected_ledger": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/netbsd/20261128-netbsd-finish-02/cases/applicability-final.json",
-  "corrected_ledger_sha256": "3adc9fc190d4df9a326d40e24fafcc444b3674571216719c131b632de246aa28",
+  "corrected_ledger_sha256": "3e333bde82c46f420218e5d791a01fe8a7d4c31ecf302db98a977c39fd65cb65",
   "scope": "Twelve assigned CGD/CryFS cell corrections; eleven assigned namespace cases passed and integrated. Historical dispositions/failures and settled CryFS/exFAT exclusion unchanged.",
   "changes": [
     {
@@ -1431,7 +1431,7 @@
               "sha256": "5d90524c6853edf5faddbfa54fb9abedc4c6f3007a5bebd56f1ca06e706f401d"
             },
             "outcome": "Initial final backing close returned Device busy; exact preserved mount/session revalidated, fstat found no listed consumers, normal installed CLI retry exited zero. No force or provider process signal.",
-            "continuation_source_commit": "7cc58b2"
+            "continuation_source_commit": "7cc58b244596412d8bdf5c24705a9becd829fa5a"
           }
         },
         "superseded_identity_and_pointers": {
@@ -1607,7 +1607,7 @@
               "sha256": "5d90524c6853edf5faddbfa54fb9abedc4c6f3007a5bebd56f1ca06e706f401d"
             },
             "outcome": "Initial final backing close returned Device busy; exact preserved mount/session revalidated, fstat found no listed consumers, normal installed CLI retry exited zero. No force or provider process signal.",
-            "continuation_source_commit": "7cc58b2"
+            "continuation_source_commit": "7cc58b244596412d8bdf5c24705a9becd829fa5a"
           }
         },
         "superseded_identity_and_pointers": {
