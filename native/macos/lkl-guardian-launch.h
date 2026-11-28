@@ -66,7 +66,7 @@ static inline int lgd_start(struct lgd_session *session, int source_fd,
     return LGS_SPAWN_FAILED;
   char *argv[] = {session->executable.path, "--worker-v2", session->point,
                   (char *)type,
-                  initialize_root ? "--initialize-empty-root" : NULL, NULL};
+                  initialize_root ? "--initialize-new-root" : NULL, NULL};
   int spawned = lgs_spawn_worker(&session->executable, argv, source_fd,
                                  &session->owned_child, &session->progress_fd);
   if (spawned == LGS_SPAWN_FAILED)
@@ -148,7 +148,7 @@ static inline int lgd_step(struct lgd_session *session, unsigned wait_ms) {
  * No source or status path is ever passed to the spawned worker.
  */
 static inline int lgd_main(int argc, char **argv) {
-  int initialize_root = argc == 7 && !strcmp(argv[6], "--initialize-empty-root");
+  int initialize_root = argc == 7 && !strcmp(argv[6], "--initialize-new-root");
   if ((argc != 6 && !initialize_root) || !getuid() || getuid() != geteuid() ||
       getgid() != getegid() || fcntl(0, F_GETFD) < 0 ||
       fcntl(1, F_GETFD) < 0 || fcntl(2, F_GETFD) < 0) {

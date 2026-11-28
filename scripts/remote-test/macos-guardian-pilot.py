@@ -100,7 +100,7 @@ def main():
             result["cycles"].append(cycle)
             argv = [str(driver), "--guardian-v2", str(image), str(point), args.filesystem, str(directory)]
             if index == 0:
-                argv.append("--initialize-empty-root")
+                argv.append("--initialize-new-root")
             with (root / f"service{index}.log").open("wb") as output:
                 service = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=output, stderr=output,
                                            start_new_session=True)

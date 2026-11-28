@@ -2,7 +2,7 @@ diff --git a/tools/lkl/lklfuse-darwin.c b/tools/lkl/lklfuse-darwin.c
 new file mode 100644
 --- /dev/null
 +++ b/tools/lkl/lklfuse-darwin.c
-@@ -0,0 +1,1711 @@
+@@ -0,0 +1,1778 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/* Native Darwin adapter derived from tools/lkl/lklfuse.c (LKL project).
 + * macFUSE 3 official vanilla callback ABI; no callback casts or bundled driver.
@@ -1302,11 +1302,69 @@ new file mode 100644
 +  return rc;
 +}
 +
++/* The pinned native ntfs2btrfs formatter retains a read-only image/ntfs.img
++ * subvolume. Admit only that exact generated shape for fresh-root ownership;
++ * preserve every metadata byte. Existing upstream open/stat/getdents calls
++ * establish the shape and actual EROFS, with no private ioctl/kernel ABI.
++ */
++static int fresh_btrfs_metadata(void) {
++  long dir = lkl_sys_openat(mounted_root_fd, "image",
++                            LKL_O_RDONLY | LKL_O_DIRECTORY | LKL_O_NOFOLLOW, 0);
++  if (dir < 0)
++    return (int)dir;
++  int error = 0, files = 0;
++  char block[4096];
++  for (;;) {
++    long n = lkl_sys_getdents64((int)dir,
++                                (struct lkl_linux_dirent64 *)block, sizeof block);
++    if (n < 0) { error = (int)n; break; }
++    if (!n) break;
++    for (long pos = 0; pos < n;) {
++      struct lkl_linux_dirent64 *de = (void *)(block + pos);
++      if (de->d_reclen < offsetof(struct lkl_linux_dirent64, d_name) + 1 ||
++          de->d_reclen > n - pos ||
++          !memchr(de->d_name, 0,
++                  de->d_reclen - offsetof(struct lkl_linux_dirent64, d_name))) {
++        error = -LKL_EIO; break;
++      }
++      if (strcmp(de->d_name, ".") && strcmp(de->d_name, "..")) {
++        if (strcmp(de->d_name, "ntfs.img") || files++) {
++          error = -LKL_ENOTEMPTY; break;
++        }
++      }
++      pos += de->d_reclen;
++    }
++    if (error) break;
++  }
++  struct lkl_stat image;
++  if (!error)
++    error = lkl_sys_newfstatat((int)dir, "ntfs.img", &image,
++                               LKL_AT_SYMLINK_NOFOLLOW);
++  if (!error && (files != 1 || (image.st_mode & LKL_S_IFMT) != LKL_S_IFREG ||
++                 image.st_uid || image.st_gid || image.st_nlink != 1 ||
++                 (uint64_t)image.st_size != guarded_worker.identity.source_size))
++    error = -LKL_ESTALE;
++  if (!error) {
++    long write_fd = lkl_sys_openat((int)dir, "ntfs.img",
++                                   LKL_O_WRONLY | LKL_O_NOFOLLOW, 0);
++    if (write_fd != -LKL_EROFS) {
++      if (write_fd >= 0)
++        lkl_sys_close((int)write_fd);
++      error = -LKL_EPERM;
++    }
++  }
++  long closed = lkl_sys_close((int)dir);
++  if (!error && closed < 0)
++    error = (int)closed;
++  fprintf(stderr, "FRESH_BTRFS_METADATA exact_image=1 readonly_probe=1 raw=%d\n", error);
++  return error;
++}
++
 +/* Explicit freshly formatted regular-file route only. Ordinary open never
 + * calls this. Inspect every root entry before changing only the empty root's
 + * owner/mode through existing upstream syscalls; no recursive repair/chown.
 + */
-+static int initialize_empty_root(void) {
++static int initialize_empty_root(const char *type) {
 +  struct lkl_stat before, after;
 +  int rc = lkl_sys_fstat(mounted_root_fd, &before);
 +  fprintf(stderr, "FRESH_ROOT_STAT raw=%d uid=%u gid=%u mode=%o\n",
@@ -1317,6 +1375,7 @@ new file mode 100644
 +  if ((before.st_mode & LKL_S_IFMT) != LKL_S_IFDIR ||
 +      (before.st_uid && before.st_uid != getuid()))
 +    return -LKL_EPERM;
++  int converter_metadata = 0;
 +  char block[4096];
 +  for (;;) {
 +    long n = lkl_sys_getdents64(mounted_root_fd,
@@ -1332,10 +1391,18 @@ new file mode 100644
 +          !memchr(de->d_name, 0,
 +                  de->d_reclen - offsetof(struct lkl_linux_dirent64, d_name)))
 +        return -LKL_EIO;
-+      if (strcmp(de->d_name, ".") && strcmp(de->d_name, ".."))
-+        return -LKL_ENOTEMPTY;
++      if (strcmp(de->d_name, ".") && strcmp(de->d_name, "..")) {
++        if (strcmp(type, "btrfs") || strcmp(de->d_name, "image") ||
++            converter_metadata++)
++          return -LKL_ENOTEMPTY;
++      }
 +      pos += de->d_reclen;
 +    }
++  }
++  if (converter_metadata) {
++    rc = fresh_btrfs_metadata();
++    if (rc)
++      return rc;
 +  }
 +  rc = lkl_sys_fchown(mounted_root_fd, getuid(), getgid());
 +  if (!rc)
@@ -1457,7 +1524,7 @@ new file mode 100644
 +  int worker_v2 = argc > 1 && !strcmp(argv[1], "--worker-v2");
 +  /* Private spawn-self entry only, never a source-path fallback. */
 +  int initialize_root = worker_v2 && argc == 5 &&
-+                        !strcmp(argv[4], "--initialize-empty-root");
++                        !strcmp(argv[4], "--initialize-new-root");
 +  if (worker_v2 && ((argc != 4 && !initialize_root) ||
 +                    lgw_bind(argv[3], argv[2]))) {
 +    fprintf(stderr, "GUARDED_WORKER_BIND refused errno=%d\n", errno);
@@ -1560,7 +1627,7 @@ new file mode 100644
 +  memcpy(watch.source + 11, type, strlen(type) + 1);
 +  int rc = setup_mount(type, readonly);
 +  if (!rc && initialize_root)
-+    rc = initialize_empty_root();
++    rc = initialize_empty_root(type);
 +  if (rc < 0) {
 +    lgw_fail(host_errno(-rc));
 +    fprintf(stderr, "native LKL setup failed raw=%d host=%d\n", rc,
