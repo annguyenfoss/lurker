@@ -39,8 +39,10 @@ def main():
             binary=work/name
             run(["/usr/bin/cc",*flags,here/(name+".c"),"-L/usr/local/lib","-lfuse3","-o",binary])
             output=run([binary]);rows=[json.loads(s) for s in output.splitlines() if s.startswith("{")]
-            if len(rows)!=1:raise RuntimeError("one structured control required")
-            record[name]=rows[0]
+            controls=[row for row in rows if "uid" in row]
+            if len(controls)!=1:raise RuntimeError("one structured control required")
+            record[name]=controls[0]
+            record[name+"_events"]=[row for row in rows if "event" in row]
         bridge=work/"libdflyfuse.so"
         run(["/usr/bin/cc",*flags,"-shared","-fPIC",here/"managed.c","-L/usr/local/lib","-lfuse3","-o",bridge])
         record["bridge_sha256"]=sha(bridge)
