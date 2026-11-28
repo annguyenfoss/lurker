@@ -33,23 +33,47 @@ def main():
     if (hashes['libexec/lurker/backends/gocryptfs'] != upstream['sha256']
             or hashes['libexec/lurker/backends/lurker-dragonfly-native'] != tool['sha256']):
         raise RuntimeError('Shared artifacts changed before installation')
+    package = Path(os.environ['LURKER_NATIVE_CACHE_DIR']) / (job.name + '-package')
+    source_args = ['--source-root', str(checkout), '--source-commit', commit,
+                   '--source-manifest', str(job / 'source-manifest.json')]
+    subprocess.run([sys.executable, str(checkout / 'scripts/stage-unix.py'), 'record', *source_args,
+                    '--kind', 'binaries', '--directory', str(binaries),
+                    '--cargo-log', str(job / 'product-rust-build.log'),
+                    '--output', str(job / 'go-product-binaries.json')], check=True)
+    subprocess.run([sys.executable, str(checkout / 'scripts/stage-unix.py'), 'stage', *source_args,
+                    '--binaries', str(binaries), '--binary-manifest', str(job / 'go-product-binaries.json'),
+                    '--select', 'gocryptfs', '--backend', 'gocryptfs=' + str(build),
+                    '--output', str(package)], check=True)
+    package_manifest = package / 'share/lurker/manifest.json'
+    packaged = json.loads(package_manifest.read_text())['files']
+    for name, expected in hashes.items():
+        if packaged[name]['sha256'] != expected:
+            raise RuntimeError('Staging changed a verified executable: ' + name)
+    if any('symlink' in entry for entry in packaged.values()):
+        raise RuntimeError('This Go-only development install expects regular payload files')
+    inputs = {name: package / name for name in packaged}
+    inputs['share/lurker/manifest.json'] = package_manifest
+    hashes = {name: sha(path) for name, path in inputs.items()}
     prefix = Path('/usr/local/libexec') / ('lurker-go-product-' + commit[:12])
     controlled(prefix.parent)
     if prefix.exists():
         raise RuntimeError('Existing product pilot must be reconciled before reuse')
     installer = Path('/usr/bin/install')
     controlled(installer)
-    for directory in [prefix / 'bin', prefix / 'libexec/lurker/backends']:
+    for directory in sorted({(prefix / name).parent for name in inputs}):
         subprocess.run(['sudo', '-n', str(installer), '-d', '-o', 'root', '-g', 'wheel',
                         '-m', '0755', str(directory)], check=True)
     for name, source in inputs.items():
         subprocess.run(['sudo', '-n', str(installer), '-o', 'root', '-g', 'wheel',
-                        '-m', '0555', str(source), str(prefix / name)], check=True)
+                        '-m', '0555' if source.stat().st_mode & 0o111 else '0444',
+                        str(source), str(prefix / name)], check=True)
         controlled(prefix / name)
         if sha(prefix / name) != hashes[name]:
             raise RuntimeError('Administrator-owned copy differs: ' + name)
     manifest = {'source': commit, 'phase': 'development CLI/helper pilot',
-                'release_package': False, 'sha256': hashes, 'shared_builder': upstream}
+                'release_package': False, 'sha256': hashes, 'shared_builder': upstream,
+                'staged_archive': str(package / 'package.tar.gz'),
+                'staged_archive_sha256': sha(package / 'package.tar.gz')}
     manifest_path = job / 'go-product-manifest.json'
     manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')
     subprocess.run(['sudo', '-n', str(installer), '-o', 'root', '-g', 'wheel', '-m', '0444',
