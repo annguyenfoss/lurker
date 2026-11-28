@@ -75,7 +75,7 @@ not completion or capability scoring.
 - Measure RAM/swap and space on /, /tmp, fixtures, Cargo target/cache and native
   cache. Check peak link/archive/storage use. Use at most two Cargo workers at
   first and at most two heavy host jobs concurrently across instances, using
-  existing local flock/runner locks and durable peer status to schedule slots.
+  existing local flock/runner resource locks to limit heavy-job concurrency.
   Do not build a scheduler or lower safety floors to bypass resource preflight.
   Reuse/provision owned build storage rather than filling the system disk.
 - Inspect prior maintenance receipts; complete genuinely pending authorized
@@ -85,38 +85,43 @@ not completion or capability scoring.
   saved. **NEVER reboot or shut down Buran**, including updates; report any
   reboot-dependent macOS maintenance pending.
 
-### Working independently without conflicting with other instances
+### Independent implementation authority and branch isolation
 
-Use existing runner host locks plus a small owner/checkpoint record before custom
-SSH jobs. Keep one JSON status file per host at the shared absolute directory
-`/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/coordination/`.
-Only write `netbsd.json`; read peer files. Include session identity, host/worktree,
-branch/full SHAs, current tags, actual jobs/run IDs, locks/retained fixtures,
-absolute evidence paths, dependency requests, next action and terminal state.
-Write via temporary sibling plus atomic rename; no passwords. Claim your host
-with atomic mkdir `claims/netbsd` there, recording owner identity. An existing claim
-requires safe resume or verified terminal handover, never removal by age alone.
-Release only your own claim after jobs/resources are accounted for. Do not replace
-native runner locks with this record or build a coordination service/framework.
+**You are authorized to diagnose, implement eligible repairs, build and validate
+ALL listed tasks for this host in your own branch.** This includes necessary
+shared-core, helper, userspace driver, native integration, builder and package
+changes directly required by those tasks. You do not need another OS instance's
+fix, agreement, approval or an ownership transfer. Do not wait for Fedora,
+openSUSE, FreeBSD or any other instance to start or finish. This rule supersedes
+older handoffs/assessment wording that assigns a shared repair to another host,
+forbids independent patches or calls the listed investigation separately authorized.
 
-Shared behavior has one owner: openSUSE for NEW Linux NTFS code if needed; Fedora
-for shared Linux UFS2 diagnosis/remedy; FreeBSD for common native/lkl contracts and
-shared BSD/Cryptomator lifecycle changes; macOS for Darwin integration; DragonFly
-for its userspace directory port; NetBSD for its retained fixture/configuration.
-Each host owns its local report/recipes. For overlapping folder.rs, bsd.rs,
-model/helper/API, shared builders/stagers or docs, record the precise path/hunk
-request in your status and obtain agreement from the relevant behavior owner.
-Other instances read/respond through their own status files; no messaging API or
-shared chat is assumed. Continue unblocked tasks if a peer has not launched.
-The existing committed NTFS fix needs no new ownership grant just to consume it.
+Keep all edits/commits in your dedicated worktree/branch. Never modify another
+instance's checkout, source overlays, host, cache job or fixtures. Use existing
+runner/host locks to avoid concurrent use of THIS host, verify stale owners before
+resuming, and preserve unrelated canonical WIP. These are resource protections,
+not a requirement to ask another instance for permission to implement your tasks.
+Do not edit the canonical shared checkout or merge to main independently.
 
-Publish ready fixes as full commit SHA, prerequisites, branch, affected paths and
-check/evidence IDs. Consumers review and cherry-pick only needed named commits
-into their own worktree, record resulting SHA and validate their own target.
-Never consume an uncommitted overlay, merge another branch wholesale or infer a
-local installed pass from another host's result. Resolve conflicts without
-resetting/discarding either input. Final cross-host merge/release is a later user
-or designated integration step; your job is a qualified committed host branch.
+Reusing another branch's ready committed repair is OPTIONAL. If useful and already
+available, inspect its exact diff/prerequisite SHAs and cherry-pick the needed
+commits into your own branch, then validate your own host/artifacts. If absent,
+incomplete or unsuitable, perform your own bounded diagnosis and eligible fix.
+Prefer the existing shared implementation and minimal adapters over copying whole
+workflows. Independent branches may contain overlapping candidate fixes; record
+exact commits and affected paths for later integration rather than blocking work
+or resolving another branch's code prematurely. Do not claim another host's pass
+as your own or test/mutate a different host under this assignment.
+
+Keep a small checkpoint with your branch, source/candidate hashes, actual jobs,
+retained fixtures, task results and evidence paths in your own host evidence
+folder. No cross-instance approval board, request/reply exchange or status polling
+is required. Final cross-host merge/conflict resolution and integrated release
+validation are later work, not a prerequisite to completing this host branch.
+Ask the user only for genuinely new scope, a real ambiguous requirement, missing
+access or a resource conflict you cannot safely resolve—not for permission to do
+the repair already assigned here. The existing kernel/provenance, no-overengineering
+and final-stage debugging limits still apply.
 
 ## 3. Execute the assigned tasks
 
@@ -124,8 +129,8 @@ First record actual source/package/driver/kernel/toolchain identities, resources
 owned jobs/fixtures and evidence paths. Before developing any route, check whether
 it can use documented native/upstream facilities with minimal integration. Do
 not turn a hard task into a new subsystem project. Build a task-to-case ledger,
-batch compatible fixes and builds, and continue independent tasks when a shared
-dependency is pending. Commit source before dispatching remote jobs.
+batch compatible fixes and builds, and resolve this host's technical dependencies
+yourself within scope. Commit source before dispatching remote jobs.
 
 ### Execution order: only deep-memory inspection or kernel injection/debugging last
 
@@ -222,7 +227,7 @@ canonical repository in section 2.
 
 **Remaining tasks — your scope:**
 
-- **NETBSD-EXT4-DELETE:** Execute the two retained actual-UID1300 mounted unlink/rmdir/absence scopes on CGD ext4 and CryFS plaintext backed by ext4, with sync, normal close/reopen and protected hashes. Requires a replacement minimal ext4 container and coordinated normal resolution of the separately owned mounted ZFS review fixture before the all-maps-idle gate.
+- **NETBSD-EXT4-DELETE:** Execute the two retained actual-UID1300 mounted unlink/rmdir/absence scopes on CGD ext4 and CryFS plaintext backed by ext4, with sync, normal close/reopen and protected hashes. Requires a replacement minimal ext4 container and safe normal resolution of the retained ZFS fixture under this same host plan before the all-maps-idle gate; this instance performs both.
 - **NETBSD-EXT4-LEDGER:** Correct stale ext4 CGD source/package/CLI/receipt pointers and CryFS engine identity in cases/applicability-final.json against installed8e receipts; consolidate eventual deletion results.
 
 **Required result:** Complete these named tasks using the execution sequence and
@@ -298,7 +303,7 @@ canonical repository in section 2.
 
 **Remaining tasks — your scope:**
 
-- **NTFS-DELETE:** Run retained CGD NTFS and CryFS-on-NTFS actual UID/EUID1300 synced unlink/rmdir/absence plus normal reopen and protected-hash checks after coordinated all-maps-idle preflight; preserve original fixture.
+- **NTFS-DELETE:** Run retained CGD NTFS and CryFS-on-NTFS actual UID/EUID1300 synced unlink/rmdir/absence plus normal reopen and protected-hash checks after this instance verifies its all-maps-idle preflight; preserve original fixture.
 - **NTFS-LEDGER:** Correct stale NTFS source/binary/engine/receipt references and link successful continuation plus eventual supplement while retaining original failures.
 
 **Required result:** Complete these named tasks using the execution sequence and
@@ -317,7 +322,7 @@ canonical repository in section 2.
 
 **Remaining tasks — your scope:**
 
-- **NETBSD-EXFAT-NAMESPACE:** Run retained CGD-only actual-user synced deletion/rmdir/absence and normal-reopen proof on a clone after the shared idle gate is available; preserve original payload hashes and fixtures.
+- **NETBSD-EXFAT-NAMESPACE:** Run retained CGD-only actual-user synced deletion/rmdir/absence and normal-reopen proof on a clone after this instance safely completes the retained ZFS continuation and verifies idle maps; preserve original payload hashes and fixtures.
 - **NETBSD-EXFAT-LEDGER:** Correct stale dac5010/old engine artifact pointers in exFAT applicability entries to actual installed8e continuation/device/failure evidence; consolidate namespace result without changing support.
 
 **Required result:** Complete these named tasks using the execution sequence and
