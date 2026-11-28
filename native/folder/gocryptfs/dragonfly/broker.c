@@ -8,6 +8,12 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/mount.h>
+#ifdef BROKER_CRYFS
+#include <vfs/nullfs/null.h>
+#ifndef CRYFS_TRUSTED_ENGINE
+#error CryFS privileged bootstrap requires one exact administrator-installed engine path
+#endif
+#endif
 #include <sys/sysctl.h>
 #include <sys/user.h>
 #include <sys/file.h>
@@ -16,12 +22,6 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <vfs/fuse/fuse_mount.h>
-#ifdef BROKER_CRYFS
-#include <vfs/nullfs/null.h>
-#ifndef CRYFS_TRUSTED_ENGINE
-#error CryFS privileged bootstrap requires one exact administrator-installed engine path
-#endif
-#endif
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>

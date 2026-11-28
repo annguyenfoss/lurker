@@ -74,22 +74,41 @@ def main():
         record["effective_translation_units"] = {name: sha(work / name) for name in names}
         cflags = ["-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-pthread",
                   "-I" + str(here), "-I" + str(native_headers), "-I/usr/local/include/fuse", "-D_FILE_OFFSET_BITS=64"]
-        for name in ["locked-arena", "managed"]:
-            run(["/usr/bin/cc", *cflags, "-c", here / (name + ".c"), "-o", work / (name + ".o")])
-        cppflags = ["-std=gnu++17", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-maybe-uninitialized", "-pthread",
-                    "-DBOOST_STACKTRACE_GNU_SOURCE_NOT_REQUIRED", "-DBOOST_THREAD_VERSION=4", "-DFMT_SHARED",
-                    "-DSPDLOG_COMPILED_LIB", "-DSPDLOG_FMT_EXTERNAL", "-DSPDLOG_SHARED_LIB", "-D_FILE_OFFSET_BITS=64",
-                    "-I" + str(here), "-I" + str(src / "src"),
-                    "-isystem", "/usr/local/include", "-isystem", "/usr/local/include/fuse", "-isystem", str(src / "vendor/cryptopp")]
-        objects = []
-        for index, name in enumerate(names):
-            obj = work / ("upstream-%d.o" % index)
-            run(["/usr/bin/CC", *cppflags, "-iquote", (src / name).parent, "-c", work / name, "-o", obj])
-            objects.append(obj)
-        run(["/usr/bin/CC", *cppflags, *objects, work / "managed.o", work / "locked-arena.o",
-             *[built / name for name in ARCHIVES], "-L/usr/local/lib", "-lspdlog", "-lfmt",
-             "-lboost_filesystem", "-lboost_thread", "-lboost_atomic", "-lboost_chrono", "-lboost_program_options",
-             "-lfuse", "-Wl,--export-dynamic", "-Wl,-Map," + str(work / "link.map"), "-o", work / "cryfs"])
+        prior = Path.home() / (".cache/lurker/remote-test/native/a8ce7776cbbe6fd4ba89/"
+                               "managed-20261128T090310Z-51e19dc5-dragonflybsd")
+        previous = json.loads((prior / "result.json").read_text()) if prior.exists() else None
+        engine_sha = "155b3e840c9d7216e3e57de5df292ad64423a5fde465f7deef3b27b43ad0c390"
+        reusable = previous is not None and all(
+            previous["inputs"].get(name) == value for name, value in record["inputs"].items() if name != "broker.c")
+        reusable = reusable and previous["header_inputs"] == record["header_inputs"] and \
+            previous["effective_translation_units"] == record["effective_translation_units"] and \
+            previous["reused_archives"] == ARCHIVES and sha(prior / "cryfs") == engine_sha
+        if reusable:
+            for command in previous["commands"][:8]:
+                if command["exit"] or sha(Path(command["log"])) != command["sha256"]:
+                    raise RuntimeError("previous completed engine compilation/link evidence changed")
+            shutil.copyfile(prior / "cryfs", work / "cryfs")
+            (work / "cryfs").chmod(0o755)
+            record["reused_engine"] = {"source": previous["source"], "result": str(prior / "result.json"),
+                                       "sha256": engine_sha, "prior_overall_status": previous["status"],
+                                       "scope": "completed engine link reused; prior run failed later broker compilation"}
+        else:
+            for name in ["locked-arena", "managed"]:
+                run(["/usr/bin/cc", *cflags, "-c", here / (name + ".c"), "-o", work / (name + ".o")])
+            cppflags = ["-std=gnu++17", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-maybe-uninitialized", "-pthread",
+                        "-DBOOST_STACKTRACE_GNU_SOURCE_NOT_REQUIRED", "-DBOOST_THREAD_VERSION=4", "-DFMT_SHARED",
+                        "-DSPDLOG_COMPILED_LIB", "-DSPDLOG_FMT_EXTERNAL", "-DSPDLOG_SHARED_LIB", "-D_FILE_OFFSET_BITS=64",
+                        "-I" + str(here), "-I" + str(src / "src"),
+                        "-isystem", "/usr/local/include", "-isystem", "/usr/local/include/fuse", "-isystem", str(src / "vendor/cryptopp")]
+            objects = []
+            for index, name in enumerate(names):
+                obj = work / ("upstream-%d.o" % index)
+                run(["/usr/bin/CC", *cppflags, "-iquote", (src / name).parent, "-c", work / name, "-o", obj])
+                objects.append(obj)
+            run(["/usr/bin/CC", *cppflags, *objects, work / "managed.o", work / "locked-arena.o",
+                 *[built / name for name in ARCHIVES], "-L/usr/local/lib", "-lspdlog", "-lfmt",
+                 "-lboost_filesystem", "-lboost_thread", "-lboost_atomic", "-lboost_chrono", "-lboost_program_options",
+                 "-lfuse", "-Wl,--export-dynamic", "-Wl,-Map," + str(work / "link.map"), "-o", work / "cryfs"])
         broker = here.parents[1] / "gocryptfs/dragonfly/broker.c"
         run(["/usr/bin/cc", *cflags, "-DBROKER_CRYFS", '-DCRYFS_TRUSTED_ENGINE="' + prefix + '/cryfs"', broker, "-o", work / "broker"])
         run(["/usr/bin/cc", *cflags, broker, "-o", work / "gocryptfs-broker-compile-control"])
