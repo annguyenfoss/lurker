@@ -10,7 +10,7 @@ C=pathlib.Path(__file__).parent
 D=pathlib.Path('/srv/lurker-lkl-native-20261127/netbsd-close-04')
 P=pathlib.Path('/opt/lurker-native-fresh-20261127-netbsd/installed-8e09ac8')
 B=P/'bin/lurker'
-trial=sys.argv[1]; assert trial in ['ufs1-a','ufs1-b','ufs1-c']
+trial=sys.argv[1]; assert trial in ['ufs1-a','ufs1-b','ufs1-c','ufs1-d']
 W=D/trial; W.mkdir(mode=0o711);W.chmod(0o711)
 U=W/'user'; U.mkdir(mode=0o700);os.chown(U,1300,1300)
 T=pathlib.Path('/tmp/lurker-close-04');T.mkdir(mode=0o711,exist_ok=True);T.chmod(0o711)
@@ -74,8 +74,18 @@ try:
  (W/'password').write_text(secret);(W/'cryfs-password').write_text(key)
  image=W/'outer.img';checked('create',['--filesystem','ufs1',image,'0.125'],secret,'cgd');checked('mount',[image,outer],secret,'cgd')
  r['outer_identity']=json.loads(cmd([C/'mount-identity',outer]));assert r['outer_identity']['type']=='ffs'
+ body=b'Close investigation protected payload.\n'
+ if trial=='ufs1-d':
+  payload=h.load_payload(pathlib.Path('/var/tmp/lurker-native-fresh-20261127-netbsd/payload'));body=payload['bitcoin.pdf'][:65536]+payload['page.txt']
+  def outer_seed():
+   with (outer/'protected').open('wb') as f:f.write(body);f.flush();os.fsync(f.fileno())
+   ns.syncdir(outer);return dict(sha256=ns.digest(outer/'protected'))
+  outer_hash=user(outer_seed)['sha256'];outer_name='.namespace-delete-'+uuid.uuid4().hex
+  r['outer_remove']=user(lambda:ns.remove_unique(outer,outer_name,{'protected':outer_hash}));save()
+  checked('unmount',[outer],secret,'cgd');checked('mount',[image,outer],secret,'cgd')
+  r['outer_reopen']=user(lambda:ns.check(outer,outer_name,{'protected':outer_hash}));save()
  vault=outer/'vault';checked('create',[vault],key,'cryfs')
- marker='.namespace-protected-'+uuid.uuid4().hex;body=b'Close investigation protected payload.\n';protected={marker:hashlib.sha256(body).hexdigest()};name='.namespace-delete-'+uuid.uuid4().hex
+ marker='.namespace-protected-'+uuid.uuid4().hex;r['protected_body_bytes']=len(body);protected={marker:hashlib.sha256(body).hexdigest()};name='.namespace-delete-'+uuid.uuid4().hex
  for i in range(3):
   checked('mount',[vault,inner],key,'cryfs')
   if i==0:
