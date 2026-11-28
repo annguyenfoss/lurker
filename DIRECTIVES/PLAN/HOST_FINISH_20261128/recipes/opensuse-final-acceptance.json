@@ -1,0 +1,16 @@
+{
+  "suite": "opensuse-final-hierarchy-identity",
+  "privilege_route": "installed-cli-helper-native",
+  "stages": [
+    {
+      "name": "retained-full-backing-reopens-and-GIDs",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-final-acceptance.py"
+        ]
+      ],
+      "timeout": 1800
+    }
+  ]
+}
