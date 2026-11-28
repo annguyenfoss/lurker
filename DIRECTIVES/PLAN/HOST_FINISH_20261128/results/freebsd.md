@@ -660,3 +660,46 @@ unchanged ciphertext copies remain under
 The private original credential stays in its existing root-owned0600 file and
 is excluded from collected evidence. No live worker, MD, native session or
 fixture mount remains after this run.
+
+
+### Persisted public cleanup and recovery: six native cycles
+
+Commits `ec798ccd85` and `fedf51553c141a3fa7ff148c1ce5454a8a55be5c`
+bind the saved guardian lease to its original encrypted source identity, backing,
+provider, target and session. Public cleanup queries the live bound peer before
+reconciliation, requires complete live worker release before crypto/MD detach,
+and requires terminal retirement before removing the session. Dead or stale
+state cannot substitute a drained file or vanished process for that proof.
+
+Remote workspace run `20261128T110602Z-22244b38` passed cargo check/test workspace:
+178 passed, zero failed, 19 ignored. The preceding ec798cc-only build
+`20261128T110532Z-9450c63b` caught a numeric boolean expression during compilation;
+no native fixture ran, and fedf515 fixes it explicitly.
+
+Native run `20261128T110810Z-b453cd69` passed the installed core test (one passed,
+zero failed, 119 filtered) against source fedf515, frozen native image04
+`faf953f516d30643ce21e4351413056781d22314419c56257f22e2a8d41ab45c`.
+Root-controlled core test ELF SHA256:
+`9a99716eae2908ffb614b1d5eb51b1ec909acf96b7f7bff97736ff4082301100`.
+Both fresh native GELI512/XFS and GELI512/Btrfs complete write, append and verify
+cycles through actual public cleanup. The tests reload the real root Registry,
+reject an altered original-source inode without mutation, refuse a real caller's
+busy working directory then close after its owned consumer exits, adopt only the
+exact live FSID after missing mount publication, and recover normal unmount before
+the journal update. All worker real/effective/saved UID/GID fields are 1300;
+payload operations run as that caller and all five final hashes match. Each
+cycle completes terminal native retirement and independent owned guardian wait0.
+
+Fixture `/srv/lurker-fresh-20261127/core-guardian-new-fs-ODRyRq` and private keys
+remain intentionally preserved, closed. Final MD and native-session inventories
+are empty. Root free 2,604,691,456 bytes; buildpool free 36,136,813,056 bytes.
+Safe private receipt archive `validation/public-cleanup-core-pilot05-receipts.tar`
+contains ten files, SHA256
+`3ec7899174ef544179002c1b127af6edb3563f63b6142f7a5e50d8d455651737`;
+per-file hashes are in `validation/public-cleanup-core-pilot05-index.json`.
+No raw nonce-bearing frames, Registry records or keys were collected.
+
+This advances BTRFS/XFS core/recovery tasks only. Public product admission guards
+remain enabled. Production Create initialization, helper fencing, installed
+CLI/helper/desktop/package, VeraCrypt and applicable owned-device cases, broader
+shutdown and the preserved ext4 writable-reopen failure remain required work.
