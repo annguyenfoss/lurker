@@ -61,9 +61,21 @@ for relative in ["cryfs", "cryfs.json", "cryfs-libs", "licenses/cryfs"]:
         shutil.copy2(source, destination)
 crypto = Path.home() / ".cache/lurker/release-cargo/release/backends/cryptomator"
 manifest = json.loads((crypto / "manifest.json").read_text())
-verify_cryptomator_manifest(crypto, manifest, tree, "arm64")
 if not (folders / "cryptomator").exists():
-    shutil.copytree(crypto, folders / "cryptomator", symlinks=True)
+    try:
+        verify_cryptomator_manifest(crypto, manifest, tree, "arm64")
+    except RuntimeError as error:
+        # The historical image predates the reviewed jdk.net/managed-source
+        # changes already in the handoff. Never relabel that jar as current.
+        record["cryptomator_refresh_reason"] = str(error)
+        java_home = subprocess.check_output(["/usr/libexec/java_home", "-v", "25"], text=True).strip()
+        run([sys.executable, tree / "scripts/build-cryptomator.py", "--java-home", java_home,
+             "--output", folders / "cryptomator", "--test"])
+        manifest = json.loads((folders / "cryptomator/manifest.json").read_text())
+    else:
+        shutil.copytree(crypto, folders / "cryptomator", symlinks=True)
+else:
+    manifest = json.loads((folders / "cryptomator/manifest.json").read_text())
 verify_cryptomator_manifest(folders / "cryptomator", manifest, tree, "arm64")
 verify_folder_manifest(folders, "cryfs", json.loads((folders / "cryfs.json").read_text()), tree, "arm64")
 for name, path in {"veracrypt": vc / "lurker-veracrypt", "gocryptfs": folders / "gocryptfs",
