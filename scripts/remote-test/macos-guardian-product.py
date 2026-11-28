@@ -41,7 +41,8 @@ point.mkdir(mode=0o700)
 other.mkdir(mode=0o700)
 password = "Lurker9!" + secrets.token_urlsafe(24)
 expected = common.load_payload(args.payload_dir)
-result = {"status": "running", "source_commit": os.environ["LURKER_TEST_SOURCE_COMMIT"],
+result = {"status": "running", "harness_source_commit": os.environ["LURKER_TEST_SOURCE_COMMIT"],
+          "product_source_commit": os.environ.get("LURKER_PRODUCT_SOURCE_COMMIT", os.environ["LURKER_TEST_SOURCE_COMMIT"]),
           "filesystem": args.filesystem, "binary": str(args.binary), "binary_sha256": common.file_hash(args.binary),
           "fixture": str(root), "source": str(source), "mountpoint": str(point), "cases": []}
 receipt = root / "result.json"
