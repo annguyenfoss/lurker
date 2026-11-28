@@ -1614,3 +1614,61 @@ Next: connect ordinary native observations and caller-owned startup/checked clos
 to the existing shared supervisor/journal, then admit the demonstrated Go route
 and qualify actual core/CLI/helper/Slint/package behavior. Current product
 admission is still off. Previous retained failures remain separate obligations.
+
+
+### Native core observations, mount result and repeatable artifacts
+
+Commit `d29ded4fef992be8d5d534bb6242a18e7dccaaa0` connects the shared folder
+core's native process and mount observations to the existing C binding. It
+reuses private program discovery; root queries require administrator-owned paths.
+Public native PID/birth/zombie data distinguish exit from inspection failure;
+cached native FSIDs replace textual mount-command matching. Admission remains off.
+
+Native workspace check/test passed: 135 passed, zero failed, five existing ignored,
+including 43 desktop passes. After adding native tests, the affected folder suite
+passed 18/0/0, including live/reaped-child identity, exit before reaping and cached
+root/absent mount observations. These are separate scopes, not 153 unique tests.
+Exact tested Rust file hashes match the committed source. The initial manual
+check used the wrong Cargo cache path; only its verified owned unprivileged Cargo
+child was interrupted. The corrected check/tests passed using the established
+cache. All attempt receipts and raw logs are collected under
+`validation/native-go-adapter-20261129/core-native-observation/`.
+
+Commit `1858fd25bf9bc6bc8cf2447ea10f38de65a896c3` makes native tool version 2
+return the positive FSID/source/actual target after mount and INIT complete.
+It uses held-target getcwd plus the cached native table, rechecking the path;
+no new service, allocator or close-authority protocol was added. Its exact-source
+shared-builder mounted run `20261128T190026Z-f889deea` passed all representative
+controls and three normal closes with actual exit 0. Ancestor-rename/adversarial
+startup integration still needs its own tests; this pass does not imply them.
+
+The two earlier shared engine builds exposed absolute temporary replacement paths
+in Go build metadata despite -trimpath. Commit
+`12cbd28779a0d5b4cb450e43ee0c873832c55b8a` uses a temporary source-relative
+alias for the verified private Go-FUSE copy. It refuses an existing alias and
+removes only the alias it created. Other platform paths are unchanged.
+
+Run `20261128T190823Z-c23c358b` passed 22 builder tests, two actual shared builds
+with identical engine/native-tool hashes, and the full staged mounted lifecycle
+with three native unmount 0/worker exit 0 outcomes. Engine SHA-256:
+`a7582a8c4e88b77a41037d678ba81721a20317ae8e7db7470ad9c6a7c10fae2d`;
+native tool SHA-256:
+`07fb3adba0cd70b5cf20e443df6ee4a91265efaebbd4caa92fccf07b48ab4a08`.
+This verifies repeatability for the recorded native toolchain/profile; it does
+not replace installed CLI/helper/desktop or backing/device/reboot qualification.
+
+Canonical collected manifests under `validation/native-go-adapter-20261129/`:
+
+- `20261128T190026Z-f889deea/collected-manifest.json`, 70 files, SHA-256
+  `1ef1a767e1232dacd11370bd6b0be0f787b65897c627deee9c41b0ca31fb1fa5`.
+- `20261128T190823Z-c23c358b/collected-manifest.json`, 72 files, SHA-256
+  `255f923cb9819ddad650dc8c8674fb9d403ff54ad9a3d312e8ac5caa40211bd9`.
+- Latest successful root receipt SHA-256:
+  `633403e358def9867cea2dead31dfba31460722449fe01cf503fa50804692a92`.
+
+Next is actual core/helper caller-owned startup and normal-close/session journaling,
+then helper capability and installed/frontend/backing qualification. Current
+code supplies observations, not a completed mounted product route. The earlier
+Go 24078/helper 24088 and CryFS failures remain retained; newer passes do not
+repair their original outcomes. Cryptomator and bounded clean CryFS work remain
+independent pending requirements. No native disk matrix is reopened.
