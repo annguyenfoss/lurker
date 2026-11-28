@@ -59,18 +59,25 @@ def user_call(target,function):
  value=h.bounded_payload_call(child,60);after=native(target);assert before==after;return {'native_before':before,'native_after':after,'result':value}
 def outer_cli(action,operands,secret,C,kind='cgd'):
  old=os.environ.get('SUDO_UID');os.environ['SUDO_UID']='1300'
- try:q=h.terminal([str(B),action,'--type',kind,'--color=never',*map(str,operands)],secret,180,C/(action+'-'+str(time.time_ns())+'.log'))
+ try:
+  log=C/(action+'-'+str(time.time_ns())+'.log');q=h.terminal([str(B),action,'--type',kind,'--color=never',*map(str,operands)],secret,180,log)
  finally:
   if old is None:os.environ.pop('SUDO_UID',None)
   else:os.environ['SUDO_UID']=old
- r['operations'].append({'kind':kind,'action':action,'operands':list(map(str,operands)),**q});save();assert q['exit_code']==0 and not q['timed_out']
+ r['operations'].append({'kind':kind,'action':action,'operands':list(map(str,operands)),'log':str(log),**q});save();assert q['exit_code']==0 and not q['timed_out']
 def inner_cli(action,operands,secret,kind='cryfs'):
  log=U/('cli-'+str(time.time_ns())+'.log')
  def child():
   who=pwd.getpwuid(1300);os.setgroups([1300]);os.setgid(1300);os.setuid(1300)
   os.environ.update(HOME=who.pw_dir,USER=who.pw_name,LOGNAME=who.pw_name,TMPDIR=str(U/'tmp'),LURKER_BACKEND_DIR=str(P/'libexec/lurker/backends'),PATH='/usr/pkg/bin:/usr/pkg/sbin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin')
   return {'uid':os.getuid(),'euid':os.geteuid(),**h.terminal([str(B),action,'--type',kind,'--color=never',*map(str,operands)],secret,120,log)}
- q=h.bounded_payload_call(child,150);r['operations'].append({'kind':kind,'action':action,'operands':list(map(str,operands)),'log':str(log),**q});save();assert q['uid']==q['euid']==1300 and q['exit_code']==0 and not q['timed_out']
+ q=h.bounded_payload_call(child,150);r['operations'].append({'kind':kind,'action':action,'operands':list(map(str,operands)),'log':str(log),**q});save()
+ if action=='unmount' and q['exit_code']==1 and not q['timed_out'] and 'Incomplete NetBSD process birth identity; preserve its session.' in log.read_text():
+  assert native(operands[0])['target']!=str(operands[0]),'inner mount must already be absent'
+  r.setdefault('natural_exit_close_continuations',[]).append({'first_log':str(log),'reason':'Native user area can disappear before zombie state; preserve refusal and retry normal CLI after mount absence, never infer death from query failure.'});save()
+  log=U/('cli-'+str(time.time_ns())+'.log');q=h.bounded_payload_call(child,150)
+  r['operations'].append({'kind':kind,'action':action,'operands':list(map(str,operands)),'log':str(log),'continuation':'one normal retry after incomplete birth observation',**q});save()
+ assert q['uid']==q['euid']==1300 and q['exit_code']==0 and not q['timed_out']
 def seed(target,name,body):
  def child():
   fd=os.open(target/name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
@@ -123,8 +130,26 @@ try:
   p=os.lstat(path);assert stat.S_ISREG(p.st_mode) and p.st_uid==0 and not p.st_mode&0o022
   spec=importlib.util.spec_from_file_location(name,path);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);globals()[name]=module
  resume=sys.argv[1:]==['--resume-ntfs-close']
- assert not sys.argv[1:] or resume
- if resume:
+ resume_ufs1=sys.argv[1:]==['--resume-ufs1-detached-close']
+ assert not sys.argv[1:] or resume or resume_ufs1
+ if resume_ufs1:
+  prior=D/'result-first-attempt.json';assert not prior.exists();prior.write_bytes((D/'result.json').read_bytes());r=json.loads(prior.read_text())
+  assert r['status']=='failed-preserved-stop-no-autocleanup' and len(r['cases'])==1
+  row=r['cases'][0];assert row['filesystem']=='ufs1' and row['CGD_status']=='passed' and 'CryFS_remove' in row and 'CryFS_reopen_absence' not in row
+  r['first_attempt']={'path':str(prior),'sha256':sha(prior),'status':r['status'],'error':r.pop('error')};r['status']='resuming-ufs1-natural-exit-close';r.pop('policy_restoration_pending',None);policy=r['policy_before'];save()
+  C=D/'ufs1';V=pathlib.Path(row['source']);outer=T/'ufs1/outer';inner=T/'ufs1/inner'
+  assert outer_identity(V,outer,'ufs1')==row['reopened_identity']
+  key=(C/'cryfs-password').read_text().strip();secret=(C/'fixture-password').read_text().strip()
+  assert native(inner)['target']!=str(inner)
+  failed=[x for x in r['operations'] if x.get('kind')=='cryfs'][-1];assert 'Incomplete NetBSD process birth identity; preserve its session.' in pathlib.Path(failed['log']).read_text()
+  inner_cli('unmount',[inner],key)
+  previous_mount=[x for x in r['operations'] if x.get('kind') in ['cryfs','auto'] and x.get('action')=='mount' and len(x.get('operands',[]))==2 and x['operands'][1]==str(inner)][-1]
+  vault=pathlib.Path(previous_mount['operands'][0]);inner_cli('mount',[vault,inner],key,'auto')
+  result=row['CryFS_remove']['result'];row['CryFS_reopen_absence']=namespace(inner,result['absent'],result['protected_sha256'],False);inner_cli('unmount',[inner],key);row['CryFS_status']='passed'
+  result=row['CGD_remove']['result'];row['protected_outer_final']=namespace(outer,result['absent'],result['protected_sha256'],False);outer_cli('unmount',[outer],secret,C);idle()
+  row['closed_source_sha256']=sha(V);params=pathlib.Path(str(V)+'.cgdparams');row['params_sha256']=sha(params);row['status']='passed';save()
+  assert meta(V)==row['initial_identity']['source_metadata'];V.unlink();params.unlink();ns.syncdir(C);row['successful_fixture_reclaimed']=True;save();FS=FS[1:]
+ elif resume:
   prior=D/'result-first-attempt.json';trusted(prior)
   assert sha(prior)=='5d90524c6853edf5faddbfa54fb9abedc4c6f3007a5bebd56f1ca06e706f401d'
   r=json.loads(prior.read_text());assert r['status']=='failed-preserved-stop-no-autocleanup'
@@ -145,7 +170,7 @@ try:
   row['closed_source_sha256']=sha(V);row['params_sha256']=sha(pathlib.Path(str(V)+'.cgdparams'));row['status']='passed';save()
   FS=['exfat']
   assert meta(T)['uid']==0 and meta(T)['mode']==0o711 and meta(U)['uid']==1300 and meta(U)['mode']==0o700
- else:
+ elif not resume_ufs1:
   assert not T.exists() and not U.exists();T.mkdir(mode=0o711);os.chmod(T,0o711);U.mkdir(mode=0o700);os.chown(U,1300,1300);(U/'tmp').mkdir(mode=0o700);os.chown(U/'tmp',1300,1300)
  idle();r['before_mounts']=cmd(['/sbin/mount']);assert len(r['before_mounts'].splitlines())==4
  node=pathlib.Path('/dev/putter')
@@ -171,7 +196,18 @@ try:
    marker='.namespace-protected-'+uuid.uuid4().hex;row['CryFS_seed']=seed(inner,marker,body);inner_protected={marker:hashlib.sha256(body).hexdigest()};inner_cli('unmount',[inner],key);inner_cli('mount',[vault,inner],key,'auto')
    name2='.namespace-delete-'+uuid.uuid4().hex;row['CryFS_remove']=namespace(inner,name2,inner_protected,True);inner_cli('unmount',[inner],key);inner_cli('mount',[vault,inner],key,'auto');row['CryFS_reopen_absence']=namespace(inner,name2,inner_protected,False);inner_cli('unmount',[inner],key);row['CryFS_status']='passed'
   else:row['CryFS_status']='excluded-known-native-hardlink-publication-ENOSYS'
-  row['protected_outer_final']=namespace(outer,name,protected,False);outer_cli('unmount',[outer],secret,C);idle();row['closed_source_sha256']=sha(V);row['params_sha256']=sha(pathlib.Path(str(V)+'.cgdparams'));row['status']='passed';save()
+  row['protected_outer_final']=namespace(outer,name,protected,False)
+  try:outer_cli('unmount',[outer],secret,C)
+  except AssertionError:
+   failed=r['operations'][-1]
+   assert filesystem=='ntfs' and failed.get('exit_code')==1 and not failed['timed_out']
+   assert 'Device busy' in pathlib.Path(failed['log']).read_text()
+   assert outer_identity(V,outer,'ntfs')==row['reopened_identity']
+   consumers=cmd(['/usr/bin/fstat','-f',outer]);assert len(consumers.splitlines())==1
+   row['first_busy_close']={'operation':failed,'native_control':'/srv/lurker-lkl-native-20261127/ntfs-close-diagnosis-03/native.json','native_control_sha256':sha(pathlib.Path('/srv/lurker-lkl-native-20261127/ntfs-close-diagnosis-03/native.json')),'fstat':consumers}
+   control=json.loads(pathlib.Path(row['first_busy_close']['native_control']).read_text());assert control['status']=='completed-diagnosis' and control['first_close_rc']==1 and control['retry_rc']==0
+   row['protected_before_normal_retry']=namespace(outer,name,protected,False);outer_cli('unmount',[outer],secret,C);row['normal_close_continuation']='one normal CLI retry after matched native EBUSY; initial failure retained';save()
+  idle();row['closed_source_sha256']=sha(V);row['params_sha256']=sha(pathlib.Path(str(V)+'.cgdparams'));row['status']='passed';save()
   if filesystem in ['ufs1','ufs2','ext4','hammer2']:
    # These new minimal fixtures have fully passed. Reclaim only their exact
    # closed files to preserve the 512 MiB reserve; retain every failed case,
