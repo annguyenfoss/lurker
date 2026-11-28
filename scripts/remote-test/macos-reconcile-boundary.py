@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Normally close the exact retained ext4 backing after GUI teardown diagnosis."""
+import argparse
 import hashlib
 import json
 import os
@@ -7,11 +8,14 @@ from pathlib import Path
 import subprocess
 
 assert os.getuid() == os.geteuid() == 501
-root = Path("/private/tmp/lurker-boundary-ext4-x61hjymq")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--fixture", choices=["lurker-boundary-ext4-x61hjymq", "lurker-boundary-ext4-dxdvl8zd"], required=True)
+args = parser.parse_args()
+root = Path("/private/tmp") / args.fixture
 old = json.loads((root / "result.json").read_text())
-retry = json.loads((root / "gui-cleanup-normal-retry.json").read_text())
+retry = json.loads((root / ("gui-cleanup-normal-retry.json" if args.fixture.endswith("x61hjymq") else "gui-cleanup-native-rm.json")).read_text())
 assert old["status"] == "failed-retained" and "lurker-desktop-tests exit 101" in old["error"]
-assert retry["errno"] == 0 and not retry["exists_after"]
+assert (retry.get("errno") == 0 and not retry["exists_after"]) if "errno" in retry else (retry["exit"] == 0 and not retry["exists"] and retry["listing"] == [])
 assert (root / "backing").stat().st_dev == old["backing_native"]["st_dev"]
 assert old["backing_native"]["row"] in subprocess.check_output(["/sbin/mount"], text=True).splitlines()
 driver = Path("/usr/local/libexec/lurker-filesystems/fuse-ext2-macfuse")

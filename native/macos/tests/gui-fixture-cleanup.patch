@@ -1,23 +1,24 @@
---- apps/lurker-desktop/src/main.rs
-+++ apps/lurker-desktop/src/main.rs
-@@ -1033,7 +1033,20 @@
+--- a/apps/lurker-desktop/src/main.rs
++++ b/apps/lurker-desktop/src/main.rs
+@@ -1033,7 +1033,21 @@
              eprintln!("retained native GUI fixture: {}", fixture.display());
              std::panic::resume_unwind(failure);
          }
 -        std::fs::remove_dir_all(&fixture).unwrap();
-+        // This is disposable test teardown, after every encrypted session has
-+        // normally closed. Darwin can transiently report ENOTEMPTY even after
-+        // the last child disappears; require successful ordinary removal.
-+        for attempt in 0..3 {
-+            match std::fs::remove_dir_all(&fixture) {
-+                Ok(()) => break,
-+                Err(error) if cfg!(target_os = "macos")
-+                    && error.kind() == std::io::ErrorKind::DirectoryNotEmpty && attempt < 2 => {
-+                    eprintln!("native GUI disposable fixture cleanup retry: {error}");
-+                    std::thread::sleep(Duration::from_millis(100));
-+                }
-+                Err(error) => panic!("native GUI disposable fixture cleanup failed: {error}"),
-+            }
++        // Use Darwin's ordinary recursive removal for this disposable test
++        // directory after every encrypted session has normally closed. The
++        // macFUSE ext4 backing rejects Rust's recursive remover with ENOTEMPTY
++        // even when native enumeration is empty; /bin/rm -r succeeds normally.
++        if cfg!(target_os = "macos") {
++            assert!(std::process::Command::new("/bin/rm")
++                .arg("-r")
++                .arg(&fixture)
++                .status()
++                .unwrap()
++                .success());
++            assert!(!fixture.exists());
++        } else {
++            std::fs::remove_dir_all(&fixture).unwrap();
 +        }
      }
  
