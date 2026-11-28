@@ -57,6 +57,11 @@ transport: backing-device fsync returns ENOTTY/EIO. The current XFS driver also
 failed ordinary persistence qualification. These routes remain refused. Btrfs
 VM/network-export routes cannot supply native Apple-image support.
 
+New Btrfs file-container sessions also refuse the legacy VM/network path before
+creation or detected-filesystem mount dispatch. Its historical close machinery
+is retained for already owned sessions. Native guardian integration and encrypted
+product qualification remain pending; this refusal does not claim Btrfs support.
+
 Host prerequisites and sources:
 https://github.com/alperakcan/fuse-ext2
 https://e2fsprogs.sourceforge.net/

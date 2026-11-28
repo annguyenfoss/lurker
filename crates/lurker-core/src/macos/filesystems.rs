@@ -63,6 +63,11 @@ fn requested(filesystem: Option<CreateFilesystem>) -> Option<Kind> {
     }
 }
 fn require_persistent_driver(kind: Kind) -> AppResult<()> {
+    if kind == Kind::Btrfs {
+        return Err(AppError::new(
+            "macOS Btrfs requires a qualified host-native guardian driver. New sessions cannot use the legacy VM/network transport; existing owned sessions may still close.",
+        ));
+    }
     if kind == Kind::Xfs {
         return Err(AppError::new(
             "The current macOS XFS driver failed normal-close persistence qualification. XFS create/mount is unavailable until a host-native driver is qualified; use another filesystem.",
@@ -2002,6 +2007,26 @@ mod tests {
         for kind in [Kind::Ext4, Kind::Ufs2, Kind::Ntfs, Kind::Zfs] {
             assert!(require_persistent_driver(kind).is_ok());
         }
+    }
+
+    #[test]
+    fn btrfs_cannot_fall_back_to_legacy_vm_on_create() {
+        let command = CreateCommand {
+            peer_sources: Vec::new(),
+            privilege_mode: crate::PrivilegeMode::Unprivileged,
+            target: PathBuf::from("/nonexistent/must-not-be-created.hc"),
+            size_gb: Some("0.75".into()),
+            force: false,
+            source_kind: crate::SourceKind::File,
+            volume_type: VolumeType::Veracrypt,
+            cipher: crate::CreateCipher::Aes,
+            filesystem: Some(CreateFilesystem::Btrfs),
+            passphrase: None,
+            keyfile: None,
+        };
+        let error = create_args(&command, 768).unwrap_err();
+        assert!(error.message.contains("host-native guardian"));
+        assert!(require_persistent_driver(Kind::Btrfs).is_err());
     }
 
     #[test]
