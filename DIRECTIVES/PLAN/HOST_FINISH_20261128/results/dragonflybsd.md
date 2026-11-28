@@ -2225,3 +2225,41 @@ cancellation, and bound ordinary termination waits. They are not yet tested or
 committed; required native checks await guest recovery. The installed product
 remains frozen at `2e7b2a49551a5a028383ebbbf2501365880508e8`. No new mounted
 validation or unsupported backend admission is claimed.
+
+## 23. Upstream Cryptomator route review while recovery waits
+
+A read-only upstream review found no ready DragonFly provider in the inspected
+jFUSE modules. At `f98d48e62d537965bde19e686225aa2608747333`, its module list and
+platform table still cover Linux, macOS and Windows. Its documented porting
+procedure uses actual platform headers and jextract, followed by a platform
+annotation or a separate module when layouts differ. That is an ordinary SDK
+binding path to assess; the documentation does not prove a DragonFly port works.
+Sources:
+https://github.com/cryptomator/jfuse/blob/f98d48e62d537965bde19e686225aa2608747333/README.md
+https://github.com/cryptomator/jfuse/blob/f98d48e62d537965bde19e686225aa2608747333/pom.xml
+
+jFUSE recommends considering jnr-fuse for other platforms. The inspected
+jnr-fuse revision `8a0fe9b7d2277c57efa86faefd953fbff27ef2eb` likewise lists only
+Linux/macOS/Windows; its loader defaults other OSes to the Linux route and its
+FileStat layout has no DragonFly branch. In contrast, the lower-level jnr-ffi
+revision `50d3c2197cc39ed23d8ce17daf183ea7ca1a914a` does recognize DragonFly.
+The inference is limited: that OS detection alone does not establish a working
+jnr-fuse ABI or mounted Cryptomator route. Switching libraries would still need
+native layout, callback and lifecycle proof; no dependency switch was made.
+Sources:
+https://github.com/SerCeMan/jnr-fuse/blob/8a0fe9b7d2277c57efa86faefd953fbff27ef2eb/README.md
+https://github.com/SerCeMan/jnr-fuse/blob/8a0fe9b7d2277c57efa86faefd953fbff27ef2eb/src/main/java/ru/serce/jnrfuse/AbstractFuseFS.java
+https://github.com/SerCeMan/jnr-fuse/blob/8a0fe9b7d2277c57efa86faefd953fbff27ef2eb/src/main/java/ru/serce/jnrfuse/struct/FileStat.java
+https://github.com/jnr/jnr-ffi/blob/50d3c2197cc39ed23d8ce17daf183ea7ca1a914a/src/main/java/jnr/ffi/Platform.java
+
+Six exact source files and commit metadata are preserved in canonical evidence
+`validation/cryptomator-upstream-route-20261129/`; `sources.json` SHA-256 is
+`9ad8292d980303e7b0208c6a274ba136df12dd3041d044b66aa5381a634b96b8`.
+An initial lookup of the nonexistent `master` commit ref returned HTTP422;
+the successful capture resolved each actual default-branch commit first.
+This review changes no pinned product inputs, revives no archived provider,
+and closes no required mounted qualification. Cryptomator remains incomplete.
+
+Guest observation `orderly-recovery-observation-003.json` again recorded SSH
+timeout and the same console hash as section 22. Forced-reset approval is
+pending; no reset was inferred from the automated continuation instruction.

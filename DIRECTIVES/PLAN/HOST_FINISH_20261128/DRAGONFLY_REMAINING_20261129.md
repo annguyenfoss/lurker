@@ -1134,3 +1134,18 @@ cancellation, and bound ordinary termination waits. They are not yet tested or
 committed; required native checks await guest recovery. The installed product
 remains frozen at `2e7b2a49551a5a028383ebbbf2501365880508e8`. No new mounted
 validation or unsupported backend admission is claimed.
+
+## 23. Upstream provider alternatives checked; native work still pending
+
+The exact-source review in results section 23 found no ready DragonFly module in
+current jFUSE or documented DragonFly support in jnr-fuse. jnr-ffi itself detects
+DragonFly, which does not establish the higher-level FUSE ABI. The ordinary
+upstream jextract/header porting procedure remains eligible for assessment;
+neither a dependency switch nor a new provider was activated. Six frozen source
+files and commit identities are retained in
+`validation/cryptomator-upstream-route-20261129/sources.json`, SHA-256
+`9ad8292d980303e7b0208c6a274ba136df12dd3041d044b66aa5381a634b96b8`.
+The required Cryptomator provider, directory fsync and mounted qualification
+remain incomplete. See `results/dragonflybsd.md` section 23 for the primary
+source URLs and bounded conclusions. The guest still shows the same shutdown
+console and SSH timeout; the explicit forced-reset decision remains pending.
