@@ -8,7 +8,7 @@ The [DragonFly BSD VeraCrypt implementation plan](DRAGONFLY_VERACRYPT.md) covers
 
 Build Lurker so users do **not** need a separate VeraCrypt installation on Linux or macOS. Bundle the necessary VeraCrypt-derived backend, supporting libraries and notices with Lurker. Aim for the same arrangement on the selected BSD platforms, FreeBSD and OpenBSD, where native builds and filesystem integration prove feasible.
 
-**macOS FUSE is an accepted external dependency.** Use **FUSE-T** for VeraCrypt, gocryptfs, CryFS and Cryptomator. Use the qualified 1.2.9 helper for gocryptfs. Users install the required runtime separately; bundling encryption engines does not remove that requirement. Do not make a new FUSE implementation, automatic FUSE installation or an in-house FSKit bridge a prerequisite for delivering this plan.
+**macOS FUSE is an accepted external dependency.** Use **macFUSE/kext** for VeraCrypt and local **FUSE-T/FSKit** for gocryptfs, CryFS and Cryptomator. Use the qualified 1.2.9 helper for gocryptfs. Users install the required runtime separately; bundling encryption engines does not remove that requirement. Do not make a new FUSE implementation, automatic FUSE installation or an in-house FSKit bridge a prerequisite for delivering this plan.
 
 The broader distribution policy is:
 
@@ -78,7 +78,7 @@ Both native and portable releases must operate without a separately installed Ve
 
 The DMG contains a complete Lurker app, private encryption backends, redistributable non-system libraries, required private language runtimes, and notices. No VeraCrypt.app, Homebrew VeraCrypt, Java installation or Go installation is required at runtime.
 
-Users install FUSE separately. Qualify VeraCrypt with FUSE-T SMB loopback and gocryptfs, CryFS and Cryptomator with FUSE-T FSKit. Do not substitute one runtime when the required one is missing. Apple disk-image operations must remain available without FUSE. Missing FUSE disables only the operations that require it and produces an actionable diagnosis.
+Users install FUSE separately. Qualify VeraCrypt with macFUSE/kext and gocryptfs, CryFS and Cryptomator with local FUSE-T FSKit. Network transport code remains historical; new product mounts must not select it or fall back to it. Do not substitute one runtime when the required one is missing. Apple disk-image operations must remain available without FUSE. Missing FUSE disables only the operations that require it and produces an actionable diagnosis.
 
 Build native arm64 and x86-64 artifacts where upstream dependencies support them. Decide on a universal app only after every bundled executable and library has compatible slices. Derive the minimum OS version from the complete dependency set. Sign all nested code before signing the app; notarize and staple public Developer ID releases. Keep ad-hoc developer builds clearly distinct from notarized releases.
 
