@@ -1,0 +1,11 @@
+{
+  "suite": "opensuse-installed-ntfs-acceptance",
+  "privilege_route": "installed-cli-and-helper",
+  "inner_filesystem": "ntfs",
+  "stages": [
+    {"name":"installed-fresh4", "commands":[["{python}","DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-installed.py","fresh4"]], "timeout":1200},
+    {"name":"installed-old-open", "commands":[["{python}","DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-installed.py","old-open"]], "timeout":300},
+    {"name":"installed-namespace", "commands":[["{python}","DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-installed.py","namespace"]], "timeout":600},
+    {"name":"installed-desktop-window", "commands":[["{python}","scripts/test-desktop-window.py","--binary","/usr/lib/lurker/bin/lurker-desktop","--binary-sha256","fdf121793c596291b5d02dce144ef8c9ab4816eacb7d59ef36a0ca70485616ed","--commit","e71db1bd6b2d76567fbf0e61cb826a88fa6df817","--expected-uid","1300"]], "timeout":120}
+  ]
+}
