@@ -1,6 +1,12 @@
-# Debian host finish — completed assigned scope
+# Debian host finish — runtime passes; frontend acceptance remains unclosed
 
-All six assigned task tags pass. No task or late debugging operation remains.
+Reassessment at 2026-11-28 13:53 UTC supersedes the earlier unconditional completion
+claim. The recorded CLI/helper, package and twelve namespace scopes pass, but the
+required affected desktop/frontend acceptance is not closed by the retained
+evidence. See `debian-interruption-audit.md` beside this report for the exact
+remaining check and the cybersecurity interruption timeline. This is an
+acceptance-evidence gap, not an observed desktop malfunction or a new test campaign.
+
 Branch: `host-finish-20261128-debian`. No main merge, external push or public
 release was performed; unrelated canonical changes were preserved.
 
@@ -14,12 +20,12 @@ branch plan blobs both equal `dde10469730dcd48da9b03a28704fb24535827bb`.
 
 | Tag | Decisive acceptance | Result |
 | --- | --- | --- |
-| NTFS-DEPLOY | Native package; trusted installed CLI/helper/desktop and backend provenance; 1,115 manifest files; clean package integrity | Done |
+| NTFS-DEPLOY | Native package; trusted installed CLI/helper/desktop and backend provenance; 1,115 manifest files; clean package integrity | Package/installed-helper checks pass; affected desktop/frontend acceptance unclosed |
 | NTFS-PRIVACY | Four fresh native routes, owner payloads and 48 foreign-user denials; two separate old-metadata preservation opens | Done |
 | NTFS-NAMESPACE | Four actual scopes, 44 actions, zero-exit workers, protected hashes/metadata, normal closes and both-layer reopens | Done |
 | HAMMER2-NAMESPACE | Four actual scopes with the same acceptance on matching official 7.3.4/module cohort; default 6.12 restored | Done |
 | UFS2-UNLINK-DIAGNOSIS | Installed and unmodified upstream syscall/daemon failures establish cause; minimal userspace repair passes matching regression | Done |
-| UFS2-REQUALIFICATION | Corrected trusted external driver with installed CLI/helper: four scopes, 44 actions, payload cycles and both-layer reopens | Done |
+| UFS2-REQUALIFICATION | Corrected trusted external driver with installed CLI/helper: four scopes, 44 actions, payload cycles and both-layer reopens | Named scopes pass; host frontend acceptance remains unclosed |
 
 ## Exact products, source and validation runs
 
@@ -40,7 +46,7 @@ Product, external-driver and harness identities remain separate.
 | Unmodified upstream comparison | `20261128T075154Z-2ae0213d` | 28 unit tests pass; native failure captured, daemon 101 |
 | Corrected UFS2 build/native regression | `20261128T081609Z-21eb0d45` | 28 passed, 0 failed, 0 ignored; 11 actions and daemon/worker exit 0 |
 | Corrected installed UFS2 scopes and reopens | `20261128T081832Z-afcfcd18` | Passed |
-| Final decisive receipt/artifact/resource audit | `20261128T125506Z-6bbd877e` | Passed; all six tags independently accounted |
+| Final receipt/artifact/resource audit | `20261128T125506Z-6bbd877e` | Implemented gates passed; desktop storage/frontend gate was omitted, as reassessed below |
 
 Full harness commits in the same row order:
 
@@ -108,10 +114,13 @@ are strict whole-stdout JSON. The installed desktop launcher renders a real
 1280×860 X11/winit software window (1,125 sampled colors), with no loader override
 and all owned private display resources reaped.
 
-**Still remaining:** None within scope. New device, other cipher/credential/helper
-permutations and NTFS reboot cases were not added. Desktop storage callbacks
-retain their prior default-filesystem scope; the affected NTFS storage frontend
-path is the actual installed helper. Optional unprivileged VeraCrypt is outside
+**Still remaining:** Close affected desktop/frontend acceptance for the current
+candidate. The current desktop receipt only proves window rendering and explicitly
+records `storage_operations: false`. Earlier callback receipts use different
+desktop/helper source and bytes; their equivalence has not been demonstrated.
+The direct installed-helper checks remain valid, separate evidence. New device,
+other cipher/credential/helper permutations and NTFS reboot cases were not added.
+Optional unprivileged VeraCrypt is outside
 this native-only candidate's assigned scope.
 
 ## HAMMER2
@@ -194,7 +203,9 @@ open upstream allocator rewrite was reviewed as optional input and not adopted.
 
 https://github.com/realchonk/fuse-ufs
 
-**Still remaining:** None for either UFS2 tag. Ordinary logs, strace, source
+**Still remaining:** The named four-scope CLI/helper requalification passes; close
+the affected frontend acceptance identified in `debian-interruption-audit.md`
+before declaring the overall host assignment complete. Ordinary logs, strace, source
 comparison and unwind output sufficed; no deep-memory inspection or kernel
 injection/debugging was used or remains. Existing failed plaintext integrity is
 unproven; failed originals were not repaired or used as new pass fixtures.
@@ -265,5 +276,7 @@ Final inventory: `validation/final-terminal-inventory.txt` and
 inventory has no folder session or loop-lease directory; only the inert folder
 lock file remains, and no native runner lock exists. Its receipt is
 `validation/final-session-inventory.json`. The host claim is released after
-these accounted results. All assigned work is complete; capability findings and
-support scores are unchanged. Cross-host integration/release remains later work.
+these accounted results. The frontend acceptance gap above supersedes the prior
+all-complete declaration; capability findings and support scores are unchanged.
+Cross-host integration/release remains later work and is not the missing check
+identified by this reassessment.
