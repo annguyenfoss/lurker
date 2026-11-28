@@ -41,3 +41,9 @@ No test or diagnostic is assigned here. For any separately authorized future
 assignment, defer only deep-memory inspection or kernel injection/debugging to
 that host's end. Ordinary power-loss, forced-dismount or crash tests would not be
 deferred by name alone. This note adds no OpenBSD work.
+
+## Independence
+
+This placeholder has no repair assignment and no dependency on another instance.
+It neither grants nor withholds implementation ownership for other hosts. A new
+OpenBSD assignment still requires the user's scope instruction.
