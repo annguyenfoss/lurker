@@ -1,5 +1,60 @@
 # DragonFly remaining work: assessment and execution plan
 
+## CryFS CLI/package registration and Cryptomator binding reuse — 2026-11-29
+
+CryFS's trusted development CLI, using the previously qualified clean engine
+`321b6ef3...`, passed **20 explicit + 20 Auto checks**, zero failed/skipped:
+create/no-overwrite, unlock, application/payload I/O, duplicate/alias refusal,
+busy close, wrong password and repeated reopen/append/hash persistence.
+Guest receipts: `/tmp/lurker-conformance-pmjn1pw3/result.json` and
+`/tmp/lurker-conformance-xgdyi3sg/result.json`. These are development-prefix
+results, not installation of CryFS in the global package.
+
+Commit `3ab25eb1edf76a6e8dd8b7b941367df9409541c7` registers DragonFly CryFS
+with the existing private builder/stager. It requires the shared native adapter,
+root execution and the upstream allocator; shared payloads must agree rather
+than overwrite a different helper. The standard native module loader is a host
+prerequisite for Go/CryFS. The conformance controller now authorizes CryFS create
+while preserving Go's login-user create route. Native Python checks passed
+**140/0** (builder22, staging60, conformance31, package8, Unix builder19).
+The frozen input archive `9120f51a...` matches all897 tracked files at this commit.
+
+The real shared builder reused the verified CryFS source/cache and relinked three
+executables without recompiling source. The resulting engine is
+`a4834f6d292627a38484c971eaa92222aeddeb2505518ae2c839889580dbeaf5`;
+the shared native adapter remains `c636da96...`. Source, patch, native tool,
+21 notices and staging provenance validation passed. The two upstream allocator
+source files remain byte-identical to their reviewed originals. This relinked
+engine is a **new uninstalled component candidate requiring runtime qualification**;
+the earlier321b engine, its40 CLI passes and existing prefixes remain preserved.
+Two initial builder invocations used invalid option names and stopped in argument
+parsing; the corrected positional invocation and both failures are retained.
+The first validation controller also used the validator's returned Path as a
+manifest; its corrected continuation passed without changing the artifact.
+Evidence: `cryfs-packaging-20261129/` under the existing guest/off-host host-finish
+cache, including `units-result.json`, `engine-build-003-result.json`,
+`component-staging-result.json` and `qualification-checkpoint.json`.
+
+Cryptomator recovery has begun without changing its dependency versions. The
+11 macOS wrapper classes from pinned jFUSE0.7.3 are byte-identical to the upstream
+base of the preserved native-header port. Reusing those layout changes and
+native generated bindings with the **current0.7.3 API** passed34 native assertions
+and eight C-to-Java callbacks, with zero mounts. API/platform JAR hashes and all
+inputs are recorded in the guest's
+`cryptomator-stock-fd-20261129/binding-control-result.json`. No crypto library,
+product launcher, active provider, native bridge, allocator or shutdown protocol
+was changed by this control. Mounted provider/directory-fsync/lifecycle and
+packaging integration remain open. Recover those parts through existing public
+FUSE APIs; do not revive the old broker protocol.
+
+Read-only device preflight found the authorized16GiB scratch blank/unpartitioned,
+without consumers. Current libvirt targetvdc retains serial
+`lurker-finish-dfly-dir-20261129`; its active overlay chain is the incident-recovery
+chain, not the original attachment filename. Guest native PCI slot7 is vtblk2,
+matching `/dev/vbd2`. No partition, formatter or mount operation was performed.
+Use the current domain/overlay identity for future device tests. GUI and double-
+encryption tests stay excluded; native LUKS1/VeraCrypt qualification stays closed.
+
 ## CryFS shared create/helper pass — 2026-11-29
 
 The clean engine is now connected to the shared core/helper create, mount,
