@@ -1,5 +1,46 @@
 # DragonFly remaining work: assessment and execution plan
 
+## Current checkpoint — CLI/helper scope, 2026-11-29
+
+CLI or helper tests are sufficient; GUI acceptance remains excluded. Two-layer
+encryption and OS full-storage repair remain excluded. The following replaces
+older pending statements for the exact candidates named here; other work stays
+open.
+
+- CryFS relinked engine `a4834f6d292627a38484c971eaa92222aeddeb2505518ae2c839889580dbeaf5`
+  passed shared helper create/private caller-owned publication, listing, root
+  worker identity, three payload write/append/verify cycles and normal closes.
+  The same development prefix passed **20 explicit + 20 Auto CLI checks**, zero
+  failed/skipped. Prefix: `/usr/local/libexec/lurker-cryfs-component-a4834f6d`.
+  Evidence: `cryfs-packaging-20261129/component-{helper,cli-explicit,cli-auto}-result.json`
+  beneath the existing off-host DragonFly evidence root. This is runtime evidence
+  for the new component, not global-package installation or five-filesystem completion.
+- Cryptomator recovered provider/directory-sync sources and native layout/loop
+  patches are committed in `4fb49ac`. Stock-descriptor pilot002 passed payload
+  write/append/verify, namespace/directory sync, foreign-user denial, busy close,
+  stale-source refusal and three natural zero-exit closes. A separate real
+  CryptoFS directory-sync control passed held-handle force across rename and
+  invalid/released/live-handle checks. CryptoFS/cryptolib/SIV JARs are unchanged.
+  Main launcher, core admission, reproducible builder/runtime/notices and
+  installed-product qualification are still open. Signal/recovery and missing
+  backing/device/reboot checks are still open.
+- Cryptomator pilot001 remains failed. A stock unmodified libfuse2 hello control
+  reproduced its protocol/disconnect diagnostics after successful native unmount.
+  Pilot002 follows upstream jFUSE close semantics: wait for loop termination,
+  separately require native unmount and successful adapter/CryptoFS close. No OS
+  or libfuse repair was made. Pilot001's unmounted worker was identity-checked,
+  terminated and confirmed absent; retirement is not a normal-close pass.
+- The authorized blank 16GiB scratch disk was checked against VM UUID, vdc
+  serial/PCI slot7 and guest `/dev/vbd2`, with no mount, swap, mapper or open-file
+  consumer. It is now a **plain HAMMER2** backing at `/mnt/lurker-directory-tests`,
+  UID1300/mode0700, ready for directory-engine device/filesystem tests. Preparation
+  alone is not device qualification. No encrypted outer container was created.
+  Identity and preparation receipts: `directory-plain-device-20261129/`.
+- Harness commit `c46a056` adds only a fixture-root option to the existing helper
+  lifecycle controller. Native input/tamper unit check passed. The original frozen
+  3ab source tree was restored after copying this harness delta into its isolated
+  `plain-harness/`; Rust and component build inputs were not replaced.
+
 ## CryFS CLI/package registration and Cryptomator binding reuse — 2026-11-29
 
 CryFS's trusted development CLI, using the previously qualified clean engine
