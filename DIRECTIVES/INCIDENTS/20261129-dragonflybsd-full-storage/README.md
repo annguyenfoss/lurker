@@ -1,7 +1,16 @@
 # DragonFly BSD system-wide filesystem stall during bounded storage exhaustion
 
-Status: kernel repair remains open; installed product containment is verified.
-The failure is reproduced and blocks release admission of DragonFly gocryptfs.
+Current scope: the user excludes this OS full-disk stall and kernel repair from
+Lurker's work. Keep this report as incident evidence, not a backend-unavailability
+label or a gate on ordinary gocryptfs product qualification. The previous blanket
+blocked conclusion is withdrawn. The incident-specific admission guard was
+reversed and native-validated in `45d99d8`; installed restoration is recorded in
+`d9538a3`. Final CLI/helper qualification is recorded at the beginning of
+`DIRECTIVES/PLAN/HOST_FINISH_20261128/DRAGONFLY_REMAINING_20261129.md`.
+No kernel fix or exhaustion pass is claimed.
+
+Historical investigation and containment evidence follows. The failure is
+reproduced; the temporary product containment was verified before scope correction.
 A kernel panic or complete VM crash was not observed: console switching, ICMP and
 SSH authentication remained responsive while filesystem operations and new
 command sessions stalled.
