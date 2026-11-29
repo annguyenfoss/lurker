@@ -14,22 +14,23 @@ Follow the support and acceptance rules in `CODEBASE.md`.
 | Backend / format | macOS | Linux | FreeBSD | DragonFly BSD | Windows | NetBSD | OpenBSD |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Apple Encrypted Disk Image | ✅ | — | — | — | — | — | — |
-| APFS Encrypted | 🟦 | — | — | — | — | — | — |
+| APFS Encrypted | ✅ | — | — | — | — | — | — |
 | LUKS2 | 🟦 | ✅ | 🟦 | 🟦 | — | 🟦 | 🟦 |
 | VeraCrypt | ✅ | ✅ | ✅ | ✅ | 🟦 | 🟦 | ✅ |
-| CryFS stable 1.x | ✅ | ✅ | 🟦 | ✅ | 🟦 | 🟦 | 🟦 |
+| CryFS stable 1.x | ✅ | ✅ | ✅ | ✅ | 🟦 | ✅ | ✅ |
 | gocryptfs | ✅ | ✅ | ✅ | ✅ | 🟦 | 🟦 | 🟦 |
 | GELI | — | — | ✅ | — | — | — | — |
 | CGD | — | — | — | — | — | ✅ | — |
 | softraid CRYPTO | — | — | — | — | — | — | ✅ |
 | softraid RAID1C | — | — | — | — | — | — | ✅ |
 | PEFS | — | — | ✅ | — | — | — | — |
-| Cryptomator | ✅ | ✅ | 🟦 | ✅ | 🟦 | 🟦 | 🟦 |
+| Cryptomator | ✅ | ✅ | ✅ | ✅ | 🟦 | 🟦 | 🟦 |
 | LUKS1 | 🟦 | ✅ | 🟦 | ✅ | — | 🟦 | 🟦 |
 | securefs | 🟦 | 🟦 | 🟦 | — | 🟦 | 🟦 | 🟦 |
 
 - Do not add other backend/OS pairs without an explicit scope change. EncFS, fscrypt, OpenZFS, plain dm-crypt, Loop-AES, TCG Opal, commercial-only backends, encrypted archives, backups and rclone crypt are excluded. LUKS still uses dm-crypt internally. Research availability is not approval to integrate.
 - macOS runtime policy: VeraCrypt packages declare their separately installed FUSE runtime. The default VeraCrypt build uses native macFUSE/kext; product packages reject the historical network-based FUSE-T variant. gocryptfs, CryFS and Cryptomator use local FUSE-T FSKit. The full bundle requires the qualified FUSE-T 1.2.9 helper for gocryptfs. Exact package/host evidence is recorded with its actual transport; see `docs/macos-backends.md` and `DIRECTIVES/PLAN/NATIVE_FRESH_20261127/MACOS_RESULTS.md`.
+- Backend support is scoped to its qualified host/filesystem/source kind; see `docs/support-status.md` for the 2026-11-29 evidence reconciliation. FreeBSD CryFS/Cryptomator, OpenBSD/NetBSD CryFS and native macOS APFS now have packaged lifecycle coverage. CryFS on FreeBSD excludes NTFS/exFAT backing; OpenBSD/NetBSD exclude exFAT. NetBSD CryFS still lacks shared writable mappings/SQLite WAL.
 - Planned support requires native validation: gocryptfs macOS is beta and FreeBSD is basic; VeraCrypt targets FreeBSD x86-64 14+ and OpenBSD x86-64 7.8+, subject to inner-filesystem support. CryFS 2.0 alpha is excluded.
 - DragonFly gocryptfs, CryFS and Cryptomator have installed native CLI/helper
   coverage and normal lifecycle passes on ext4, UFS1, HAMMER2, NTFS and
@@ -55,12 +56,12 @@ Age, GnuPG OpenPGP, and OpenSSL CMS are approved for one-file encryption and dec
 
 ## Planned integration batches
 
-- **Batch 1** — DragonFly BSD VeraCrypt file containers via the [native `tcplay` and device-mapper route](../PLAN/DRAGONFLY_VERACRYPT.md), macOS APFS Encrypted data volumes via `diskutil`, and securefs on Linux, macOS, and FreeBSD.
+- **Batch 1** — DragonFly BSD VeraCrypt via native `tcplay`/device mapper and macOS APFS encrypted data volumes via `diskutil` now have native lifecycle coverage. securefs on Linux, macOS and FreeBSD remains planned. See `docs/support-status.md` for the qualified source kinds and artifacts.
 - **Batch 2** — VeraCrypt on NetBSD.
 - **Batch 3**
   - LUKS1 and LUKS2 on macOS, FreeBSD, OpenBSD, and NetBSD, plus LUKS2 on DragonFly BSD. Start with file-backed AES profiles. Qualify Btrfs access separately for existing Linux Lurker vaults.
   - gocryptfs and securefs on OpenBSD and NetBSD.
-  - Stable CryFS 1.x on OpenBSD and NetBSD, and Cryptomator on FreeBSD, OpenBSD, and NetBSD. FreeBSD, NetBSD and OpenBSD CryFS have native private builds and core routes; fresh packaged lifecycle qualification is in `DIRECTIVES/PLAN/NATIVE_FRESH_20261127/`.
+  - Cryptomator on OpenBSD and NetBSD remains planned. Stable CryFS 1.x on FreeBSD, OpenBSD and NetBSD, and Cryptomator on FreeBSD now have packaged native lifecycle coverage; see `docs/support-status.md` for current scope and limitations.
 
 ### Windows roadmap
 
@@ -322,10 +323,10 @@ If cipher choices change, also update:
 
 ## Native APFS encrypted data volumes (macOS)
 
-- Implemented and tested through native file and virtual-partition lifecycles, CLI prompts and the desktop helper. Packaged release and physical-hardware qualification remain pending.
+- Packaged native file and virtual-partition lifecycles have passed, including recorded CLI/helper/frontend checks. A separate same-round staged CLI passed the scoped external APFS data-partition sample; it was not rerun against the final package. Keep these artifact and hardware boundaries in `DIRECTIVES/PLAN/NATIVE_FRESH_20261127/MACOS_RESULTS.md`; they do not qualify every physical disk or release interaction.
 - Explicit `apfs` uses `/usr/sbin/diskutil apfs` and its native encryption profile. Password only.
 - File vaults use a plain GUID-partitioned disk image carrying one encrypted APFS volume. The password unlocks the APFS volume.
 - New volumes are encrypted from creation with `addVolume -stdinpassphrase`. File creation stages and publishes through the existing atomic image workflow.
 - Partition creation requires `--force` and an unmounted external data partition. Whole disks, internal disks, and existing APFS containers are refused.
 - Unlock and mount are separate native operations. Close locks the volume before detaching its containing image.
-- Qualification uses disposable disk images, including their virtual partition devices. Physical disks and in-place encryption conversion are unqualified.
+- Qualification includes disposable disk images, their virtual partitions and the recorded external physical sample. Startup-volume FileVault management and in-place encryption conversion remain unqualified.

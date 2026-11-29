@@ -13,11 +13,8 @@ Protect disks, file containers and directories with the CLI or native desktop ap
 - 🧅 Wraps an encryption tool on your system
 - 🥑 Encryption engine included with Lurker
 - 🛈 See note below
-- WIP — Work in progress
-- ○ — Planned, not started
+- ○ — Planned; no qualified implementation
 - — Unavailable
-
-### Disk, volume, and container encryption
 
 <table width="100%">
   <thead>
@@ -33,13 +30,14 @@ Protect disks, file containers and directories with the CLI or native desktop ap
     </tr>
   </thead>
   <tbody align="center" valign="middle">
+    <tr><th colspan="8" align="left">Disks, volumes and containers</th></tr>
     <tr height="60">
       <td align="left">V&#8203;e&#8203;r&#8203;a&#8203;C&#8203;r&#8203;y&#8203;p&#8203;t</td>
       <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
       <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
       <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
       <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
-      <td>WIP</td>
+      <td>○</td>
       <td><img src="extras/assets/status/onion.png" width="24" align="absmiddle" alt="Wrapper"></td>
       <td>○</td>
     </tr>
@@ -60,7 +58,7 @@ Protect disks, file containers and directories with the CLI or native desktop ap
       <td>○</td>
       <td>○</td>
       <td>○</td>
-      <td>WIP</td>
+      <td>○</td>
       <td>○</td>
     </tr>
     <tr height="60">
@@ -123,25 +121,7 @@ Protect disks, file containers and directories with the CLI or native desktop ap
       <td><sup>—</sup></td>
       <td>○</td>
     </tr>
-  </tbody>
-</table>
-
-### Directory encryption
-
-<table width="100%">
-  <thead>
-    <tr>
-      <th scope="col" align="left" width="10000">Encryption</th>
-      <th scope="col" width="1%" nowrap><samp>Linux</samp></th>
-      <th scope="col" width="1%" nowrap><samp>MacOS</samp></th>
-      <th scope="col" width="1%" nowrap><samp>FreeBSD</samp></th>
-      <th scope="col" width="1%" nowrap><samp>OpenBSD</samp></th>
-      <th scope="col" width="1%" nowrap><samp>NetBSD</samp></th>
-      <th scope="col" width="1%" nowrap><samp>DragonFly&nbsp;BSD</samp></th>
-      <th scope="col" width="1%" nowrap><samp>Windows</samp></th>
-    </tr>
-  </thead>
-  <tbody align="center" valign="middle">
+    <tr><th colspan="8" align="left">Directories</th></tr>
     <tr height="60">
       <td align="left">g&#8203;o&#8203;c&#8203;r&#8203;y&#8203;p&#8203;t&#8203;f&#8203;s</td>
       <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
@@ -156,9 +136,9 @@ Protect disks, file containers and directories with the CLI or native desktop ap
       <td align="left">C&#8203;r&#8203;y&#8203;F&#8203;S</td>
       <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
       <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
-      <td>WIP</td>
-      <td>WIP</td>
-      <td>WIP</td>
+      <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
+      <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
+      <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
       <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
       <td>○</td>
     </tr>
@@ -166,7 +146,7 @@ Protect disks, file containers and directories with the CLI or native desktop ap
       <td align="left">C&#8203;r&#8203;y&#8203;p&#8203;t&#8203;o&#8203;m&#8203;a&#8203;t&#8203;o&#8203;r</td>
       <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
       <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
-      <td>WIP</td>
+      <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
       <td>○</td>
       <td>○</td>
       <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
@@ -202,25 +182,7 @@ Protect disks, file containers and directories with the CLI or native desktop ap
       <td><sup>—</sup></td>
       <td>○</td>
     </tr>
-  </tbody>
-</table>
-
-### Individual-file encryption
-
-<table width="100%">
-  <thead>
-    <tr>
-      <th scope="col" align="left" width="10000">Encryption</th>
-      <th scope="col" width="1%" nowrap><samp>Linux</samp></th>
-      <th scope="col" width="1%" nowrap><samp>MacOS</samp></th>
-      <th scope="col" width="1%" nowrap><samp>FreeBSD</samp></th>
-      <th scope="col" width="1%" nowrap><samp>OpenBSD</samp></th>
-      <th scope="col" width="1%" nowrap><samp>NetBSD</samp></th>
-      <th scope="col" width="1%" nowrap><samp>DragonFly&nbsp;BSD</samp></th>
-      <th scope="col" width="1%" nowrap><samp>Windows</samp></th>
-    </tr>
-  </thead>
-  <tbody align="center" valign="middle">
+    <tr><th colspan="8" align="left">Individual files (CLI)</th></tr>
     <tr height="60">
       <td align="left">a&#8203;g&#8203;e</td>
       <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
@@ -254,7 +216,11 @@ Protect disks, file containers and directories with the CLI or native desktop ap
   </tbody>
 </table>
 
-🛈 LUKS1 on DragonFly BSD has limited resilience to sudden power loss.
+The included/wrapper icons identify the encryption integration with native lifecycle coverage, within the tested backend and source-kind scope. They do not qualify every filesystem, physical device, desktop flow or failure scenario. Windows, BitLocker, EFS and securefs retain their earlier roadmap entries.
+
+CryFS is qualified on all six Unix OSes, but its encrypted directories cannot use exFAT backing on FreeBSD, OpenBSD or NetBSD; FreeBSD also excludes NTFS backing. FreeBSD PEFS has the same NTFS/exFAT restriction. NetBSD CryFS needs the documented native puffs/ReFUSE corrections and user-mount permissions; SQLite WAL remains unsupported.
+
+🛈 DragonFly LUKS1 has limited sudden-power-loss resilience. HAMMER2 data-loss, full-storage stall and kernel-panic risks remain documented; ordinary lifecycle/reboot passes do not resolve them. Latest DragonFly directory-engine qualification covers the CLI/helper; GUI storage interaction was excluded.
 
 ## Dependencies
 
@@ -276,15 +242,15 @@ Protect disks, file containers and directories with the CLI or native desktop ap
     </tr>
     <tr>
       <td>MacOS</td>
-      <td><code>FUSE-&#8288;T==1.2.9</code></td>
+      <td><code>macFUSE</code> for VeraCrypt<br><code>FUSE-&#8288;T==1.2.9</code> for directory engines</td>
       <td><code>hdiutil</code>, <code>diskutil</code></td>
       <td>Java for Cryptomator</td>
     </tr>
     <tr>
       <td>FreeBSD</td>
-      <td><code>pefs-kmod</code></td>
+      <td><code>pefs-kmod</code><br>Host FUSE2/FUSE3 libraries and <code>fusefs</code> module</td>
       <td><code>geli</code>, <code>geom</code>, <code>mdconfig</code>, <code>newfs</code>, <code>mount</code>, <code>umount</code>, <code>mount_fusefs</code>, <code>sysctl</code></td>
-      <td>FUSE library for VeraCrypt</td>
+      <td>Private Java runtime for Cryptomator</td>
     </tr>
     <tr>
       <td>OpenBSD</td>
@@ -343,34 +309,40 @@ Each operation takes one file and produces one file. Archiving, compression and 
 
 Native CLI tests passed on all 11 build hosts across six Linux distributions, macOS and four BSDs, with 220 byte-identical PDF restores and 33 expected wrong-passphrase rejections. See the [file-encryption results](DIRECTIVES/PLAN/FILE_ENCRYPTION.md#5-native-cli-results) and [CLI examples](docs/usage.md#encrypt-and-decrypt-individual-files).
 
-## Filesystem Tested
+## Filesystem support
+
+Linux, macOS and BSD cells describe tested Lurker Create + Read/Write workflows with the documented host prerequisites. Qualification applies to the recorded encryption backend and source kind; it does not certify every combination, every filesystem feature or sudden-power-loss durability. Windows cells retain earlier filesystem research and are not qualified Lurker support.
 
 | Filesystem | Linux | macOS | FreeBSD | OpenBSD | NetBSD | DragonFly BSD | Windows |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ext4 | ✅ | ☑️ | ☑️ | ⚠️ R/O | ☑️ | ⚠️ R/O | ☑️ |
-| Btrfs | ✅ | ☑️¹ | ⚠️ R/O | — | — | — | ☑️ |
-| XFS | ✅ | ☑️ | ⚠️ R/O | ⚠️ R/O | — | ⚠️ R/O | ⚠️ R/O |
-| APFS | ☑️ | ✅ | ⚠️ R/O | ⚠️ R/O | — | ⚠️ R/O | ☑️¹ |
-| UFS1 / FFSv1 | ☑️ | — | ✅ | ✅ | ✅ | ✅ | ⚠️ R/O |
-| UFS2 / FFSv2 | ☑️ | ☑️² | ✅ | ✅ | ✅ | — | ⚠️ R/O |
-| HAMMER2 | ✅² | — | ☑️² | ☑️³ | ☑️ | ✅ | — |
-| NTFS | ☑️ | ☑️ | ☑️ | ☑️ | ☑️ | ⚠️ R/O | ✅ |
-| exFAT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| ZFS / OpenZFS | ✅ | ✅ | ✅ | — | ☑️ | — | ✅² |
+| ext4 | ✅ | ☑️ | ☑️ | — | ☑️ | ✅ | ☑️ |
+| Btrfs | ✅ | ☑️³ | ☑️³ | — | — | — | ☑️ |
+| XFS | ✅ | ☑️³ | ☑️³ | — | — | — | ⚠️ R/O |
+| APFS | ☑️ | ✅ | — | — | — | — | ☑️¹ |
+| UFS1 / FFSv1 | ☑️ | — | ✅ | ✅ | ☑️ | ✅ | ⚠️ R/O |
+| UFS2 / FFSv2 | ☑️² | ☑️² | ✅ | ✅ | ☑️ | — | ⚠️ R/O |
+| HAMMER2 | ✅² | — | ☑️² | — | ☑️ | ✅² | — |
+| NTFS | ☑️ | ☑️ | ☑️ | ✅ | ☑️⁴ | ✅ | ✅ |
+| exFAT | ✅ | ✅ | ☑️ | ☑️ | ☑️ | ✅ | ✅ |
+| ZFS / OpenZFS | ✅ | ✅ | ✅ | — | ☑️⁵ | — | ✅² |
 
-**Legend**
+- **✅** Unix: Create + Read/Write qualified in the documented scope.
+- **☑️** Unix: Create + Read/Write qualified with feature or backend restrictions. Windows ticks retain their earlier research meanings; neither establishes Lurker qualification.
+- **⚠️ R/O** Reader capability only in the retained Windows research.
+- **—** No qualified current Lurker workflow. Diagnostic host readers do not establish product support.
+- **¹** Windows APFS creation unavailable in the retained research.
+- **²** Experimental driver or unresolved reliability limits; successful ordinary workflows are not a reliability certification. macOS UFS2 also refuses directory moves between parents.
+- **³** Separately installed native guardian required. macOS supports VeraCrypt regular-file containers only; FreeBSD supports GELI and private VeraCrypt containers and guarded data partitions. See the setup and mountpoint requirements in `docs/support-status.md`.
+- **⁴** NetBSD NTFS can fail the first normal close with EBUSY; explicit ordinary retry succeeded. The native close limitation remains unfixed.
+- **⁵** NetBSD encrypted ZFS reboot qualification requires configured graceful pool export; direct reboot, crash and stock recovery behavior are not covered.
 
-- **✅** Full feature support.
-- **☑️** Largely usable, with some filesystem features missing or unverified.
-- **⚠️** Read-only access; write support is missing.
-- **—** Unsupported.
-- **¹** Disk/container creation not available.
-- **²** Largely usable; reliability not established.
-- **³** Native writable port exists; compatibility with the current OS release is not established.
+Linux coverage includes Arch, Debian, Ubuntu, Fedora, openSUSE and Gentoo on their qualified kernel/driver configurations. UFS1 needs a matching write-enabled module; UFS2 needs the corrected experimental userspace driver. HAMMER2 and OpenZFS require compatible kernel/module cohorts. Login-user VeraCrypt does not support APFS, UFS2, HAMMER2 or ZFS.
 
-Maturity is independent of feature completeness. Linux HAMMER2 physical-device reliability remains unqualified by its scratch-image tests. macOS UFS2 uses an experimental writer; moving directories between parents is unsupported. Windows OpenZFS is largely implemented; its remaining stream-renaming limitation does not prevent the core workflows.
+macOS uses local macFUSE for VeraCrypt and local FUSE-T FSKit for directory engines. Btrfs/XFS do not use the historical VM/network transport and do not support Apple images or physical providers. macOS reboot and the deferred Linux/macOS interoperability work remain unqualified.
 
-For Linux, macOS and the BSDs, this planning matrix combines achieved and achievable host-local support, excluding VMs and network filesystems at every layer. Linux covers all six distributions with compatible kernels/modules; this does not establish every filesystem on one booted kernel. Achievable cells can still require Lurker integration, including aligned device reads for DragonFly XFS/APFS. Read-only access and missing creation remain shortcomings against Create + Read/Write. See the [native-only assessment and limits](docs/filesystem-support-matrix.md#native-only-planning-update). Windows entries are unchanged by this reassessment. The table does not assert completed integration or runtime qualification in Lurker.
+FreeBSD ordinary-reboot results require the opt-in shutdown service and a correctly sized watchdog; stock shutdown is not qualified. CryFS/PEFS backing restrictions are listed above. NetBSD's ext4 profile, corrected native libraries, CryFS writable-mapping limit and mandatory CGD recovery parameters also apply.
+
+Filesystem drivers and formatters are host prerequisites, separate from included encryption engines. Setup and the dated audit of code, history, installed artifacts and limitations are in `docs/support-status.md`. The older OS/filesystem research remains a historical survey; finalized numeric support assessments are unchanged.
 
 ## Get started
 
