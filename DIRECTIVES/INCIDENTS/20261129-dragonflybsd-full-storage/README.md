@@ -1,16 +1,17 @@
 # DragonFly BSD system-wide filesystem stall during bounded storage exhaustion
 
-Status: investigation open; no verified fix. This is a severe release-blocking
-failure of the private qualification environment. A kernel panic or complete VM
-crash has not been observed: console switching, ICMP and SSH authentication
-remain responsive while filesystem operations and new command sessions stall.
+Status: kernel repair remains open; installed product containment is verified.
+The failure is reproduced and blocks release admission of DragonFly gocryptfs.
+A kernel panic or complete VM crash was not observed: console switching, ICMP and
+SSH authentication remained responsive while filesystem operations and new
+command sessions stalled.
 The broader Lurker completion goal remains paused; this incident investigation
 and its necessary repair are the user's current instruction.
 
 ## Reproducible inputs and workload
 
 - VM: `dragonflybsd-core-01`, UUID `794e1789-501c-491b-95b6-608488ea88eb`;
-  DragonFly x86_64, 2 vCPUs, 4 GiB RAM. Last verified guest boot:
+  DragonFly x86_64, 2 vCPUs, 4 GiB RAM. Original failure's guest boot:
   `1795847076.868399450`.
 - Verified kernel cohort: 6.5-DEVELOPMENT, upstream source
   `e17b9176356e3afb3427d71c21108a8a849cd4d5`; kernel SHA-256
@@ -174,8 +175,40 @@ Native containment verification on boot `1795924020.908789120` passed:
   respectively. Data survived the intervening reopen. Actual engine absence,
   session retirement and mount absence were checked after each close.
 
-The guard was tested in an administrator-owned private prefix. Replacement of
-the default installed package and an ordinary reboot check are still pending.
+The guard was first tested in an administrator-owned private prefix, then
+installed through the existing stage/native-package workflow as private incident
+package `lurker-0.1.1`, source
+`f7d5f9a00426212d0cb6c8cde5f9e59641316a55`. All 913 installed manifest entries
+and native `pkg check -s lurker` passed. The unchanged upstream engines/native
+wrapper were reused only after the stager verified their hashes, reviewed input
+identities and notices; the rejected no-clustering binary was not packaged.
+Both diagnostic prefixes created for the no-clustering and libfuse-reference
+controls were made non-executable. A native rollback package for the preceding
+`0.1.0` installation was exported before replacement.
+
+Package SHA-256:
+`f2d244ffd720aceddbf1f66a91212aa8530704251e2f6badbf1f6f736064e69a`.
+Staged archive SHA-256:
+`389f5d2006e4b7f3a54fc3b700c7922ee1a7daee157ee7db2bce6393b6b47eef`.
+
+An in-guest `/sbin/shutdown -r now` completed an ordinary reboot to
+`1795925293.887641480`. After reboot, all 913 manifest entries and native package
+checks passed again, six installed CLI/helper refusal controls passed, and the
+65536-byte synced HAMMER2 marker retained SHA-256
+`c3ec00519ba83dec32ee97d8feaf37a7a94d5ee34c25cac7629754448a390b39`.
+New file creation, write, fsync, directory fsync and readback also passed.
+A separate graceful libvirt ACPI shutdown reached `shut off` before an ordinary
+restart to boot `1795925459.888660800`. After that start, the unchanged kernel
+hash, package checks, marker persistence, guard rejection and a new synced
+HAMMER2 write/readback passed. Current native observations show no FUSE mounts,
+no device-mapper devices, no matching Go/CryFS/fuse-ext2/reference workers, and
+no folder/BSD session records. The reported vn0 through vn3 units are unused.
+Buffer counters returned to `dirtykvaspace=393216`, `dirtybufcount=6`, below
+`hidirtybufspace=103030784`. Old failed runtime states remain preserved in their
+saved VMs/archives; a reboot is not retroactive normal-close proof.
+These establish healthy recovery and containment persistence; they do
+not establish an encrypted-backend ENOSPC/persistence pass or a kernel repair.
+
 The first workspace test run failed its SIGINT-cleanup fixture because the
 background launch shell inherited ignored SIGINT/SIGQUIT. The test driver
 recorded both dispositions as ignored, restored their defaults before launching
@@ -185,10 +218,11 @@ condition.
 
 The pinned source identifies `flstik` as the buffer-pressure wait in `bd_wait`.
 The FUSE unlink path calls `vinvalbuf(..., V_SAVE, ...)` before removing the file.
-These establish the blocked operations, not the original buffer owner or causal
-cycle. Existing older retained FUSE/mapping failures are a confounding input;
-this run must not be attributed to one engine, backing filesystem or encryption
-layer without further evidence and equivalent controls.
+The initial stacks alone did not identify the owner or original failed write;
+the later mount metadata and matched controls above supply the additional
+evidence. The original run's first write error was not directly captured, and
+the failed libfuse reference startup does not prove the same live result with
+every FUSE engine. Do not extend these findings into untested support claims.
 
 Source references:
 https://github.com/DragonFlyBSD/DragonFlyBSD/blob/e17b9176356e3afb3427d71c21108a8a849cd4d5/sys/kern/vfs_bio.c
@@ -269,6 +303,16 @@ This private archive includes test passwords. A preceding live archive also
 contains current ciphertext files and has filename-translation warnings; it is
 not an atomic filesystem snapshot or the authoritative metadata archive.
 
+The guard's build/test/native-control evidence, committed source inventory,
+stage/native package, rollback package and private test credentials were exported
+before reboot as `guard-validation-and-package-private-20261129.tar`,
+228669440 bytes, 3908 entries, SHA-256
+`a7212abf70393ed2cdf710238fc5eeb9e74524422646885f9c494ee1c19c7f7c`.
+The archive completed without warnings and contains no device or unsafe-path
+members. Post-reboot checks and ordinary shutdown/start observations are separate
+JSON records beside it. The broader product work and eight prepared, unvalidated
+harness changes remain outside this incident's completion claim.
+
 ## Investigation and repair acceptance
 
 1. Identify the blocked buffer/worker dependencies and distinguish this case
@@ -282,7 +326,8 @@ not an atomic filesystem snapshot or the authoritative metadata archive.
 4. Verify the fix with the original affected full-storage behavior, committed
    data checks, resumed writes, normal close/reopen, and a responsive guest.
    Verify ordinary shutdown separately. Recovery or larger resource limits alone
-   do not establish a fix.
+   do not establish a fix. This gate remains open for a real upstream kernel
+   repair: refusing new sessions is verified containment, not a capacity-test pass.
 
 Two harness defects are recorded separately: reports were placed on the backing
 filesystem being exhausted, and default timeout handling could forcibly signal a
