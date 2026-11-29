@@ -1,5 +1,36 @@
 # DragonFly remaining work: assessment and execution plan
 
+## Active execution scope and package restoration — 2026-11-29
+
+The user resumed implementation of the three directory engines. This section
+supersedes older restrictions below: CryFS may execute as root through the
+existing trusted core/helper route, while retaining its upstream allocator.
+Ordinary mounting/lifecycle integration may be recovered from preserved work
+after review. The custom allocator/bootstrap remains excluded. No cipher, KDF,
+key-management or OS changes are authorized by this work.
+
+The user excludes tests with two encryption layers. Use plain backing
+filesystems for the remaining directory-engine filesystem/device/reboot tests.
+Preserve earlier layered-test receipts as historical evidence; do not rerun those
+campaigns or require them for completion. The OS full-disk stall remains outside
+this goal. Completed native LUKS1/VeraCrypt qualification stays closed.
+
+The corrected gocryptfs native package is now installed at `/usr/local`:
+source `2e7b2a49551a5a028383ebbbf2501365880508e8`, package SHA-256
+`02c800d78f428a443d16639a87da5d24654f8d21b488c7897c2785f71c9449c6`.
+All 913 payload hashes, administrator-controlled paths, `pkg check -s`, CLI help,
+helper capabilities and the engine version probe passed. No FUSE mount was live
+before replacement. The previous package is preserved off-host. The first
+controller attempt stopped before installation because its root-only temporary
+package directory was unreadable; attempt two used a root-controlled executable
+prefix and passed. Both receipts remain preserved.
+
+Evidence: `/srv/build/lurker-host-finish-20261128/dragonflybsd/`
+`gocryptfs-scope-correction-20261129T064728Z/restore-install-result-002.json`;
+the same receipt is retained on the guest beside the validated source snapshot.
+Desktop directory operations, missing recovery/device/reboot checks, and current
+CryFS/Cryptomator qualification remain open.
+
 Date: 2026-11-29 (Asia/Saigon). Branch: `host-finish-20261128-dragonflybsd`.
 This supplements `dragonflybsd.md`; it does not replace or reduce its requirements.
 Historical details and exact receipts remain in `results/dragonflybsd.md`.
