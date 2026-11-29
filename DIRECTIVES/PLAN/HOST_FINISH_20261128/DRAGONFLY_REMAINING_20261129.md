@@ -1,5 +1,42 @@
 # DragonFly remaining work: assessment and execution plan
 
+## CLI/helper scope and clean CryFS controls — 2026-11-29
+
+The user excludes GUI testing; CLI or helper validation is sufficient for this
+work. Stop the desktop campaign. The temporary Xvfb and desktop processes were
+terminated after confirming that no test mount remained. Desktop create produced
+a vault; no GUI mounted-lifecycle pass is claimed. Two failed startup records
+are retained. They occurred before worker startup because `/dev/fuse` was absent
+after reboot. Loading the existing stock FUSE module succeeded; no OS patch was
+made. The hidden DragonFly Directory selector is an observed UI omission, left
+unchanged outside this reduced testing scope.
+
+The restored installed helper then passed write/append/verify, native writable
+mount and caller identity checks, discovery and three normal closes, reusing the
+existing `product.py --helper-only /usr/local` controller. Its status retains a
+legacy development label; its actual package manifest and `/usr/local` prefix
+identify installed-product execution. Receipt:
+`/srv/build/lurker-host-finish-20261128/dragonflybsd/resumed-ordinary-20261129/`
+`go-helper-result.json`.
+
+The current clean CryFS engine SHA-256 `321b6ef3d7a24dbe46b603e5a33cc560ae4c2d8563080cc0350ea75c20e68901`
+passed three native root-engine cycles each on HAMMER2 and plain UFS1: payload
+write, directory fsync, normal close, reopen/append and final reopen/hash check.
+All six engine exits were zero; payload I/O ran as UID1300 with standard FUSE
+uid/gid, allow_other and default_permissions options. The upstream allocator,
+publication fix1 and startup allowance2 remain unchanged; no arena/bootstrap or
+custom shutdown protocol was used. These are engine controls, not core/helper
+CryFS qualification. The UFS1 backing was a plain 384MiB image, normally unmounted
+and detached afterward. The HAMMER2 backing is the existing host filesystem.
+
+HAMMER2 receipt: `resumed-ordinary-20261129/cryfs-root-hammer2-result.json` under
+the same off-host evidence directory. UFS1 guest receipt:
+`/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/`
+`cryfs-upstream-root-07fc399344c9/result.json`.
+The first HAMMER2 controller attempt incorrectly expected filesystem type `fuse`
+instead of the stock `fuse.cryfs`; it stopped before payload I/O. Its mount was
+normally closed before the corrected attempt. Preserve that failed receipt.
+
 ## Active execution scope and package restoration — 2026-11-29
 
 The user resumed implementation of the three directory engines. This section
