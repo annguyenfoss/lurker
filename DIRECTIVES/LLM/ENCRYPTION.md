@@ -32,7 +32,7 @@ Follow the support and acceptance rules in `CODEBASE.md`.
 - macOS runtime policy: VeraCrypt packages declare their separately installed FUSE runtime. The default FUSE-T build uses SMB loopback and is excluded from native-only qualification; the explicit audited `--fuse-runtime macfuse` build provides the qualified native transport. gocryptfs, CryFS and Cryptomator use local FUSE-T FSKit. The full bundle requires the qualified FUSE-T 1.2.9 helper for gocryptfs. Exact package/host evidence is recorded with its actual transport; see `docs/macos-backends.md` and `DIRECTIVES/PLAN/NATIVE_FRESH_20261127/MACOS_RESULTS.md`.
 - Planned support requires native validation: gocryptfs macOS is beta and FreeBSD is basic; VeraCrypt targets FreeBSD x86-64 14+ and OpenBSD x86-64 7.8+, subject to inner-filesystem support. CryFS 2.0 alpha is excluded.
 - DragonFly gocryptfs, CryFS and Cryptomator have installed native CLI/helper
-  coverage and normal lifecycle passes on plain ext4, UFS1, HAMMER2, NTFS and
+  coverage and normal lifecycle passes on ext4, UFS1, HAMMER2, NTFS and
   exFAT backings, plus worker/
   monitor-loss recovery and a shared ordinary reboot with five matching payload
   hashes per engine. Go/Cryptomator create and engine I/O run as the login user;
