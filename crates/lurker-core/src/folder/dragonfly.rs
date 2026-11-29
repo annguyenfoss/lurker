@@ -174,15 +174,26 @@ pub(super) fn ensure_mountpoint(path: &Path, initializing: bool) -> AppResult<()
             // Directory creation runs under the caller's ordinary permissions.
             // Root never changes ownership or mode of an existing target.
             let mkdir = crate::trusted_privileged_executable(Path::new("/bin/mkdir"))?;
-            let result = Command::new(mkdir)
+            let mut command = Command::new(mkdir);
+            command
                 .env_clear()
                 .env("PATH", "/bin:/usr/bin")
                 .env("LC_ALL", "C")
-                .args(["-m", "0700", "--"])
+                .arg("--")
                 .arg(path)
                 .uid(owner.uid)
                 .gid(owner.gid)
-                .stdin(Stdio::null())
+                .stdin(Stdio::null());
+            // mkdir -m performs an extra mode-setting operation which the
+            // qualified fuse-ext2 driver can reject after creating the directory.
+            // Create privately under the caller, then verify the actual metadata.
+            unsafe {
+                command.pre_exec(|| {
+                    libc::umask(0o077);
+                    Ok(())
+                });
+            }
+            let result = command
                 .output()
                 .map_err(|e| AppError::io("Create caller mountpoint", e))?;
             if !result.status.success() {
