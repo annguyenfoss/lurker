@@ -1,5 +1,36 @@
 # DragonFly BSD host finish execution
 
+## Final native package installed — 2026-11-29
+
+Product source `932ef5111396a51d5471ea8d01df163eec006c5d` built all three
+release binaries successfully. Full staging passed its source, notice and ELF
+dependency audit. Native wrapper commit `420450c88e08587c4c245c34722078e451910d89`
+created and verified the 1,209-entry package. SHA-256:
+`f0ba826af3601faf99ad50feeabc642fa5e1cfb3c87c3a8e30a695a4dfa2b6d3`.
+Selected backends are gocryptfs, CryFS, Cryptomator, LUKS1 and VeraCrypt.
+Administrator-owned installation replaced the earlier Go-only directory package;
+all 1,187 regular payload hashes and 21 legal symlinks, pkg checksum/dependency
+checks, CLI help and helper capabilities passed. A verified package copy is
+retained off-host at `final-package-932ef51/lurker-0.1.0.pkg`.
+
+Packaging exposed host Boost DSOs with RPATH `.`. The audit was not relaxed and
+OS libraries were not modified. The CryFS builder now uses FindBoost's documented
+component-library cache overrides to select the installed static Boost archives,
+recording their hashes and retaining the package license. Only three executables
+were relinked; no source recompilation or crypto/allocator change was made.
+The new engine is `6078d3e540d9f8c891112b994041121e378c9542a2682c8438ebe652f107f47d`.
+Native component/source/ELF validation and all 23 builder tests passed. The native
+wrapper also needed to accept literal `$` in four ordinary jextract-generated
+Java source names; all seven wrapper tests and actual package byte verification
+passed. Original preflight/provenance/staging/wrapper failures remain preserved.
+
+Installed CLI/helper acceptance is running. The new CryFS linked artifact still
+needs installed backing checks; interruption/recovery, representative device
+reboot and final resource accounting remain open. Earlier development-prefix
+passes retain their original engine identities. GUI and encrypted-outer tests
+remain excluded. Evidence: `final-source-932ef51/`, `final-package-932ef51/`,
+`cryfs-static-boost-20261129/`, and guest `final-package-932ef51-002/install-result.json`.
+
 ## Cryptomator UTF-8 CLI and five-backing checkpoint — 2026-11-29
 
 Launcher commit `c18271d1d640543923cf850b05cc4866b5213c52` selects the
