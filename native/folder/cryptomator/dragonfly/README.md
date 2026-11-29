@@ -1,8 +1,8 @@
 # DragonFly Cryptomator integration sources
 
-These recovered sources have passed a native mounted pilot. Product launcher,
-shared-core admission and reproducible runtime packaging are still unfinished.
-Do not treat this directory alone as installed Cryptomator support.
+These recovered sources have passed a native mounted pilot and shared-helper
+reopen/close checks. The shared builder and core integrate them; final installed,
+filesystem, recovery and reboot qualification is tracked in the host-finish ledger.
 
 The provider uses pinned CryptoFS 2.8.0, fuse-nio-adapter 5.1.0 and jFUSE 0.7.3,
 with the host's stock libfuse2. The existing native mount helper owns mounting
@@ -16,6 +16,8 @@ bridge, broker protocol, memory allocator, cipher or key-management change.
   `prepare.py` fetches the pinned sources, applies these changes and regenerates
   bindings against the native headers with upstream jextract. JDK25, Maven,
   jextract and the host libfuse2 development headers are build prerequisites.
+  The launcher selects the base system's `en_US.UTF-8` locale so Java's native
+  pathname encoding supports UTF-8 source and target paths.
 - `loop-completion.patch` exposes completion of the existing FUSE loop. It
   waits before resource disposal and retains Java exceptions. Like upstream
   `Fuse.close()`, it does not require the native loop's integer return to be zero.

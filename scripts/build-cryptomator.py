@@ -253,6 +253,8 @@ exec "$LURKER_CRYPTOMATOR_ROOT/runtime/bin/java" \\
             flags = ["  \"" + option + "\" \\\n" for option in linux_patch_options(Path("$LURKER_CRYPTOMATOR_ROOT"), linux_patches)]
             launcher_text = launcher_text.replace('  --module-path ', "".join(flags) + '  --module-path ', 1)
         if dragonfly is not None:
+            launcher_text = launcher_text.replace('exec "$LURKER_CRYPTOMATOR_ROOT/runtime/bin/java"',
+                                                  'export LC_ALL=en_US.UTF-8\nexec "$LURKER_CRYPTOMATOR_ROOT/runtime/bin/java"')
             launcher_text = launcher_text.replace(
                 "org.cryptomator.jfuse.linux.amd64,org.cryptomator.jfuse.linux.aarch64,org.cryptomator.jfuse.mac",
                 "org.cryptomator.cryptofs,org.cryptomator.jfuse.dragonfly")
