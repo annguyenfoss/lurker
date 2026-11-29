@@ -874,6 +874,32 @@ Version needs section '.gnu.version_r' contains 2 entries:
         with self.assertRaisesRegex(ValueError, "contract or provenance"):
             stager.verify_linux_crypto_contract(root, source, pin, archives)
 
+    def test_dragonfly_binding_derivatives_cannot_change_crypto_or_add_modules(self):
+        modules = self.root / "mods"
+        modules.mkdir()
+        originals = {"jfuse-api-0.7.3.jar": b"original API", "fuse-nio-adapter-5.1.0.jar": b"original NIO",
+                     "cryptofs-2.8.0.jar": b"original CryptoFS", "cryptolib-2.2.0.jar": b"original cryptolib",
+                     "siv-mode-1.5.2.jar": b"original SIV"}
+        lock = {"sha256": {n: hashlib.sha256(b).hexdigest() for n, b in originals.items()}}
+        for name, data in originals.items():
+            (modules / name).write_bytes(data)
+        (modules / "lurker-cryptomator-1.0.0.jar").write_bytes(b"helper")
+        derived = {}
+        for name in ("jfuse-api-0.7.3.jar", "fuse-nio-adapter-5.1.0.jar", "jfuse-dragonfly-0.7.3.jar"):
+            (modules / name).write_bytes(("native " + name).encode())
+            derived[name] = stager.digest(modules / name)
+        stager.verify_cryptomator_dependencies(self.root, lock, derived)
+        for name in ("cryptofs-2.8.0.jar", "cryptolib-2.2.0.jar", "siv-mode-1.5.2.jar"):
+            with self.subTest(name=name):
+                (modules / name).write_bytes(b"changed crypto")
+                forged = {**derived, name: stager.digest(modules / name)}
+                with self.assertRaisesRegex(ValueError, "dependencies differ"):
+                    stager.verify_cryptomator_dependencies(self.root, lock, forged)
+                (modules / name).write_bytes(originals[name])
+        (modules / "unexpected.jar").write_bytes(b"extra")
+        with self.assertRaisesRegex(ValueError, "dependencies differ"):
+            stager.verify_cryptomator_dependencies(self.root, lock, derived)
+
     def test_cryptomator_helper_runtime_sources_match_selected_commit(self):
         names = ("src/main/java/org/lurker/cryptomator/Main.java", "src/main/java/module-info.java",
                  "src/main/java/org/lurker/cryptomator/Storage.java", "src/main/resources/storage.properties", "pom.xml")
