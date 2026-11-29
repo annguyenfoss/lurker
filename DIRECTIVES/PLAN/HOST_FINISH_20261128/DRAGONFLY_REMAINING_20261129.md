@@ -4,6 +4,74 @@ Date: 2026-11-29 (Asia/Saigon). Branch: `host-finish-20261128-dragonflybsd`.
 This supplements `dragonflybsd.md`; it does not replace or reduce its requirements.
 Historical details and exact receipts remain in `results/dragonflybsd.md`.
 
+## Native SDK qualification and runtime accounting — 2026-11-29
+
+The documented upstream jFUSE header-binding procedure now has a working native
+toolchain on this guest. DPorts `jextract-g20260826`, `llvm19-19.1.7_4`,
+`llvm19-libcxx-19.1.7` and `gcc14-14.2.0_7` were installed through native `pkg`.
+The before/after package sets show exactly those four additions and no removals
+or replacements; all four package checksum checks passed. `jextract --version`
+reports JDK25 and libclang19. No product dependency/source pin was changed and no
+new Cryptomator provider or engine was installed/admitted.
+
+Before installation, two terminal unused Cargo caches (`806d27...`, `bc3a55...`)
+were archived off-host and all **11544 entries** verified for type, mode, UID/GID,
+symlink target and complete file length/hash. A second native inventory confirmed
+neither cache changed before removal. Only those archived cache trees were
+removed; active `f7fbca...` and all encrypted fixtures were preserved. Both stock
+HAMMER2 bulkfree passes returned0, restoring about4.8GiB root free space before
+installation. The first maintenance driver treated the package dry-run's exit1
+as a failure despite its normal proposed-four-package report. It made no package
+change. The separately recorded continuation completed installation and checks.
+Canonical evidence: `validation/jextract-maintenance-20261129T044645Z/`.
+Large cache archives and their verified digests remain in the corresponding
+private `/srv/build/lurker-host-finish-20261128/dragonflybsd/` directory.
+
+Using only the installed native headers, published jextract options and ordinary
+native C/Java compilation, generated bindings compile and agree on eight values:
+
+| Native interface fact | C and generated Java result |
+| --- | --- |
+| `sizeof(struct stat)` | 128 |
+| `sizeof(struct statvfs)` | 160 |
+| `sizeof(struct fuse_operations)` | 360 |
+| `sizeof(struct fuse_file_info)` | 40 |
+| `stat.st_mode` byte offset | 16 |
+| `stat.st_size` byte offset | 80 |
+| `fuse_operations.fsyncdir` byte offset | 224 |
+| Real `fuse_version()` downcall | 29 |
+
+The first generation attempt omitted the filtered structs' `timespec` and `uuid`
+dependencies and failed; adding those actual native dependency names to the
+published include options passed. Both attempts and compiler logs are retained.
+Jextract warns that C bitfield accessors are unsupported; no workaround was
+invented. These eight checks establish only the measured layout facts and one
+real library downcall, not callback safety, flag handling, mounting, directory
+fsync or Cryptomator qualification. All generated sources/control code remain
+private evidence; no archived provider/bridge or custom allocator was executed.
+Evidence: `validation/jextract-native-abi-20261129T045726Z/`, including
+`attempt002/java-result.json` and native tool/header/library identities.
+Published procedure and native SDK recipe:
+https://github.com/cryptomator/jfuse/blob/f98d48e62d537965bde19e686225aa2608747333/README.md#adding-a-new-platform
+https://github.com/DragonFlyBSD/DPorts/tree/master/java/jextract
+
+The fourteen verified empty historical folder-session directories were removed
+with ordinary nonrecursive `rmdir`; none contained a journal/file. Original
+failed VM saves, ciphertext, receipts and recovery archives remain untouched, and
+this makes no normal-close claim for those failures. Post-follow-up native helper
+listing returns an empty volume list, installed Lurker package integrity passes,
+and no engine/FUSE test mount/mapping/runner lock remains. Root has about3.4GiB
+free and `/tmp`598MiB; the downloaded SDK package cache is intentionally retained
+under its root-owned temporary directory recorded in the install receipt.
+Runtime/cleanup evidence: `validation/ordinary-followup-20261129T044016Z/`.
+
+Next eligible Cryptomator work is review of the ordinary upstream provider module
+against these native bindings, followed by actual callbacks/directory sync and
+managed lifecycle only through existing public APIs and shared lifecycle code.
+There is no authority to revive the archived provider framework. The full goal,
+Go upstream kernel repair and all still-unqualified product/backing/device/reboot
+flows remain open; a toolchain/ABI pass supplies no scope waiver.
+
 ## Follow-up implementation — 2026-11-29
 
 The eight prepared harness paths are now native-tested and committed, superseding
@@ -50,9 +118,9 @@ Independent Cryptomator prerequisite assessment found the existing DPorts
 `2aaa694aa6d241f4704f5ac69c1f8d898e7cfcc8`. This is a route to the documented
 jFUSE native-header binding step, not a ready Cryptomator provider or mounted
 pass. Native package dry-run selects four new packages and no upgrades, requiring
-roughly 3 GiB. Resource preparation preserves and verifies two unused compiler
-caches off-host before any prerequisite installation; the active Rust cache and
-all mounted-test images remain untouched.
+roughly 3 GiB. The completed resource preparation and native installation are
+recorded in the SDK section above; the active Rust cache and all mounted-test
+images remain untouched.
 https://github.com/DragonFlyBSD/DPorts/tree/master/java/jextract
 
 Go admission remains disabled. The reviewed recent upstream FUSE write-path

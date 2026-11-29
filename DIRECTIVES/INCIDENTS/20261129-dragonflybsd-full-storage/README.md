@@ -205,7 +205,9 @@ HAMMER2 write/readback passed. Current native observations show no FUSE mounts,
 no device-mapper devices, no matching Go/CryFS/fuse-ext2/reference workers, and
 no folder/BSD session records. A fresh 04:23 UTC inventory additionally found
 fourteen empty historical folder-session directories; these are retained names,
-not journal files or live sessions. The reported vn0 through vn3 units are unused.
+not journal files or live sessions. The resumed product campaign subsequently
+removed only those verified empty directories with nonrecursive `rmdir`, preserving
+the failed VM saves/archives. The reported vn0 through vn3 units are unused.
 Buffer counters returned to `dirtykvaspace=393216`, `dirtybufcount=6`, below
 `hidirtybufspace=103030784`. Old failed runtime states remain preserved in their
 saved VMs/archives; a reboot is not retroactive normal-close proof.
