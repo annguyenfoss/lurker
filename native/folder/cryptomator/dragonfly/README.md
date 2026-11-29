@@ -13,7 +13,9 @@ bridge, broker protocol, memory allocator, cipher or key-management change.
 - `native-layout.patch` adapts the renamed upstream macOS libfuse2 wrappers to
   native DragonFly headers. All eleven original wrapper classes are identical
   between the pinned 0.7.3 sources and the preserved header-port reference.
-  Native generated bindings and module registration must accompany this patch.
+  `prepare.py` fetches the pinned sources, applies these changes and regenerates
+  bindings against the native headers with upstream jextract. JDK25, Maven,
+  jextract and the host libfuse2 development headers are build prerequisites.
 - `loop-completion.patch` exposes completion of the existing FUSE loop. It
   waits before resource disposal and retains Java exceptions. Like upstream
   `Fuse.close()`, it does not require the native loop's integer return to be zero.
@@ -22,8 +24,9 @@ bridge, broker protocol, memory allocator, cipher or key-management change.
 - `DragonFlyDirectorySync` uses CryptoFS's public ciphertext-path mapping and
   held native directory channels. Rename keeps the held channel valid; invalid
   handles and outstanding handles at close are refused.
-- `DragonFlyPilotMain` and `DirectorySyncControl` are native qualification entry
-  points, separate from the current product launcher.
+- `DragonFlyMain` reuses the validated pilot's lifecycle and the shared Main
+  vault operations. Its readiness/close records use the existing protocol1;
+  `DirectorySyncControl` is a separate native qualification entry point.
 
 Native pilot002 passed payload write/append/verify, directory/namespace I/O,
 foreign-user denial, busy-unmount refusal, stale-source refusal and three
