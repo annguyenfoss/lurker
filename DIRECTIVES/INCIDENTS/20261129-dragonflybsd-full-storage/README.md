@@ -64,6 +64,49 @@ Live built-in DDB inspection established these kernel stacks:
   vinvalbuf_bp -> lockmgr_exclusive -> tsleep`.
 - Syslog525: `sys_writev -> ... -> hammer2_vop_write -> hammer2_write_file ->
   bd_wait -> tsleep`.
+- Heavy buffer daemon: `buf_daemon_hw -> buf_daemon1 -> cluster_awrite ->
+  cluster_wbuild -> getpbuf_kva -> tsleep`, waiting on `wswbuf2` at
+  `0xfffff8008d72ac24`.
+- Current test's FUSE helper: `fuse_io_thread -> fuse_ipc_tx -> tsleep`.
+
+Read-only QEMU virtual-memory inspection tied the daemon's wait channel to
+`mnt_pbuf_count` in mount `0xfffff8008d72ac00`. Its recorded target and source
+are exactly the current test's plaintext mount and session45636, respectively.
+This identifies the exhausted per-mount allowance, rather than assuming global
+pbuf exhaustion or attributing it to an older retained mount. The corresponding
+FUSE mount data points to helper thread `0xfffff801285fdb00`; its saved stack
+is `0xfffff80128d3f898`. The thread-layout decoding was cross-checked against
+the separately observed buffer-daemon stack and wait channel.
+
+At this stopped snapshot, the mount has queued BIOs, an empty request queue and
+one request in its reply queue. That request was sent but not completed: opcode
+16 (WRITE), node10, offset393236480, 8192 data bytes, total request8272 bytes,
+unique15031149. This individual request is below the engine's 128 KiB maximum;
+an oversized request is not demonstrated. A queued cluster's component buffer
+has previous `b_error=22` (the FUSE kernel path maps write failures to EINVAL),
+with dirty and clusterable flags, offset407769088 and length4096. The original
+userspace error is not recoverable from that mapped error alone.
+
+Global counters in the same snapshot: `dirtykvaspace=432603136`,
+`runningbufspace=618496`, `hidirtybufspace=103030784`, `dirtybufcount=6601`,
+`dirtybufspacehw=27099136`. Dirty KVA reservation accounting is not the same as
+buffer payload bytes; these numbers alone do not prove an accounting leak.
+
+The pinned source supplies a concrete candidate retry mechanism:
+`fuse_io_execute()` marks a failed write `B_ERROR | B_INVAL`, but
+`cluster_callback()` propagates only `B_ERROR` to its component buffers.
+`bpdone()` explicitly re-dirties failed writes without `B_INVAL`. This can
+retain failed clustered writes, while `fuse_vop_nremove()` waits for dirty
+buffers before sending UNLINK. Live buffers and stacks match this mechanism;
+matched reproduction and observation of the original write error are still
+needed before declaring it the complete cause.
+
+The published November18 FUSE lost-wakeup fix, upstream commit
+`053116cafd76a7ce620ebdfedcf6869e986e327d`, is already in the pinned kernel
+source. Inspection of the loaded helper also shows its lock-first queue check.
+It is not an unapplied repair for this incident. DragonFly's documented
+`noclusterw` mount option is a candidate configuration control, not an accepted
+fix: testing must also reject lost data or falsely successful writes/fsyncs.
 
 The pinned source identifies `flstik` as the buffer-pressure wait in `bd_wait`.
 The FUSE unlink path calls `vinvalbuf(..., V_SAVE, ...)` before removing the file.
@@ -76,6 +119,8 @@ Source references:
 https://github.com/DragonFlyBSD/DragonFlyBSD/blob/e17b9176356e3afb3427d71c21108a8a849cd4d5/sys/kern/vfs_bio.c
 https://github.com/DragonFlyBSD/DragonFlyBSD/blob/e17b9176356e3afb3427d71c21108a8a849cd4d5/sys/kern/vfs_subr.c
 https://github.com/DragonFlyBSD/DragonFlyBSD/blob/e17b9176356e3afb3427d71c21108a8a849cd4d5/sys/vfs/fuse/fuse_vnops.c
+https://github.com/DragonFlyBSD/DragonFlyBSD/blob/e17b9176356e3afb3427d71c21108a8a849cd4d5/sys/kern/vfs_cluster.c
+https://github.com/DragonFlyBSD/DragonFlyBSD/blob/e17b9176356e3afb3427d71c21108a8a849cd4d5/sbin/mount/mount.8
 
 ## Evidence and recovery state
 
@@ -92,10 +137,36 @@ Canonical ignored evidence root:
   SHA-256 `7e060ed98faa6e7e489647ba7afeb93e0d9cce07c72817d6271ae87577238df2`.
   It is not a disk or RAM snapshot or a clean-close receipt.
 
-No forced reset, panic or memory dump has been performed. The first DDB visit
+Before the preservation below, no forced reset, panic or memory dump had been
+performed. The first DDB visit
 ended with normal `c`/CPU restart before the user stopped debugging. The user
 subsequently authorized deeper diagnosis, documentation and a fix; that work is
 now active. Old failed records must remain failed even if later recovery works.
+
+Subsequent preservation uses stock libvirt full disk backup and `virsh save`,
+with the guest still stopped inside DDB. All four disk backups completed
+(75 GiB virtual total, zero remaining); the serialized VM state was saved and
+the domain stopped successfully. Recovery cold-boots the same domain using
+new writable overlays over the completed backups and a separate firmware file.
+The original disks, firmware path and serialized failed VM state are retained.
+This recovery boot is not proof that the storage bug is fixed.
+
+The recovery guest accepts SSH commands and sudo. New boot identity:
+`1795922737.907219350`; the kernel hash remains the recorded `dbc782...` value.
+No old gocryptfs/CryFS/fuse-ext2 test workers or test mounts appeared in its
+initial inventory. `/tmp` is tmpfs and was cleared by this cold boot; the original
+live temporary state remains available in the saved VM and disk backups.
+
+Preservation and recovery records:
+`/srv/build/lurker-host-finish-20261128/dragonflybsd/vm-diagnosis/recovery-20261129T0330Z/`.
+This directory is private and contains full guest memory and disks; treat it as
+sensitive. `manifest.json` records all original and backup disk paths;
+`domain-inactive.xml` and `domain-recovery.xml` record the configuration change.
+Serialized VM state: 3718026296 bytes, SHA-256
+`c9b3a8d014c8c926ea840ffd60239954ff46c5cf4330ea47dd6490253f4da12d`.
+Disk hash/check validation is deferred until ordinary shutdown: libvirt changes
+the backup bases' ownership while the recovery VM uses them. The completed
+libvirt backup receipt is preserved; no disk hash pass is claimed yet.
 
 ## Investigation and repair acceptance
 
