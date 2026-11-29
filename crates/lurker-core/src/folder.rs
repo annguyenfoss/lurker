@@ -45,6 +45,9 @@ pub(crate) fn run_supervisor_if_requested() -> Option<i32> {
 
 const WAIT: Duration = Duration::from_secs(60);
 
+pub(crate) const DRAGONFLY_GOCRYPTFS_BLOCKED: &str =
+    "gocryptfs is unavailable on DragonFly: a native filesystem write-error defect can stall the system or lose saved data when storage is full.";
+
 fn startup_timeout(backend: VolumeType) -> Duration {
     // Native CryFS authentication was measured above the former 45-second
     // broker budget. Keep this startup allowance separate from close waits.
@@ -127,8 +130,7 @@ fn supported(kind: VolumeType) -> bool {
         VolumeType::Gocryptfs => cfg!(any(
             target_os = "linux",
             target_os = "macos",
-            target_os = "freebsd",
-            target_os = "dragonfly"
+            target_os = "freebsd"
         )),
         VolumeType::Cryfs => cfg!(any(
             target_os = "linux",
@@ -1135,6 +1137,9 @@ fn mount_inner(
 ) -> AppResult<()> {
     if c.volume_type == VolumeType::Auto {
         c.volume_type = detect_type(&c.source)?;
+    }
+    if cfg!(target_os = "dragonfly") && c.volume_type == VolumeType::Gocryptfs {
+        return Err(AppError::new(DRAGONFLY_GOCRYPTFS_BLOCKED));
     }
     if !supported(c.volume_type) {
         return Err(AppError::new(

@@ -156,11 +156,32 @@ does not make this route safe. No established upstream repair was found in the
 reviewed current FUSE source/history; a new local kernel patch is outside the
 user's first-release technique boundary.
 
-The proposed product containment disables new DragonFly gocryptfs create/mount
+The product containment disables new DragonFly gocryptfs create/mount
 requests and removes its desktop create choice, preserving normal identity-checked
 close of existing sessions. This is prevention of a known unsafe route, **not a
-repair of DragonFly's FUSE implementation**. Native verification of that guard is
-still required before calling the containment complete.
+repair of DragonFly's FUSE implementation**.
+
+Native containment verification on boot `1795924020.908789120` passed:
+
+- `cargo check --workspace --locked --offline`.
+- `cargo test --workspace --locked --offline`: 143 passed, 5 ignored.
+- `cargo build --workspace --locked --offline`, including both frontends/helper.
+- Six CLI/helper refusals: explicit and Auto mount plus create. Requests carried
+  no password and returned the incident reason without changing the active
+  mount set, vault configuration or synced payload.
+- Two existing healthy legacy sessions, opened with the frozen installed CLI,
+  closed normally using the guarded CLI (explicit backend) and helper (Auto),
+  respectively. Data survived the intervening reopen. Actual engine absence,
+  session retirement and mount absence were checked after each close.
+
+The guard was tested in an administrator-owned private prefix. Replacement of
+the default installed package and an ordinary reboot check are still pending.
+The first workspace test run failed its SIGINT-cleanup fixture because the
+background launch shell inherited ignored SIGINT/SIGQUIT. The test driver
+recorded both dispositions as ignored, restored their defaults before launching
+Cargo, and the unchanged complete test suite then passed. The first failed run
+is retained; no product signal-handling code was changed to address that harness
+condition.
 
 The pinned source identifies `flstik` as the buffer-pressure wait in `bd_wait`.
 The FUSE unlink path calls `vinvalbuf(..., V_SAVE, ...)` before removing the file.

@@ -504,7 +504,7 @@ mod tests {
             ("freebsd", "geli", 5),
             ("netbsd", "cgd", 2),
             ("openbsd", "softraid", 4),
-            ("dragonfly", "luks1", 3),
+            ("dragonfly", "luks1", 2),
         ] {
             let formats = super::create_formats(os, false);
             assert_eq!(formats[0], default);
