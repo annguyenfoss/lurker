@@ -118,6 +118,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--helper-only', type=Path)
     parser.add_argument('--backend', choices=['gocryptfs', 'cryfs', 'cryptomator'], default='gocryptfs')
+    parser.add_argument('--fixture-root', type=Path, default=Path('/tmp'),
+                        help='Use an already mounted plain backing filesystem for helper fixtures')
     args = parser.parse_args()
     backend = args.backend
     helper_only = args.helper_only is not None
@@ -164,7 +166,7 @@ def main():
             if auto:
                 args.append('--auto-detect')
             run(args, timeout=600)
-        fixture = Path('/tmp') / ('lg-helper-' + secrets.token_hex(6))
+        fixture = args.fixture_root / ('lg-helper-' + secrets.token_hex(6))
         fixture.mkdir(mode=0o700)
         source, target = fixture / 'vault', fixture / 'mount'
         secret = secrets.token_urlsafe(32)
