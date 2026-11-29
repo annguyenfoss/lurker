@@ -1,10 +1,37 @@
-# CryFS stable durability patch
+# CryFS source policy
+
+## FreeBSD: unmodified upstream
+
+FreeBSD builds pinned upstream CryFS 1.0.3, commit
+`5d0cc36785d93e12250696a3ffc928042f2e8d61`, without source patches.
+The native build configuration, host FUSE2 prerequisite, dependency checks and
+license inventory remain. They do not change CryFS's storage implementation.
+Packaging requires an empty patch inventory and rejects the older patched
+FreeBSD artifact against this source policy.
+
+FreeBSD no longer applies the common durability patch because matched controls
+showed upstream CryFS passing NTFS/exFAT while the
+patched engine failed encrypted-block hardlink publication. See
+`DIRECTIVES/PLAN/NATIVE_FRESH_20261127/FREEBSD_RESULTS.md`, the matched upstream
+controls. Those upstream passes are separate from the historical patched
+package and reboot results; rebuilding vanilla does not transfer the latter's
+durability claims to upstream CryFS. New installed-artifact qualification is
+recorded separately when executed.
+
+Vanilla retains upstream caching, synchronization and failure behavior. In
+particular, the historical patched fsync/crash tests below do not establish
+equivalent upstream durability or full-storage shutdown guarantees. No on-disk
+format conversion is introduced by this build-policy change.
+
+## Retained modified builds and historical durability evidence
 
 `fsyncdir.patch` applies to stable CryFS 1.0.3, commit
 `5d0cc36785d93e12250696a3ffc928042f2e8d61`. It changes persistence only;
 AES-256-GCM, 16384-byte blocks, scrypt, ciphertext format, block names and
-integrity/version checks remain upstream's. Linux and macOS builds share this
-patch; native macOS qualification remains outstanding.
+integrity/version checks remain upstream's. Linux, macOS, NetBSD, OpenBSD and
+DragonFly retain their existing patch selections. FreeBSD no longer selects
+this patch. The platform-qualified records supersede the early execution-state
+statements below; each keeps its original source and artifact identity.
 
 Linux also applies `linux-localstate.patch`. CryFS previously wrote the
 local client identity, base-directory mapping and integrity history with

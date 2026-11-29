@@ -103,9 +103,17 @@ class PlatformPatchTests(unittest.TestCase):
         self.assertIn("src/fspp/fuse/CMakeLists.txt", compiler)
         self.assertEqual(BUILD.selected_patches("gocryptfs", "Darwin"), [])
 
-    def test_freebsd_preserves_the_common_cryfs_durability_patch(self):
-        self.assertEqual(BUILD.selected_patches("cryfs", "FreeBSD"),
-                         ["native/folder/cryfs/fsyncdir.patch"])
+    def test_freebsd_cryfs_uses_pristine_upstream_source(self):
+        self.assertEqual(BUILD.selected_patches("cryfs", "FreeBSD"), [])
+        with tempfile.TemporaryDirectory() as directory:
+            pristine = Path(directory) / "verified-upstream"
+            with patch.object(BUILD, "run") as run, patch.object(BUILD, "capture") as capture:
+                source, patches = BUILD.patched_source(
+                    "cryfs", pristine, Path(directory), None, system="FreeBSD")
+            self.assertEqual(source, pristine)
+            self.assertEqual(patches, {})
+            run.assert_not_called()
+            capture.assert_not_called()
 
 
 class DragonFlyModuleTests(unittest.TestCase):
@@ -364,7 +372,7 @@ class NetBSDNativeTests(unittest.TestCase):
 
     def test_native_netbsd_patch_does_not_change_other_os_input_sets(self):
         self.assertEqual(BUILD.selected_patches("cryfs", "NetBSD"), ["native/folder/cryfs/fsyncdir.patch", "native/folder/cryfs/netbsd-platform.patch"])
-        self.assertEqual(BUILD.selected_patches("cryfs", "FreeBSD"), ["native/folder/cryfs/fsyncdir.patch"])
+        self.assertEqual(BUILD.selected_patches("cryfs", "FreeBSD"), [])
 
 class OpenBSDNativeTests(unittest.TestCase):
     def test_native_recipe_preserves_real_base_fuse_and_root_mount_contract(self):
@@ -381,7 +389,7 @@ class OpenBSDNativeTests(unittest.TestCase):
         self.assertIn("-DCRYFS_UPDATE_CHECKS=OFF", calls[1])
         self.assertNotIn("-D__linux__", " ".join(calls[1]))
         self.assertEqual(["native/folder/cryfs/fsyncdir.patch", "native/folder/cryfs/openbsd-platform.patch"], BUILD.selected_patches("cryfs", "OpenBSD"))
-        self.assertEqual(["native/folder/cryfs/fsyncdir.patch"], BUILD.selected_patches("cryfs", "FreeBSD"))
+        self.assertEqual([], BUILD.selected_patches("cryfs", "FreeBSD"))
 
     def test_native_package_closure_retains_base_isc_and_pinned_pkg_notices(self):
         with tempfile.TemporaryDirectory() as directory:

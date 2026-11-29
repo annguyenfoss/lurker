@@ -370,7 +370,11 @@ Version needs section '.gnu.version_r' contains 2 entries:
             with self.assertRaisesRegex(ValueError, "patch provenance"):
                 stager.verify_folder_patches("cryfs", {"patches": {name: mac_hashes[name] for name in mac[:-1]}}, source)
         with mock.patch.object(stager.platform, "system", return_value="FreeBSD"):
-            stager.verify_folder_patches("cryfs", {"patches": {common: hashes[common]}}, source)
+            stager.verify_folder_patches("cryfs", {"patches": {}}, source)
+            with self.assertRaisesRegex(ValueError, "patch provenance"):
+                stager.verify_folder_patches("cryfs", {"patches": {common: hashes[common]}}, source)
+            with self.assertRaisesRegex(ValueError, "patch provenance"):
+                stager.verify_folder_patches("cryfs", {"patches": hashes}, source)
         netbsd = [common, "native/folder/cryfs/netbsd-platform.patch"]
         netbsd_hashes = {name: stager.digest(stager.ROOT / name) for name in netbsd}
         with mock.patch.object(stager.platform, "system", return_value="NetBSD"):

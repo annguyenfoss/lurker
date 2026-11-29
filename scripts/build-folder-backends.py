@@ -26,18 +26,26 @@ PINS = {
     "gocryptfs": ("https://github.com/rfjakob/gocryptfs.git", "756cd453d7afe69fd2a00a7592fd2d9869a6f756", "v2.7.0"),
     "cryfs": ("https://github.com/cryfs/cryfs.git", "5d0cc36785d93e12250696a3ffc928042f2e8d61", "1.0.3"),
 }
-PATCHES = {"cryfs": ["native/folder/cryfs/fsyncdir.patch"]}
+# FreeBSD CryFS uses the verified upstream tree without source patches.
+# Keep other platforms' existing inputs explicit; their native ports have
+# separate qualification and must not inherit FreeBSD's source policy.
+PATCHES = {"cryfs": []}
 PLATFORM_PATCHES = {
-    "Linux": {"cryfs": ["native/folder/cryfs/linux-localstate.patch",
+    "Linux": {"cryfs": ["native/folder/cryfs/fsyncdir.patch",
+                        "native/folder/cryfs/linux-localstate.patch",
                         "native/folder/cryfs/linux-exclusive-publication.patch"]},
-    "Darwin": {"cryfs": ["native/macos/cryfs-fuse-t.patch",
+    "Darwin": {"cryfs": ["native/folder/cryfs/fsyncdir.patch",
+                         "native/macos/cryfs-fuse-t.patch",
                          "native/folder/cryfs/macos-exclusive-publication.patch"]},
     "FreeBSD": {"gocryptfs": ["native/folder/gocryptfs/freebsd-futimes.patch"]},
     "DragonFly": {"gocryptfs": ["native/folder/gocryptfs/dragonfly/gocryptfs.patch"],
-                  "cryfs": ["native/folder/cryfs/dragonfly-platform.patch",
+                  "cryfs": ["native/folder/cryfs/fsyncdir.patch",
+                             "native/folder/cryfs/dragonfly-platform.patch",
                              "native/folder/cryfs/dragonfly-exclusive-create.patch"]},
-    "NetBSD": {"cryfs": ["native/folder/cryfs/netbsd-platform.patch"]},
-    "OpenBSD": {"cryfs": ["native/folder/cryfs/openbsd-platform.patch"]},
+    "NetBSD": {"cryfs": ["native/folder/cryfs/fsyncdir.patch",
+                         "native/folder/cryfs/netbsd-platform.patch"]},
+    "OpenBSD": {"cryfs": ["native/folder/cryfs/fsyncdir.patch",
+                          "native/folder/cryfs/openbsd-platform.patch"]},
 }
 DARWIN_GO_FUSE = ("https://github.com/hanwen/go-fuse.git", "2d50fff207d78c197869fa492eff3a79bc1d8408")
 DARWIN_GO_FUSE_PATCH = "native/macos/gocryptfs-fuse-t.patch"
