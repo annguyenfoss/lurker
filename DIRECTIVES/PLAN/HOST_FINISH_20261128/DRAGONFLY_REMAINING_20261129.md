@@ -1,5 +1,46 @@
 # DragonFly remaining work: assessment and execution plan
 
+## Cryptomator shared integration and runtime package — 2026-11-29
+
+The existing native provider now integrates with the shared core/helper and
+private builder (`454d432`, `6c019e4`, `4739d16`, `8244bf4`). jFUSE stays0.7.3;
+upstream jextract regenerates native bindings. Fresh ABI controls passed34
+assertions/eight callbacks. The full component includes a reduced native Java
+runtime, original source archives, derived sources, LGPL/GPL/JDK notices and the
+unchanged shared native mount helper `c636da96...`. All16 Java tests and71
+builder/stager tests passed; exact-source component validation passed against
+`6c019e40cd57ba8ab30b8a7b19bffea97a2bf5a6`. CryptoFS/cryptolib/SIV JARs are unchanged.
+
+Core/helper native checks passed99 tests (zero failed, four ignored). The first
+helper mount exposed one missing supervisor allowlist entry; no engine/mount
+started. Its journal was verified unmounted/process-free and archived as failed.
+The next close exposed the generic Java SIGTERM path, which interrupted the
+native entry before its close acknowledgment. Both actual failures remain failed.
+The small integration corrections admit the provider and wait for its natural
+FUSE-loop completion on DragonFly. The created vault was reused: append verified
+its original payload first, then final verification and two natural helper
+closes passed using `/usr/local/libexec/lurker-directory-all-d78609af`.
+
+CLI conformance then stopped at a Unicode vault pathname during initialization.
+The guest Java process uses US-ASCII native pathname encoding under C locale;
+its installed `en_US.UTF-8` locale yields UTF-8. A launcher-only locale correction
+is being validated. Outstanding work: finish this CLI case and remaining plain
+filesystem cases, recovery/interruption, reboot and final installed acceptance.
+GUI and encrypted-outer tests remain excluded.
+
+Space accounting found large terminal compiler outputs. Five old Cryptomator
+prefix/image copies were archived off-host and all559 files verified before
+retirement; archive SHA-256 `0adb556cea6b0df71e16314b34f8d70c45d912ac3697757bb9d291bf8afc085d`.
+A scratch copy of the incremental cache failed readback with HAMMER2EIO; no
+engine was running, no copy was activated and no OS patch was attempted. The
+original cache's4570 files were independently archived and verified off-host
+(SHA-256 `b20d93f0182efec384ce658d28f2a94c71c124df156692c76f43096ad933562f`)
+before retiring those terminal incremental outputs. Failed copy/evidence remain.
+Ordinary documented HAMMER2 bulkfree is reclaiming deleted space; tests pause
+until adequate user-visible space is restored. Installed product and all vault
+fixtures are preserved. Evidence: `cryptomator-package-20261129/`,
+`cryptomator-natural-close-20261129/`, `retired-development-20261129/`.
+
 ## Five plain CryFS backings and mountpoint fix — 2026-11-29
 
 The clean relinked CryFS engine `a4834f6d...` now has fresh shared-helper normal
