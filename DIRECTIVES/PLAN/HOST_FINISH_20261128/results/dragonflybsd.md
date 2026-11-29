@@ -1,5 +1,28 @@
 # DragonFly BSD host finish execution
 
+## Main integration — 2026-11-29
+
+The user authorized push, merge and branch/worktree retirement. Merge
+`4f96a71689f22b5fbfe8a43eef23c66d1571d7f3` preserves all 242 host-branch
+commits without squashing. Shared admission, helper capability and packaging
+conflicts retain both main's FreeBSD/macOS behavior and DragonFly integration.
+
+Native DragonFly run `20261129T123353Z-4c99c397` passed workspace check,
+149 Rust tests with zero failures/five ignored, and 145 packaging/builder
+controls. Validation commit `06c28038fc28c667c5aacb2407af92e46ce9320f` and the
+merge have the identical tree `e1d4024d550e07dcb108b020d0b4523b33063323`.
+The first recipe requested unavailable FreeBSD-only fixtures; the second caught
+two stale desktop unit fixtures, corrected before the passing run. All attempts
+and logs remain under the off-host evidence root's `git-handoff-20261129/`.
+These are merged-source checks; installed qualification below retains its
+original `932ef51` package identity.
+
+Before worktree removal, all 686 untracked/ignored files (4,075,018,736 regular
+bytes) were moved into the canonical checkout with hashes and modes verified.
+The inventory is `target/worktree-handoffs/host-finish-20261128-dragonflybsd/preservation.json`
+in the canonical repository. No destination collision occurred. Unrelated
+Arch Linux, NetBSD and OpenBSD working changes were preserved separately.
+
 ## Final result — 2026-11-29
 
 **FINISHED in the agreed CLI/helper scope.** Installed source `932ef51` passed
