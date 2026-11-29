@@ -385,6 +385,22 @@ pub(super) fn prepare(
             "Native source or target changed before startup; preserve the session.",
         ));
     }
+    // As with the native disk filesystem adapter, load the stock prerequisite
+    // on demand. A guest reboot may leave FUSE unloaded and /dev/fuse absent.
+    if !Path::new("/dev/fuse").exists() {
+        let loader = crate::trusted_privileged_executable(Path::new("/sbin/kldload"))?;
+        let loaded = Command::new(loader)
+            .env_clear()
+            .env("PATH", "/sbin:/bin:/usr/sbin:/usr/bin")
+            .env("LC_ALL", "C")
+            .arg("fuse")
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|e| AppError::io("Load native FUSE prerequisite", e))?;
+        if !loaded.status.success() {
+            return Err(AppError::new("Cannot load the native FUSE prerequisite."));
+        }
+    }
     let fuse = OpenOptions::new()
         .read(true)
         .write(true)
