@@ -249,7 +249,7 @@ pub(super) fn publish(
         .map_err(|_| AppError::new("Invalid ciphertext publication identity."))
 }
 
-fn publish_entries(tree: &CipherTree, target: &File) -> AppResult<()> {
+pub(super) fn publish_entries(tree: &CipherTree, target: &File) -> AppResult<()> {
     let CipherTree::Directory(entries) = tree else {
         return Err(AppError::new("Publication root must be a directory."));
     };

@@ -287,6 +287,7 @@ pub(super) fn unmount(path: &Path, expected: &str) -> AppResult<std::process::Ou
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::folder::publication::{CipherTree, publish_entries};
     #[test]
     fn publication_descriptors_confine_renamed_parents_and_reject_links() {
         let root = tempfile::tempdir().unwrap();
