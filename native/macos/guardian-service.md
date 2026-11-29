@@ -180,3 +180,19 @@ sessions never launch the legacy VM/SSHFS route. Native mounted, actual encrypte
 provider and development-product controls are recorded with exact identities in
 the host report. Final package results must be read there separately; these
 integration details do not relabel historical primitive controls as product proof.
+
+### Deferred Btrfs minimum-size question — 2026-11-30
+
+- The creation admission threshold increased from 384 to 2049 MiB. The old
+  384 MiB value was a generic acceptance threshold, not a demonstrated working
+  native Btrfs minimum.
+- Lurker's Darwin converter patch (`e83ccaf`) imposed a 2 GiB input floor before
+  native filesystem creation was qualified. Core integration (`179bd25`) then
+  required 2049 MiB to include encryption-header allowance.
+- Subsequent native qualification used a 2 GiB fixture. No upstream necessity
+  or smaller-size failure establishing that floor was identified in the audit.
+- Smaller-size recovery remains unproved; the qualified read/write route works.
+
+Disposition: recorded only, at the user's request. Leave the current limit and
+implementation unchanged; this note does not request further testing or make
+lowering the limit an active task.
