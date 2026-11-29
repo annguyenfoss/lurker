@@ -15,6 +15,7 @@
     },
     {
       "name": "shared-go-mounted-lifecycle",
+      "preserve_on_timeout": true,
       "commands": [["env", "LURKER_DFLY_GO_SHARED_OUTPUT={native_cache}/shared-folder-output", "{python}", "native/folder/gocryptfs/dragonfly/pilot.py"]],
       "timeout": 600
     }

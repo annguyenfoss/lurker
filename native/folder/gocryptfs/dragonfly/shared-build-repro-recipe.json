@@ -81,6 +81,7 @@
     },
     {
       "name": "shared-go-mounted-lifecycle",
+      "preserve_on_timeout": true,
       "commands": [
         [
           "env",

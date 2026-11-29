@@ -24,6 +24,7 @@
     },
     {
       "name": "product-cli-helper-lifecycle",
+      "preserve_on_timeout": true,
       "commands": [
         [
           "env",

@@ -4,6 +4,6 @@
   "build_jobs": 1,
   "stages": [
     {"name": "native-build-and-controls", "commands": [["{python}", "native/folder/gocryptfs/dragonfly/build.py"]], "timeout": 900},
-    {"name": "native-go-mounted-pilot", "commands": [["{python}", "native/folder/gocryptfs/dragonfly/pilot.py"]], "timeout": 600}
+    {"name": "native-go-mounted-pilot", "commands": [["{python}", "native/folder/gocryptfs/dragonfly/pilot.py"]], "timeout": 600, "preserve_on_timeout": true}
   ]
 }
