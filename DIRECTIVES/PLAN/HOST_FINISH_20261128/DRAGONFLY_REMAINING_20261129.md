@@ -4,6 +4,92 @@ Date: 2026-11-29 (Asia/Saigon). Branch: `host-finish-20261128-dragonflybsd`.
 This supplements `dragonflybsd.md`; it does not replace or reduce its requirements.
 Historical details and exact receipts remain in `results/dragonflybsd.md`.
 
+## Current reassessment — 2026-11-29 04:23 UTC
+
+This assessment supersedes the present-tense status in the chronological
+sections below. It follows a fresh reading of both plans, branch/code review,
+read-only VM inspection and saved-evidence verification. The user resumed the
+original work and authorized recovery/reboot followed by continued testing.
+This reassessment did not launch another mounted test or change product code.
+
+### Source, VM and evidence checked
+
+- Worktree `lurker-host-finish-20261128-dragonflybsd`, branch
+  `host-finish-20261128-dragonflybsd`, reviewed HEAD
+  `362483d28d27d6be2d46d406581afb70ee8497f0`. Eight prepared harness/support/test
+  paths remain modified, unvalidated and uncommitted; the index was empty.
+  Canonical `main` and its unrelated WIP were left untouched.
+- VM is responsive on kernel `e17b9176`, boot `1795925459.888660800`; libvirt
+  reports no block errors. No engine/compiler/controller, FUSE test mount,
+  device-mapper mapping or active runner lock was observed. Reported vn0–vn3
+  are unused. Fourteen empty historical folder-session directories remain;
+  there are no journal files inside them. Saved failed VMs and private archives
+  retain the original failure evidence. Empty directories/reboot are not normal
+  close receipts for those failed sessions.
+- Installed package is `lurker-0.1.1`, source
+  `f7d5f9a00426212d0cb6c8cde5f9e59641316a55`; all 913 manifest payload hashes
+  and native `pkg check -s lurker` verified. Its model and core prohibit new
+  DragonFly gocryptfs sessions, retaining owned legacy close. The installed
+  engine is unchanged; a bundled engine is not an admitted backend.
+- All 274 files in the checked five-backing, installed CLI/helper and clean
+  CryFS evidence collections match their collection manifests. All five closed
+  Go backing images still exist and match their recorded image hashes exactly.
+  These observations preserve evidence for those recorded builds; they do not
+  qualify a changed candidate or prove a current mounted payload readback.
+- Root has about 2.5 GiB free, `/build` 1.25 GiB and `/tmp` 974 MiB. The 16 GiB
+  scratch disk now appears as `vbd2`, with no partition table/data partitions;
+  libvirt retains serial `lurker-finish-dfly-dir-20261129`. Device qualification
+  has not started; recheck full disk identity/consumers before destructive use.
+
+### Done, partial and not started
+
+| Area | Status and verified progress | Work still required |
+| --- | --- | --- |
+| Existing native LUKS1/VeraCrypt assignment | Done under `8ca1a4e`: all five inner filesystems, assigned containers/devices, permissions, frontends and representative reboot | Preserve this closed scope; directory work does not reopen its cipher/filesystem matrix |
+| Ordinary Go port/build | Compilation, native ABI/protocol controls, shared builder, provenance/notices and representative mounted pilots done | Port compilation is not the remaining blocker; product acceptance below is incomplete |
+| Go native mounting/core/helper/close | Partial overall; held-directory/process/FSID/source checks, startup, normal/busy/signal close, source/target replacement controls and shared CLI/helper integration passed | Capacity/write-error handling fails in the native kernel path. A proven eligible upstream repair and fresh affected qualification are required before new-session admission. The rejected no-clustering workaround loses acknowledged bytes. Old failed closes remain failed, although no corresponding workers/mounts are live now |
+| CryFS retained fixes and exclusion | Done: exclusive new-block creation, synced atomic replacement and separate 180-second startup policy retained; native blockstore checks and clean full-engine build passed with unchanged upstream allocator | No reinstatement or improvement of the archived allocator/bootstrap is planned |
+| CryFS caller/product route | Partial; exact clean engine built with runtime notices, but actual UID1300 initialization logs `mlock` EPERM and never mounts | Find a proven eligible caller-memory-locking/mount route; then current caller confinement, startup including UFS1, normal/busy/signal close, persistence, shared integration and installed qualification. Upstream exit 0 after the logged initialization error is not success. Historical nine-close pilots depended on the excluded allocator |
+| Cryptomator | Partial research/prototype work; JDK/native ABI and directory-sync/mounted experiments exist, but the custom provider/bridge is archived; active builder and model exclude DragonFly | Eligible native JVM/FUSE provider, real directory fsync/error propagation, nonforced lifecycle/disposal, mounted privacy/namespace/persistence tests, shared admission and private runtime/dependency/notices delivery. Inspected jFUSE/jnr-fuse sources did not establish a ready DragonFly provider |
+| ext4, UFS1, HAMMER2, NTFS and exFAT directory backing | Partial overall. Go development product `3c364226af10d42720987b580b09bd39b30408b8` passed 24 checks on each: 120 total, including normal inner/outer close/reopen and final payload hashes. Images and receipts verify | Installed final-candidate five-backing qualification, applicable devices and directory reboot persistence. Current Go admission is closed. Eligible CryFS/Cryptomator cells remain unqualified; archived prototype passes cannot qualify replacement routes |
+| Product delivery | Go shared core/helper, private builder/staging, notices and native package work done for recorded candidates; `2e7b2a4` installed CLI explicit/Auto passed 20+20 checks, helper three cycles and recovery 32 assertions | Final admitted candidate qualification and other engines' integration/runtime packaging. Current containment package passed native workspace check/test/build (143 passed, five ignored), six refusal controls, two legacy-close controls and install/reboot integrity checks |
+| Actual installed desktop | Partial: Slint/software-renderer callback test passed against the development helper; desktop binary builds/packages | Installed `lurker-desktop` real winit window and directory create/mount/list/close/reopen flow have not passed. Callback coverage does not replace this test |
+| Directory backing on disposable devices | Preparation only; scratch attachment and current blank-device observation exist | Actual applicable filesystem/engine device cases not started |
+| Directory-engine reboot persistence | Not started as an accepted test | Preserve preboot payload/identities, orderly reboot, normal reopen and all five hashes on an admitted candidate. Incident marker/package persistence passes do not satisfy encrypted-directory persistence |
+| Failure/recovery | Partial: credentials, duplicate/alias/no-clobber, busy/signal, changed source/target and failed-startup controls passed in recorded scopes; full-storage failure reproduced and documented | Remaining assigned worker/control-loss, relevant EIO/ENOSPC, SQLite-full/resumed-write, normal recovery/close and affected persistence; no capacity pass exists |
+| Harness and final inventory | Partial: report-root and timeout/cancel retention fixes prepared in eight WIP paths; historical failures preserved; current live resources reconciled | Native review/checks and coherent commits for harness changes; explicit disposition of empty runtime directories/retained fixtures, final per-tag result ledger and inventory after remaining tests |
+
+### Resume versus redo after the incident
+
+1. **Carry forward completed work:** the five normal Go backing cases, earlier
+   CLI/helper/recovery passes and clean build/publication checks remain usable
+   under their exact source/artifact identities. The later stall does not erase
+   them. Reuse closed images for focused continuation after admission is safe;
+   do not repeat the entire completed native disk campaign.
+2. **Redo the interrupted full-storage case from a fresh fixture:** run
+   `20261128T230037Z-7fbb9856` passed only create/mount/baseline/capacity checks
+   before stalling. No successful exhaustion, SQLite-full, resumed-write,
+   normal-close or reopened-data result exists. The live process/boot state was
+   not preserved as a successful checkpoint in the current boot. Preserve the
+   original saved VM for diagnosis, fix/validate the harness, obtain a proven
+   eligible kernel repair, then rerun the complete affected storage case. A
+   reboot alone cannot qualify the same unsafe implementation.
+3. **Repeat only affected acceptance after implementation changes:** prior
+   ordinary passes guide regression selection, but they cannot certify new
+   provider/kernel/product inputs automatically. Installed five-backing, device,
+   reboot and real-window cases still need their own results. CryFS allocator
+   and Cryptomator bridge prototype passes require eligible replacement routes
+   and fresh mounted qualification; those prototypes remain excluded.
+
+Fresh private evidence, relative to the canonical host evidence root:
+`validation/status-reassessment-20261129T042312Z/`. It contains read-only VM and
+package/hash observations, collection verification, empty-runtime-directory
+inventory, guest disk geometry and libvirt disk/configuration observations.
+The incident's full causal/preservation/containment evidence remains in
+`../../INCIDENTS/20261129-dragonflybsd-full-storage/README.md`.
+
+## Chronological checkpoints (historical; latest assessment above controls)
+
 ## 1. Decisions and present source
 
 The user explicitly retained CryFS items 1 and 2 and excluded item 3 from this session:

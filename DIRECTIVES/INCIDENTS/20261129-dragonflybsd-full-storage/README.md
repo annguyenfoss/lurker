@@ -5,8 +5,9 @@ The failure is reproduced and blocks release admission of DragonFly gocryptfs.
 A kernel panic or complete VM crash was not observed: console switching, ICMP and
 SSH authentication remained responsive while filesystem operations and new
 command sessions stalled.
-The broader Lurker completion goal remains paused; this incident investigation
-and its necessary repair are the user's current instruction.
+The user subsequently resumed the original Lurker work and authorized recovery
+and continued testing after future failures. The current reassessment is in
+`DIRECTIVES/PLAN/HOST_FINISH_20261128/DRAGONFLY_REMAINING_20261129.md`.
 
 ## Reproducible inputs and workload
 
@@ -202,7 +203,9 @@ restart to boot `1795925459.888660800`. After that start, the unchanged kernel
 hash, package checks, marker persistence, guard rejection and a new synced
 HAMMER2 write/readback passed. Current native observations show no FUSE mounts,
 no device-mapper devices, no matching Go/CryFS/fuse-ext2/reference workers, and
-no folder/BSD session records. The reported vn0 through vn3 units are unused.
+no folder/BSD session records. A fresh 04:23 UTC inventory additionally found
+fourteen empty historical folder-session directories; these are retained names,
+not journal files or live sessions. The reported vn0 through vn3 units are unused.
 Buffer counters returned to `dirtykvaspace=393216`, `dirtybufcount=6`, below
 `hidirtybufspace=103030784`. Old failed runtime states remain preserved in their
 saved VMs/archives; a reboot is not retroactive normal-close proof.

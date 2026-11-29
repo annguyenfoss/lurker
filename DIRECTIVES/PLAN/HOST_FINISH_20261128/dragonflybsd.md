@@ -2,8 +2,10 @@
 
 ## Incident gate, 2026-11-29
 
-The broader completion campaign is paused by the user. The separately authorized
-VM incident investigation reproduced a system-wide FUSE write-error stall on
+The user has resumed the original work after the incident investigation. The
+2026-11-29 reassessment is at the beginning of
+`DRAGONFLY_REMAINING_20261129.md`. The VM incident investigation reproduced a
+system-wide FUSE write-error stall on
 plain UFS at ENOSPC. Disabling write clustering avoided the hang but lost
 acknowledged data after normal close/reopen, so that workaround is rejected.
 Commit `f7d5f9a00426212d0cb6c8cde5f9e59641316a55` disables new DragonFly gocryptfs
@@ -12,8 +14,9 @@ normal close. The containment package is installed; this does not complete
 gocryptfs qualification or repair the kernel. Earlier successful normal pilots
 do not override this failed capacity qualification. Re-admission needs a proven
 upstream repair and fresh capacity/persistence tests, within the existing
-first-release technique boundary. Do not resume the broader campaign without
-the user's instruction. Full evidence and recovery records are in
+first-release technique boundary. Recovery/reboot and retesting are authorized;
+recovery alone does not repair this defect or qualify a failed test. Full
+evidence and recovery records are in
 `DIRECTIVES/INCIDENTS/20261129-dragonflybsd-full-storage/README.md`.
 
 ## 1. Context, already completed work and exact scope

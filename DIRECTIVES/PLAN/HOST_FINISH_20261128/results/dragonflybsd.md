@@ -1,18 +1,19 @@
 # DragonFly BSD host finish execution
 
-> Current disposition — BROAD IMPLEMENTATION PAUSED; scoped retention/assessment
-> requested. The user retained ordinary CryFS block-publication/startup fixes 1 and 2,
-> excluded custom allocator/bootstrap 3 from this session and requested the detailed
-> remaining-work assessment. See `../DRAGONFLY_REMAINING_20261129.md`. No global
-> CryFS-only dependency or release-scope waiver is assumed. Historical prototypes
-> are not current product qualification.
+> Current disposition — the user resumed original work after VM recovery.
+> The fresh 2026-11-29 04:23 UTC assessment at the beginning of
+> `../DRAGONFLY_REMAINING_20261129.md` supersedes historical present-tense status
+> below. The VM is healthy; installed gocryptfs containment is verified, while
+> actual kernel repair and the remaining directory qualification stay open.
+> CryFS fixes 1 and 2 remain; allocator/bootstrap 3 remains excluded.
 
 Branch: `host-finish-20261128-dragonflybsd`. Handoff:
 `c8148ab2010aad831da7984e3ccf965fa08d32ae` (all eleven host plans present).
 Worktree: `/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-dragonflybsd`.
 This is an active execution checkpoint, not a completion claim.
 
-Current retained-fix source is `9fdaf7e56f88347ab407f9c7460edc566e89c988`.
+Historical opening checkpoint follows. Its retained-fix source was
+`9fdaf7e56f88347ab407f9c7460edc566e89c988`.
 It keeps the ordinary CryFS exclusive-block publication patch and separate
 180-second DragonFly startup allowance. The upstream allocator remains unchanged;
 custom arena/bootstrap 3 and connected broker/provider framework remain archived.
