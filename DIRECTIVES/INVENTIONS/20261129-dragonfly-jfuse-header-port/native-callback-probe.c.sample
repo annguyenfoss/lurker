@@ -1,0 +1,41 @@
+#define FUSE_USE_VERSION 29
+#define _FILE_OFFSET_BITS 64
+#include <fuse.h>
+#include <sys/stat.h>
+#include <sys/statvfs.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdint.h>
+#include <string.h>
+int probe_getattr(const struct fuse_operations *ops, struct stat *out) {
+ memset(out, 0, sizeof(*out));
+ return ops->getattr("/abi-\xc3\xa9", out);
+}
+int probe_stat(const struct stat *s) {
+ return s->st_mode == (S_IFREG | 0640) && s->st_size == ((off_t)1 << 40) + 3 && s->st_atim.tv_sec == ((time_t)1 << 34) && s->st_atim.tv_nsec == 123456789;
+}
+void seed_info(struct fuse_file_info *fi) {
+ memset(fi, 0, sizeof(*fi)); fi->flags = O_RDWR | O_APPEND | O_SYNC;
+ fi->fh = UINT64_C(0xfedcba9801234567); fi->lock_owner = UINT64_C(0x12345678abcdef00);
+}
+int probe_create(const struct fuse_operations *ops, struct fuse_file_info *fi) {
+ return ops->create("/create", S_IFREG | 0640, fi);
+}
+int probe_read(const struct fuse_operations *ops, struct fuse_file_info *fi, char *buf) {
+ return ops->read("/read", buf, 8, ((off_t)1 << 38) + 17, fi);
+}
+int probe_write(const struct fuse_operations *ops, struct fuse_file_info *fi) {
+ const char payload[8] = {'p','a','y','l','o','a','d','!'};
+ return ops->write("/write", payload, sizeof(payload), ((off_t)1 << 38) + 19, fi);
+}
+int probe_fsyncdir(const struct fuse_operations *ops, struct fuse_file_info *fi) {
+ return ops->fsyncdir("/directory", 1, fi);
+}
+uint64_t info_handle(const struct fuse_file_info *fi) { return fi->fh; }
+int native_mode(void) { return S_IFREG | 0640; }
+int native_eio(void) { return EIO; }
+
+int probe_mkdir(const struct fuse_operations *ops) { return ops->mkdir("/mkdir", S_IFREG | 0640); }
+int probe_chmod(const struct fuse_operations *ops) { return ops->chmod("/chmod", S_IFREG | 0640); }
+int probe_statfs(const struct fuse_operations *ops, struct statvfs *s) { memset(s,0,sizeof(*s)); return ops->statfs("/stats",s); }
+int check_statfs(const struct statvfs *s) { return s->f_bsize==4096 && s->f_frsize==4096 && s->f_blocks==(UINT64_C(1)<<40)+123 && s->f_bfree==(UINT64_C(1)<<40)+122 && s->f_bavail==(UINT64_C(1)<<40)+121; }

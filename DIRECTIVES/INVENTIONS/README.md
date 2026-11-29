@@ -17,6 +17,8 @@ or an unchanged encryption algorithm does not establish a proven security design
 
 - `20261128-dragonfly-directory/`: withdrawn custom locked-key arena, native FUSE
   broker/lifecycle, Go-FUSE port, Cryptomator provider and unfinished core adapter.
+- `20261129-dragonfly-jfuse-header-port/`: isolated upstream-derived header-port
+  experiment and unmounted callback controls; never integrated into the product.
 
 Existing proven product routes remain governed by the normal codebase and
 release directives. This archive grants no authorization to resume an experiment.

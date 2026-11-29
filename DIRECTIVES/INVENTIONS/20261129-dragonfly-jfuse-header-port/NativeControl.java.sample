@@ -1,0 +1,63 @@
+package org.cryptomator.jfuse.dragonfly;
+import org.cryptomator.jfuse.api.*;
+import org.cryptomator.jfuse.api.platforms.OperatingSystem;
+import org.cryptomator.jfuse.dragonfly.extr.fuse.*;
+import java.lang.foreign.*;
+import java.lang.invoke.MethodHandle;
+import java.nio.ByteBuffer;
+import java.nio.file.StandardOpenOption;
+import java.time.Instant;
+import java.util.*;
+import static java.lang.foreign.ValueLayout.*;
+public class NativeControl {
+ static int checks, creates, reads, writes, syncs, attrs, receivedMode, mkdirs, chmods, stats, receivedMkdirMode, receivedChmodMode, receivedDatasync;
+ static long receivedReadOffset, receivedWriteOffset;
+ static byte[] receivedWrite;
+ static String receivedPath;
+ static void check(boolean condition, String name) { checks++; if (!condition) throw new AssertionError(name); }
+ static MethodHandle fn(SymbolLookup lib, String name, FunctionDescriptor descriptor) { return Linker.nativeLinker().downcallHandle(lib.find(name).orElseThrow(), descriptor); }
+ public static void main(String[] args) throws Throwable {
+  var builder=Fuse.builder(); check(builder.getClass().getName().equals("org.cryptomator.jfuse.dragonfly.DragonFlyFuseBuilder"), "native provider discovery");
+  check(OperatingSystem.CURRENT.name().equals("DRAGONFLY"), "actual OS selection"); builder.setLibraryPath("/usr/local/lib/libfuse.so.2.9.9");
+  var errno=builder.errno();
+  try (var arena=Arena.ofConfined()) {
+   var lib=SymbolLookup.libraryLookup(args[0],arena);
+   int mode=(int)fn(lib,"native_mode",FunctionDescriptor.of(JAVA_INT)).invokeExact();
+   int eio=(int)fn(lib,"native_eio",FunctionDescriptor.of(JAVA_INT)).invokeExact(); check(errno.eio()==eio,"native errno"); check(errno.enodata()==errno.enoattr(),"BSD missing-attribute mapping");
+   var st=stat.allocate(arena); var view=new StatImpl(st); view.setMode(mode); check(view.getMode()==mode,"unsigned mode");
+   view.setNLink((short)0xffff); check(view.getNLink()==65535,"unsigned link count"); stat.st_nlink(st,0xfedcba98); check(view.getNLink()==0xfedcba98L,"32-bit native link count");
+   view.setSize((1L<<40)+3); check(view.getSize()==(1L<<40)+3,"64-bit size");
+   var timestamp=Instant.ofEpochSecond(1L<<34,123456789); view.aTime().set(timestamp); check(view.aTime().get().equals(timestamp),"native timespec"); view.cTime().set(timestamp); check(view.birthTime().get().equals(timestamp),"upstream Linux birth-time fallback");
+   var fs=statvfs.allocate(arena); var sv=new StatvfsImpl(fs); long large=(1L<<40)+123;
+   sv.setBlocks(large); sv.setBfree(large-1); sv.setBavail(large-2); check(sv.getBlocks()==large,"64-bit blocks"); check(sv.getBfree()==large-1,"64-bit free blocks"); check(sv.getBavail()==large-2,"64-bit available blocks");
+   var fi=fuse_file_info.allocate(arena); fn(lib,"seed_info",FunctionDescriptor.ofVoid(ADDRESS)).invokeExact(fi); var info=new FileInfoImpl(fi);
+   check(info.getFh()==0xfedcba9801234567L,"native file handle"); check(info.getLockOwner()==0x12345678abcdef00L,"native lock owner");
+   check(info.getOpenFlags().equals(EnumSet.of(StandardOpenOption.READ,StandardOpenOption.WRITE,StandardOpenOption.APPEND,StandardOpenOption.SYNC)),"native open flags");
+   var operations=new FuseOperations() {
+    public Errno errno() { return errno; }
+    public Set<Operation> supportedOperations() { return EnumSet.of(Operation.GET_ATTR,Operation.CREATE,Operation.READ,Operation.WRITE,Operation.FSYNCDIR,Operation.MKDIR,Operation.CHMOD,Operation.STATFS); }
+    public int getattr(String path, Stat out, FileInfo file) { attrs++; receivedPath=path; out.setMode(mode); out.setSize((1L<<40)+3); out.aTime().set(timestamp); return 0; }
+    public int create(String path,int value,FileInfo file) { creates++; receivedMode=value; file.setFh(42); return 0; }
+    public int read(String path,ByteBuffer buffer,long count,long offset,FileInfo file) { reads++; receivedReadOffset=offset; buffer.put(new byte[]{1,2,3,4,5,6,7,8}); return 8; }
+    public int write(String path,ByteBuffer buffer,long count,long offset,FileInfo file) { writes++; receivedWriteOffset=offset; receivedWrite=new byte[(int)count]; buffer.get(receivedWrite); return -eio; }
+    public int fsyncdir(String path,int datasync,FileInfo file) { syncs++; receivedDatasync=datasync; return -eio; }
+    public int mkdir(String path,int value) { mkdirs++; receivedMkdirMode=value; return 0; }
+    public int chmod(String path,int value,FileInfo file) { chmods++; receivedChmodMode=value; return 0; }
+    public int statfs(String path,Statvfs out) { stats++; out.setBsize(4096); out.setFrsize(4096); out.setBlocks(large); out.setBfree(large-1); out.setBavail(large-2); return 0; }
+   };
+   try (var fuse=builder.build(operations)) {
+    var field=Fuse.class.getDeclaredField("fuseOperationsStruct"); field.setAccessible(true); MemorySegment ops=(MemorySegment)field.get(fuse);
+    int rc=(int)fn(lib,"probe_getattr",FunctionDescriptor.of(JAVA_INT,ADDRESS,ADDRESS)).invokeExact(ops,st); check(rc==0&&attrs==1,"native getattr callback"); check(receivedPath.equals("/abi-é"),"native UTF-8 path");
+    check((int)fn(lib,"probe_stat",FunctionDescriptor.of(JAVA_INT,ADDRESS)).invokeExact(st)==1,"native C consumes callback stat");
+    rc=(int)fn(lib,"probe_create",FunctionDescriptor.of(JAVA_INT,ADDRESS,ADDRESS)).invokeExact(ops,fi); check(rc==0&&creates==1,"native create callback"); check(receivedMode==mode,"native unsigned create mode"); check((long)fn(lib,"info_handle",FunctionDescriptor.of(JAVA_LONG,ADDRESS)).invokeExact(fi)==42,"native C consumes assigned handle");
+    var buffer=arena.allocate(8); rc=(int)fn(lib,"probe_read",FunctionDescriptor.of(JAVA_INT,ADDRESS,ADDRESS,ADDRESS)).invokeExact(ops,fi,buffer); check(rc==8&&reads==1,"native read callback"); check(receivedReadOffset==(1L<<38)+17,"native read offset"); check(Arrays.equals(buffer.toArray(JAVA_BYTE),new byte[]{1,2,3,4,5,6,7,8}),"native read bytes");
+    rc=(int)fn(lib,"probe_write",FunctionDescriptor.of(JAVA_INT,ADDRESS,ADDRESS)).invokeExact(ops,fi); check(rc==-eio&&writes==1,"native write error propagation"); check(receivedWriteOffset==(1L<<38)+19,"native write offset"); check(Arrays.equals(receivedWrite,"payload!".getBytes(java.nio.charset.StandardCharsets.US_ASCII)),"native write bytes");
+    rc=(int)fn(lib,"probe_fsyncdir",FunctionDescriptor.of(JAVA_INT,ADDRESS,ADDRESS)).invokeExact(ops,fi); check(rc==-eio&&syncs==1,"native directory-fsync error propagation"); check(receivedDatasync==1,"native directory-fsync datasync");
+    rc=(int)fn(lib,"probe_mkdir",FunctionDescriptor.of(JAVA_INT,ADDRESS)).invokeExact(ops); check(rc==0&&mkdirs==1&&receivedMkdirMode==mode,"native mkdir unsigned mode");
+    rc=(int)fn(lib,"probe_chmod",FunctionDescriptor.of(JAVA_INT,ADDRESS)).invokeExact(ops); check(rc==0&&chmods==1&&receivedChmodMode==mode,"native chmod unsigned mode");
+    rc=(int)fn(lib,"probe_statfs",FunctionDescriptor.of(JAVA_INT,ADDRESS,ADDRESS)).invokeExact(ops,fs); check(rc==0&&stats==1,"native statfs callback"); check((int)fn(lib,"check_statfs",FunctionDescriptor.of(JAVA_INT,ADDRESS)).invokeExact(fs)==1,"native C consumes 64-bit filesystem counts");
+   }
+  }
+  System.out.printf("{\"status\":\"passed\",\"checks\":%d,\"native_callbacks\":8,\"mount_operations\":0,\"os_name\":\"%s\"}%n",checks,System.getProperty("os.name"));
+ }
+}
