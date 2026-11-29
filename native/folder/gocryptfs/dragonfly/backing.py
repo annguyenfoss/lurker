@@ -171,6 +171,7 @@ def main():
         spec.loader.exec_module(conformance)
         options = conformance.parse_args(['--binary', str(product / 'bin/lurker'), '--backend', 'gocryptfs',
             '--native-folder-authorization', '--root', str(outer), '--mount-root', '/tmp', '--commit', manifest['source'],
+            '--report-root', str(fixture),
             '--timeout', '120'] + ([] if args.full_storage else
             ['--payload', str(Path.home() / '.cache/lurker/native-fresh-20261127-dragonflybsd/evidence')]))
         class BackingSuite(conformance.Suite):
@@ -186,7 +187,7 @@ def main():
         private_file(fixture / 'inner-password', suite.password.encode())
         private_file(fixture / 'expected-application-payload', suite.payload)
         report.update(inner_source=str(suite.source), inner_mountpoint=str(suite.mountpoint),
-                      conformance_result=str(suite.root / 'result.json'))
+                      conformance_result=str(suite.report_root / 'result.json'))
         save()
         result = suite.run_full_storage() if args.full_storage else suite.run()
         if args.full_storage:

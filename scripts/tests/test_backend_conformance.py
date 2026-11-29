@@ -85,6 +85,40 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.options("--mount-root", str(self.root / "missing-parent"))
 
+    def test_reports_survive_enospc_on_the_separate_data_root(self):
+        parent = self.root / "reports"
+        parent.mkdir()
+        suite = harness.Suite(self.options("--report-root", str(parent)))
+        self.assertEqual(suite.report_root.parent, parent)
+        self.assertEqual(suite.report_root.stat().st_mode & 0o777, 0o700)
+        self.assertFalse(suite.report_root.is_relative_to(suite.root))
+        original_open = os.open
+
+        def data_full(path, *args, **kwargs):
+            if Path(path).is_relative_to(suite.root):
+                raise OSError(errno.ENOSPC, "owned data filesystem full")
+            return original_open(path, *args, **kwargs)
+
+        with mock.patch.object(harness.os, "open", side_effect=data_full):
+            with self.assertRaises(OSError):
+                suite.case("full-data-root", lambda: harness.private_text(suite.root / "data", "payload"))
+            harness.private_text(suite.logs / "diagnostic.log", "report storage remains writable")
+        result = json.loads((suite.report_root / "result.json").read_text())
+        self.assertEqual(result["cases"][0]["status"], "failed")
+        self.assertIn("owned data filesystem full", result["cases"][0]["diagnostic"])
+        self.assertEqual(result["report_root"], str(suite.report_root))
+        self.assertTrue((suite.report_root / "owner.json").is_file())
+        self.assertFalse((suite.root / "result.json").exists())
+        with self.assertRaises(SystemExit):
+            self.options("--report-root", str(parent / "missing"))
+
+    def test_reports_default_to_the_existing_suite_root(self):
+        suite = harness.Suite(self.options())
+        self.assertEqual(suite.report_root, suite.root)
+        self.assertEqual(suite.logs.parent, suite.root)
+        self.assertTrue((suite.root / "result.json").is_file())
+        self.assertTrue((suite.root / "owner.json").is_file())
+
     def test_root_firefox_routes_native_bsd_backends_to_the_doas_user(self):
         args = ["--binary", str(self.binary), "--firefox", str(self.binary), "--backend"]
         account = mock.Mock(pw_uid=1300, pw_gid=1400)
