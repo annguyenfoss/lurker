@@ -1,9 +1,15 @@
 # Development, build, test, and validation runbook
 
 Lurker's filesystem acceptance goal is **Create + Read/Write** on every targeted
-OS/filesystem pair. There is one mount/unmount workflow. Read-only-only access
-is a reported capability shortcoming, not a feature or a separate required test
-mode. Follow `CODEBASE.md` for this contract across all platforms and frontends.
+OS/filesystem pair. There is one mount/unmount workflow with no access-mode
+selector: use read/write when an eligible driver supports it, otherwise use the
+available reader automatically without an additional warning, prompt or special
+notice. Creation requires writable support. Reader-only support remains visible
+in documentation and must not be disabled by removing the selector. The README
+filesystem benchmark uses VeraCrypt or native OS disk/container encryption;
+directory-backend limits are assessed separately. Routine host prerequisites
+alone do not lower filesystem support. Follow `CODEBASE.md` across all platforms
+and frontends.
 Use [FILESYSTEM_QUALIFICATION.md](FILESYSTEM_QUALIFICATION.md) as the reusable
 functional benchmark, availability labels and two-axis completion/support contract
 for every testing round. The procedures below supply its execution details.

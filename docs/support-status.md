@@ -24,11 +24,27 @@ its existing classification; its private tcplay integration uses native device
 mapper facilities. Planned cells may have completed feasibility assessments and
 known porting barriers; they do not imply an active implementation job.
 
-For Linux, macOS and the BSDs, both filesystem ticks require an actual Lurker
+For Linux, macOS and the BSDs, the filesystem table benchmarks VeraCrypt or
+native OS disk/container encryption. Both ticks require an actual Lurker
 Create + Read/Write workflow, normal close/reopen and persistence evidence.
-The limited tick identifies material feature/backend restrictions. Prerequisites
-apply to both ticks. Neither means exhaustive filesystem certification or a
-complete encryption × filesystem × source-kind × frontend matrix.
+The limited tick identifies material filesystem-feature or disk-backend
+restrictions. Directory-engine backing limits are assessed separately and do
+not lower these cells. Routine host packages, drivers, configuration and matching
+kernel modules are prerequisites for either tick, not limitations by themselves.
+Neither tick means exhaustive filesystem certification or a complete encryption
+× filesystem × source-kind × frontend matrix.
+
+This benchmark gives FreeBSD, OpenBSD and NetBSD exFAT and NetBSD UFS1/UFS2
+the full tick for their qualified disk/container workflows. CryFS/PEFS backing
+restrictions and CryFS writable-mapping limitations remain in the separate
+directory-engine evidence below; they do not downgrade those disk filesystems.
+This changes neither the historical receipts nor the frozen numeric scores.
+
+The mount policy has no user-selectable access mode. Ordinary mount chooses
+read/write when an eligible driver supports it, otherwise the available reader
+automatically, without an additional warning, prompt or special notice. Creation
+still requires writable support. This policy does not by itself establish that
+a previously inaccessible reader has been restored or natively verified.
 
 An unavailable cell can have a completed assessment. Diagnostic readers,
 formatters, build successes and withdrawn prototypes do not establish a usable
@@ -133,11 +149,13 @@ Relevant changes: `671fa06` APFS encryption, `7984df0` Apple ext4/NTFS/ZFS,
 GELI/PEFS remain native integrations; VeraCrypt, gocryptfs, CryFS and
 Cryptomator are included. CryFS and Cryptomator are no longer WIP. Nine
 filesystem rows have actual Create + Read/Write workflows; APFS has no admitted
-public workflow despite an internal read-only adapter. Earlier VeraCrypt/APFS
-read-only CLI imports passed at `c2e1313`; the deliberate removal of public
-read-only requests in `d8f4a82` made that route inaccessible. The current
-unavailable cell therefore includes an actual withdrawn import capability,
-not only an unimplemented research promise.
+public workflow at the recorded audit snapshot despite an internal read-only
+adapter. Earlier VeraCrypt/APFS read-only CLI imports passed at `c2e1313`;
+`d8f4a82` removed public read-only requests without replacing that selection with
+automatic driver-capability routing. This made the reader inaccessible as a
+consequence of the selector removal. The recorded policy did not require
+abandoning reader-only drivers. Reader recovery is not claimed by this
+documentation change; it needs its own implementation and focused native check.
 
 - `DIRECTIVES/PLAN/HOST_FINISH_20261128/results/freebsd.md`, installed
   acceptance and configured shutdown sections: exact product `7c919a7`, native
@@ -189,8 +207,9 @@ files, `d497e15` private VeraCrypt files and `7c919a7` guarded data partitions.
 CGD remains the native integration. CryFS is included and has installed
 CLI/helper/Slint qualification. VeraCrypt, LUKS1/LUKS2, gocryptfs and
 Cryptomator remain planned with documented native port/driver barriers.
-Seven filesystems have conditional actual Create + Read/Write workflows;
-Btrfs, XFS and APFS remain unavailable.
+Seven filesystems have actual Create + Read/Write workflows. CGD's UFS1/UFS2
+and exFAT receive full ticks in the disk/container benchmark; directory-engine
+limits do not lower them. Btrfs, XFS and APFS remain unavailable.
 
 - `DIRECTIVES/PLAN/NATIVE_FRESH_20261127/NETBSD_RESULTS.md`: 14 CGD
   container/GPT cycles, 12 of 14 CryFS backing cycles, installed/frontends,

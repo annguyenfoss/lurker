@@ -3,9 +3,14 @@
 Use this file as the source of truth for selected encryption backends and create-time cipher policy.
 
 The global filesystem goal is **Create + Read/Write**, with one mount/unmount
-workflow and no user-selectable read-only mode. Read-only-only or import-only
-support is a shortcoming, not a desired feature or a complete achievement.
-Follow the support and acceptance rules in `CODEBASE.md`.
+workflow and no user-selectable read-only mode. Ordinary mount uses read/write
+when an eligible driver supports it, otherwise it uses the available reader
+automatically without an additional warning, prompt or special notice. Creation
+requires writable support. Reader-only or import-only support does not complete
+Create + Read/Write, but remains available through the ordinary mount action.
+The README filesystem benchmark uses VeraCrypt or native OS disk/container
+encryption; directory-engine backing limits remain separate. Routine host
+prerequisites alone do not lower a cell. Follow `CODEBASE.md`.
 
 ## Approved Backend Scope
 
@@ -292,7 +297,7 @@ the native driver's probe. The defaults below apply to other filesystems.
 - Create the VeraCrypt file with `--filesystem=none`, expose its decrypted image through the file-only userspace helper, then run `mkfs.btrfs` on that regular FUSE file.
 - Btrfs is mounted through the LKL filesystem helper with `compress=zstd`. New filesystem ownership belongs to the login user; existing container permissions are preserved.
 - The userspace helper reads passwords from stdin with a newline terminator, in a UTF-8 locale. Preserve spaces and reject embedded NUL/newlines.
-- Report actual filesystem access capability; preserve internal write-protection and mount-state checks without exposing a selectable read-only mode.
+- Preserve internal write-protection and mount-state checks without exposing a selectable read-only mode. Ordinary mount chooses the eligible writable route, otherwise the available reader, without an additional warning, prompt or special notice.
 - No physical-device creation, LUKS, tags, custom PIM or hidden-volume controls are added by this mode.
 
 ## Sync Rules

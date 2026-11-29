@@ -348,7 +348,7 @@ Native CLI tests passed on all 11 build hosts across six Linux distributions, ma
 
 ## Filesystem Tested
 
-Linux, macOS and BSD cells describe tested Lurker Create + Read/Write workflows with the documented host prerequisites. Qualification applies to the recorded encryption backend and source kind; it does not certify every combination, every filesystem feature or sudden-power-loss durability. Windows filesystem integration is planned; its cells do not claim current support.
+Linux, macOS and BSD cells benchmark the filesystem inside VeraCrypt or native OS disk/container encryption. They describe tested Create + Read/Write workflows with the documented host prerequisites. Directory-encryption backing limits are separate and do not lower these cells. Qualification applies to the recorded disk backend and source kind; it does not certify every combination, every filesystem feature or sudden-power-loss durability. Windows filesystem integration is planned; its cells do not claim current support.
 
 | Filesystem | Linux | macOS | FreeBSD | OpenBSD | NetBSD | DragonFly BSD | Windows |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -356,17 +356,17 @@ Linux, macOS and BSD cells describe tested Lurker Create + Read/Write workflows 
 | Btrfs | ✅ | ☑️¹ | ☑️¹ | — | — | — | ○ |
 | XFS | ✅ | ☑️¹ | ☑️¹ | — | — | — | ○ |
 | APFS | ☑️ | ✅ | — | — | — | — | ○ |
-| UFS1 / FFSv1 | ☑️ | — | ✅ | ✅ | ☑️ | ✅ | ○ |
-| UFS2 / FFSv2 | ☑️² | ☑️² | ✅ | ✅ | ☑️ | — | ○ |
+| UFS1 / FFSv1 | ☑️ | — | ✅ | ✅ | ✅ | ✅ | ○ |
+| UFS2 / FFSv2 | ☑️² | ☑️² | ✅ | ✅ | ✅ | — | ○ |
 | HAMMER2 | ✅² | — | ☑️² | — | ☑️ | ✅² | ○ |
 | NTFS | ☑️ | ☑️ | ☑️ | ✅ | ☑️³ | ✅ | ○ |
-| exFAT | ✅ | ✅ | ☑️ | ☑️ | ☑️ | ✅ | ○ |
+| exFAT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ○ |
 | ZFS / OpenZFS | ✅ | ✅ | ✅ | — | ☑️⁴ | — | ○ |
 
 **Legend**
 
 - **✅** Create + Read/Write qualified in the documented scope.
-- **☑️** Create + Read/Write qualified with feature or backend restrictions.
+- **☑️** Create + Read/Write qualified with filesystem-feature or disk-backend restrictions. Routine host prerequisites do not lower a cell.
 - **○** Planned; no qualified current Lurker implementation.
 - **—** No qualified current Lurker workflow. Diagnostic host readers do not establish product support.
 - **¹** Separately installed native guardian required. macOS supports VeraCrypt regular-file containers only; FreeBSD supports GELI and private VeraCrypt containers and guarded data partitions. See the setup and mountpoint requirements in `docs/support-status.md`.
@@ -378,7 +378,7 @@ Linux coverage includes Arch, Debian, Ubuntu, Fedora, openSUSE and Gentoo on the
 
 macOS uses local macFUSE for VeraCrypt and local FUSE-T FSKit for directory engines. Btrfs/XFS do not use the historical VM/network transport and do not support Apple images or physical providers. macOS reboot and the deferred Linux/macOS interoperability work remain unqualified.
 
-FreeBSD ordinary-reboot results require the opt-in shutdown service and a correctly sized watchdog; stock shutdown is not qualified. CryFS/PEFS backing restrictions are listed above. NetBSD's ext4 profile, corrected native libraries, CryFS writable-mapping limit and mandatory CGD recovery parameters also apply.
+FreeBSD ordinary-reboot results require the opt-in shutdown service and a correctly sized watchdog; stock shutdown is not qualified. NetBSD's ext4 profile, corrected native libraries and mandatory CGD recovery parameters also apply. The CryFS/PEFS backing restrictions listed above describe directory encryption separately from this disk/container benchmark.
 
 Filesystem drivers and formatters are host prerequisites, separate from included encryption engines. Setup and the dated audit of code, history, installed artifacts and limitations are in `docs/support-status.md`. The older OS/filesystem research remains a historical survey; finalized numeric support assessments are unchanged.
 

@@ -10,6 +10,11 @@ read/write, close it normally and reopen it with the data intact.
 - Assess each applicable OS, filesystem, encryption backend and source kind.
   Record whether the filesystem is an inner filesystem or directory-vault
   backing storage. One passing backend does not qualify every combination.
+- The README filesystem table benchmarks VeraCrypt or native OS disk/container
+  encryption. Assess directory-vault backings separately; their engine-specific
+  restrictions do not lower a disk/container filesystem cell. Routine packages,
+  drivers, configuration and matching kernel modules are prerequisites, not
+  filesystem limitations by themselves.
 - Use eligible OS-native facilities and established external tools/drivers.
   Filesystem drivers remain host prerequisites; independent encryption engines
   are packaged privately according to the product architecture.
@@ -27,6 +32,13 @@ read/write, close it normally and reopen it with the data intact.
    filesystem separately and initialize the encrypted vault normally.
 2. **Open:** Authenticate and prove that the expected filesystem is genuinely
    mounted read/write, with the correct source and native mount identity.
+   This is the writable qualification benchmark. The ordinary mount action has
+   no access-mode selector: use an eligible writable route when available,
+   otherwise select the available reader automatically and enforce its access
+   restriction at every applicable layer, without an additional warning, prompt
+   or special notice. Creation still requires a writable route. Keep reader-only
+   support documented separately; inability to create/write does not justify
+   disabling it.
 3. **Use:** Exercise directory and file creation, writes, reads, rename and
    deletion. Use a pinned payload and compare its hashes; verify actual caller
    identity where caller permissions are part of the route.
@@ -63,7 +75,7 @@ use DEVELOPMENT.md's remote execution and evidence rules.
 | Availability | Meaning |
 | --- | --- |
 | Qualified | The actual Lurker workflow passed within its recorded scope. |
-| Conditional | The workflow passed with the stated packages, drivers, configuration or established patches. |
+| Conditional | The workflow passed with a material filesystem-feature or disk-backend restriction. Routine host prerequisites alone do not make a cell conditional. |
 | Incomplete | An eligible route exists, but implementation or qualification remains. |
 | Unavailable | No eligible complete native Create + Read/Write route was identified in the recorded assessment. |
 | Not applicable | The backend/source-kind combination does not apply; state why. |
