@@ -789,6 +789,9 @@ pub(super) fn make_selected_filesystem(
 pub(super) fn mount_filesystem(mapped: &str, target: &Path, readonly: bool) -> AppResult<()> {
     filesystems::mount(mapped, target, readonly)
 }
+pub(super) fn filesystem_is_readonly(mapped: &str) -> AppResult<bool> {
+    filesystems::reader_only(mapped)
+}
 pub(super) fn matches_filesystem_mount(mapped: &str, mounted: &super::Mounted) -> bool {
     filesystems::matches_mount(mapped, mounted)
 }

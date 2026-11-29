@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OpenBSD VeraCrypt readonly imports using unmodified native filesystem tools.
+"""OpenBSD ordinary VeraCrypt imports using existing native reader tools.
 
 Run an administrator-owned copy beside test-filesystem-cli.py. All fixture
 passwords remain in memory; receipts retain command names and content hashes.
@@ -28,6 +28,7 @@ def main():
     parser.add_argument("--commit", required=True)
     parser.add_argument("--filesystem", choices=["ext4", "apfs", "xfs"], required=True)
     parser.add_argument("--raw-image", type=Path)
+    parser.add_argument("--cycles", type=int, choices=[1, 2], default=2)
     args = parser.parse_args()
     if args.filesystem != "ext4" and not args.raw_image:
         parser.error("APFS and XFS imports need an independently formatted raw image")
@@ -126,19 +127,23 @@ def main():
         run([args.backend, "--text", "--non-interactive", "--dismount", image])
         mapped = None
         attached = False
-        for cycle in range(2):
+        for cycle in range(args.cycles):
             status = payload.terminal([str(args.binary), "mount", "--type", "veracrypt",
                                        "--color=never", str(image), str(mountpoint)], password, 180,
                                       directory / f"cli-mount-{cycle}.log")
             result[f"cli_mount_{cycle}"] = status
             if status["exit_code"] or status["timed_out"]:
-                log_text = (directory / f"cli-mount-{cycle}.log").read_text()
-                if "OpenBSD VeraCrypt read-only crypto attachment has not been qualified" in log_text:
-                    result["status"] = "blocked"
-                    result["reason"] = "Existing OpenBSD VeraCrypt crypto route refuses readonly; pinned upstream readonly vnode attachment is unimplemented. Native inner reader passed with a writable crypto mapping."
-                    break
-                raise RuntimeError("Readonly CLI import mount failed")
+                raise RuntimeError("Ordinary CLI import mount failed")
             cli_mounted = True
+            # libyal's FUSE readers do not implement statvfs. Inspect the
+            # kernel's mount flags without asking that daemon for statistics.
+            inventory = run(["/sbin/mount"])
+            rows = re.findall(r"(?m)^\S+ on " + re.escape(str(mountpoint))
+                              + r" type \S+ \(([^)]*)\)$", inventory)
+            result[f"readonly_observed_{cycle}"] = (
+                len(rows) == 1 and "read-only" in rows[0].split(", "))
+            if not result[f"readonly_observed_{cycle}"]:
+                raise RuntimeError("Native reader did not enforce read-only filesystem access")
             actual = hashes(mountpoint)
             if actual != result["expected_sha256"]:
                 raise RuntimeError("Imported PDF/text hashes changed")
@@ -166,7 +171,7 @@ def main():
         result["mount_remaining"] = os.path.ismount(mountpoint) or os.path.ismount(native_mount)
         payload.atomic_json(directory / "result.json", result)
     print(json.dumps({"filesystem": args.filesystem, "status": result["status"], "receipt": str(directory / "result.json")}))
-    return 0 if result["status"] in {"passed", "blocked"} and not result["mount_remaining"] else 1
+    return 0 if result["status"] == "passed" and not result["mount_remaining"] else 1
 
 
 if __name__ == "__main__":

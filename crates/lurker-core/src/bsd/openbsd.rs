@@ -11,7 +11,8 @@ mod filesystems;
 mod physical;
 pub(super) use filesystems::{
     close_filesystem, filesystem_has_posix_ownership, make_selected_filesystem,
-    matches_filesystem_mount, mount_filesystem, validate_filesystem,
+    filesystem_is_readonly, matches_filesystem_mount, matches_filesystem_mount_with_view,
+    mount_filesystem, mount_filesystem_with_view, validate_filesystem,
 };
 pub(super) use physical::{ensure_physical_idle, physical_device, prepare_physical};
 use std::fs::{self, File, OpenOptions};

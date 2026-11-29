@@ -609,6 +609,30 @@ pub(super) fn verify_mapping(source: &Path, mapped: &str) -> AppResult<()> {
     verify_backing(&information, mapped)
 }
 
+/// Use VeraCrypt's existing decrypted regular file for native readers which
+/// cannot read a BSD block device. The saved generation must still own both
+/// the live mapping and its auxiliary mount; this is never a plaintext copy.
+#[cfg(target_os = "openbsd")]
+pub(super) fn reader_image(
+    source: &Path,
+    mapped: &str,
+    proof: &RecoveryProof,
+) -> AppResult<PathBuf> {
+    let (device, auxiliary) = recovery_resources(source, mapped, proof)?;
+    if !device || !auxiliary {
+        return Err(AppError::new("VeraCrypt reader source is no longer attached."));
+    }
+    verify_mapping(source, mapped)?;
+    Ok(reader_image_path(proof))
+}
+
+/// Call only after revalidating the session's saved recovery proof. Cleanup
+/// must not require the engine's live control file just to identify a reader.
+#[cfg(target_os = "openbsd")]
+pub(super) fn reader_image_path(proof: &RecoveryProof) -> PathBuf {
+    proof.auxiliary.target.join("volume")
+}
+
 /// Root-journaled while the control daemon is alive. No pathname/control-file
 /// read under a failed FUSE mount is needed to prove later kernel ownership.
 #[derive(Clone, Debug, Serialize, Deserialize)]

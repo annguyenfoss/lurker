@@ -246,6 +246,10 @@ fn verify_pool(mapped: &str, pool: &str) -> AppResult<()> {
     Ok(())
 }
 
+pub(super) fn reader_only(mapped: &str) -> AppResult<bool> {
+    Ok(probe(mapped)? == "apfs")
+}
+
 pub(super) fn mount(mapped: &str, target: &Path, readonly: bool) -> AppResult<()> {
     let fs = probe(mapped)?;
     let mode = if readonly { "ro" } else { "rw" };
@@ -257,7 +261,7 @@ pub(super) fn mount(mapped: &str, target: &Path, readonly: bool) -> AppResult<()
     let (program, mut argv) = match fs.as_str() {
         "apfs" if readonly => {
             let input = apfs_input(mapped)?;
-            let mut argv = args(&["-X", &format!("ro,fsname={mapped}")]);
+            let mut argv = args(&["-X", &format!("ro,allow_other,default_permissions,fsname={mapped}")]);
             argv.push(input.as_os_str().into());
             ("/usr/local/bin/fsapfsmount", argv)
         }

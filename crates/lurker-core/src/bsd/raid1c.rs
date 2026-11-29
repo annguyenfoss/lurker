@@ -647,13 +647,15 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
             mirror.uuid.as_deref().unwrap(),
             c.allow_degraded,
         )?;
-        super::mount_filesystem(session.mapped.as_deref().unwrap(), &target, false)?;
+        session.readonly = super::filesystems::reader_only(session.mapped.as_deref().unwrap())?;
+        registry.save(&session)?;
+        super::mount_filesystem(session.mapped.as_deref().unwrap(), &target, session.readonly)?;
         session.mounted = mounts()?.into_iter().find(|m| m.target == target);
         let mounted = session.mounted.as_ref().ok_or_else(|| {
             AppError::new("RAID1C mount identity is missing; preserve the journal for recovery.")
         })?;
         if !native::matches_filesystem_mount(session.mapped.as_deref().unwrap(), mounted)
-            || mounted.readonly
+            || mounted.readonly != session.readonly
         {
             return Err(AppError::new(
                 "Unexpected RAID1C filesystem attachment; preserve its journal.",

@@ -1193,14 +1193,27 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
                 registry.save(&session)?;
             }
         }
+        // Crypto acquisition uses the ordinary writable transport. Access to
+        // the inner filesystem is selected from its known native driver.
+        session.readonly = c.readonly
+            || filesystems::reader_only(session.mapped.as_deref().unwrap())?;
+        registry.save(&session)?;
+        #[cfg(target_os = "openbsd")]
+        let reader_view = if session.backend == VolumeType::Veracrypt && session.readonly {
+            let proof = session.veracrypt_proof.as_ref()
+                .ok_or_else(|| AppError::new("Missing VeraCrypt reader source identity."))?;
+            Some(veracrypt::reader_image(&session.source, session.mapped.as_deref().unwrap(), proof)?)
+        } else {
+            None
+        };
         #[cfg(target_os = "dragonfly")]
         if let Some((_, owner)) = &vc {
             dragonfly_vc::mount(&registry, &mut session, &target, *owner)?;
         } else {
-            mount_filesystem(session.mapped.as_deref().unwrap(), &target, c.readonly)?;
+            mount_filesystem(session.mapped.as_deref().unwrap(), &target, session.readonly)?;
         }
         #[cfg(target_os = "freebsd")]
-        if !c.readonly {
+        if !session.readonly {
             if let Some(kind) = freebsd::guardian::filesystem_type(session.mapped.as_deref().unwrap())? {
                 freebsd::guardian::mount(&registry, &mut session, &target, kind)?;
             } else {
@@ -1209,16 +1222,20 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
         } else {
             mount_filesystem(session.mapped.as_deref().unwrap(), &target, true)?;
         }
-        #[cfg(not(any(target_os = "dragonfly", target_os = "freebsd")))]
-        mount_filesystem(session.mapped.as_deref().unwrap(), &target, c.readonly)?;
+        #[cfg(target_os = "openbsd")]
+        native::mount_filesystem_with_view(
+            session.mapped.as_deref().unwrap(), &target, session.readonly, reader_view.as_deref(),
+        )?;
+        #[cfg(target_os = "netbsd")]
+        mount_filesystem(session.mapped.as_deref().unwrap(), &target, session.readonly)?;
         session.mounted = mounts()?.into_iter().find(|m| m.target == target);
         let mounted = session.mounted.as_ref().ok_or_else(|| AppError::new("Mount succeeded but native mount identity is missing; preserve session for recovery."))?;
         let matches = match session.backend {
             #[cfg(target_os = "dragonfly")]
             VolumeType::Veracrypt => dragonfly_vc::matches_mount(&session, mounted),
             _ => {
-                filesystems::matches_mount(session.mapped.as_deref().unwrap(), mounted)
-                    && mounted.readonly == c.readonly
+                matches_session_filesystem(&session, mounted)
+                    && mounted.readonly == session.readonly
             }
         };
         if !matches {
@@ -1562,6 +1579,16 @@ fn verify_session(s: &Session) -> AppResult<()> {
     Ok(())
 }
 
+fn matches_session_filesystem(session: &Session, mounted: &Mounted) -> bool {
+    let Some(mapped) = session.mapped.as_deref() else { return false; };
+    #[cfg(target_os = "openbsd")]
+    if session.backend == VolumeType::Veracrypt && session.readonly {
+        let view = session.veracrypt_proof.as_ref().map(veracrypt::reader_image_path);
+        return native::matches_filesystem_mount_with_view(mapped, mounted, view.as_deref());
+    }
+    filesystems::matches_mount(mapped, mounted)
+}
+
 fn cleanup(registry: &Registry, s: &mut Session) -> AppResult<()> {
     #[cfg(target_os = "freebsd")]
     freebsd::guardian::reconcile(registry, s)?;
@@ -1641,7 +1668,7 @@ fn cleanup(registry: &Registry, s: &mut Session) -> AppResult<()> {
             if s.backend == VolumeType::Veracrypt {
                 return dragonfly_vc::mount_uses_mapper(m, mapped);
             }
-            filesystems::matches_mount(mapped, m)
+            matches_session_filesystem(s, m)
         }) {
             return Err(AppError::new(
                 "The crypto device still has a mounted filesystem; leave session recoverable.",
