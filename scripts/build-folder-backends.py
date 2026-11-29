@@ -33,11 +33,16 @@ PLATFORM_PATCHES = {
     "Darwin": {"cryfs": ["native/macos/cryfs-fuse-t.patch",
                          "native/folder/cryfs/macos-exclusive-publication.patch"]},
     "FreeBSD": {"gocryptfs": ["native/folder/gocryptfs/freebsd-futimes.patch"]},
+    "DragonFly": {"gocryptfs": ["native/folder/gocryptfs/dragonfly/gocryptfs.patch"],
+                  "cryfs": ["native/folder/cryfs/dragonfly-platform.patch",
+                             "native/folder/cryfs/dragonfly-exclusive-create.patch"]},
     "NetBSD": {"cryfs": ["native/folder/cryfs/netbsd-platform.patch"]},
     "OpenBSD": {"cryfs": ["native/folder/cryfs/openbsd-platform.patch"]},
 }
 DARWIN_GO_FUSE = ("https://github.com/hanwen/go-fuse.git", "2d50fff207d78c197869fa492eff3a79bc1d8408")
 DARWIN_GO_FUSE_PATCH = "native/macos/gocryptfs-fuse-t.patch"
+DRAGONFLY_GO_FUSE_VERSION = "v2.12.1-0.20261018182834-2d50fff207d7"
+DRAGONFLY_GO_FUSE_PATCH = "native/folder/gocryptfs/dragonfly/go-fuse.patch"
 FREEBSD_LICENSE_ROOT = Path("/usr/local/share/licenses")
 NETBSD_NOTICE_INPUTS = {
     "boost-license": ("https://raw.githubusercontent.com/NetBSD/pkgsrc/trunk/licenses/boost-license",
@@ -238,6 +243,50 @@ def darwin_go_fuse(src: Path, workspace: Path, log, env) -> tuple[list[str], dic
     return flags, {DARWIN_GO_FUSE_PATCH: sha256(patch)}
 
 
+def dragonfly_go_fuse(src: Path, workspace: Path, log, env) -> tuple[list[str], dict[str, str], dict]:
+    """Patch a private copy of the engine's checksum-verified Go-FUSE module."""
+    module = "github.com/hanwen/go-fuse/v2"
+    info = json.loads(capture(["go", "mod", "download", "-json",
+                               module + "@" + DRAGONFLY_GO_FUSE_VERSION], src, env))
+    expected = f"{module} {DRAGONFLY_GO_FUSE_VERSION} {info.get('Sum', '')}"
+    if (info.get("Path") != module or info.get("Version") != DRAGONFLY_GO_FUSE_VERSION
+            or not info.get("Sum") or expected not in (src / "go.sum").read_text().splitlines()):
+        raise RuntimeError("DragonFly Go-FUSE identity differs from the pinned engine checksum")
+    # Verify before replacing the module; a local replace is outside Go's module
+    # checksum verification. Never patch or chmod the shared module cache.
+    run(["go", "mod", "verify"], src, log, env)
+    fuse = workspace / "go-fuse"
+    shutil.copytree(Path(info["Dir"]), fuse)
+    for path in [fuse, *fuse.rglob("*")]:
+        path.chmod(path.stat().st_mode | 0o200)
+    snapshot = workspace / "go-fuse.patch"
+    snapshot.write_bytes((ROOT / DRAGONFLY_GO_FUSE_PATCH).read_bytes())
+    run(["patch", "--batch", "--fuzz=0", "-p1", "-i", str(snapshot)], fuse, log)
+    for suffix in ("mod", "sum"):
+        shutil.copyfile(src / f"go.{suffix}", workspace / f"dragonfly.{suffix}")
+    flags = ["-modfile=" + str(workspace / "dragonfly.mod")]
+    # Go retains replacement paths in binary build metadata even with -trimpath.
+    # The caller supplies this temporary source-relative alias for stable bytes.
+    run(["go", "mod", "edit", *flags, "-replace", f"{module}=./.lurker-dragonfly-go-fuse"], src, log, env)
+    return flags, {DRAGONFLY_GO_FUSE_PATCH: sha256(snapshot)}, {
+        "path": module, "version": info["Version"], "sum": info["Sum"],
+        "go_mod_sum": info.get("GoModSum"),
+    }
+
+
+def build_dragonfly_folder_tool(output: Path, src: Path, log, env) -> dict:
+    source = ROOT / "native/folder/gocryptfs/dragonfly/native.c"
+    binary = output / "lurker-dragonfly-native"
+    run(["cc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror",
+         str(source), "-o", str(binary)], src, log, env)
+    run([str(binary), "--version"], src, log, env)
+    return {"name": binary.name, "sha256": sha256(binary),
+            "source": str(source.relative_to(ROOT)), "source_sha256": sha256(source),
+            "compiler": capture(["cc", "--version"], src).splitlines()[0],
+            "headers": {name: sha256(Path(name)) for name in
+                        ["/usr/include/vfs/fuse/fuse_mount.h", "/usr/include/sys/user.h"]}}
+
+
 def stage_macos_cryfs(binary: Path, output: Path) -> dict:
     """Keep compiler libraries private and use the installed FUSE-T runtime."""
     from macos_backend import FOLDER_FUSE_MOUNT, fuse_runtime_info, sha256 as native_digest, stage_macho
@@ -300,17 +349,20 @@ def conan_boost_include(conan: list[str], options: list[str], src: Path,
     return include, f"/usr/src/boost-{version}/include"
 
 
-def freebsd_runtime_packages(binary: Path, src: Path, licenses: Path) -> tuple[str, list[dict]]:
+def freebsd_runtime_packages(binary: Path, src: Path, licenses: Path,
+                             system: str = "FreeBSD", static_libraries=()) -> tuple[str, list[dict]]:
     """Retain the actual official-package closure and its notices, not Conan identities."""
     linked = capture(["ldd", str(binary)], src)
     if "not found" in linked:
-        raise RuntimeError("FreeBSD CryFS has unresolved native runtime libraries")
+        raise RuntimeError(system + " CryFS has unresolved native runtime libraries")
     packages = {}
+    libraries = list(static_libraries)
     for line in linked.splitlines():
         fields = line.split()
         if len(fields) < 3 or fields[1] != "=>" or not fields[2].startswith("/usr/local/"):
             continue
-        library = fields[2]
+        libraries.append(fields[2])
+    for library in libraries:
         owner = capture(["pkg", "which", "-q", library], src)
         if owner in packages:
             packages[owner]["libraries"].append(library)
@@ -319,29 +371,42 @@ def freebsd_runtime_packages(binary: Path, src: Path, licenses: Path) -> tuple[s
         license_names = capture(["pkg", "query", "%L", owner], src).splitlines()
         notice = FREEBSD_LICENSE_ROOT / owner
         if not notice.is_dir() or not any(p.is_file() for p in notice.rglob("*")):
-            raise RuntimeError("FreeBSD runtime package license missing: " + owner)
+            raise RuntimeError(system + " runtime package license missing: " + owner)
         shutil.copytree(notice, licenses / owner, dirs_exist_ok=True)
         packages[owner] = {"name": name, "version": version, "origin": origin,
                            "licenses": license_names, "libraries": [library]}
     if not packages:
-        raise RuntimeError("FreeBSD CryFS runtime package closure is empty")
+        raise RuntimeError(system + " CryFS runtime package closure is empty")
     return linked, [packages[key] for key in sorted(packages)]
 
 
-def build_freebsd_cryfs(src: Path, jobs: int, log, env) -> tuple[Path, dict]:
-    """Use FreeBSD's supported native build packages and FUSE ABI 2."""
+def build_freebsd_cryfs(src: Path, jobs: int, log, env,
+                       system: str = "FreeBSD") -> tuple[Path, dict]:
+    """Use FreeBSD/DragonFly native build packages and FUSE ABI 2."""
     for tool in ("cmake", "ninja", "c++", "pkg-config", "pkg", "ldd"):
         if not shutil.which(tool):
-            raise RuntimeError("Missing FreeBSD CryFS build prerequisite: " + tool)
+            raise RuntimeError("Missing " + system + " CryFS build prerequisite: " + tool)
     run(["pkg-config", "--exists", "fuse"], src, log, env)
-    build = src / "build/FreeBSD"
+    build = src / "build" / system
     configure = ["-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=OFF",
                  "-DCRYFS_UPDATE_CHECKS=OFF", "-DDISABLE_OPENMP=ON", "-DCMAKE_SKIP_RPATH=TRUE",
                  "-DCMAKE_CXX_FLAGS=-DBOOST_STACKTRACE_GNU_SOURCE_NOT_REQUIRED"]
+    static_libraries = {}
+    if system == "DragonFly":
+        # Native Boost DSOs contain RPATH '.'. Use FindBoost's documented cache
+        # overrides; upstream Dependencies.cmake hardcodes USE_STATIC_LIBS OFF.
+        for component in ("atomic", "chrono", "filesystem", "program_options", "thread"):
+            archive = Path("/usr/local/lib") / ("libboost_" + component + ".a")
+            if not archive.is_file():
+                raise RuntimeError("Missing DragonFly static Boost archive: " + str(archive))
+            static_libraries[str(archive)] = sha256(archive)
+            configure += [f"-DBoost_{component.upper()}_LIBRARY_{mode}={archive}"
+                          for mode in ("RELEASE", "DEBUG")]
     run(["cmake", "-S", str(src), "-B", str(build), *configure], src, log, env)
     run(["cmake", "--build", str(build), "--parallel", str(jobs)], src, log, env)
     return build / "src/cryfs-cli/cryfs", {
-        "native_build": {"provider": "FreeBSD packages", "configure": configure,
+        "native_build": {"provider": system + " packages", "configure": configure,
+                         "static_libraries": static_libraries,
                          "compiler": capture(["c++", "--version"], src).splitlines()[0],
                          "fuse_abi": capture(["pkg-config", "--modversion", "fuse"], src),
                          "packages": capture(["pkg", "query", "%n %v %o", "cmake-core", "ninja",
@@ -562,7 +627,10 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
             if not shutil.which("go"):
                 raise RuntimeError("Go 1.26+ is required as a build tool")
             target_os, target_arch = capture(["go", "env", "GOOS", "GOARCH"], pristine).splitlines()
-            source_system = {"linux": "Linux", "darwin": "Darwin", "freebsd": "FreeBSD"}.get(target_os, target_os)
+            source_system = {"linux": "Linux", "darwin": "Darwin", "freebsd": "FreeBSD",
+                             "dragonfly": "DragonFly"}.get(target_os, target_os)
+            if source_system == "DragonFly" and (build_system != "DragonFly" or target_arch != "amd64"):
+                raise RuntimeError("DragonFly directory engines and native mount tool require a native amd64 build")
         src, patches = patched_source(name, pristine, cache, log, system=source_system)
         env = os.environ.copy()
         native_manifest = {}
@@ -580,6 +648,18 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
                 ldflags += " -X github.com/hanwen/go-fuse/v2/fuse.fuseTTransport=fskit"
                 native_manifest = {"mount": FOLDER_FUSE_MOUNT, "go_fuse_revision": DARWIN_GO_FUSE[1],
                                    "external_libraries": []}
+            elif source_system == "DragonFly":
+                workspace = Path(cleanup.enter_context(tempfile.TemporaryDirectory(prefix="dragonfly-go-fuse-", dir=cache)))
+                module_flags, fuse_patches, module = dragonfly_go_fuse(src, workspace, log, env)
+                alias = src / ".lurker-dragonfly-go-fuse"
+                if alias.exists() or alias.is_symlink():
+                    raise RuntimeError("Existing DragonFly Go-FUSE build alias must be reconciled: " + str(alias))
+                alias.symlink_to(workspace / "go-fuse", target_is_directory=True)
+                cleanup.callback(alias.unlink)
+                patches.update(fuse_patches)
+                tags = ["-tags", "without_openssl"]
+                native_manifest = {"go_fuse_module": module, "external_libraries": [],
+                                   "native_mount_adapter": build_dragonfly_folder_tool(output, src, log, env)}
             # Direct build avoids upstream build.bash installing into GOPATH/bin.
             run(["go", "mod", "verify", *module_flags], src, log, env)
             run(["go", "build", "-p", str(jobs), "-mod=readonly", *module_flags, *tags, "-trimpath", "-ldflags=" + ldflags,
@@ -591,8 +671,11 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
                 # Cross-compiled pure-Go artifacts still require native tests.
                 run(["go", "version", "-m", str(output / name)], src, log, env)
             license_paths = [src / "LICENSE"]
-        elif build_system == "FreeBSD":
-            binary, native_manifest = build_freebsd_cryfs(src, jobs, log, env)
+        elif build_system in {"FreeBSD", "DragonFly"}:
+            binary, native_manifest = build_freebsd_cryfs(src, jobs, log, env, system=build_system)
+            if build_system == "DragonFly":
+                native_manifest["native_mount_adapter"] = build_dragonfly_folder_tool(output, src, log, env)
+                native_manifest["runtime"] = {"privilege": "root", "source_kind": "directory", "allocator": "upstream"}
             shutil.copy2(binary, output / name)
             run([str(output / name), "--version"], src, log, env)
             toolchain = capture(["cmake", "--version"], src).splitlines()[0]
@@ -676,8 +759,10 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
             (license_dir / "modules.json").write_text(json.dumps(dependencies, indent=2) + "\n")
             runtime_notices = go_runtime_notices(src, license_dir / "go-runtime")
             (license_dir / "go-runtime.json").write_text(json.dumps(runtime_notices, indent=2) + "\n")
-        elif build_system == "FreeBSD":
-            native_dependencies, dependencies = freebsd_runtime_packages(output / name, src, license_dir / "native")
+        elif build_system in {"FreeBSD", "DragonFly"}:
+            native_dependencies, dependencies = freebsd_runtime_packages(
+                output / name, src, license_dir / "native", system=build_system,
+                static_libraries=native_manifest["native_build"].get("static_libraries", {}))
         elif build_system == "NetBSD":
             native_dependencies, dependencies = netbsd_runtime_packages(output / name, src, license_dir / "native")
         elif build_system == "OpenBSD":

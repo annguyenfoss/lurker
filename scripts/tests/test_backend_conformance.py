@@ -45,6 +45,90 @@ class HarnessTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     harness.parse_args([*args[:-1], "gocryptfs"])
 
+    def test_native_folder_authorization_is_explicit_and_uses_only_trusted_programs(self):
+        with mock.patch.object(harness.platform, "system", return_value="DragonFly"):
+            plain = harness.Suite(self.options())
+            self.assertEqual(plain.args("mount")[0], str(self.binary))
+            with self.assertRaises(SystemExit):
+                self.options("--native-folder-authorization")
+            with mock.patch.object(harness, "administrator_executable", side_effect=lambda p: Path(p)) as trusted, \
+                 mock.patch.object(harness.shutil, "which", return_value="/usr/local/bin/sudo"):
+                suite = harness.Suite(self.options("--native-folder-authorization"))
+            self.assertEqual(trusted.call_args_list, [mock.call(self.binary), mock.call("/usr/local/bin/sudo")])
+        self.assertEqual(suite.args("create")[0], str(self.binary))
+        for action in ["mount", "unmount", "session-close"]:
+            self.assertEqual(suite.args(action)[:4], ["/usr/local/bin/sudo", "-n", "--", str(self.binary)])
+        with mock.patch.object(harness.platform, "system", return_value="DragonFly"), \
+             mock.patch.object(harness, "administrator_executable", side_effect=lambda p: Path(p)), \
+             mock.patch.object(harness.shutil, "which", return_value="/usr/local/bin/sudo"):
+            cryfs = harness.Suite(self.options("--backend", "cryfs", "--native-folder-authorization"))
+            cryptomator = harness.Suite(self.options("--backend", "cryptomator", "--native-folder-authorization"))
+        for action in ["create", "mount", "unmount", "session-close"]:
+            self.assertEqual(cryfs.args(action)[:4], ["/usr/local/bin/sudo", "-n", "--", str(self.binary)])
+        self.assertEqual(cryptomator.args("create")[0], str(self.binary))
+        for action in ["mount", "unmount", "session-close"]:
+            self.assertEqual(cryptomator.args(action)[:4], ["/usr/local/bin/sudo", "-n", "--", str(self.binary)])
+        with self.assertRaisesRegex(ValueError, "administrator-owned"):
+            harness.administrator_executable(self.binary)
+        for system in ["Linux", "FreeBSD", "OpenBSD", "NetBSD", "Darwin"]:
+            with mock.patch.object(harness.platform, "system", return_value=system), self.assertRaises(SystemExit):
+                self.options("--native-folder-authorization")
+
+    def test_backing_directory_targets_and_aliases_use_the_separate_plaintext_fixture(self):
+        parent = self.root / "plaintext-parent"
+        parent.mkdir()
+        suite = harness.Suite(self.options("--mount-root", str(parent)))
+        self.assertEqual(suite.source.parent, suite.root)
+        self.assertNotEqual(suite.mount_root, suite.root)
+        self.assertEqual(suite.mount_root.parent, parent)
+        self.assertEqual(suite.mount_root.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(suite.mountpoint.parent, suite.mount_root)
+        self.assertEqual(suite.other_mount.parent, suite.mount_root)
+        suite.source.mkdir()
+        with mock.patch.object(suite, "cli"), mock.patch.object(suite, "verify"), \
+             mock.patch.object(harness.os.path, "ismount", return_value=False):
+            suite.aliased_duplicate()
+        self.assertTrue((suite.mount_root / "source alias").is_symlink())
+        self.assertFalse((suite.root / "source alias").exists())
+        self.assertEqual((suite.mount_root / "source alias").resolve(), suite.source)
+        self.assertEqual(suite.result["mount_root"], str(suite.mount_root))
+        with self.assertRaises(SystemExit):
+            self.options("--mount-root", str(self.root / "missing-parent"))
+
+    def test_reports_survive_enospc_on_the_separate_data_root(self):
+        parent = self.root / "reports"
+        parent.mkdir()
+        suite = harness.Suite(self.options("--report-root", str(parent)))
+        self.assertEqual(suite.report_root.parent, parent)
+        self.assertEqual(suite.report_root.stat().st_mode & 0o777, 0o700)
+        self.assertFalse(suite.report_root.is_relative_to(suite.root))
+        original_open = os.open
+
+        def data_full(path, *args, **kwargs):
+            if Path(path).is_relative_to(suite.root):
+                raise OSError(errno.ENOSPC, "owned data filesystem full")
+            return original_open(path, *args, **kwargs)
+
+        with mock.patch.object(harness.os, "open", side_effect=data_full):
+            with self.assertRaises(OSError):
+                suite.case("full-data-root", lambda: harness.private_text(suite.root / "data", "payload"))
+            harness.private_text(suite.logs / "diagnostic.log", "report storage remains writable")
+        result = json.loads((suite.report_root / "result.json").read_text())
+        self.assertEqual(result["cases"][0]["status"], "failed")
+        self.assertIn("owned data filesystem full", result["cases"][0]["diagnostic"])
+        self.assertEqual(result["report_root"], str(suite.report_root))
+        self.assertTrue((suite.report_root / "owner.json").is_file())
+        self.assertFalse((suite.root / "result.json").exists())
+        with self.assertRaises(SystemExit):
+            self.options("--report-root", str(parent / "missing"))
+
+    def test_reports_default_to_the_existing_suite_root(self):
+        suite = harness.Suite(self.options())
+        self.assertEqual(suite.report_root, suite.root)
+        self.assertEqual(suite.logs.parent, suite.root)
+        self.assertTrue((suite.root / "result.json").is_file())
+        self.assertTrue((suite.root / "owner.json").is_file())
+
     def test_root_firefox_routes_native_bsd_backends_to_the_doas_user(self):
         args = ["--binary", str(self.binary), "--firefox", str(self.binary), "--backend"]
         account = mock.Mock(pw_uid=1300, pw_gid=1400)
@@ -65,6 +149,25 @@ class HarnessTests(unittest.TestCase):
             harness.parse_args(["--binary", "/missing/cli", "--backend", "geli"])
         with self.assertRaises(SystemExit):
             self.options("--cipher", "aes")
+
+    def test_private_reports_and_transcripts_need_no_followup_chmod(self):
+        target = self.root / "report.json"
+        self.binary.write_text("print('public diagnostic')\n")
+        with mock.patch.object(harness.os, "chmod", side_effect=AssertionError("Unsupported backing chmod must not be needed")):
+            harness.atomic_json(target, {"sequence": 1})
+            with target.open("rb") as held:
+                harness.atomic_json(target, {"sequence": 2})
+                self.assertEqual(json.loads(held.read()), {"sequence": 1})
+            log = self.root / "private.log"
+            self.assertEqual(harness.terminal([sys.executable, str(self.binary)], None, 5, log)["exit_code"], 0)
+        self.assertEqual(json.loads(target.read_text()), {"sequence": 2})
+        for path in [target, log]:
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        target.with_name("report.json.tmp").symlink_to(self.binary)
+        with self.assertRaises(FileExistsError):
+            harness.atomic_json(target, {"sequence": 3})
+        self.assertEqual(json.loads(target.read_text()), {"sequence": 2})
+        self.assertEqual(self.binary.read_text(), "print('public diagnostic')\n")
 
     def test_dragonfly_fat32_continues_lifecycle_after_skipping_application_io(self):
         args = ["--binary", str(self.binary), "--root", str(self.root), "--backend", "veracrypt",

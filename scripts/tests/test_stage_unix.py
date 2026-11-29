@@ -262,6 +262,10 @@ Version needs section '.gnu.version_r' contains 2 entries:
                 stager.verify_platform({"target": {"GOOS": "freebsd", "GOARCH": "amd64"}, "build_platform": "Linux"})
         with mock.patch.object(stager.platform, "system", return_value="FreeBSD"), mock.patch.object(stager.platform, "machine", return_value="amd64"):
             stager.verify_platform({"target": {"GOOS": "freebsd", "GOARCH": "amd64"}, "build_platform": "Linux"})
+            with self.assertRaisesRegex(ValueError, "OS/architecture"):
+                stager.verify_platform({"target": {"GOOS": "dragonfly", "GOARCH": "amd64"}})
+        with mock.patch.object(stager.platform, "system", return_value="DragonFly"), mock.patch.object(stager.platform, "machine", return_value="x86_64"):
+            stager.verify_platform({"target": {"GOOS": "dragonfly", "GOARCH": "amd64"}})
 
     def test_folder_durability_patch_provenance_rejects_stale_or_missing_patch(self):
         import hashlib
@@ -274,10 +278,72 @@ Version needs section '.gnu.version_r' contains 2 entries:
         for stale in ({}, {"patches": {}}, {"patches": {name: "old-patch-sha256"}}):
             with self.assertRaisesRegex(ValueError, "patch provenance"):
                 stager.verify_folder_patches("cryfs", stale, source)
-        stager.verify_folder_patches("gocryptfs", {}, source)
-        stager.verify_folder_patches("gocryptfs", {"patches": {}}, source)
-        with self.assertRaisesRegex(ValueError, "patch provenance"):
-            stager.verify_folder_patches("gocryptfs", correct, source)
+        with mock.patch.object(stager.platform, "system", return_value="Linux"):
+            stager.verify_folder_patches("gocryptfs", {}, source)
+            stager.verify_folder_patches("gocryptfs", {"patches": {}}, source)
+            with self.assertRaisesRegex(ValueError, "patch provenance"):
+                stager.verify_folder_patches("gocryptfs", correct, source)
+
+    def test_dragonfly_go_requires_both_reviewed_patches_and_its_native_tool(self):
+        import ast
+        def constant(name, variable):
+            for node in ast.parse((stager.ROOT / name).read_bytes()).body:
+                if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == variable for t in node.targets):
+                    return ast.literal_eval(node.value)
+            raise AssertionError("Source constant missing")
+        source = mock.Mock()
+        source.constant.side_effect = constant
+        source.read.side_effect = lambda name: (stager.ROOT / name).read_bytes()
+        paths = ["native/folder/gocryptfs/dragonfly/gocryptfs.patch", "native/folder/gocryptfs/dragonfly/go-fuse.patch"]
+        hashes = {name: stager.digest(stager.ROOT / name) for name in paths}
+        with mock.patch.object(stager.platform, "system", return_value="DragonFly"):
+            self.assertEqual(stager.backend_entries("gocryptfs"), ["gocryptfs", "lurker-dragonfly-native"])
+            stager.verify_folder_patches("gocryptfs", {"patches": hashes}, source)
+            for missing in paths:
+                with self.assertRaisesRegex(ValueError, "patch provenance"):
+                    stager.verify_folder_patches("gocryptfs", {"patches": {n: h for n, h in hashes.items() if n != missing}}, source)
+        for system in ["Linux", "FreeBSD"]:
+            with mock.patch.object(stager.platform, "system", return_value=system):
+                self.assertEqual(stager.backend_entries("gocryptfs"), ["gocryptfs"])
+        binary = self.root / "lurker-dragonfly-native"
+        binary.write_bytes(b"native tool fixture")
+        binding = "native/folder/gocryptfs/dragonfly/native.c"
+        manifest = {"native_mount_adapter": {"name": binary.name, "source": binding,
+                    "source_sha256": stager.digest(stager.ROOT / binding), "sha256": stager.digest(binary)},
+                    "go_fuse_module": {"path": "github.com/hanwen/go-fuse/v2", "version": constant("scripts/build-folder-backends.py", "DRAGONFLY_GO_FUSE_VERSION"), "sum": "h1:" + "a" * 43 + "="}}
+        stager.verify_dragonfly_gocryptfs(self.root, manifest, source)
+        for field in ["name", "source", "source_sha256", "sha256"]:
+            changed = json.loads(json.dumps(manifest)); changed["native_mount_adapter"][field] = "stale"
+            with self.assertRaisesRegex(ValueError, "native mount tool provenance"):
+                stager.verify_dragonfly_gocryptfs(self.root, changed, source)
+        for field in ["path", "version", "sum"]:
+            changed = json.loads(json.dumps(manifest)); changed["go_fuse_module"][field] = "stale"
+            with self.assertRaisesRegex(ValueError, "Go-FUSE module provenance"):
+                stager.verify_dragonfly_gocryptfs(self.root, changed, source)
+        binary.write_bytes(b"modified native tool")
+        with self.assertRaisesRegex(ValueError, "native mount tool provenance"):
+            stager.verify_dragonfly_gocryptfs(self.root, manifest, source)
+
+    def test_dragonfly_cryfs_requires_upstream_allocator_and_the_shared_native_tool(self):
+        binary = self.root / "lurker-dragonfly-native"
+        binary.write_bytes(b"native tool fixture")
+        binding = "native/folder/gocryptfs/dragonfly/native.c"
+        source = mock.Mock()
+        source.read.side_effect = lambda name: (stager.ROOT / name).read_bytes()
+        manifest = {"native_mount_adapter": {"name": binary.name, "source": binding,
+                    "source_sha256": stager.digest(stager.ROOT / binding), "sha256": stager.digest(binary)},
+                    "runtime": {"privilege": "root", "source_kind": "directory", "allocator": "upstream"}}
+        with mock.patch.object(stager.platform, "system", return_value="DragonFly"):
+            self.assertEqual(stager.backend_entries("cryfs"), ["cryfs", "lurker-dragonfly-native"])
+        stager.verify_dragonfly_cryfs(self.root, manifest, source)
+        for field, value in [("privilege", "user"), ("allocator", "custom"), ("source_kind", "file")]:
+            changed = json.loads(json.dumps(manifest))
+            changed["runtime"][field] = value
+            with self.assertRaisesRegex(ValueError, "upstream allocator"):
+                stager.verify_dragonfly_cryfs(self.root, changed, source)
+        binary.write_bytes(b"different native tool")
+        with self.assertRaisesRegex(ValueError, "native mount tool provenance"):
+            stager.verify_dragonfly_cryfs(self.root, manifest, source)
 
     def test_platform_publication_patches_do_not_change_freebsd_inputs(self):
         import ast
@@ -744,6 +810,7 @@ Version needs section '.gnu.version_r' contains 2 entries:
             self.assertEqual(0, stager.stage(args))
             installed = args.output / "share/lurker/licenses/rust/packages.json"
             self.assertEqual(installed.read_text(), "[]")
+            self.assertFalse((args.output / "share/lurker/licenses/fonts").exists())
             args.output = self.root / "invalid-package"
             (notices / "packages.json").write_text("modified")
             with self.assertRaisesRegex(ValueError, "notice inventory differs"):
@@ -806,6 +873,32 @@ Version needs section '.gnu.version_r' contains 2 entries:
         manifest["contract"] = "legacy-bundled-filesystem"; path.write_text(json.dumps(manifest))
         with self.assertRaisesRegex(ValueError, "contract or provenance"):
             stager.verify_linux_crypto_contract(root, source, pin, archives)
+
+    def test_dragonfly_binding_derivatives_cannot_change_crypto_or_add_modules(self):
+        modules = self.root / "mods"
+        modules.mkdir()
+        originals = {"jfuse-api-0.7.3.jar": b"original API", "fuse-nio-adapter-5.1.0.jar": b"original NIO",
+                     "cryptofs-2.8.0.jar": b"original CryptoFS", "cryptolib-2.2.0.jar": b"original cryptolib",
+                     "siv-mode-1.5.2.jar": b"original SIV"}
+        lock = {"sha256": {n: hashlib.sha256(b).hexdigest() for n, b in originals.items()}}
+        for name, data in originals.items():
+            (modules / name).write_bytes(data)
+        (modules / "lurker-cryptomator-1.0.0.jar").write_bytes(b"helper")
+        derived = {}
+        for name in ("jfuse-api-0.7.3.jar", "fuse-nio-adapter-5.1.0.jar", "jfuse-dragonfly-0.7.3.jar"):
+            (modules / name).write_bytes(("native " + name).encode())
+            derived[name] = stager.digest(modules / name)
+        stager.verify_cryptomator_dependencies(self.root, lock, derived)
+        for name in ("cryptofs-2.8.0.jar", "cryptolib-2.2.0.jar", "siv-mode-1.5.2.jar"):
+            with self.subTest(name=name):
+                (modules / name).write_bytes(b"changed crypto")
+                forged = {**derived, name: stager.digest(modules / name)}
+                with self.assertRaisesRegex(ValueError, "dependencies differ"):
+                    stager.verify_cryptomator_dependencies(self.root, lock, forged)
+                (modules / name).write_bytes(originals[name])
+        (modules / "unexpected.jar").write_bytes(b"extra")
+        with self.assertRaisesRegex(ValueError, "dependencies differ"):
+            stager.verify_cryptomator_dependencies(self.root, lock, derived)
 
     def test_cryptomator_helper_runtime_sources_match_selected_commit(self):
         names = ("src/main/java/org/lurker/cryptomator/Main.java", "src/main/java/module-info.java",
@@ -1046,6 +1139,10 @@ Version needs section '.gnu.version_r' contains 2 entries:
 
     def test_desktop_native_package_requires_external_authorization_executable(self):
         args, source = self._stage_fixture()
+        font_notices = {name: ("upstream font notice " + name).encode()
+                        for name in ("InterTight-OFL.txt", "JetBrainsMono-OFL.txt", "README.md")}
+        source.read.side_effect = lambda name: (font_notices[Path(name).name]
+            if name.startswith("apps/lurker-desktop/ui/fonts/") else b"package license")
         args.desktop = True
         binary = args.binaries / "lurker-desktop"
         binary.write_bytes(b"\x7fELFfixture-never-executed")
@@ -1064,6 +1161,10 @@ Version needs section '.gnu.version_r' contains 2 entries:
         with mock.patch.object(stager, "Source", return_value=source), mock.patch.object(stager.platform, "system", return_value="Linux"), mock.patch.object(stager.shutil, "which", side_effect=sudo_present), mock.patch.object(stager, "audit_dependencies", return_value=[]):
             self.assertEqual(0, stager.stage(args))
         manifest = json.loads((args.output / "share/lurker/manifest.json").read_text())
+        for name, data in font_notices.items():
+            relative = "share/lurker/licenses/fonts/" + name
+            self.assertEqual(data, (args.output / relative).read_bytes())
+            self.assertEqual(hashlib.sha256(data).hexdigest(), manifest["files"][relative]["sha256"])
         authorization = manifest["desktop_authorization"]
         self.assertEqual(["luks"], authorization["required_for"])
         self.assertEqual({"sudo": "/trusted/sudo"}, authorization["available"])

@@ -1,0 +1,708 @@
+{
+  "schema": 1,
+  "status": "dormant-reference-only",
+  "source_branch": "host-finish-20261128-dragonflybsd",
+  "source_commit": "6282aecd2ee84f1657249a167e710ba3959783f7",
+  "baseline_commit": "c8148ab2010aad831da7984e3ccf965fa08d32ae",
+  "future_review_branch": "archive/dragonfly-directory-inventions-20261128",
+  "captured_utc": "2026-11-28T16:04:28.977386+00:00",
+  "source_files": {
+    "crates/lurker-core/src/bsd.rs": {
+      "sample": "source/crates/lurker-core/src/bsd.rs.sample",
+      "sha256": "6321244c14f7fb3b73f7f2cad04c989100cb1d2a3087458881ee7d748ab5e25b",
+      "bytes": 98786
+    },
+    "crates/lurker-core/src/folder.rs": {
+      "sample": "source/crates/lurker-core/src/folder.rs.sample",
+      "sha256": "5307d021e8ebef7f73bce346f88f38aa6bc97340f893c671455c480ca24a389b",
+      "bytes": 82312
+    },
+    "crates/lurker-core/src/folder/dragonfly.rs": {
+      "sample": "source/crates/lurker-core/src/folder/dragonfly.rs.sample",
+      "sha256": "ce2f77edf3afe94aee2ffe1807e1d701a625607eeaa1a736b0a4372f158c1e51",
+      "bytes": 23631
+    },
+    "crates/lurker-core/src/folder/dragonfly_broker.rs": {
+      "sample": "source/crates/lurker-core/src/folder/dragonfly_broker.rs.sample",
+      "sha256": "5d48187d0e1e8307503c06795f636c1d936c9bb0a010277add02ed3c851751a9",
+      "bytes": 7872
+    },
+    "crates/lurker-core/src/folder/dragonfly_files.rs": {
+      "sample": "source/crates/lurker-core/src/folder/dragonfly_files.rs.sample",
+      "sha256": "e7ad4b205f68efca15f1082947cf9783748b964fbe506837691a79974eb061b7",
+      "bytes": 13932
+    },
+    "crates/lurker-core/src/folder/dragonfly_process.rs": {
+      "sample": "source/crates/lurker-core/src/folder/dragonfly_process.rs.sample",
+      "sha256": "124cc559fbf386bcea87e69bccbccc1d3ed059ca4d8e7e1cd66a8a841bfdb948",
+      "bytes": 5672
+    },
+    "crates/lurker-core/src/folder/dragonfly_process_abi.c": {
+      "sample": "source/crates/lurker-core/src/folder/dragonfly_process_abi.c.sample",
+      "sha256": "5906c63c6799093dca0ec34b4d5d587f1bf7860b0ca0ac3a4ad32af9c4f50324",
+      "bytes": 465
+    },
+    "crates/lurker-core/src/folder/dragonfly_user.rs": {
+      "sample": "source/crates/lurker-core/src/folder/dragonfly_user.rs.sample",
+      "sha256": "39b0dd41d0c264d7b5856445470ab5e4cd9fac2cc613c11044362581dea966a0",
+      "bytes": 5720
+    },
+    "crates/lurker-core/src/trust.rs": {
+      "sample": "source/crates/lurker-core/src/trust.rs.sample",
+      "sha256": "18d2ed33444b2f904b50c51909798daa10c1080975838a9778bf7cd62dda3a77",
+      "bytes": 6852
+    },
+    "native/folder/cryfs/dragonfly/README.md": {
+      "sample": "source/native/folder/cryfs/dragonfly/README.md.sample",
+      "sha256": "4e742e432aa5cf941bad78d03448bdb4d424bd1fff28625e46b219396c658e22",
+      "bytes": 2813
+    },
+    "native/folder/cryfs/dragonfly/allocator.patch": {
+      "sample": "source/native/folder/cryfs/dragonfly/allocator.patch.sample",
+      "sha256": "98051aa74a418edc04533d1119a95f684deeae9a8a75084d32e159024f814a89",
+      "bytes": 1334
+    },
+    "native/folder/cryfs/dragonfly/arena-control-recipe.json": {
+      "sample": "source/native/folder/cryfs/dragonfly/arena-control-recipe.json.sample",
+      "sha256": "788afbe24055bcf3631e517804fea3a757832b59e1281eda841c7e627797c88d",
+      "bytes": 349
+    },
+    "native/folder/cryfs/dragonfly/arena-control.c": {
+      "sample": "source/native/folder/cryfs/dragonfly/arena-control.c.sample",
+      "sha256": "1aeb96f6aab382d0f448ec4c5f97dfdbfcdd19ea86cf40830b88e21a21303ac4",
+      "bytes": 4631
+    },
+    "native/folder/cryfs/dragonfly/arena-control.py": {
+      "sample": "source/native/folder/cryfs/dragonfly/arena-control.py.sample",
+      "sha256": "5e309e747ccab5954aa842953d9ecb21b3f426da176b5c225e0116ba4a6596d3",
+      "bytes": 3994
+    },
+    "native/folder/cryfs/dragonfly/blockstore-control-recipe.json": {
+      "sample": "source/native/folder/cryfs/dragonfly/blockstore-control-recipe.json.sample",
+      "sha256": "07a0c857cc0365ce2ba02dafdc71f6972a9e70dc2349fa33f688ec59164f6a97",
+      "bytes": 400
+    },
+    "native/folder/cryfs/dragonfly/blockstore-control.cpp": {
+      "sample": "source/native/folder/cryfs/dragonfly/blockstore-control.cpp.sample",
+      "sha256": "fa62a4190a1de1825710ad0d93144427e767b8f96bc7fd7f1b82e3c3473f6514",
+      "bytes": 3750
+    },
+    "native/folder/cryfs/dragonfly/blockstore-control.py": {
+      "sample": "source/native/folder/cryfs/dragonfly/blockstore-control.py.sample",
+      "sha256": "11dacc2420b3a61435a30415fc50fae2477aaeb1bea2fd51330b07582e5b4ddb",
+      "bytes": 5356
+    },
+    "native/folder/cryfs/dragonfly/build-managed.py": {
+      "sample": "source/native/folder/cryfs/dragonfly/build-managed.py.sample",
+      "sha256": "8db27114d80c17d6f2e168c12b040cc037b30cdfbd532d4ca0506e0a11020bde",
+      "bytes": 9148
+    },
+    "native/folder/cryfs/dragonfly/build.cmake": {
+      "sample": "source/native/folder/cryfs/dragonfly/build.cmake.sample",
+      "sha256": "808dd28b90a8354b87c0e1865d0c7dfea433562cbe80b77acd2e14bcc5ae8acd",
+      "bytes": 950
+    },
+    "native/folder/cryfs/dragonfly/close-authority-control.c": {
+      "sample": "source/native/folder/cryfs/dragonfly/close-authority-control.c.sample",
+      "sha256": "7f077a15ab350fdd6daebf037df063209d7f192a5766d5d78d078f5743369ed9",
+      "bytes": 3670
+    },
+    "native/folder/cryfs/dragonfly/diagnose-ext4-recipe.json": {
+      "sample": "source/native/folder/cryfs/dragonfly/diagnose-ext4-recipe.json.sample",
+      "sha256": "cdf09057da87bff3eddbdcc1685d4b92b7b2b25cfb6c1596c2ce4941d922f295",
+      "bytes": 398
+    },
+    "native/folder/cryfs/dragonfly/diagnose-ext4.py": {
+      "sample": "source/native/folder/cryfs/dragonfly/diagnose-ext4.py.sample",
+      "sha256": "8b1ebdd5caaa192817a4672a116acc5e1fe4f685d5db3dcd3f132d2ffe505712",
+      "bytes": 8148
+    },
+    "native/folder/cryfs/dragonfly/encryption-key-control-recipe.json": {
+      "sample": "source/native/folder/cryfs/dragonfly/encryption-key-control-recipe.json.sample",
+      "sha256": "084b90bc4dee141e1c3fbb8bc65035794e55925a5dfb81f4c332a8b89b0117b5",
+      "bytes": 381
+    },
+    "native/folder/cryfs/dragonfly/encryption-key-control.cpp": {
+      "sample": "source/native/folder/cryfs/dragonfly/encryption-key-control.cpp.sample",
+      "sha256": "516e1b67a0a4d11d736c75432d709a1cb63f655d4be677c13c019479761ef752",
+      "bytes": 3100
+    },
+    "native/folder/cryfs/dragonfly/encryption-key-control.py": {
+      "sample": "source/native/folder/cryfs/dragonfly/encryption-key-control.py.sample",
+      "sha256": "0caa85713c438bfc4c28aee36c55c4072db0372cc1750276f7eedfb135b22874",
+      "bytes": 7250
+    },
+    "native/folder/cryfs/dragonfly/exclusive-create.patch": {
+      "sample": "source/native/folder/cryfs/dragonfly/exclusive-create.patch.sample",
+      "sha256": "3de5f79c2164ea3fb191805bc64801123e531b81caf96af72f243c4645c22bd2",
+      "bytes": 2591
+    },
+    "native/folder/cryfs/dragonfly/locked-arena.c": {
+      "sample": "source/native/folder/cryfs/dragonfly/locked-arena.c.sample",
+      "sha256": "48a78c97d3e69a2fbfd50c569bdc08c53b1eb479f43f115f7e5715ea8147ff79",
+      "bytes": 5356
+    },
+    "native/folder/cryfs/dragonfly/locked-arena.h": {
+      "sample": "source/native/folder/cryfs/dragonfly/locked-arena.h.sample",
+      "sha256": "19a263090e9deb6b6224dbe9c7ceca545d9078cb46da99a002d4c24b46440497",
+      "bytes": 534
+    },
+    "native/folder/cryfs/dragonfly/managed-build-recipe.json": {
+      "sample": "source/native/folder/cryfs/dragonfly/managed-build-recipe.json.sample",
+      "sha256": "5618357936ba81c82ae454acc730911affec1e47b28df96152f8a36b2befcee3",
+      "bytes": 468
+    },
+    "native/folder/cryfs/dragonfly/managed-pilot-existing-recipe.json": {
+      "sample": "source/native/folder/cryfs/dragonfly/managed-pilot-existing-recipe.json.sample",
+      "sha256": "a6b24fb8d7d2aeb89071ddbd024f4ca1f16ad27c25f5a818b9c6851133d66429",
+      "bytes": 573
+    },
+    "native/folder/cryfs/dragonfly/managed-pilot-recipe.json": {
+      "sample": "source/native/folder/cryfs/dragonfly/managed-pilot-recipe.json.sample",
+      "sha256": "f0e324d4a02ce54b1eba96f7810156c7a28e8d4ec0d4bcfc823344a41a97796a",
+      "bytes": 2192
+    },
+    "native/folder/cryfs/dragonfly/managed.c": {
+      "sample": "source/native/folder/cryfs/dragonfly/managed.c.sample",
+      "sha256": "728a9fcb0704b49f8d087a6c1cf987adcb6d185119884cb0627341daa7f3ec98",
+      "bytes": 12407
+    },
+    "native/folder/cryfs/dragonfly/managed.h": {
+      "sample": "source/native/folder/cryfs/dragonfly/managed.h.sample",
+      "sha256": "3e91ecf8adc56541dae5f8afdab7594abeb071da71b8fcaa50314456409fdda4",
+      "bytes": 500
+    },
+    "native/folder/cryfs/dragonfly/managed.patch": {
+      "sample": "source/native/folder/cryfs/dragonfly/managed.patch.sample",
+      "sha256": "94ddbdaae96399c836c15b3cd64f29b6db08f3079cd9a4e441e724430488e49f",
+      "bytes": 4921
+    },
+    "native/folder/cryfs/dragonfly/namespace-control-recipe.json": {
+      "sample": "source/native/folder/cryfs/dragonfly/namespace-control-recipe.json.sample",
+      "sha256": "5a6b6cd5da075654deb8bf4df16b8a73be6b7c90f0432eca491f0934451c9716",
+      "bytes": 377
+    },
+    "native/folder/cryfs/dragonfly/namespace-control.c": {
+      "sample": "source/native/folder/cryfs/dragonfly/namespace-control.c.sample",
+      "sha256": "153b8ffcb17c669d650d9cc4a1ac71144c60b54a2b522fee76b7e7abee847de3",
+      "bytes": 6022
+    },
+    "native/folder/cryfs/dragonfly/namespace-control.py": {
+      "sample": "source/native/folder/cryfs/dragonfly/namespace-control.py.sample",
+      "sha256": "66e1dcb18cde0736cf60f921e6f48b28ed64b6b2f1a0dd965180985e71c08c7d",
+      "bytes": 4913
+    },
+    "native/folder/cryfs/dragonfly/platform.patch": {
+      "sample": "source/native/folder/cryfs/dragonfly/platform.patch.sample",
+      "sha256": "3ec3454395aea0c4378174b032097d7150948bcf14e54740d142d77b8587c89b",
+      "bytes": 394
+    },
+    "native/folder/cryfs/dragonfly/publication-control-recipe.json": {
+      "sample": "source/native/folder/cryfs/dragonfly/publication-control-recipe.json.sample",
+      "sha256": "50deb6f2a5cd4cd605a00431cbbbec7f0aeb7c9bbfc06f2a17ee0c9fde0940e0",
+      "bytes": 350
+    },
+    "native/folder/cryfs/dragonfly/publication-control.py": {
+      "sample": "source/native/folder/cryfs/dragonfly/publication-control.py.sample",
+      "sha256": "ed805f627b2754778adc4332172a6e6c2edb2cde3aa9527e0130fba602d2a401",
+      "bytes": 6362
+    },
+    "native/folder/cryfs/dragonfly/shared-build-recipe.json": {
+      "sample": "source/native/folder/cryfs/dragonfly/shared-build-recipe.json.sample",
+      "sha256": "6507168266ec7a81093b74aaabdd6a2d2ea777ab1d4d3a2eed03b1b10f440c37",
+      "bytes": 795
+    },
+    "native/folder/cryfs/dragonfly/stage-managed.py": {
+      "sample": "source/native/folder/cryfs/dragonfly/stage-managed.py.sample",
+      "sha256": "a900cb71a50c78c1ceadc7e342e959b12d98343f0805374e9e91ec320662a366",
+      "bytes": 4724
+    },
+    "native/folder/cryfs/dragonfly/target-control-recipe.json": {
+      "sample": "source/native/folder/cryfs/dragonfly/target-control-recipe.json.sample",
+      "sha256": "5c4d44f3ab7b9410d930af142a978eaeae651ab78d7947be2e6351070b3c6ffb",
+      "bytes": 351
+    },
+    "native/folder/cryfs/dragonfly/target-control.c": {
+      "sample": "source/native/folder/cryfs/dragonfly/target-control.c.sample",
+      "sha256": "c5eb02db09c4710fecb93c944b408c2cad76aac39b25f46cb38dc187fb98f57d",
+      "bytes": 5867
+    },
+    "native/folder/cryfs/dragonfly/target-failure-close-recipe.json": {
+      "sample": "source/native/folder/cryfs/dragonfly/target-failure-close-recipe.json.sample",
+      "sha256": "c071de5b0957f2f9430df0037bfcaa252375e6f3325aa021d4eed8eed3d2fc42",
+      "bytes": 441
+    },
+    "native/folder/cryfs/dragonfly/target-failure-close.c": {
+      "sample": "source/native/folder/cryfs/dragonfly/target-failure-close.c.sample",
+      "sha256": "23eff71919ce6a5651acba32b2a5c61e3871c7efea62f9f0fb506219333c1f56",
+      "bytes": 1955
+    },
+    "native/folder/cryfs/dragonfly/transport-control.c": {
+      "sample": "source/native/folder/cryfs/dragonfly/transport-control.c.sample",
+      "sha256": "62ef102aa7c3eaf2fc95f1d0e0be006ecb1ef60072d3274a0d4e2be03ab71477",
+      "bytes": 4704
+    },
+    "native/folder/cryfs/dragonfly/transport-control.py": {
+      "sample": "source/native/folder/cryfs/dragonfly/transport-control.py.sample",
+      "sha256": "6f1765eb54bcd1087b762455e844d0b7cf6d3b629922d1d1b5ed3a8056ccc572",
+      "bytes": 3818
+    },
+    "native/folder/cryptomator/dragonfly/DirectorySyncControl.java": {
+      "sample": "source/native/folder/cryptomator/dragonfly/DirectorySyncControl.java.sample",
+      "sha256": "6b26aa5727a4c80f54f17f97de55b3655e4bee9dce26cc65b872f150b494a1d2",
+      "bytes": 3538
+    },
+    "native/folder/cryptomator/dragonfly/DragonFlyDeferredAdapter.java": {
+      "sample": "source/native/folder/cryptomator/dragonfly/DragonFlyDeferredAdapter.java.sample",
+      "sha256": "ae2a63b57d49a22b4aea45f580df25c23a91538f22302ba6a416b41ecdbde420",
+      "bytes": 2575
+    },
+    "native/folder/cryptomator/dragonfly/DragonFlyDirectorySync.java": {
+      "sample": "source/native/folder/cryptomator/dragonfly/DragonFlyDirectorySync.java.sample",
+      "sha256": "2864242f9b204e59e51323a91e848bdac76968e60932c0d8cfdd7769e332d3de",
+      "bytes": 3006
+    },
+    "native/folder/cryptomator/dragonfly/DragonFlyFuseMountProvider.java": {
+      "sample": "source/native/folder/cryptomator/dragonfly/DragonFlyFuseMountProvider.java.sample",
+      "sha256": "ebd2f5c67d008260844379739dcec8f00c144948421e71a5723a73bcd10354b6",
+      "bytes": 6118
+    },
+    "native/folder/cryptomator/dragonfly/DragonFlyMountControl.java": {
+      "sample": "source/native/folder/cryptomator/dragonfly/DragonFlyMountControl.java.sample",
+      "sha256": "fc4cebf48a3b11e649d0a84017db782788e48437e4bd50db5a1b05b5159f7226",
+      "bytes": 334
+    },
+    "native/folder/cryptomator/dragonfly/DragonFlyNative.java": {
+      "sample": "source/native/folder/cryptomator/dragonfly/DragonFlyNative.java.sample",
+      "sha256": "42ecb296eff019602fa2ab790db0c212819cb50101f6e7b9943adae42e5b333b",
+      "bytes": 4726
+    },
+    "native/folder/cryptomator/dragonfly/DragonFlyPilotMain.java": {
+      "sample": "source/native/folder/cryptomator/dragonfly/DragonFlyPilotMain.java.sample",
+      "sha256": "816bf702f51a35412f4e84c36729ddd97af5c347e1e53a2b84b71ba5200fa109",
+      "bytes": 3071
+    },
+    "native/folder/cryptomator/dragonfly/FuseImplLifecycle.java.inc": {
+      "sample": "source/native/folder/cryptomator/dragonfly/FuseImplLifecycle.java.inc.sample",
+      "sha256": "4ddc834efbe4c1daf86381f4a155ab6cd5fff22e8d2e35a2bd67e9d788652d66",
+      "bytes": 4747
+    },
+    "native/folder/cryptomator/dragonfly/Prerequisites.java": {
+      "sample": "source/native/folder/cryptomator/dragonfly/Prerequisites.java.sample",
+      "sha256": "fd2eb19c88daaf5c8aa7a8e054ab83c4888686514fb3279b8177cd189f57021c",
+      "bytes": 1068
+    },
+    "native/folder/cryptomator/dragonfly/ProviderProbe.java": {
+      "sample": "source/native/folder/cryptomator/dragonfly/ProviderProbe.java.sample",
+      "sha256": "fe3318dc0342996cdfb3e42d5a9db10c3d7d938a77c0d236e7a4982e941a2fac",
+      "bytes": 2561
+    },
+    "native/folder/cryptomator/dragonfly/README.md": {
+      "sample": "source/native/folder/cryptomator/dragonfly/README.md.sample",
+      "sha256": "02d62a0099fc2538dc9b5eaf2acd30db0a1e4c37b497fdf176bf14fdff2479ac",
+      "bytes": 2819
+    },
+    "native/folder/cryptomator/dragonfly/abi-probe.c": {
+      "sample": "source/native/folder/cryptomator/dragonfly/abi-probe.c.sample",
+      "sha256": "6a00798f9658e0fb193b50bb3c0359c9240cc42a8c267f039356680fd6c12819",
+      "bytes": 1724
+    },
+    "native/folder/cryptomator/dragonfly/abi_schema.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/abi_schema.py.sample",
+      "sha256": "513da6fdb0c6572f86a588b0d427c53e55a77fe35d8ec832aabe46c1174392fd",
+      "bytes": 3249
+    },
+    "native/folder/cryptomator/dragonfly/build-fuse3-custom-io.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/build-fuse3-custom-io.py.sample",
+      "sha256": "5917e6002fae3997cbc51fa4383c86a552bb12e33a3dc335cc8ea4e09c44277a",
+      "bytes": 7330
+    },
+    "native/folder/cryptomator/dragonfly/build-platform.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/build-platform.py.sample",
+      "sha256": "af0b16816832b8fa56312d6497ac8bc03a4a9a87c31a026845407a29c133eb6f",
+      "bytes": 11289
+    },
+    "native/folder/cryptomator/dragonfly/close-authority-control.c": {
+      "sample": "source/native/folder/cryptomator/dragonfly/close-authority-control.c.sample",
+      "sha256": "7ee70d03cb2493bf78e67d9df21ab86932b2e55ea742d02b90c971490d8424bc",
+      "bytes": 3788
+    },
+    "native/folder/cryptomator/dragonfly/diagnose-first-pilot-recipe.json": {
+      "sample": "source/native/folder/cryptomator/dragonfly/diagnose-first-pilot-recipe.json.sample",
+      "sha256": "0dc3bdb6c8a7e10969ecf8d0c94909ee06a74b5e75d76ae88d7d8726eca9b861",
+      "bytes": 412
+    },
+    "native/folder/cryptomator/dragonfly/diagnose-first-pilot.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/diagnose-first-pilot.py.sample",
+      "sha256": "2f2129212d2c68fef2cf9c5f8d64771221c33f39feae51e4d85e8f1d5c866e37",
+      "bytes": 6574
+    },
+    "native/folder/cryptomator/dragonfly/fuse3-candidate-controls-recipe.json": {
+      "sample": "source/native/folder/cryptomator/dragonfly/fuse3-candidate-controls-recipe.json.sample",
+      "sha256": "84dc28fb951cd9cea7ede3524687a19f329688fe27010a7556854b0892931c7c",
+      "bytes": 350
+    },
+    "native/folder/cryptomator/dragonfly/fuse3-candidate-controls.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/fuse3-candidate-controls.py.sample",
+      "sha256": "9c04c65f6bbf4d5567266b0446cc1bc6e8a49acdc68c3d729241f30f7182c34a",
+      "bytes": 4629
+    },
+    "native/folder/cryptomator/dragonfly/fuse3-custom-io-build-recipe.json": {
+      "sample": "source/native/folder/cryptomator/dragonfly/fuse3-custom-io-build-recipe.json.sample",
+      "sha256": "ed607e64cc75cdc3f2c286cc05017652fcfc0d40a75985c7d4c41a3956836ce3",
+      "bytes": 408
+    },
+    "native/folder/cryptomator/dragonfly/fuse3-maintenance-recipe.json": {
+      "sample": "source/native/folder/cryptomator/dragonfly/fuse3-maintenance-recipe.json.sample",
+      "sha256": "319810c65da8dfb29d39ae978a9093fedf9b3266b6cab6de44455c2dfc393b0e",
+      "bytes": 601
+    },
+    "native/folder/cryptomator/dragonfly/fuse3-package-recipe.json": {
+      "sample": "source/native/folder/cryptomator/dragonfly/fuse3-package-recipe.json.sample",
+      "sha256": "15b459493ad598eb6dd2a3f9e81342c8d607cf52520f4d0c3c943cf2baf7e83f",
+      "bytes": 348
+    },
+    "native/folder/cryptomator/dragonfly/fuse3-transport-recipe.json": {
+      "sample": "source/native/folder/cryptomator/dragonfly/fuse3-transport-recipe.json.sample",
+      "sha256": "061c025d3c7773fa42818f17288d98f5ebc8fa8ac825b96aafba518c6cc800cf",
+      "bytes": 352
+    },
+    "native/folder/cryptomator/dragonfly/fuse3-transport.c": {
+      "sample": "source/native/folder/cryptomator/dragonfly/fuse3-transport.c.sample",
+      "sha256": "c08bd6f46041d133eef545edd1a685140a1f45972998865071f468438894b95b",
+      "bytes": 5587
+    },
+    "native/folder/cryptomator/dragonfly/fuse3-transport.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/fuse3-transport.py.sample",
+      "sha256": "d39ca871e2f60df6b62d6d320d3e5cb1aaa2737b61d69fd36284bcbb33632213",
+      "bytes": 2799
+    },
+    "native/folder/cryptomator/dragonfly/generate.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/generate.py.sample",
+      "sha256": "a3715b6a664751d351e52e2eb7162e76666e8b6611cb65175d3ad0d1193088b9",
+      "bytes": 24739
+    },
+    "native/folder/cryptomator/dragonfly/install-fuse3-custom-io.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/install-fuse3-custom-io.py.sample",
+      "sha256": "fa288e35dc33a7bef73f255ca5f2cbd61834666c4dcaf8a809a78f7ee4f211b9",
+      "bytes": 5485
+    },
+    "native/folder/cryptomator/dragonfly/managed-controls-recipe.json": {
+      "sample": "source/native/folder/cryptomator/dragonfly/managed-controls-recipe.json.sample",
+      "sha256": "482692508ebd6bd1e3ffb4c327f242f213b2c70a426a253d18d8c4b8449a41f0",
+      "bytes": 539
+    },
+    "native/folder/cryptomator/dragonfly/managed-controls.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/managed-controls.py.sample",
+      "sha256": "a18bcdab60958bd2825f728474bcd22b5ad24f92c0a229c8be9a250ef51d80c5",
+      "bytes": 3476
+    },
+    "native/folder/cryptomator/dragonfly/managed-transport-control.c": {
+      "sample": "source/native/folder/cryptomator/dragonfly/managed-transport-control.c.sample",
+      "sha256": "753a7e84fd5195da09efde2a57983ac86cf30f638dd26ec7948ced22682d17fd",
+      "bytes": 4443
+    },
+    "native/folder/cryptomator/dragonfly/managed.c": {
+      "sample": "source/native/folder/cryptomator/dragonfly/managed.c.sample",
+      "sha256": "27f2b2a62934c5780e6b3f6d0792c6aa01bac66a05f7725ea13f08e075345dc2",
+      "bytes": 8127
+    },
+    "native/folder/cryptomator/dragonfly/package-fuse3-custom-io.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/package-fuse3-custom-io.py.sample",
+      "sha256": "bed2663c0fa4eb8d7aab95a3012cd4a8b56f9988ba374ab9b9ada8898f42e3c1",
+      "bytes": 6577
+    },
+    "native/folder/cryptomator/dragonfly/pilot-recipe.json": {
+      "sample": "source/native/folder/cryptomator/dragonfly/pilot-recipe.json.sample",
+      "sha256": "92116d720dbde87a9b426ecc8d7ec3edfb95c208d22309d83ae518fe6bcb856f",
+      "bytes": 466
+    },
+    "native/folder/cryptomator/dragonfly/platform-build-recipe.json": {
+      "sample": "source/native/folder/cryptomator/dragonfly/platform-build-recipe.json.sample",
+      "sha256": "3e79a202db2f36014cf9b1f59cb2c3305ddd3401df3662d9b1c79d067ff11f83",
+      "bytes": 573
+    },
+    "native/folder/cryptomator/dragonfly/prepare.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/prepare.py.sample",
+      "sha256": "af4557f6a57b23b1c483009de1f9f029688a9b3dd7f0e10afa85fb3166bb3ef3",
+      "bytes": 6740
+    },
+    "native/folder/cryptomator/dragonfly/prerequisites-recipe.json": {
+      "sample": "source/native/folder/cryptomator/dragonfly/prerequisites-recipe.json.sample",
+      "sha256": "8c24296870c063c8d9b302975194587cf75178c3a256c8051f240887bc883ad0",
+      "bytes": 253
+    },
+    "native/folder/cryptomator/dragonfly/prerequisites.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/prerequisites.py.sample",
+      "sha256": "59c9420d85207b34eac7b8f65d4313b5cfbbf38d66d4021f15b76bf0abb9ee29",
+      "bytes": 2400
+    },
+    "native/folder/cryptomator/dragonfly/probe-recipe.json": {
+      "sample": "source/native/folder/cryptomator/dragonfly/probe-recipe.json.sample",
+      "sha256": "84bf532af1a9e284364a0e863d815655ccc8e3767b7c48b93b70ce731912be99",
+      "bytes": 330
+    },
+    "native/folder/cryptomator/dragonfly/probe.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/probe.py.sample",
+      "sha256": "ffd402fcc6d8930d4ba4ed24b8103d0f5dc022a86cc239d43f3e3fed45ebd278",
+      "bytes": 5366
+    },
+    "native/folder/cryptomator/dragonfly/qualified-abi.json": {
+      "sample": "source/native/folder/cryptomator/dragonfly/qualified-abi.json.sample",
+      "sha256": "1fa9ad591ea88e85fe2dfc81cf5b8b5360146efef613bd28dd352dab221d4027",
+      "bytes": 11629
+    },
+    "native/folder/cryptomator/dragonfly/recover-sync-pilot-recipe.json": {
+      "sample": "source/native/folder/cryptomator/dragonfly/recover-sync-pilot-recipe.json.sample",
+      "sha256": "3a21214d12d143c488a413d78fde63d0d860e2608be68336d6f5b6a4f17e69e6",
+      "bytes": 387
+    },
+    "native/folder/cryptomator/dragonfly/run-probe.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/run-probe.py.sample",
+      "sha256": "8a43e39fc52eea5e07b4914b480caa76733b2190dcd8deeb11f42f326afb8c1a",
+      "bytes": 520
+    },
+    "native/folder/cryptomator/dragonfly/stage-pilot-recipe.json": {
+      "sample": "source/native/folder/cryptomator/dragonfly/stage-pilot-recipe.json.sample",
+      "sha256": "b3b6aeeb0a64834a29cd83221ad550f87c8849fde4f8e277235590af51a12dac",
+      "bytes": 1068
+    },
+    "native/folder/cryptomator/dragonfly/stage-pilot.py": {
+      "sample": "source/native/folder/cryptomator/dragonfly/stage-pilot.py.sample",
+      "sha256": "fce11c6f0aed64826b209823a3cd5666b93d8e425be15ed7150e9efd886c122d",
+      "bytes": 7628
+    },
+    "native/folder/gocryptfs/dragonfly/README.md": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/README.md.sample",
+      "sha256": "2c521e2e6b7cf3b38ed1cff60cac62c078511d7b330ffb4c0c048ee37a31ff5e",
+      "bytes": 5680
+    },
+    "native/folder/gocryptfs/dragonfly/abi-probe.c": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/abi-probe.c.sample",
+      "sha256": "320144bc50c6638dc6afabda22c655b2b519bcfc39bb2bcafdca1c9d862dca2a",
+      "bytes": 2337
+    },
+    "native/folder/gocryptfs/dragonfly/adapter_test.go": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/adapter_test.go.sample",
+      "sha256": "e1a3f260b219328e6afb092110882c8a9f16d14c7f686bbd81e3d4238dd2c068",
+      "bytes": 8634
+    },
+    "native/folder/gocryptfs/dragonfly/backing-containers-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/backing-containers-recipe.json.sample",
+      "sha256": "ced6fb8cff28cf69308fd934f3b8b909c1bcc4c9758466d0e1e5663ce9303d96",
+      "bytes": 839
+    },
+    "native/folder/gocryptfs/dragonfly/backing-resume-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/backing-resume-recipe.json.sample",
+      "sha256": "5d7012d04d80bf4a844db45fa4153742aaa65045a06dc8519bb7463edb310635",
+      "bytes": 590
+    },
+    "native/folder/gocryptfs/dragonfly/backing.py": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/backing.py.sample",
+      "sha256": "b52afd9379a9acf98fac6698a889870aebf5c1117a0f88be040c60f06c7f4686",
+      "bytes": 13929
+    },
+    "native/folder/gocryptfs/dragonfly/broker.c": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/broker.c.sample",
+      "sha256": "6bc7cbc69f235b9caef6f5534d6f06527b47eed337f551263266dc40226489af",
+      "bytes": 39839
+    },
+    "native/folder/gocryptfs/dragonfly/build-held-close.py": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/build-held-close.py.sample",
+      "sha256": "89504e3b245c4cbd94c424f09d9c62fad3ff5896e3692dad2f68f89d30808420",
+      "bytes": 3552
+    },
+    "native/folder/gocryptfs/dragonfly/build-product-target.py": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/build-product-target.py.sample",
+      "sha256": "baac78d3a6cf329c9b29f3569e7c5c2c6360e4b6eaa93d454629bc50b2fb5b3d",
+      "bytes": 4535
+    },
+    "native/folder/gocryptfs/dragonfly/build-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/build-recipe.json.sample",
+      "sha256": "eb25b7cbc65bb6c72f92343a5026acec0cc8b80d072cb4b080fd5556d9d0697b",
+      "bytes": 312
+    },
+    "native/folder/gocryptfs/dragonfly/build.py": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/build.py.sample",
+      "sha256": "08c0fdfc04a06f5add8d61399c7fc5cfecc758b790d832ca433eee82796bf21d",
+      "bytes": 6760
+    },
+    "native/folder/gocryptfs/dragonfly/core-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/core-recipe.json.sample",
+      "sha256": "f04f42cf908872142c1da5e01f62bf6f5c22680ef06bbf7d59ea435d46150925",
+      "bytes": 2006
+    },
+    "native/folder/gocryptfs/dragonfly/exfat-resume-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/exfat-resume-recipe.json.sample",
+      "sha256": "0d7d00e65247307dec85d010bc22f8413b62354c14eb116a5dc25e10fa94aa7b",
+      "bytes": 1208
+    },
+    "native/folder/gocryptfs/dragonfly/freeze.py": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/freeze.py.sample",
+      "sha256": "c75fce8f1ee0f0d1e3bb7ccc202520672e7ee93bca70d77e68924bb416648f2d",
+      "bytes": 6993
+    },
+    "native/folder/gocryptfs/dragonfly/go-fuse.patch": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/go-fuse.patch.sample",
+      "sha256": "c9b1a7333967cfdcf95bac608acb475f00716c1488e4da66072fe0780de9e4e7",
+      "bytes": 15408
+    },
+    "native/folder/gocryptfs/dragonfly/gocryptfs.patch": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/gocryptfs.patch.sample",
+      "sha256": "ffcb9d587b930b8d2007acc8b4119095a3ad4854393cb2c0dc90f77c4900d173",
+      "bytes": 13429
+    },
+    "native/folder/gocryptfs/dragonfly/held-close-build-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/held-close-build-recipe.json.sample",
+      "sha256": "40d007a941b6cb6621ff9b5ca3e0784122041ed31885d6067c234b2989060771",
+      "bytes": 269
+    },
+    "native/folder/gocryptfs/dragonfly/held-close-pilot-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/held-close-pilot-recipe.json.sample",
+      "sha256": "45e884387682fbfe5030d2eefd338214bb457f445412529fff7013384b7f08cd",
+      "bytes": 1155
+    },
+    "native/folder/gocryptfs/dragonfly/inspect-persistence.py": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/inspect-persistence.py.sample",
+      "sha256": "52cb3e494d2ed06c2549638240bd3f9a5505bb7a70c1ad55be9fc6362db5dff1",
+      "bytes": 2266
+    },
+    "native/folder/gocryptfs/dragonfly/mount-identity.c": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/mount-identity.c.sample",
+      "sha256": "085cc3d5c144b3ed1314f472d64ecda350a93b06469526fc8b018d2068be73af",
+      "bytes": 2524
+    },
+    "native/folder/gocryptfs/dragonfly/namespace-pilot-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/namespace-pilot-recipe.json.sample",
+      "sha256": "585a4e18511c6b8cedf114ffaac4aacace6a3dafbfdbf172d44ce17a9099ec8f",
+      "bytes": 711
+    },
+    "native/folder/gocryptfs/dragonfly/namespace-resume-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/namespace-resume-recipe.json.sample",
+      "sha256": "b222abb2e4c17f55194c36eb0c9b2b1d585018a6c613833074d5302161e789fb",
+      "bytes": 950
+    },
+    "native/folder/gocryptfs/dragonfly/namespace.py": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/namespace.py.sample",
+      "sha256": "0d5aeaf94d564488265761466cfe518ac82b5bd16744ba0e3fa6a1a19b47473e",
+      "bytes": 2550
+    },
+    "native/folder/gocryptfs/dragonfly/native-backings-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/native-backings-recipe.json.sample",
+      "sha256": "f8a957c017a685fba3f2624e2e6e3693e683cbc41fdd11edee0db6900d2d0545",
+      "bytes": 716
+    },
+    "native/folder/gocryptfs/dragonfly/parent-close-build-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/parent-close-build-recipe.json.sample",
+      "sha256": "a245deb8f9d7dc60c0f62577b090d987417e3c0af14050430e57472beb224274",
+      "bytes": 328
+    },
+    "native/folder/gocryptfs/dragonfly/parent-close-pilot-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/parent-close-pilot-recipe.json.sample",
+      "sha256": "4a96ef7a3a2dfbe051ca1471163981d5b59952ff7988fa03b6348d9904155acf",
+      "bytes": 1458
+    },
+    "native/folder/gocryptfs/dragonfly/pilot-existing-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/pilot-existing-recipe.json.sample",
+      "sha256": "f49680e8bd89f1332c56b7d853b778214e07523b2f271ccafc96b10e2b7792b5",
+      "bytes": 387
+    },
+    "native/folder/gocryptfs/dragonfly/pilot-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/pilot-recipe.json.sample",
+      "sha256": "114f4e01960636254769f03d3a17563489960019e85e7db0883873d220cc4e39",
+      "bytes": 1140
+    },
+    "native/folder/gocryptfs/dragonfly/pilot.py": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/pilot.py.sample",
+      "sha256": "102c8619224614ffb370d8bd5aa94d3eb4733a212d5437a5904e33b75e04d7d4",
+      "bytes": 29647
+    },
+    "native/folder/gocryptfs/dragonfly/process-info.c": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/process-info.c.sample",
+      "sha256": "90cddbac93472fedb896147f82934fae875520965323a87600b176e779471633",
+      "bytes": 2043
+    },
+    "native/folder/gocryptfs/dragonfly/product-target-build-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/product-target-build-recipe.json.sample",
+      "sha256": "566b586e67e3e67797b46fb7c6d64c72d45ae89ca6cf9bedd03363974fa6c065",
+      "bytes": 331
+    },
+    "native/folder/gocryptfs/dragonfly/product-target-existing-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/product-target-existing-recipe.json.sample",
+      "sha256": "e665a5abf26133cac5b9c9dd1051a458f8933986a9082499eea390e38eb65cf1",
+      "bytes": 718
+    },
+    "native/folder/gocryptfs/dragonfly/product-target-pilot-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/product-target-pilot-recipe.json.sample",
+      "sha256": "1244dff22b7494af63c2dfe69440bb3434042f68b11d96f8528029fe6c51fe3c",
+      "bytes": 1237
+    },
+    "native/folder/gocryptfs/dragonfly/recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/recipe.json.sample",
+      "sha256": "87a0958b4190a33c5be122911c4bec3c745b310eead9aa17f4c08f6808861760",
+      "bytes": 796
+    },
+    "native/folder/gocryptfs/dragonfly/recover-parent-pilot.py": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/recover-parent-pilot.py.sample",
+      "sha256": "43f61b490e3dcea8e00fc43b44d07ca99f6906aa474d381157ab39e6a17a3470",
+      "bytes": 7336
+    },
+    "native/folder/gocryptfs/dragonfly/shared-build-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/shared-build-recipe.json.sample",
+      "sha256": "2fac570b671e44851b0cf6b0d8011cc6651a89636bab2d8c8e4118288a8761e5",
+      "bytes": 1001
+    },
+    "native/folder/gocryptfs/dragonfly/stage-pilot.py": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/stage-pilot.py.sample",
+      "sha256": "f8377ef2e168a8099a1d7b17ac4e1bb54e0327bbb19b7f64cdaec81245542938",
+      "bytes": 3315
+    },
+    "native/folder/gocryptfs/dragonfly/time-control.c": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/time-control.c.sample",
+      "sha256": "829822020e964b4b258573ea658f82a558a0ad937af1bbc4b3701bd1f2a4a4de",
+      "bytes": 822
+    },
+    "native/folder/gocryptfs/dragonfly/underlay-close-build-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/underlay-close-build-recipe.json.sample",
+      "sha256": "61a6e062cb1ccc94c767208cdb1241625bc1373eb77d8f94feb0c4f0045b7d1b",
+      "bytes": 291
+    },
+    "native/folder/gocryptfs/dragonfly/underlay-close-pilot-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/underlay-close-pilot-recipe.json.sample",
+      "sha256": "8ad1d8df91ce999e2421db82147953b6ee695d88ea9cd6a74a514d237a3ee211",
+      "bytes": 1171
+    },
+    "native/folder/gocryptfs/dragonfly/write-regression-recipe.json": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/write-regression-recipe.json.sample",
+      "sha256": "9bc1e5e61c33f101670a8efd61ad56d776f4b19c85f3140c3894c2296baaa749",
+      "bytes": 444
+    },
+    "native/folder/gocryptfs/dragonfly/write-regression.py": {
+      "sample": "source/native/folder/gocryptfs/dragonfly/write-regression.py.sample",
+      "sha256": "5b36151e4e7135328d0d0b8bd64989478e083a41ec10c6706d8e08175ccf8ba1",
+      "bytes": 3406
+    },
+    "scripts/build-folder-backends.py": {
+      "sample": "source/scripts/build-folder-backends.py.sample",
+      "sha256": "4530103fc77fa454262afa2b47199ace6523e73c2381b051a2e4a333f21bd2ab",
+      "bytes": 52363
+    }
+  },
+  "restore_active_product": {
+    "crates/lurker-core/src/bsd.rs": "1eefccfabd6e74da8ae0e2a61125d39403598d513f0a072a71e40ae05268963c",
+    "crates/lurker-core/src/folder.rs": "b303bd6b7a3152ffa6cfdf0c3d8f52c01504fee57d74ca358796c25a2b9c9423",
+    "crates/lurker-core/src/folder/dragonfly.rs": null,
+    "crates/lurker-core/src/folder/dragonfly_broker.rs": null,
+    "crates/lurker-core/src/folder/dragonfly_files.rs": null,
+    "crates/lurker-core/src/folder/dragonfly_process.rs": null,
+    "crates/lurker-core/src/folder/dragonfly_process_abi.c": null,
+    "crates/lurker-core/src/folder/dragonfly_user.rs": null,
+    "crates/lurker-core/src/trust.rs": "67687de761177c9e89184164ace3aa38e859597a7adc5c7ee620dea1be8bd8c0",
+    "scripts/build-folder-backends.py": "43c22b5de8e60dfa907f61ad947832940e24fbf6aa2bcca4d26a1e9a6f575290"
+  },
+  "patches": {
+    "integration.patch.sample": "97d4a8097388864bdd03137a3011bbd3dd83be994a7db5d3fbbef152a6bf19a7",
+    "withdrawal-draft.patch.sample": "8d2e386defb5a2114c90bb272dea2bfb0e6cce84a10c5cd1cdba386db2242c2f"
+  },
+  "note": "Samples preserve the last committed experiment. The separate withdrawal draft records uncommitted exclusion edits made after the no-boutique reminder; it is not an implemented or validated product route."
+}

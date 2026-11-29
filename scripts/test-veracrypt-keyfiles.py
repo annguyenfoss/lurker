@@ -55,7 +55,7 @@ def main(argv=None):
         print(json.dumps({"schema": 1, "status": result["status"], "backend": "veracrypt",
                           "authentication": result["authentication"], "counts": result["counts"],
                           "duration_seconds": result["duration_seconds"],
-                          "result": str(suite.root / "result.json"), "diagnostic": result.get("diagnostic")}))
+                          "result": str(suite.report_root / "result.json"), "diagnostic": result.get("diagnostic")}))
         return 0 if result["status"] == "passed" else 1
     except (OSError, ValueError) as error:
         print(json.dumps({"schema": 1, "status": "blocked", "diagnostic": str(error)}))

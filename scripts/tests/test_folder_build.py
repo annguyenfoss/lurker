@@ -82,6 +82,13 @@ class NoticeTests(unittest.TestCase):
 
 
 class PlatformPatchTests(unittest.TestCase):
+    def test_dragonfly_retains_only_platform_and_block_publication_fixes(self):
+        self.assertEqual(BUILD.selected_patches("cryfs", "DragonFly"), [
+            "native/folder/cryfs/fsyncdir.patch",
+            "native/folder/cryfs/dragonfly-platform.patch",
+            "native/folder/cryfs/dragonfly-exclusive-create.patch",
+        ])
+
     def test_mac_fuse_t_patch_preserves_common_durability_and_compiler_fixes(self):
         common = ["native/folder/cryfs/fsyncdir.patch"]
         linux = BUILD.selected_patches("cryfs", "Linux")
@@ -101,7 +108,57 @@ class PlatformPatchTests(unittest.TestCase):
                          ["native/folder/cryfs/fsyncdir.patch"])
 
 
+class DragonFlyModuleTests(unittest.TestCase):
+    def test_unpinned_module_checksum_is_rejected_before_copying(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "go.sum").write_text(
+                f"github.com/hanwen/go-fuse/v2 {BUILD.DRAGONFLY_GO_FUSE_VERSION} h1:expected\n")
+            info = {"Path": "github.com/hanwen/go-fuse/v2",
+                    "Version": BUILD.DRAGONFLY_GO_FUSE_VERSION, "Sum": "h1:changed"}
+            with patch.object(BUILD, "capture", return_value=json.dumps(info)), \
+                    patch.object(BUILD, "run") as run:
+                with self.assertRaisesRegex(RuntimeError, "pinned engine checksum"):
+                    BUILD.dragonfly_go_fuse(root, root, None, {})
+                run.assert_not_called()
+            self.assertFalse((root / "go-fuse").exists())
+
+    def test_modified_module_cache_is_rejected_before_patch_or_replace(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "go.sum").write_text(
+                f"github.com/hanwen/go-fuse/v2 {BUILD.DRAGONFLY_GO_FUSE_VERSION} h1:expected\n")
+            info = {"Path": "github.com/hanwen/go-fuse/v2",
+                    "Version": BUILD.DRAGONFLY_GO_FUSE_VERSION, "Sum": "h1:expected"}
+            with patch.object(BUILD, "capture", return_value=json.dumps(info)), \
+                    patch.object(BUILD, "run", side_effect=subprocess.CalledProcessError(1, ["go", "mod", "verify"])):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    BUILD.dragonfly_go_fuse(root, root, None, {})
+            self.assertFalse((root / "go-fuse").exists())
+            self.assertFalse((root / "dragonfly.mod").exists())
+
+
 class FreeBSDRuntimeTests(unittest.TestCase):
+    def test_static_boost_notice_is_retained_without_a_dynamic_dependency(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = "/usr/local/lib/libboost_filesystem.a"
+            owner = "boost-libs-1.92.0"
+            outputs = {("ldd", str(root / "cryfs")): "libc.so.8 => /usr/lib/libc.so.8",
+                       ("pkg", "which", "-q", archive): owner,
+                       ("pkg", "query", "%n %v %o", owner): "boost-libs 1.92.0 devel/boost-libs",
+                       ("pkg", "query", "%L", owner): "BSL"}
+            with patch.object(BUILD, "capture", side_effect=lambda argv, _: outputs[tuple(argv)]), \
+                    patch.object(BUILD, "FREEBSD_LICENSE_ROOT", root / "licenses"):
+                with self.assertRaisesRegex(RuntimeError, "package license missing"):
+                    BUILD.freebsd_runtime_packages(root / "cryfs", root, root / "notices", static_libraries=[archive])
+                notice = root / "licenses" / owner / "LICENSE"
+                notice.parent.mkdir(parents=True)
+                notice.write_text("Boost Software License")
+                _, packages = BUILD.freebsd_runtime_packages(root / "cryfs", root, root / "notices", static_libraries=[archive])
+                self.assertEqual(packages[0]["libraries"], [archive])
+                self.assertEqual((root / "notices" / owner / "LICENSE").read_text(), notice.read_text())
+
     def test_missing_native_library_or_package_notice_blocks_publication(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

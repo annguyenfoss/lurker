@@ -214,9 +214,11 @@ def payload_files(manifest, system):
     selected = manifest["selected_backends"]
     if not selected or any(system not in STAGE.ALLOW.get(backend, set()) for backend in selected):
         raise ValueError("staged backend selection is outside the native BSD matrix")
+    # pkg packing lists retain literal '$' in generated Java source names.
+    pattern = r"[A-Za-z0-9_./+$-]+" if system in {"FreeBSD", "DragonFly"} else r"[A-Za-z0-9_./+-]+"
     for path, entry in files.items():
-        if not re.fullmatch(r"[A-Za-z0-9_./+-]+", path):
-            raise ValueError("payload name incompatible with BSD packing-list syntax")
+        if not re.fullmatch(pattern, path):
+            raise ValueError("payload name incompatible with BSD packing-list syntax: " + path)
         if path not in PRODUCTS and not path.startswith(("libexec/lurker/", "share/lurker/")):
             raise ValueError("payload path is outside the installed Lurker layout: " + path)
         if path in PRODUCTS and (not entry.get("executable") or "sha256" not in entry):

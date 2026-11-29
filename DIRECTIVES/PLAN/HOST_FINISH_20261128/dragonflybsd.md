@@ -1,5 +1,43 @@
 # Goal: complete the assigned DragonFly BSD filesystem tasks
 
+## Completion — 2026-11-29
+
+The assigned Lurker work is finished in the agreed CLI/helper scope. Final
+installed acceptance passed 120 CLI checks and nine helper cycles; failure
+coverage passed 69 assertions, all three engines passed ordinary reboot with
+five matching hashes each, and scratch/resource cleanup passed. The authoritative
+requirement-by-requirement audit, candidate/reused evidence, retained resources
+and unresolved HAMMER2 OS panic are at the beginning of
+`DRAGONFLY_REMAINING_20261129.md`. Older remaining-task text below is historical.
+GUI, new double-encryption tests, OS repair and global merge/public release are
+outside this host handoff. Custom CryFS allocator/bootstrap stays excluded.
+
+## OS incident scope, corrected 2026-11-29
+
+The user explicitly excludes the observed DragonFly FUSE full-disk OS stall and
+kernel repair from Lurker's scope. It does not make gocryptfs unavailable and is
+not a prerequisite for the remaining ordinary product/backing/device/desktop/
+reboot qualification. The earlier blanket blocked conclusion is withdrawn.
+The latest reassessment is at the beginning of `DRAGONFLY_REMAINING_20261129.md`.
+The incident-only guard introduced by `f7d5f9a` was reversed and validated in
+`45d99d8`; `d9538a3` records the separately identified installed restoration.
+Keep the normal kernel configuration. The no-clustering workaround lost
+acknowledged data and remains rejected. Preserve the failed test as failed;
+excluding the OS repair does not claim a repair or a capacity-test pass.
+Recovery/reboot and continued testing after future failures are authorized.
+Full evidence and recovery records are in
+`DIRECTIVES/INCIDENTS/20261129-dragonflybsd-full-storage/README.md`.
+
+First-release boundary, reaffirmed by the user: use proven upstream/OS
+capabilities and minimal ordinary integration. Do not invent a Lurker kernel
+patch, privileged-memory workaround, FUSE bridge or replacement lifecycle
+framework to manufacture missing support. CryFS publication fix 1 and the
+180-second startup allowance 2 remain; allocator/bootstrap 3 stays excluded.
+An isolated header port or passing prototype is not an exception. Preserve
+unproven experiments as dormant reference material outside current product
+logic, builders, packaging and test discovery. Do not silently mark the
+remaining product tests complete when an eligible prerequisite is missing.
+
 ## 1. Context, already completed work and exact scope
 
 You are an independent Codex instance assigned to **DragonFly BSD** on inventory
@@ -194,14 +232,13 @@ lost ABI001 receipts. Use durable ABI002 inputs and raw observations instead.
    readiness probing and SIGTERM can exit after refused unmount; qualify these
    paths explicitly. Do not infer clean close from process disappearance.
 4. CryFS actual UID1300 failed mlock with EPERM; protected root-only HAMMER2
-   control passed. Keep both identities. Evaluate established native facilities
-   and eligible userspace design; proposed prelocked-key arena/bootstrap and
-   permanent credential drop are source-only, NOT implementation evidence.
-   If selected, prove key memory locking/wipe/lifetime/exhaustion and no-fork
-   assumptions plus confinement/caller-owned I/O and authorized mount before
-   admission. Do not disable mlock or run routine encryption/data I/O as root
-   just to make a control pass. Resolve through verified eligible design or
-   present the precise remaining provider constraint to the user with evidence.
+   control passed. Keep both identities. Assess established native/upstream
+   facilities only. The custom prelocked-key arena/bootstrap is withdrawn and
+   excluded from this session; do not revive it or design a replacement.
+   Do not disable mlock or run routine encryption/data I/O as root just to make
+   a control pass. A usable route must retain upstream key protection,
+   caller-owned I/O and authorized native mounting. Resolve through a proven
+   eligible facility or report the precise remaining constraint with evidence.
 5. Establish actual native Cryptomator FUSE/JVM provider and JDK/runtime/build
    feasibility. Current launcher/builder excludes DragonFly. Another BSD's
    provider is not ABI proof. Build/native-check required existing interfaces,

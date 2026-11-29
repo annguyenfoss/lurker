@@ -1,0 +1,589 @@
+{
+  "schema": 1,
+  "os": "DragonFly",
+  "architecture": "amd64",
+  "uid": 1300,
+  "euid": 1300,
+  "osreldate": 600522,
+  "fuse_version": 318,
+  "types": {
+    "int": 4,
+    "long": 8,
+    "pointer": 8,
+    "mode_t": 2,
+    "size_t": 8,
+    "off_t": 8,
+    "uid_t": 4,
+    "gid_t": 4
+  },
+  "structs": {
+    "stat": {
+      "size": 128,
+      "align": 8,
+      "fields": {
+        "st_ino": {
+          "offset": 0,
+          "size": 8,
+          "api": "long"
+        },
+        "st_mode": {
+          "offset": 16,
+          "size": 2,
+          "api": "int"
+        },
+        "st_nlink": {
+          "offset": 8,
+          "size": 4,
+          "api": "long"
+        },
+        "st_uid": {
+          "offset": 20,
+          "size": 4,
+          "api": "int"
+        },
+        "st_gid": {
+          "offset": 24,
+          "size": 4,
+          "api": "int"
+        },
+        "st_size": {
+          "offset": 80,
+          "size": 8,
+          "api": "long"
+        },
+        "st_atim": {
+          "offset": 32,
+          "size": 16,
+          "api": "timespec"
+        },
+        "st_mtim": {
+          "offset": 48,
+          "size": 16,
+          "api": "timespec"
+        },
+        "st_ctim": {
+          "offset": 64,
+          "size": 16,
+          "api": "timespec"
+        }
+      }
+    },
+    "timespec": {
+      "size": 16,
+      "align": 8,
+      "fields": {
+        "tv_sec": {
+          "offset": 0,
+          "size": 8,
+          "api": "long"
+        },
+        "tv_nsec": {
+          "offset": 8,
+          "size": 8,
+          "api": "long"
+        }
+      }
+    },
+    "statvfs": {
+      "size": 160,
+      "align": 8,
+      "fields": {
+        "f_bsize": {
+          "offset": 0,
+          "size": 8,
+          "api": "long"
+        },
+        "f_frsize": {
+          "offset": 8,
+          "size": 8,
+          "api": "long"
+        },
+        "f_blocks": {
+          "offset": 16,
+          "size": 8,
+          "api": "long"
+        },
+        "f_bfree": {
+          "offset": 24,
+          "size": 8,
+          "api": "long"
+        },
+        "f_bavail": {
+          "offset": 32,
+          "size": 8,
+          "api": "long"
+        },
+        "f_namemax": {
+          "offset": 80,
+          "size": 8,
+          "api": "long"
+        }
+      }
+    },
+    "fuse_file_info": {
+      "size": 64,
+      "align": 8,
+      "fields": {
+        "flags": {
+          "offset": 0,
+          "size": 4,
+          "api": "int"
+        },
+        "fh": {
+          "offset": 16,
+          "size": 8,
+          "api": "long"
+        },
+        "lock_owner": {
+          "offset": 24,
+          "size": 8,
+          "api": "long"
+        }
+      }
+    },
+    "fuse_conn_info": {
+      "size": 128,
+      "align": 8,
+      "fields": {
+        "proto_major": {
+          "offset": 0,
+          "size": 4,
+          "api": "int"
+        },
+        "proto_minor": {
+          "offset": 4,
+          "size": 4,
+          "api": "int"
+        },
+        "max_write": {
+          "offset": 8,
+          "size": 4,
+          "api": "int"
+        },
+        "max_read": {
+          "offset": 12,
+          "size": 4,
+          "api": "int"
+        },
+        "max_readahead": {
+          "offset": 16,
+          "size": 4,
+          "api": "int"
+        },
+        "capable": {
+          "offset": 20,
+          "size": 4,
+          "api": "int"
+        },
+        "want": {
+          "offset": 24,
+          "size": 4,
+          "api": "int"
+        },
+        "max_background": {
+          "offset": 28,
+          "size": 4,
+          "api": "int"
+        },
+        "congestion_threshold": {
+          "offset": 32,
+          "size": 4,
+          "api": "int"
+        },
+        "time_gran": {
+          "offset": 36,
+          "size": 4,
+          "api": "int"
+        }
+      }
+    },
+    "fuse_config": {
+      "size": 520,
+      "align": 8,
+      "fields": {
+        "set_gid": {
+          "offset": 0,
+          "size": 4,
+          "api": "int"
+        },
+        "gid": {
+          "offset": 4,
+          "size": 4,
+          "api": "int"
+        },
+        "set_uid": {
+          "offset": 8,
+          "size": 4,
+          "api": "int"
+        },
+        "uid": {
+          "offset": 12,
+          "size": 4,
+          "api": "int"
+        },
+        "set_mode": {
+          "offset": 16,
+          "size": 4,
+          "api": "int"
+        },
+        "umask": {
+          "offset": 20,
+          "size": 4,
+          "api": "int"
+        },
+        "intr": {
+          "offset": 48,
+          "size": 4,
+          "api": "int"
+        },
+        "intr_signal": {
+          "offset": 52,
+          "size": 4,
+          "api": "int"
+        },
+        "remember": {
+          "offset": 56,
+          "size": 4,
+          "api": "int"
+        },
+        "hard_remove": {
+          "offset": 60,
+          "size": 4,
+          "api": "int"
+        },
+        "use_ino": {
+          "offset": 64,
+          "size": 4,
+          "api": "int"
+        },
+        "readdir_ino": {
+          "offset": 68,
+          "size": 4,
+          "api": "int"
+        },
+        "direct_io": {
+          "offset": 72,
+          "size": 4,
+          "api": "int"
+        },
+        "kernel_cache": {
+          "offset": 76,
+          "size": 4,
+          "api": "int"
+        },
+        "auto_cache": {
+          "offset": 80,
+          "size": 4,
+          "api": "int"
+        },
+        "ac_attr_timeout_set": {
+          "offset": 84,
+          "size": 4,
+          "api": "int"
+        },
+        "nullpath_ok": {
+          "offset": 96,
+          "size": 4,
+          "api": "int"
+        },
+        "no_rofd_flush": {
+          "offset": 124,
+          "size": 4,
+          "api": "int"
+        },
+        "entry_timeout": {
+          "offset": 24,
+          "size": 8,
+          "api": "double"
+        },
+        "negative_timeout": {
+          "offset": 32,
+          "size": 8,
+          "api": "double"
+        },
+        "attr_timeout": {
+          "offset": 40,
+          "size": 8,
+          "api": "double"
+        },
+        "ac_attr_timeout": {
+          "offset": 88,
+          "size": 8,
+          "api": "double"
+        }
+      }
+    },
+    "fuse_args": {
+      "size": 24,
+      "align": 8,
+      "fields": {
+        "argc": {
+          "offset": 0,
+          "size": 4,
+          "api": "int"
+        },
+        "argv": {
+          "offset": 8,
+          "size": 8,
+          "api": "address"
+        },
+        "allocated": {
+          "offset": 16,
+          "size": 4,
+          "api": "int"
+        }
+      }
+    },
+    "fuse_cmdline_opts": {
+      "size": 48,
+      "align": 8,
+      "fields": {
+        "singlethread": {
+          "offset": 0,
+          "size": 4,
+          "api": "int"
+        },
+        "foreground": {
+          "offset": 4,
+          "size": 4,
+          "api": "int"
+        },
+        "debug": {
+          "offset": 8,
+          "size": 4,
+          "api": "int"
+        },
+        "nodefault_subtype": {
+          "offset": 12,
+          "size": 4,
+          "api": "int"
+        },
+        "show_version": {
+          "offset": 24,
+          "size": 4,
+          "api": "int"
+        },
+        "show_help": {
+          "offset": 28,
+          "size": 4,
+          "api": "int"
+        },
+        "clone_fd": {
+          "offset": 32,
+          "size": 4,
+          "api": "int"
+        },
+        "max_idle_threads": {
+          "offset": 36,
+          "size": 4,
+          "api": "int"
+        },
+        "max_threads": {
+          "offset": 40,
+          "size": 4,
+          "api": "int"
+        },
+        "mountpoint": {
+          "offset": 16,
+          "size": 8,
+          "api": "address"
+        }
+      }
+    },
+    "fuse_operations": {
+      "size": 344,
+      "align": 8,
+      "fields": {
+        "getattr": {
+          "offset": 0,
+          "size": 8,
+          "api": "address"
+        },
+        "readlink": {
+          "offset": 8,
+          "size": 8,
+          "api": "address"
+        },
+        "mkdir": {
+          "offset": 24,
+          "size": 8,
+          "api": "address"
+        },
+        "unlink": {
+          "offset": 32,
+          "size": 8,
+          "api": "address"
+        },
+        "rmdir": {
+          "offset": 40,
+          "size": 8,
+          "api": "address"
+        },
+        "symlink": {
+          "offset": 48,
+          "size": 8,
+          "api": "address"
+        },
+        "rename": {
+          "offset": 56,
+          "size": 8,
+          "api": "address"
+        },
+        "chmod": {
+          "offset": 72,
+          "size": 8,
+          "api": "address"
+        },
+        "chown": {
+          "offset": 80,
+          "size": 8,
+          "api": "address"
+        },
+        "truncate": {
+          "offset": 88,
+          "size": 8,
+          "api": "address"
+        },
+        "open": {
+          "offset": 96,
+          "size": 8,
+          "api": "address"
+        },
+        "read": {
+          "offset": 104,
+          "size": 8,
+          "api": "address"
+        },
+        "write": {
+          "offset": 112,
+          "size": 8,
+          "api": "address"
+        },
+        "statfs": {
+          "offset": 120,
+          "size": 8,
+          "api": "address"
+        },
+        "flush": {
+          "offset": 128,
+          "size": 8,
+          "api": "address"
+        },
+        "release": {
+          "offset": 136,
+          "size": 8,
+          "api": "address"
+        },
+        "fsync": {
+          "offset": 144,
+          "size": 8,
+          "api": "address"
+        },
+        "setxattr": {
+          "offset": 152,
+          "size": 8,
+          "api": "address"
+        },
+        "getxattr": {
+          "offset": 160,
+          "size": 8,
+          "api": "address"
+        },
+        "listxattr": {
+          "offset": 168,
+          "size": 8,
+          "api": "address"
+        },
+        "removexattr": {
+          "offset": 176,
+          "size": 8,
+          "api": "address"
+        },
+        "opendir": {
+          "offset": 184,
+          "size": 8,
+          "api": "address"
+        },
+        "readdir": {
+          "offset": 192,
+          "size": 8,
+          "api": "address"
+        },
+        "releasedir": {
+          "offset": 200,
+          "size": 8,
+          "api": "address"
+        },
+        "fsyncdir": {
+          "offset": 208,
+          "size": 8,
+          "api": "address"
+        },
+        "init": {
+          "offset": 216,
+          "size": 8,
+          "api": "address"
+        },
+        "destroy": {
+          "offset": 224,
+          "size": 8,
+          "api": "address"
+        },
+        "access": {
+          "offset": 232,
+          "size": 8,
+          "api": "address"
+        },
+        "create": {
+          "offset": 240,
+          "size": 8,
+          "api": "address"
+        },
+        "utimens": {
+          "offset": 256,
+          "size": 8,
+          "api": "address"
+        }
+      }
+    }
+  },
+  "constants": {
+    "fcntl_h": {
+      "O_RDONLY": 0,
+      "O_WRONLY": 1,
+      "O_RDWR": 2,
+      "O_APPEND": 8,
+      "O_CREAT": 512,
+      "O_TRUNC": 1024,
+      "O_EXCL": 2048,
+      "O_SYNC": 128,
+      "O_DSYNC": 128
+    },
+    "errno_h": {
+      "E2BIG": 7,
+      "EACCES": 13,
+      "EBADF": 9,
+      "EBUSY": 16,
+      "EPERM": 1,
+      "EEXIST": 17,
+      "EINVAL": 22,
+      "EIO": 5,
+      "EISDIR": 21,
+      "ENAMETOOLONG": 63,
+      "ENODATA": 87,
+      "ENOENT": 2,
+      "ENOLCK": 77,
+      "ENOMEM": 12,
+      "ENOSYS": 78,
+      "ENOTDIR": 20,
+      "ENOTEMPTY": 66,
+      "ENOTSUP": 45,
+      "ERANGE": 34,
+      "EROFS": 30
+    },
+    "stat_h": {
+      "UTIME_NOW": -1,
+      "UTIME_OMIT": -2
+    }
+  }
+}

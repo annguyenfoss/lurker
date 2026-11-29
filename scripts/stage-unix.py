@@ -23,8 +23,8 @@ SUPPORTED = {"Linux", "FreeBSD", "DragonFly", "NetBSD", "OpenBSD"}
 ALLOW = {
     "luks": {"Linux"}, "luks1": {"Linux", "DragonFly"},
     "veracrypt": {"Linux", "FreeBSD", "DragonFly", "OpenBSD"},
-    "gocryptfs": {"Linux", "FreeBSD"}, "cryfs": {"Linux", "FreeBSD", "NetBSD", "OpenBSD"},
-    "cryptomator": {"Linux", "FreeBSD"}, "geli": {"FreeBSD"}, "pefs": {"FreeBSD"},
+    "gocryptfs": {"Linux", "FreeBSD", "DragonFly"}, "cryfs": {"Linux", "FreeBSD", "DragonFly", "NetBSD", "OpenBSD"},
+    "cryptomator": {"Linux", "FreeBSD", "DragonFly"}, "geli": {"FreeBSD"}, "pefs": {"FreeBSD"},
     "cgd": {"NetBSD"}, "softraid": {"OpenBSD"}, "raid1c": {"OpenBSD"},
 }
 ARTIFACTS = {"veracrypt-create": "veracrypt", "veracrypt-userspace": "veracrypt",
@@ -52,7 +52,8 @@ TOOLS = {
     "OpenBSD": {"softraid": ["bioctl", "vnconfig", "disklabel", "newfs", "mount", "umount"],
                 "raid1c": ["bioctl", "vnconfig", "disklabel", "newfs", "mount", "umount"],
                 "cryfs": ["umount"]},
-    "DragonFly": {"luks1": ["cryptsetup", "vnconfig", "dmsetup", "kldload", "newfs", "mount", "umount"],
+    "DragonFly": {"gocryptfs": ["kldload"], "cryfs": ["kldload"], "cryptomator": ["kldload"],
+                  "luks1": ["cryptsetup", "vnconfig", "dmsetup", "kldload", "newfs", "mount", "umount"],
                   "veracrypt": ["vnconfig", "dmsetup", "kldload", "fstyp", "newfs_hammer2",
                                 "newfs_msdos", "mount_msdos", "umount"]},
 }
@@ -60,6 +61,13 @@ TOOLS = {
 
 def fail(message):
     raise ValueError(message)
+
+
+def backend_entries(kind):
+    names = ENTRY[kind]
+    if platform.system() == "DragonFly" and kind in {"gocryptfs", "cryfs", "cryptomator"}:
+        names = names + ["lurker-dragonfly-native"]
+    return names
 
 
 def digest(path):
@@ -226,7 +234,7 @@ def verify_platform(manifest):
         if not isinstance(target, dict):
             fail("native artifact target metadata is invalid")
         if "GOOS" in target:
-            system = {"linux": "Linux", "freebsd": "FreeBSD", "darwin": "Darwin"}.get(target["GOOS"])
+            system = {"linux": "Linux", "freebsd": "FreeBSD", "dragonfly": "DragonFly", "darwin": "Darwin"}.get(target["GOOS"])
             machine = target.get("GOARCH")
         else:
             system, machine = target.get("os"), target.get("machine")
@@ -333,9 +341,35 @@ def verify_folder_patches(kind, manifest, source):
     paths = source.constant("scripts/build-folder-backends.py", "PATCHES").get(kind, [])
     platform_patches = source.constant("scripts/build-folder-backends.py", "PLATFORM_PATCHES")
     paths = paths + platform_patches.get(platform.system(), {}).get(kind, [])
+    if platform.system() == "DragonFly" and kind == "gocryptfs":
+        paths = paths + [source.constant("scripts/build-folder-backends.py", "DRAGONFLY_GO_FUSE_PATCH")]
     expected = {name: hashlib.sha256(source.read(name)).hexdigest() for name in paths}
     if manifest.get("patches", {}) != expected:
         fail("folder artifact patch provenance differs from exact source: " + kind)
+
+
+def verify_dragonfly_folder_tool(root, manifest, source):
+    binding = "native/folder/gocryptfs/dragonfly/native.c"
+    tool = manifest.get("native_mount_adapter", {})
+    if (tool.get("name") != "lurker-dragonfly-native" or tool.get("source") != binding
+            or tool.get("source_sha256") != hashlib.sha256(source.read(binding)).hexdigest()
+            or tool.get("sha256") != digest(root / "lurker-dragonfly-native")):
+        fail("DragonFly native mount tool provenance differs from source/artifact")
+
+
+def verify_dragonfly_cryfs(root, manifest, source):
+    verify_dragonfly_folder_tool(root, manifest, source)
+    if manifest.get("runtime") != {"privilege": "root", "source_kind": "directory", "allocator": "upstream"}:
+        fail("DragonFly CryFS requires root execution with the upstream allocator")
+
+
+def verify_dragonfly_gocryptfs(root, manifest, source):
+    verify_dragonfly_folder_tool(root, manifest, source)
+    module = manifest.get("go_fuse_module", {})
+    if (module.get("path") != "github.com/hanwen/go-fuse/v2"
+            or module.get("version") != source.constant("scripts/build-folder-backends.py", "DRAGONFLY_GO_FUSE_VERSION")
+            or not re.fullmatch(r"h1:[A-Za-z0-9+/]{43}=", module.get("sum", ""))):
+        fail("DragonFly Go-FUSE module provenance is missing or stale")
 
 
 
@@ -387,7 +421,7 @@ def verify_cryptomator_sources(root, source):
             fail("Cryptomator helper source differs from exact Lurker commit: " + name)
 
 
-def verify_cryptomator_dependencies(root, lock):
+def verify_cryptomator_dependencies(root, lock, derived=None):
     modules = root / "mods"
     helper = "lurker-cryptomator-1.0.0.jar"
     if not (modules / helper).is_file():
@@ -395,8 +429,63 @@ def verify_cryptomator_dependencies(root, lock):
     if any(path.is_symlink() or not path.is_file() or path.suffix != ".jar" for path in modules.iterdir()):
         fail("Cryptomator module path contains unreviewed entries")
     dependencies = {path.name: digest(path) for path in modules.iterdir() if path.name != helper}
-    if dependencies != lock["sha256"]:
+    expected = dict(lock["sha256"])
+    if derived is not None:
+        for name in ("jfuse-api-0.7.3.jar", "fuse-nio-adapter-5.1.0.jar", "jfuse-dragonfly-0.7.3.jar"):
+            expected[name] = derived[name]
+    if dependencies != expected:
         fail("Cryptomator runtime dependencies differ from source lock")
+
+
+def verify_dragonfly_cryptomator(root, manifest, source, lock):
+    verify_dragonfly_folder_tool(root, manifest, source)
+    proof = manifest.get("dragonfly")
+    jars = {"jfuse-api-0.7.3.jar", "jfuse-dragonfly-0.7.3.jar", "fuse-nio-adapter-5.1.0.jar", "lurker-cryptomator-1.0.0.jar"}
+    if not isinstance(proof, dict) or not isinstance(proof.get("jars"), dict) or set(proof["jars"]) != jars:
+        fail("DragonFly Cryptomator derived module inventory differs")
+    if manifest.get("mount") != source.constant("scripts/build-cryptomator.py", "MOUNT_PROFILES")["DragonFly"] or not proof.get("jextract"):
+        fail("DragonFly Cryptomator native provider/generator provenance is missing")
+    for name, expected in proof["jars"].items():
+        if digest(root / "mods" / name) != expected:
+            fail("DragonFly Cryptomator derived module differs: " + name)
+    prefix = "native/folder/cryptomator/dragonfly/"
+    expected_inputs = source.constant(prefix + "prepare.py", "INPUTS")
+    if proof.get("sources") != {n: {"artifact": a, "sha256": h} for n, (a, h) in expected_inputs.items()}:
+        fail("DragonFly Cryptomator upstream source pins differ")
+    for name, (_, expected) in expected_inputs.items():
+        if digest(root / "source/upstream" / name) != expected:
+            fail("DragonFly Cryptomator source archive differs: " + name)
+    for name in ("jfuse-api-0.7.3.jar", "fuse-nio-adapter-5.1.0.jar"):
+        if digest(root / "source/base-jars" / name) != lock["sha256"][name]:
+            fail("DragonFly Cryptomator original dependency differs: " + name)
+    crypto = {name: lock["sha256"][name] for name in ("cryptofs-2.8.0.jar", "cryptolib-2.2.0.jar", "siv-mode-1.5.2.jar")}
+    if proof.get("crypto_unchanged") != crypto or any(digest(root / "mods" / n) != h for n, h in crypto.items()):
+        fail("DragonFly Cryptomator changed a locked crypto library")
+    names = {n.removeprefix(prefix) for n in source.files(prefix)}
+    packaged = root / "source/dragonfly"
+    actual = {str(p.relative_to(packaged)) for p in packaged.rglob("*") if p.is_file() or p.is_symlink()}
+    if actual != names:
+        fail("DragonFly Cryptomator integration source inventory differs")
+    for name in names:
+        p = packaged / name
+        if p.is_symlink() or digest(p) != hashlib.sha256(source.read(prefix + name)).hexdigest():
+            fail("DragonFly Cryptomator integration source differs: " + name)
+    generated = proof.get("generated")
+    if not isinstance(generated, dict) or not generated:
+        fail("DragonFly Cryptomator native header bindings are missing")
+    for name, expected in generated.items():
+        if not name.startswith("org/cryptomator/jfuse/dragonfly/extr/") or ".." in Path(name).parts or not name.endswith(".java"):
+            fail("Unsafe DragonFly generated binding path")
+        p = root / "source/dragonfly-generated/platform-source" / name
+        if p.is_symlink() or digest(p) != expected:
+            fail("DragonFly Cryptomator native binding differs: " + name)
+    for packaged_name, original in [("JFUSE-LGPL-3.0.txt", prefix + "LGPL-3.0.txt"), ("JFUSE-GPL-3.0.txt", "LICENSE")]:
+        if digest(root / "licenses" / packaged_name) != hashlib.sha256(source.read(original)).hexdigest():
+            fail("DragonFly jFUSE license text differs")
+    if digest(root / "source/lurker-dragonfly-native.c") != hashlib.sha256(source.read("native/folder/gocryptfs/dragonfly/native.c")).hexdigest():
+        fail("DragonFly Cryptomator native mount source differs")
+    return proof["jars"]
+
 
 
 def verify_freebsd_cryptomator(root, manifest, source, lock):
@@ -715,7 +804,7 @@ def verify_linux_crypto_contract(root, source, pin, archives):
 def validate_backend(kind, directory, source):
     root = safe_root(directory)
     list(entries(root))
-    for name in ENTRY[kind]:
+    for name in backend_entries(kind):
         require_executable(root / name)
         if kind != "cryptomator" and magic(root / name) != b"\x7fELF":
             fail("backend entry point is not a native ELF executable: " + name)
@@ -728,6 +817,10 @@ def validate_backend(kind, directory, source):
         if manifest.get("revision") != pin[1] or manifest.get("source") != pin[0] or digest(root / kind) != manifest.get("sha256"):
             fail("folder artifact source/binary differs from its pinned build manifest")
         verify_folder_patches(kind, manifest, source)
+        if kind == "gocryptfs" and platform.system() == "DragonFly":
+            verify_dragonfly_gocryptfs(root, manifest, source)
+        if kind == "cryfs" and platform.system() == "DragonFly":
+            verify_dragonfly_cryfs(root, manifest, source)
         if kind == "cryfs" and platform.system() == "NetBSD":
             verify_netbsd_cryfs(root, manifest)
         if kind == "cryfs" and platform.system() == "OpenBSD":
@@ -750,8 +843,12 @@ def validate_backend(kind, directory, source):
         if platform.system() == "FreeBSD":
             verify_freebsd_cryptomator(root, manifest, source, lock)
         else:
-            verify_cryptomator_dependencies(root, lock)
-            verify_cryptomator_patches(root, manifest, source, lock)
+            derived = verify_dragonfly_cryptomator(root, manifest, source, lock) if platform.system() == "DragonFly" else None
+            verify_cryptomator_dependencies(root, lock, derived)
+            if platform.system() == "Linux":
+                verify_cryptomator_patches(root, manifest, source, lock)
+            elif manifest.get("linux_patches") is not None:
+                fail("Cryptomator contains patches for another platform")
         if not list((root / "mods").glob("*.jar")) or not (root / "runtime/lib").is_dir():
             fail("Cryptomator private Java runtime/modules are incomplete")
     elif kind == "veracrypt-dragonfly":
@@ -1160,7 +1257,7 @@ def record(args):
             require_executable(root / name)
         files = {name: {"sha256": digest(root / name)} for name in required}
     else:
-        for name in ENTRY[args.kind]:
+        for name in backend_entries(args.kind):
             require_executable(root / name)
         files = file_manifest(root, exclude=("artifact-manifest.json",))
     manifest = {"schema": 1, "source_commit": source.commit, "backend": args.kind,
@@ -1301,6 +1398,11 @@ def stage(args):
         verify_files(prefix / "bin", {name: provenance["files"][name] for name in required})
         (share / "provenance/rust-binaries.json").write_text(json.dumps(provenance, indent=2) + "\n")
         (share / "licenses/LURKER-LICENSE").write_bytes(source.read("LICENSE"))
+        if args.desktop:
+            fonts = share / "licenses/fonts"
+            fonts.mkdir()
+            for name in ("InterTight-OFL.txt", "JetBrainsMono-OFL.txt", "README.md"):
+                (fonts / name).write_bytes(source.read("apps/lurker-desktop/ui/fonts/" + name))
         if system == "FreeBSD":
             stage_freebsd_host_setup(prefix, source)
         if "rust_notices" in provenance:
@@ -1315,8 +1417,12 @@ def stage(args):
         for kind, directory in artifacts.items():
             snapshot = input_snapshots[kind]
             def copied_file(name, target):
-                shutil.copyfile(directory / name, target)
                 expected = snapshot[name].get("sha256")
+                if target.exists():
+                    if not expected or digest(target) != expected:
+                        fail("selected backends disagree on shared payload: " + str(target.relative_to(prefix)))
+                else:
+                    shutil.copyfile(directory / name, target)
                 if not expected or digest(target) != expected:
                     fail("input changed during staging: " + name)
             def copied_tree(name, target):
@@ -1327,8 +1433,11 @@ def stage(args):
                 verify_files(target, expected)
             if kind == "cryptomator":
                 copied_tree("", private / "cryptomator")
+                if platform.system() == "DragonFly":
+                    copied_file("lurker-dragonfly-native", private / "lurker-dragonfly-native")
+                    (private / "lurker-dragonfly-native").chmod(0o755)
             elif kind in {"gocryptfs", "cryfs", "veracrypt-create", "veracrypt-dragonfly"}:
-                for name in ENTRY[kind]:
+                for name in backend_entries(kind):
                     copied_file(name, private / name)
                     (private / name).chmod(0o755)
                 metadata = {"veracrypt-create": "creator-source.json",
@@ -1343,7 +1452,7 @@ def stage(args):
                     copied_file("private-libraries.json", private / "private-libraries.json")
                     copied_file("private-libraries.json", share / "provenance/veracrypt-create-libraries.json")
             else:
-                for name in ENTRY[kind]:
+                for name in backend_entries(kind):
                     copied_file(name, private / name)
                     (private / name).chmod(0o755)
                 if (directory / "lib").is_dir():
@@ -1391,10 +1500,13 @@ def stage(args):
                             + ("mount_fusefs)" if system == "FreeBSD" else "fusermount)")])
                            if "cryfs" in selected else [])
                         + (["gocryptfs requires FUSE; Linux accepts fusermount3 or fusermount, FreeBSD uses mount_fusefs"] if "gocryptfs" in selected else [])
+                        + (["DragonFly gocryptfs requires native FUSE with /dev/fuse; mount/close use administrator authorization while encryption and file I/O run as the invoking account"] if system == "DragonFly" and "gocryptfs" in selected else [])
                         + (["FreeBSD login-user FUSE directory mounts require vfs.usermount=1"]
                            if system == "FreeBSD" and selected & {"gocryptfs", "cryfs", "cryptomator"} else [])
                         + ((["Cryptomator requires the separately installed native FUSE3 library, fusefs module and /dev/fuse access; Java is private"]
-                            if system == "FreeBSD" else ["Cryptomator's qualified Linux adapter requires libfuse3 and fusermount3"])
+                            if system == "FreeBSD" else
+                            ["Cryptomator requires the separately installed native libfuse2, fuse module and administrator-authorized mount/close; Java is private"]
+                            if system == "DragonFly" else ["Cryptomator's qualified Linux adapter requires libfuse3 and fusermount3"])
                            if "cryptomator" in selected else [])
                         + (["VeraCrypt userspace requires host FUSE/fusermount3 and a separately installed protocol-5 lurker-fs filesystem driver"] if "veracrypt-userspace" in artifacts else [])
                         + (["VeraCrypt's creator requires the declared native host FUSE userspace ABI; FUSE libraries remain external prerequisites"]

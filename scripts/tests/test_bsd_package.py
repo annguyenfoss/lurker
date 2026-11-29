@@ -110,3 +110,16 @@ class PackagePayloadTests(unittest.TestCase):
             (lib / "libX11.so.1").write_bytes(b"\0" * 4096)
             with patch.dict(BSD.PREFIXES, {"FreeBSD": directory}), self.assertRaisesRegex(ValueError, "not ELF"):
                 BSD.find_display_libraries("FreeBSD")
+
+    def test_pkg_retains_jextract_names_without_allowing_plist_directives(self):
+        executable = self.manifest["files"]["bin/lurker"]
+        files = {"bin/lurker": executable, "bin/lurker-helper": executable}
+        name = "libexec/lurker/backends/cryptomator/source/fuse_h$shared.java"
+        files[name] = {"sha256": "0" * 64, "executable": False}
+        manifest = {"selected_backends": ["cryptomator"], "files": files}
+        self.assertIn(name, BSD.payload_files(manifest, "DragonFly"))
+        for unsafe in [name + "\n@exec command", name + "@exec"]:
+            files[unsafe] = files[name]
+            with self.assertRaisesRegex(ValueError, "packing-list"):
+                BSD.payload_files(manifest, "DragonFly")
+            del files[unsafe]

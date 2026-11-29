@@ -19,6 +19,7 @@ import pty
 import pwd
 import re
 import select
+import shutil
 import signal
 import sqlite3
 import subprocess
@@ -81,10 +82,17 @@ def stop_owned_child(pid):
     return os.waitpid(pid, 0)[1]
 
 
+def private_text(path, text):
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, "w") as stream:
+        stream.write(text)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
 def atomic_json(path, value):
     temp = path.with_name(path.name + ".tmp")
-    temp.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
-    os.chmod(temp, 0o600)
+    private_text(temp, json.dumps(value, indent=2, ensure_ascii=False) + "\n")
     os.replace(temp, path)
 
 
@@ -94,6 +102,17 @@ def file_hash(path):
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def administrator_executable(path):
+    path = Path(path).resolve(strict=True)
+    if not path.is_file() or not os.access(path, os.X_OK):
+        raise ValueError("Native authorization requires an executable: " + str(path))
+    for entry in [path, *path.parents]:
+        metadata = entry.stat()
+        if metadata.st_uid != 0 or metadata.st_mode & 0o022:
+            raise ValueError("Native authorization requires administrator-owned paths: " + str(entry))
+    return path
 
 
 def validate_full_storage(parser, options):
@@ -378,8 +397,7 @@ def terminal(args, password, timeout, log):
             except (ProcessLookupError, ChildProcessError):
                 pass
         os.close(master)
-        log.write_text(redact(bytes(transcript), [password]))
-        os.chmod(log, 0o600)
+        private_text(log, redact(bytes(transcript), [password]))
 
 
 class Suite:
@@ -389,12 +407,18 @@ class Suite:
         if not parent.is_dir():
             raise ValueError("--root must name an existing parent directory")
         self.root = Path(tempfile.mkdtemp(prefix="lurker-conformance-", dir=parent))
-        self.logs = self.root / "logs"
+        self.report_root = self.root
+        if getattr(options, "report_root", None):
+            self.report_root = Path(tempfile.mkdtemp(prefix="lurker-reports-", dir=options.report_root))
+        self.logs = self.report_root / "logs"
         self.logs.mkdir(mode=0o700)
         self.source = self.root / ("vault 密碼 with spaces" if options.backend in DIRECTORIES else "vault 密碼 with spaces.img")
-        self.mountpoint = self.root / "mount with spaces"
+        self.mount_root = self.root
+        if options.mount_root:
+            self.mount_root = Path(tempfile.mkdtemp(prefix="lurker-mounts-", dir=options.mount_root))
+        self.mountpoint = self.mount_root / "mount with spaces"
         self.mountpoint.mkdir(mode=0o700)
-        self.other_mount = self.root / "duplicate mount"
+        self.other_mount = self.mount_root / "duplicate mount"
         self.other_mount.mkdir(mode=0o700)
         self.password = "  Lurker 密碼 " + os.urandom(18).hex() + "  "
         self.wrong = "  Incorrect " + os.urandom(18).hex() + "  "
@@ -408,19 +432,23 @@ class Suite:
                        "architecture": platform.machine(), "binary": str(options.binary),
                        "binary_sha256": file_hash(options.binary), "source_commit": options.commit,
                        "root": str(self.root), "privilege_route": "unprivileged" if options.unprivileged else "native",
+                       "mount_root": str(self.mount_root), "report_root": str(self.report_root),
+                       "native_folder_authorization": options.native_folder_authorization,
                        "started": time.time(), "cases": [],
                        "limitations": ["No VM shutdown/fault injection, dependency audit, keyfile, full-home or desktop qualification in this suite"]}
-        atomic_json(self.root / "owner.json", {"schema": SCHEMA, "pid": os.getpid(), "uid": os.geteuid(), "created": time.time()})
+        atomic_json(self.report_root / "owner.json", {"schema": SCHEMA, "pid": os.getpid(), "uid": os.geteuid(), "created": time.time()})
         self.save()
 
     def save(self):
-        atomic_json(self.root / "result.json", self.result)
+        atomic_json(self.report_root / "result.json", self.result)
 
     def args(self, action, *operands):
         kind = "auto" if self.options.auto_detect and action in {"mount", "unmount"} else self.options.backend
         args = [str(self.options.binary), "--color=never", action, "--type", kind]
         if self.options.unprivileged:
             args.append("--unprivileged")
+        if self.options.native_folder_authorization and (action != "create" or self.options.backend == "cryfs"):
+            args = [str(self.options.native_folder_sudo), "-n", "--", *args]
         return args + list(map(str, operands))
 
     def cli(self, args, expected=True, password=None):
@@ -635,7 +663,9 @@ class Suite:
         self.verify()
 
     def aliased_duplicate(self):
-        alias = self.root / "source alias"
+        # Directory backing filesystems such as exFAT need not support symlinks.
+        # The alias control belongs on the ordinary plaintext fixture filesystem.
+        alias = (self.mount_root if self.source.is_dir() else self.root) / "source alias"
         if self.source.is_dir():
             alias.symlink_to(self.source, target_is_directory=True)
         else:
@@ -896,7 +926,13 @@ def parse_args(argv=None):
                         help="Select the DragonFly VeraCrypt create profile. FAT32 tests synced ASCII files.")
     parser.add_argument("--native-dismount", action="store_true",
                         help="Exercise recovery after a native unmount of the owned DragonFly VeraCrypt fixture")
+    parser.add_argument("--native-folder-authorization", action="store_true",
+                        help="Authorize native DragonFly directory operations with sudo -n; Go/Cryptomator create and all payload I/O stay in the login session")
     parser.add_argument("--root", default="/tmp", help="Existing parent; a new private child is always allocated")
+    parser.add_argument("--report-root", type=Path,
+                        help="Separate existing parent for reports/logs, outside the filesystem being exhausted")
+    parser.add_argument("--mount-root", type=Path,
+                        help="Separate existing parent for owned directory mountpoints/aliases when testing a backing filesystem")
     parser.add_argument("--size-gb", default="0.25")
     parser.add_argument("--timeout", type=float, default=240)
     parser.add_argument("--commit", help="Source SHA supplied by the verified build coordinator")
@@ -911,6 +947,14 @@ def parse_args(argv=None):
     parser.add_argument("--full-storage", action="store_true",
                         help="Run the bounded ENOSPC and recovery workload on a new file container")
     options = parser.parse_args(argv)
+    if options.report_root:
+        options.report_root = options.report_root.resolve()
+        if not options.report_root.is_dir():
+            parser.error("--report-root requires an existing report parent")
+    if options.mount_root:
+        options.mount_root = options.mount_root.resolve()
+        if options.backend not in DIRECTORIES or not options.mount_root.is_dir():
+            parser.error("--mount-root requires a directory backend and an existing mountpoint parent")
     if (options.filesystem or options.native_dismount) and not (
             platform.system() == "DragonFly" and options.backend == "veracrypt" and not options.unprivileged):
         parser.error("--filesystem and --native-dismount require native DragonFly VeraCrypt")
@@ -924,6 +968,17 @@ def parse_args(argv=None):
     options.binary = options.binary.resolve()
     if not options.binary.is_file() or not os.access(options.binary, os.X_OK):
         parser.error("--binary must name an existing executable artifact")
+    if options.native_folder_authorization:
+        if platform.system() != "DragonFly" or options.backend not in {"gocryptfs", "cryfs", "cryptomator"} or os.geteuid() == 0:
+            parser.error("--native-folder-authorization requires DragonFly directory tests as the login user")
+        try:
+            options.binary = administrator_executable(options.binary)
+            sudo = shutil.which("sudo", path="/usr/local/bin:/usr/bin:/bin")
+            if not sudo:
+                raise ValueError("sudo is required for the selected native folder test route")
+            options.native_folder_sudo = administrator_executable(sudo)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
     if options.payload:
         options.payload = options.payload.resolve()
         if not options.payload.is_dir():
@@ -956,7 +1011,7 @@ def main(argv=None):
         result = suite.run_full_storage() if suite.options.full_storage else suite.run()
         print(json.dumps({"schema": SCHEMA, "status": result["status"], "backend": result["backend"],
                           "counts": result["counts"], "duration_seconds": result["duration_seconds"],
-                          "result": str(suite.root / "result.json"), "diagnostic": result.get("diagnostic")}))
+                          "result": str(suite.report_root / "result.json"), "diagnostic": result.get("diagnostic")}))
         return 0 if result["status"] == "passed" else 1
     except (OSError, ValueError) as error:
         print(json.dumps({"schema": SCHEMA, "status": "blocked", "diagnostic": str(error)}))

@@ -77,6 +77,77 @@ class RemoteRunnerTests(unittest.TestCase):
             self.assertLessEqual(len(result["diagnostic"].encode()), 8192)
             self.assertIn("1 failed", result["diagnostic"])
 
+    def test_storage_timeout_and_cancel_retain_live_child_without_signals(self):
+        for cancel in (False, True):
+            with self.subTest(cancel=cancel), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                release = root / "release"
+                if cancel:
+                    (root / "cancel").touch()
+                code = "from pathlib import Path;import time\np=Path('release')\nfor _ in range(1000):\n if p.exists():break\n time.sleep(.01)\n"
+                stage = {"name": "storage", "timeout": 0.1, "preserve_on_timeout": True,
+                         "commands": [[sys.executable, "-c", code], ["must-not-run"]]}
+                children = []
+                original_popen = subprocess.Popen
+
+                def launch(*args, **kwargs):
+                    child = original_popen(*args, **kwargs)
+                    if kwargs.get("start_new_session"):
+                        children.append(child)
+                    return child
+
+                try:
+                    with mock.patch.object(runner.subprocess, "Popen", side_effect=launch), \
+                         mock.patch.object(runner.os, "killpg") as kill:
+                        result = runner.execute(stage, root, root, os.environ.copy())
+                    self.assertEqual("cancelled" if cancel else "timeout", result["status"])
+                    self.assertIsNone(result["exit_code"])
+                    self.assertFalse(result["termination_attempted"])
+                    self.assertEqual(result["retained_process"]["pid"], children[0].pid)
+                    self.assertTrue(result["retained_process"]["signature"])
+                    self.assertIsNone(children[0].poll())
+                    self.assertEqual(1, len(children))
+                    self.assertTrue(result["log_hash_is_snapshot"])
+                    kill.assert_not_called()
+                finally:
+                    release.touch()
+                    for child in children:
+                        self.assertEqual(0, child.wait(timeout=5))
+
+    def test_retained_storage_operation_keeps_host_lock_and_stops_job(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            job = root / "runs/job"
+            source = job / "source"
+            source.mkdir(parents=True)
+            (root / "cache").mkdir()
+            spec = {"job_id": "job", "run_id": "run", "commit": "a" * 40,
+                    "host": {"os": runner.platform.system(), "arch": runner.platform.machine()},
+                    "suite": "storage", "minimum_free_bytes": 1,
+                    "stages": [{"name": "storage", "commands": [["owned-storage"]]},
+                               {"name": "dependent", "commands": [["must-not-run"]]}]}
+            (job / "spec.json").write_text(json.dumps(spec))
+            (job / "source-manifest.json").write_text(json.dumps({"files": {}}))
+            retained = {"name": "storage", "status": "timeout", "exit_code": None,
+                        "retained_process": {"pid": 12345, "signature": "owned fixture"}}
+            with mock.patch.object(runner, "selected_environment", return_value=(os.environ.copy(), {}, root / "cache")), \
+                 mock.patch.object(runner, "execute", return_value=retained) as execute:
+                self.assertEqual(1, runner.run_job(job))
+            execute.assert_called_once()
+            result = json.loads((job / "result.json").read_text())
+            self.assertEqual("failed", result["status"])
+            self.assertEqual("storage", result["failing_stage"])
+            self.assertEqual(json.loads((root / "active-job/owner.json").read_text())["job"], str(job))
+
+    def test_termination_waits_are_bounded_if_native_child_cannot_exit(self):
+        process = mock.Mock(pid=12345)
+        process.poll.return_value = None
+        process.wait.side_effect = subprocess.TimeoutExpired("owned fixture", 5)
+        with mock.patch.object(runner.os, "killpg") as kill:
+            runner.terminate_group(process)
+        self.assertEqual(process.wait.call_args_list, [mock.call(timeout=5), mock.call(timeout=5)])
+        self.assertEqual(kill.call_count, 2)
+
     def test_required_block_stops_dependent_commands_and_prevents_restart(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -115,6 +186,9 @@ class RemoteRunnerTests(unittest.TestCase):
                       {"name": "test", "skip": "no", "blocked": "yes"}]:
             with self.assertRaises(ValueError):
                 coordinator.validate_spec({"stages": [stage]})
+        with self.assertRaisesRegex(ValueError, "preserve_on_timeout"):
+            coordinator.validate_spec({"stages": [{"name": "storage", "commands": [["true"]],
+                                                   "preserve_on_timeout": "true"}]})
 
     def test_missing_runner_is_incomplete_not_running_or_passed(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -16,21 +16,36 @@ Follow the support and acceptance rules in `CODEBASE.md`.
 | Apple Encrypted Disk Image | ✅ | — | — | — | — | — | — |
 | APFS Encrypted | 🟦 | — | — | — | — | — | — |
 | LUKS2 | 🟦 | ✅ | 🟦 | 🟦 | — | 🟦 | 🟦 |
-| VeraCrypt | ✅ | ✅ | ✅ | 🟦 | 🟦 | 🟦 | ✅ |
-| CryFS stable 1.x | ✅ | ✅ | 🟦 | — | 🟦 | 🟦 | 🟦 |
-| gocryptfs | ✅ | ✅ | ✅ | — | 🟦 | 🟦 | 🟦 |
+| VeraCrypt | ✅ | ✅ | ✅ | ✅ | 🟦 | 🟦 | ✅ |
+| CryFS stable 1.x | ✅ | ✅ | 🟦 | ✅ | 🟦 | 🟦 | 🟦 |
+| gocryptfs | ✅ | ✅ | ✅ | ✅ | 🟦 | 🟦 | 🟦 |
 | GELI | — | — | ✅ | — | — | — | — |
 | CGD | — | — | — | — | — | ✅ | — |
 | softraid CRYPTO | — | — | — | — | — | — | ✅ |
 | softraid RAID1C | — | — | — | — | — | — | ✅ |
 | PEFS | — | — | ✅ | — | — | — | — |
-| Cryptomator | ✅ | ✅ | 🟦 | — | 🟦 | 🟦 | 🟦 |
+| Cryptomator | ✅ | ✅ | 🟦 | ✅ | 🟦 | 🟦 | 🟦 |
 | LUKS1 | 🟦 | ✅ | 🟦 | ✅ | — | 🟦 | 🟦 |
 | securefs | 🟦 | 🟦 | 🟦 | — | 🟦 | 🟦 | 🟦 |
 
 - Do not add other backend/OS pairs without an explicit scope change. EncFS, fscrypt, OpenZFS, plain dm-crypt, Loop-AES, TCG Opal, commercial-only backends, encrypted archives, backups and rclone crypt are excluded. LUKS still uses dm-crypt internally. Research availability is not approval to integrate.
 - macOS runtime policy: VeraCrypt packages declare their separately installed FUSE runtime. The default VeraCrypt build uses native macFUSE/kext; product packages reject the historical network-based FUSE-T variant. gocryptfs, CryFS and Cryptomator use local FUSE-T FSKit. The full bundle requires the qualified FUSE-T 1.2.9 helper for gocryptfs. Exact package/host evidence is recorded with its actual transport; see `docs/macos-backends.md` and `DIRECTIVES/PLAN/NATIVE_FRESH_20261127/MACOS_RESULTS.md`.
 - Planned support requires native validation: gocryptfs macOS is beta and FreeBSD is basic; VeraCrypt targets FreeBSD x86-64 14+ and OpenBSD x86-64 7.8+, subject to inner-filesystem support. CryFS 2.0 alpha is excluded.
+- DragonFly gocryptfs, CryFS and Cryptomator have installed native CLI/helper
+  coverage and normal lifecycle passes on ext4, UFS1, HAMMER2, NTFS and
+  exFAT backings, plus worker/
+  monitor-loss recovery and a shared ordinary reboot with five matching payload
+  hashes per engine. Go/Cryptomator create and engine I/O run as the login user;
+  native mounting/closing uses administrator authorization. CryFS runs its trusted
+  engine as root with the upstream allocator. Cryptomator uses pinned jFUSE0.7.3,
+  native bindings generated with upstream jextract and stock libfuse2. CryptoFS,
+  cryptolib and SIV JARs are unchanged. Exact package/artifact identities and the
+  CLI/helper-only qualification scope are in
+  `DIRECTIVES/PLAN/HOST_FINISH_20261128/DRAGONFLY_REMAINING_20261129.md`.
+  The documented full-disk stall and a later HAMMER2 kernel panic remain OS risks;
+  OS repair and storage-exhaustion tests are excluded from this qualification.
+  The interrupted exFAT case resumed with all five hashes intact. Preserve normal
+  kernel settings; the rejected no-clustering workaround lost acknowledged data.
 - Prefer LUKS2 for new Linux volumes; LUKS1 adds compatibility and the DragonFly native path. Do not apply LUKS2/Argon2id format arguments to LUKS1. Qualify DragonFly cryptsetup versions, patches, profiles and disk/file-container behavior before release; selection is not security approval. PEFS needs a matching FreeBSD kernel module. Cryptomator requires create/mount/credential API and application-filesystem validation.
 - Existing profiles below remain authoritative. Select and document profiles for new backends during implementation; do not apply LUKS/VeraCrypt cipher options to folder backends automatically.
 
@@ -136,6 +151,16 @@ the native driver's probe. The defaults below apply to other filesystems.
 
 - gocryptfs 2.7: native AES-256-GCM contents, EME names and HKDF; explicit scrypt `N=2^16` for password wrapping.
 - CryFS stable 1.0.3: AES-256-GCM, 16384-byte blocks and the stable upstream scrypt configuration. CryFS 2.x alpha is excluded.
+- DragonFly CryFS uses administrator authorization for the trusted private engine,
+  retaining upstream key allocation and memory locking. Stock libfuse's inherited
+  descriptor interface shares the existing native held-target mount/close path.
+  Creation initializes in protected root storage and reuses the shared invoking-user
+  publication code; the published vault is private to that account. Upstream
+  integrity state persists per caller under `/var/db/lurker-cryfs/`. Block-publication
+  durability and the 180-second startup allowance remain enabled. No custom locked
+  allocator/bootstrap is included. Native helper create/persistence passes are
+  recorded in the host-finish ledger; final filesystem/package qualification is
+  separate.
 - NetBSD CryFS uses host-provided base ReFUSE API 29/puffs as the login user.
   An administrator must enable native user mounts and grant scoped device
   access; Lurker checks these prerequisites before changing vault data and never

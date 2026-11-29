@@ -109,3 +109,41 @@ that directory as its only argument. `--finite-tmpfs` additionally requires that
 same directory to be an already mounted tmpfs of at most 16 MiB; it refuses to
 fill any other filesystem. The diagnostic does not mount filesystems, elevate,
 install dependencies or run automatically during a local build.
+
+
+## Retained DragonFly fixes
+
+The native builder links the host package's Boost archives using FindBoost's
+documented `Boost_<COMPONENT>_LIBRARY_RELEASE` / `DEBUG` cache variables. The
+host Boost shared libraries contain RPATH `.` and fail the existing package
+dependency audit. Static linkage avoids that search path without changing the
+OS libraries, CryFS source or crypto behavior. Archive hashes, package ownership
+and Boost notices remain in the component manifest/license inventory.
+https://cmake.org/cmake/help/latest/module/FindBoost.html
+
+The DragonFly patch selection applies the common durability patch, the existing
+native memory-size query guard and `dragonfly-exclusive-create.patch`. The last
+patch uses O_CREAT|O_EXCL for a new unreachable block, checks and syncs its bytes
+and directory entry, and retains synced same-directory rename for replacement.
+No custom locked-memory allocator, prelocked pool, credential bootstrap or managed
+broker is selected. Cryptographic algorithms and the upstream key allocator are
+unchanged. The qualified DragonFly route runs the trusted engine as root through
+the existing shared core/helper and stock inherited-FUSE descriptor handling.
+
+The shared core retains a bounded 180-second DragonFly CryFS startup allowance,
+separate from its existing close waits. Native experimental authentication took
+about 50–57 seconds in some valid cases. That measurement justifies the timeout
+policy; the withdrawn allocator remains excluded. The final native package
+passed 40 installed CLI checks, helper payload cycles on all five plain backing
+filesystems, worker/monitor-loss recovery and ordinary reboot persistence.
+Exact candidates and the interrupted/resumed exFAT case are recorded in the
+host-finish ledger below. An earlier native control on kernel `e17b9176` tested
+one page-aligned 4096-byte dummy mapping with unlimited soft/hard `RLIMIT_MEMLOCK`: UID1300 received `EPERM`, while root locked
+and unlocked the same-sized mapping successfully. Raising the resource limit does
+not remove this OS privilege requirement. The control neither ran a CryFS engine
+as root nor supplied any alternative allocator. DragonFly's published manual
+documents the super-user requirement:
+https://github.com/DragonFlyBSD/DragonFlyBSD/blob/e17b9176356e3afb3427d71c21108a8a849cd4d5/lib/libc/sys/mlock.2
+
+Native evidence and remaining work are recorded in
+`DIRECTIVES/PLAN/HOST_FINISH_20261128/DRAGONFLY_REMAINING_20261129.md`.

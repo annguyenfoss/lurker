@@ -1,0 +1,1211 @@
+diff --git a/jfuse-api/src/main/java/module-info.java b/jfuse-api/src/main/java/module-info.java
+index 16df27a..40d5615 100644
+--- a/jfuse-api/src/main/java/module-info.java
++++ b/jfuse-api/src/main/java/module-info.java
+@@ -9,8 +9,10 @@ module org.cryptomator.jfuse.api {
+ 	requires static org.jetbrains.annotations;
+ 
+ 	exports org.cryptomator.jfuse.api;
+-	exports org.cryptomator.jfuse.api.platforms to org.cryptomator.jfuse.linux.aarch64, org.cryptomator.jfuse.linux.amd64, org.cryptomator.jfuse.mac, org.cryptomator.jfuse.win;
+-	exports org.cryptomator.jfuse.api.util to org.cryptomator.jfuse.linux.aarch64, org.cryptomator.jfuse.linux.amd64, org.cryptomator.jfuse.mac, org.cryptomator.jfuse.win;
++	exports org.cryptomator.jfuse.api.platforms to org.cryptomator.jfuse.linux.aarch64, org.cryptomator.jfuse.linux.amd64, org.cryptomator.jfuse.mac,
++			org.cryptomator.jfuse.dragonfly, org.cryptomator.jfuse.win;
++	exports org.cryptomator.jfuse.api.util to org.cryptomator.jfuse.linux.aarch64, org.cryptomator.jfuse.linux.amd64, org.cryptomator.jfuse.mac,
++			org.cryptomator.jfuse.dragonfly, org.cryptomator.jfuse.win;
+ 
+ 	uses FuseBuilder;
+ }
+\ No newline at end of file
+diff --git a/jfuse-api/src/main/java/org/cryptomator/jfuse/api/platforms/OperatingSystem.java b/jfuse-api/src/main/java/org/cryptomator/jfuse/api/platforms/OperatingSystem.java
+index 78ca8a2..108cd35 100644
+--- a/jfuse-api/src/main/java/org/cryptomator/jfuse/api/platforms/OperatingSystem.java
++++ b/jfuse-api/src/main/java/org/cryptomator/jfuse/api/platforms/OperatingSystem.java
+@@ -22,6 +22,7 @@ public enum OperatingSystem {
+ 	/**
+ 	 * Other or unknown operating system
+ 	 */
++	DRAGONFLY,
+ 	UNKNOWN;
+ 
+ 	private static final String OS_NAME = System.getProperty("os.name").toLowerCase();
+@@ -38,6 +39,8 @@ public enum OperatingSystem {
+ 			return MAC;
+ 		} else if (OS_NAME.contains("windows")) {
+ 			return WINDOWS;
++		} else if (OS_NAME.equals("dragonfly") || OS_NAME.equals("dragonflybsd")) {
++			return DRAGONFLY;
+ 		} else {
+ 			return UNKNOWN;
+ 		}
+diff --git a/jfuse-dragonfly/pom.xml b/jfuse-dragonfly/pom.xml
+new file mode 100644
+index 0000000..44e120d
+--- /dev/null
++++ b/jfuse-dragonfly/pom.xml
+@@ -0,0 +1,205 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<project xmlns="http://maven.apache.org/POM/4.0.0"
++		 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
++		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
++	<parent>
++		<groupId>org.cryptomator</groupId>
++		<artifactId>jfuse-parent</artifactId>
++		<version>0.8.0</version>
++	</parent>
++	<modelVersion>4.0.0</modelVersion>
++	<artifactId>jfuse-dragonfly</artifactId>
++	<name>jFUSE DragonFly</name>
++	<description>Native DragonFly amd64 bindings derived from the upstream libfuse2 module</description>
++	<url>https://github.com/cryptomator/jfuse#adding-a-new-platform</url>
++
++	<properties>
++		<dragonfly.headerSearchPath>/usr/include</dragonfly.headerSearchPath>
++	</properties>
++
++	<dependencies>
++		<dependency>
++			<groupId>org.cryptomator</groupId>
++			<artifactId>jfuse-api</artifactId>
++			<version>${project.version}</version>
++		</dependency>
++	</dependencies>
++
++	<build>
++		<plugins>
++			<plugin>
++				<groupId>org.apache.maven.plugins</groupId>
++				<artifactId>maven-surefire-plugin</artifactId>
++				<configuration>
++					<argLine>@{surefire.jacoco.args} -javaagent:"${org.mockito:mockito-core:jar}" --enable-native-access=org.cryptomator.jfuse.dragonfly</argLine>
++				</configuration>
++			</plugin>
++		</plugins>
++	</build>
++
++	<profiles>
++		<profile>
++			<id>jextract-dragonfly</id>
++			<build>
++				<plugins>
++					<plugin>
++						<groupId>org.apache.maven.plugins</groupId>
++						<artifactId>maven-enforcer-plugin</artifactId>
++						<executions>
++							<execution>
++								<id>check-preconditions</id>
++								<goals>
++									<goal>enforce</goal>
++								</goals>
++								<configuration>
++									<rules>
++										<requireFilesExist>
++											<files>
++												<file>${dragonfly.headerSearchPath}</file>
++											</files>
++											<message>DragonFly headers not found.</message>
++										</requireFilesExist>
++									</rules>
++								</configuration>
++							</execution>
++						</executions>
++					</plugin>
++					<plugin>
++						<artifactId>maven-clean-plugin</artifactId>
++						<configuration>
++							<filesets>
++								<fileset>
++									<directory>${project.build.sourceDirectory}/org/cryptomator/jfuse/mac/extr</directory>
++									<includes>
++										<include>*.java</include>
++									</includes>
++									<followSymlinks>false</followSymlinks>
++								</fileset>
++							</filesets>
++						</configuration>
++					</plugin>
++					<plugin>
++						<groupId>io.github.coffeelibs</groupId>
++						<artifactId>jextract-maven-plugin</artifactId>
++						<version>${jextract.version}</version>
++						<configuration>
++							<executable>${jextract.path}</executable>
++							<headerSearchPaths>${dragonfly.headerSearchPath}</headerSearchPaths>
++							<outputDirectory>${project.build.sourceDirectory}</outputDirectory>
++						</configuration>
++						<executions>
++							<execution>
++								<id>jextract-fuse</id>
++								<goals>
++									<goal>sources</goal>
++								</goals>
++								<configuration>
++									<headerFile>/usr/local/include/fuse/fuse.h</headerFile>
++									<targetPackage>org.cryptomator.jfuse.dragonfly.extr.fuse</targetPackage>
++									<headerClassName>fuse_h</headerClassName>
++									<cPreprocessorMacros>
++										<cPreprocessorMacro>_FILE_OFFSET_BITS=64</cPreprocessorMacro>
++										<cPreprocessorMacro>FUSE_USE_VERSION=29</cPreprocessorMacro>
++									</cPreprocessorMacros>
++									<includeFunctions>
++										<includeFunction>fuse_parse_cmdline</includeFunction>
++										<includeFunction>fuse_mount</includeFunction>
++										<includeFunction>fuse_new</includeFunction>
++										<includeFunction>fuse_loop</includeFunction>
++										<includeFunction>fuse_loop_mt</includeFunction>
++										<includeFunction>fuse_exit</includeFunction>
++										<includeFunction>fuse_unmount</includeFunction>
++										<includeFunction>fuse_destroy</includeFunction>
++									</includeFunctions>
++									<includeTypedefs>
++										<includeTypedef>fuse_fill_dir_t</includeTypedef>
++									</includeTypedefs>
++									<includeStructs>
++										<includeStruct>fuse_operations</includeStruct>
++										<includeStruct>fuse_file_info</includeStruct>
++										<includeStruct>stat</includeStruct>
++										<includeStruct>statvfs</includeStruct>
++										<includeStruct>timespec</includeStruct>
++<includeStruct>uuid</includeStruct>
++										<includeStruct>fuse_conn_info</includeStruct>
++										<includeStruct>fuse_args</includeStruct>
++									</includeStructs>
++								</configuration>
++							</execution>
++							<execution>
++								<id>jextract-errno</id>
++								<goals>
++									<goal>sources</goal>
++								</goals>
++								<configuration>
++									<headerFile>${dragonfly.headerSearchPath}/errno.h</headerFile>
++									<targetPackage>org.cryptomator.jfuse.dragonfly.extr.errno</targetPackage>
++									<headerClassName>errno_h</headerClassName>
++									<includeConstants>
++										<includeConstant>ENOENT</includeConstant>
++										<includeConstant>ENOSYS</includeConstant>
++										<includeConstant>ENOMEM</includeConstant>
++										<includeConstant>EACCES</includeConstant>
++										<includeConstant>EIO</includeConstant>
++										<includeConstant>EROFS</includeConstant>
++										<includeConstant>EBADF</includeConstant>
++										<includeConstant>EEXIST</includeConstant>
++										<includeConstant>ENOTDIR</includeConstant>
++										<includeConstant>EISDIR</includeConstant>
++										<includeConstant>ENOTEMPTY</includeConstant>
++										<includeConstant>ENOTSUP</includeConstant>
++										<includeConstant>EINVAL</includeConstant>
++										<includeConstant>ERANGE</includeConstant>
++										<includeConstant>ENOLCK</includeConstant>
++										<includeConstant>ENAMETOOLONG</includeConstant>
++										<includeConstant>ENODATA</includeConstant>
++										<includeConstant>ENOATTR</includeConstant>
++										<includeConstant>E2BIG</includeConstant>
++									</includeConstants>
++								</configuration>
++							</execution>
++							<execution>
++								<id>jextract-stat</id>
++								<goals>
++									<goal>sources</goal>
++								</goals>
++								<configuration>
++									<headerFile>${dragonfly.headerSearchPath}/sys/stat.h</headerFile>
++									<targetPackage>org.cryptomator.jfuse.dragonfly.extr.stat</targetPackage>
++									<headerClassName>stat_h</headerClassName>
++									<includeConstants>
++										<includeConstant>UTIME_NOW</includeConstant>
++										<includeConstant>UTIME_OMIT</includeConstant>
++									</includeConstants>
++								</configuration>
++							</execution>
++							<execution>
++								<id>jextract-fcntl</id>
++								<goals>
++									<goal>sources</goal>
++								</goals>
++								<configuration>
++									<headerFile>${dragonfly.headerSearchPath}/fcntl.h</headerFile>
++									<targetPackage>org.cryptomator.jfuse.dragonfly.extr.fcntl</targetPackage>
++									<headerClassName>fcntl_h</headerClassName>
++									<includeConstants>
++										<includeConstant>O_RDONLY</includeConstant>
++										<includeConstant>O_WRONLY</includeConstant>
++										<includeConstant>O_RDWR</includeConstant>
++										<includeConstant>O_APPEND</includeConstant>
++										<includeConstant>O_CREAT</includeConstant>
++										<includeConstant>O_TRUNC</includeConstant>
++										<includeConstant>O_EXCL</includeConstant>
++										<includeConstant>O_DSYNC</includeConstant>
++										<includeConstant>O_SYNC</includeConstant>
++									</includeConstants>
++								</configuration>
++							</execution>
++						</executions>
++					</plugin>
++				</plugins>
++			</build>
++		</profile>
++	</profiles>
++
++</project>
+\ No newline at end of file
+diff --git a/jfuse-dragonfly/src/main/java/module-info.java b/jfuse-dragonfly/src/main/java/module-info.java
+new file mode 100644
+index 0000000..bfbb881
+--- /dev/null
++++ b/jfuse-dragonfly/src/main/java/module-info.java
+@@ -0,0 +1,15 @@
++import org.cryptomator.jfuse.api.FuseBuilder;
++import org.cryptomator.jfuse.dragonfly.DragonFlyFuseBuilder;
++
++/**
++ * jFUSE implementation for DragonFly.
++ *
++ * @provides FuseBuilder FUSE builder for DragonFly
++ */
++module org.cryptomator.jfuse.dragonfly {
++	requires static org.jetbrains.annotations;
++
++	requires org.cryptomator.jfuse.api;
++
++	provides FuseBuilder with DragonFlyFuseBuilder;
++}
+\ No newline at end of file
+diff --git a/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/DirFillerImpl.java b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/DirFillerImpl.java
+new file mode 100644
+index 0000000..9a463c6
+--- /dev/null
++++ b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/DirFillerImpl.java
+@@ -0,0 +1,21 @@
++package org.cryptomator.jfuse.dragonfly;
++
++import org.cryptomator.jfuse.api.DirFiller;
++import org.cryptomator.jfuse.api.Stat;
++import org.cryptomator.jfuse.dragonfly.extr.fuse.fuse_fill_dir_t;
++import org.cryptomator.jfuse.dragonfly.extr.fuse.stat;
++
++import java.lang.foreign.Arena;
++import java.lang.foreign.MemorySegment;
++import java.util.function.Consumer;
++
++record DirFillerImpl(MemorySegment buf, MemorySegment callback, Arena arena) implements DirFiller {
++
++	@Override
++	public int fill(String name, Consumer<Stat> statFiller, long offset, int flags) {
++		var statSegment = stat.allocate(arena);
++		statFiller.accept(new StatImpl(statSegment));
++		return fuse_fill_dir_t.invoke(callback, buf, arena.allocateFrom(name), statSegment, offset);
++	}
++
++}
+\ No newline at end of file
+diff --git a/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/DragonFlyErrno.java b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/DragonFlyErrno.java
+new file mode 100644
+index 0000000..423e002
+--- /dev/null
++++ b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/DragonFlyErrno.java
+@@ -0,0 +1,102 @@
++package org.cryptomator.jfuse.dragonfly;
++
++import org.cryptomator.jfuse.api.Errno;
++import org.cryptomator.jfuse.dragonfly.extr.errno.errno_h;
++
++record DragonFlyErrno() implements Errno {
++
++	@Override
++	public int enoent() {
++		return errno_h.ENOENT();
++	}
++
++	@Override
++	public int enosys() {
++		return errno_h.ENOSYS();
++	}
++
++	@Override
++	public int enomem() {
++		return errno_h.ENOMEM();
++	}
++
++	@Override
++	public int eacces() {
++		return errno_h.EACCES();
++	}
++
++	@Override
++	public int eio() {
++		return errno_h.EIO();
++	}
++
++	@Override
++	public int erofs() {
++		return errno_h.EROFS();
++	}
++
++	@Override
++	public int ebadf() {
++		return errno_h.EBADF();
++	}
++
++	@Override
++	public int eexist() {
++		return errno_h.EEXIST();
++	}
++
++	@Override
++	public int enotdir() {
++		return errno_h.ENOTDIR();
++	}
++
++	@Override
++	public int eisdir() {
++		return errno_h.EISDIR();
++	}
++
++	@Override
++	public int enotempty() {
++		return errno_h.ENOTEMPTY();
++	}
++
++	@Override
++	public int enotsup() {
++		return errno_h.ENOTSUP();
++	}
++
++	@Override
++	public int einval() {
++		return errno_h.EINVAL();
++	}
++
++	@Override
++	public int erange() {
++		return errno_h.ERANGE();
++	}
++
++	@Override
++	public int enolck() {
++		return errno_h.ENOLCK();
++	}
++
++	@Override
++	public int enametoolong() {
++		return errno_h.ENAMETOOLONG();
++	}
++
++	@Override
++	public int enodata() {
++		return errno_h.ENOATTR();
++	}
++
++	@Override
++	public int enoattr() {
++		return errno_h.ENOATTR();
++	}
++
++	@Override
++	public int e2big() {
++		return errno_h.E2BIG();
++	}
++}
+diff --git a/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/DragonFlyFuseBuilder.java b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/DragonFlyFuseBuilder.java
+new file mode 100644
+index 0000000..ddffe93
+--- /dev/null
++++ b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/DragonFlyFuseBuilder.java
+@@ -0,0 +1,48 @@
++package org.cryptomator.jfuse.dragonfly;
++
++import org.cryptomator.jfuse.api.Errno;
++import org.cryptomator.jfuse.api.Fuse;
++import org.cryptomator.jfuse.api.FuseBuilder;
++import org.cryptomator.jfuse.api.FuseOperations;
++import org.cryptomator.jfuse.api.platforms.Architecture;
++import org.cryptomator.jfuse.api.platforms.OperatingSystem;
++import org.cryptomator.jfuse.api.platforms.SupportedPlatform;
++
++/**
++ * Builds FUSE file system instances on DragonFly.
++ */
++@SupportedPlatform(os = OperatingSystem.DRAGONFLY, arch = Architecture.AMD64)
++public class DragonFlyFuseBuilder implements FuseBuilder {
++
++	private static final String DEFAULT_FUSE_LIBNAME = "fuse";
++	
++	private static final Errno ERRNO = new DragonFlyErrno();
++	private String libraryPath;
++
++	/**
++	 * Creates a new DragonFlyFuseBuilder instance.
++	 */
++	public DragonFlyFuseBuilder() {
++	}
++
++	@Override
++	public Errno errno() {
++		return ERRNO;
++	}
++
++	@Override
++	public void setLibraryPath(String libraryPath) {
++		this.libraryPath = libraryPath;
++	}
++
++	@Override
++	public Fuse build(FuseOperations fuseOperations) throws UnsatisfiedLinkError {
++		if (libraryPath != null) {
++			System.load(libraryPath);
++		} else {
++			System.loadLibrary(DEFAULT_FUSE_LIBNAME);
++		}
++		return new FuseImpl(fuseOperations);
++	}
++
++}
+diff --git a/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FileInfoImpl.java b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FileInfoImpl.java
+new file mode 100644
+index 0000000..4803d96
+--- /dev/null
++++ b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FileInfoImpl.java
+@@ -0,0 +1,77 @@
++package org.cryptomator.jfuse.dragonfly;
++
++import org.cryptomator.jfuse.api.FileInfo;
++import org.cryptomator.jfuse.dragonfly.extr.fcntl.fcntl_h;
++import org.cryptomator.jfuse.dragonfly.extr.fuse.fuse_file_info;
++
++import java.lang.foreign.Arena;
++import java.lang.foreign.MemorySegment;
++import java.nio.file.StandardOpenOption;
++import java.util.EnumSet;
++import java.util.Set;
++
++record FileInfoImpl(MemorySegment segment) implements FileInfo {
++
++	private static final int O_RDONLY = fcntl_h.O_RDONLY();
++	private static final int O_WRONLY = fcntl_h.O_WRONLY();
++	private static final int O_RDWR = fcntl_h.O_RDWR();
++	private static final int O_APPEND = fcntl_h.O_APPEND();
++	private static final int O_CREAT = fcntl_h.O_CREAT();
++	private static final int O_TRUNC = fcntl_h.O_TRUNC();
++	private static final int O_EXCL = fcntl_h.O_EXCL();
++	private static final int O_SYNC = fcntl_h.O_SYNC();
++
++	@Override
++	public long getFh() {
++		return fuse_file_info.fh(segment);
++	}
++
++	@Override
++	public void setFh(long fh) {
++		fuse_file_info.fh(segment, fh);
++	}
++
++	@Override
++	public int getFlags() {
++		return fuse_file_info.flags(segment);
++	}
++
++	@Override
++	public Set<StandardOpenOption> getOpenFlags() {
++		Set<StandardOpenOption> result = EnumSet.noneOf(StandardOpenOption.class);
++		int flags = getFlags();
++		// read / write / readwrite are mutually exclusive:
++		if ((flags & O_RDWR) == O_RDWR) {
++			result.add(StandardOpenOption.READ);
++			result.add(StandardOpenOption.WRITE);
++		} else if ((flags & O_WRONLY) == O_WRONLY) {
++			result.add(StandardOpenOption.WRITE);
++		} else if ((flags & O_RDONLY) == O_RDONLY) {
++			result.add(StandardOpenOption.READ);
++		}
++		// create / create new:
++		if ((flags & O_CREAT) == O_CREAT && (flags & O_EXCL) == O_EXCL) {
++			result.add(StandardOpenOption.CREATE_NEW);
++		} else if ((flags & O_CREAT) == O_CREAT) {
++			result.add(StandardOpenOption.CREATE);
++		}
++		// append / truncate
++		if ((flags & O_APPEND) == O_APPEND) {
++			result.add(StandardOpenOption.APPEND);
++		}
++		if ((flags & O_TRUNC) == O_TRUNC) {
++			result.add(StandardOpenOption.TRUNCATE_EXISTING);
++		}
++		// sync / dsync
++		if ((flags & O_SYNC) == O_SYNC) {
++			result.add(StandardOpenOption.SYNC);
++		}
++		return result;
++	}
++
++	@Override
++	public long getLockOwner() {
++		return fuse_file_info.lock_owner(segment);
++	}
++
++}
+diff --git a/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FuseArgs.java b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FuseArgs.java
+new file mode 100644
+index 0000000..272b52f
+--- /dev/null
++++ b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FuseArgs.java
+@@ -0,0 +1,23 @@
++package org.cryptomator.jfuse.dragonfly;
++
++import org.cryptomator.jfuse.dragonfly.extr.fuse.fuse_args;
++
++import java.lang.foreign.MemorySegment;
++import java.lang.foreign.ValueLayout;
++
++record FuseArgs(MemorySegment args, MemorySegment mountPoint, boolean multiThreaded) {
++
++	@Override
++	public String toString() {
++		var sb = new StringBuilder();
++		var argc = fuse_args.argc(args);
++		var argv = fuse_args.argv(args);
++		for (int i = 0; i < argc; i++) {
++			var cString = argv.getAtIndex(ValueLayout.ADDRESS, i).reinterpret(Long.MAX_VALUE);
++			sb.append("arg[").append(i).append("] = ").append(cString.getString(0)).append(", ");
++		}
++		sb.append("mountPoint = ").append(mountPoint.getString(0)).append(", ");
++		sb.append("multiThreaded = ").append(multiThreaded);
++		return sb.toString();
++	}
++}
+diff --git a/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FuseConnInfoImpl.java b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FuseConnInfoImpl.java
+new file mode 100644
+index 0000000..963e0f9
+--- /dev/null
++++ b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FuseConnInfoImpl.java
+@@ -0,0 +1,84 @@
++package org.cryptomator.jfuse.dragonfly;
++
++import org.cryptomator.jfuse.api.FuseConnInfo;
++import org.cryptomator.jfuse.dragonfly.extr.fuse.fuse_conn_info;
++
++import java.lang.foreign.Arena;
++import java.lang.foreign.MemorySegment;
++
++record FuseConnInfoImpl(MemorySegment segment) implements FuseConnInfo {
++
++	@Override
++	public int protoMajor() {
++		return fuse_conn_info.proto_major(segment);
++	}
++
++	@Override
++	public int protoMinor() {
++		return fuse_conn_info.proto_minor(segment);
++	}
++	@Override
++	public int capable() {
++		return fuse_conn_info.capable(segment);
++	}
++
++	@Override
++	public int want() {
++		return fuse_conn_info.want(segment);
++	}
++	@Override
++	public void setWant(int wanted) {
++		fuse_conn_info.want(segment, wanted);
++	}
++
++	@Override
++	public int maxWrite() {
++		return fuse_conn_info.max_write(segment);
++	}
++
++	@Override
++	public void setMaxWrite(int maxWrite) {
++		fuse_conn_info.max_write(segment, maxWrite);
++	}
++
++	@Override
++	public int maxReadahead() {
++		return fuse_conn_info.max_readahead(segment);
++	}
++
++	@Override
++	public void setMaxReadahead(int maxReadahead) {
++		fuse_conn_info.max_readahead(segment, maxReadahead);
++	}
++
++	@Override
++	public int maxBackground() {
++		return fuse_conn_info.max_background(segment);
++	}
++
++	@Override
++	public void setMaxBackground(int maxBackground) {
++		fuse_conn_info.max_background(segment, maxBackground);
++	}
++
++	@Override
++	public int congestionThreshold() {
++		return fuse_conn_info.congestion_threshold(segment);
++	}
++
++	@Override
++	public void setCongestionThreshold(int congestionThreshold) {
++		fuse_conn_info.congestion_threshold(segment, congestionThreshold);
++	}
++
++	@Override
++	public int asyncRead() {
++		return fuse_conn_info.async_read(segment);
++	}
++
++	@Override
++	public void setAsyncRead(int asyncRead) {
++		fuse_conn_info.async_read(segment, asyncRead);
++	}
++
++}
+diff --git a/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FuseImpl.java b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FuseImpl.java
+new file mode 100644
+index 0000000..1cc5eee
+--- /dev/null
++++ b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FuseImpl.java
+@@ -0,0 +1,274 @@
++package org.cryptomator.jfuse.dragonfly;
++
++import org.cryptomator.jfuse.api.Fuse;
++import org.cryptomator.jfuse.api.FuseMount;
++import org.cryptomator.jfuse.api.FuseMountFailedException;
++import org.cryptomator.jfuse.api.FuseOperations;
++import org.cryptomator.jfuse.api.util.MemoryUtils;
++import org.cryptomator.jfuse.dragonfly.extr.fuse.fuse_args;
++import org.cryptomator.jfuse.dragonfly.extr.fuse.fuse_h;
++import org.cryptomator.jfuse.dragonfly.extr.fuse.fuse_operations;
++import org.cryptomator.jfuse.dragonfly.extr.fuse.timespec;
++import org.cryptomator.jfuse.dragonfly.extr.stat.stat_h;
++import org.jetbrains.annotations.VisibleForTesting;
++
++import java.lang.foreign.Arena;
++import java.lang.foreign.MemorySegment;
++import java.lang.foreign.ValueLayout;
++import java.util.List;
++
++import static java.lang.foreign.ValueLayout.JAVA_INT;
++
++final class FuseImpl extends Fuse {
++
++	public FuseImpl(FuseOperations fuseOperations) {
++		super(fuseOperations, fuse_operations::allocate);
++	}
++
++	@Override
++	protected FuseMount mount(List<String> args) throws FuseMountFailedException {
++		var fuseArgs = parseArgs(args);
++		var ch  = fuse_h.fuse_mount(fuseArgs.mountPoint(), fuseArgs.args());
++		if (MemorySegment.NULL.equals(ch)) {
++			throw new FuseMountFailedException("fuse_mount failed");
++		}
++		var fuse = fuse_h.fuse_new(ch, fuseArgs.args(), fuseOperationsStruct, fuseOperationsStruct.byteSize(), MemorySegment.NULL);
++		if (MemorySegment.NULL.equals(fuse)) {
++			fuse_h.fuse_unmount(fuseArgs.mountPoint(), ch);
++			throw new FuseMountFailedException("fuse_new failed");
++		}
++		return new FuseMountImpl(fuse, ch, fuseArgs);
++	}
++
++	@VisibleForTesting
++	FuseArgs parseArgs(List<String> cmdLineArgs) throws IllegalArgumentException {
++		var args = fuse_args.allocate(fuseArena);
++		var argc = cmdLineArgs.size();
++		var argv = fuseArena.allocate(ValueLayout.ADDRESS, argc + 1L);
++		for (int i = 0; i < argc; i++) {
++			var cString = fuseArena.allocateFrom(cmdLineArgs.get(i));
++			argv.setAtIndex(ValueLayout.ADDRESS, i, cString);
++		}
++		argv.setAtIndex(ValueLayout.ADDRESS, argc, MemorySegment.NULL);
++		fuse_args.argc(args, argc);
++		fuse_args.argv(args, argv);
++		fuse_args.allocated(args, 0);
++
++		var multithreaded = fuseArena.allocate(JAVA_INT, 1);
++		var foreground = fuseArena.allocate(JAVA_INT, 1);
++		var mountPointPtr = fuseArena.allocate(ValueLayout.ADDRESS);
++		int parseResult = fuse_h.fuse_parse_cmdline(args, mountPointPtr, multithreaded, foreground);
++		if (parseResult != 0) {
++			throw new IllegalArgumentException("fuse_parse_cmdline failed to parse " + String.join(" ", cmdLineArgs));
++		}
++		var isMultiThreaded = multithreaded.get(JAVA_INT, 0) == 1;
++		var mountPoint = mountPointPtr.get(ValueLayout.ADDRESS, 0).reinterpret(Long.MAX_VALUE); // unbounded
++		return new FuseArgs(args, mountPoint, isMultiThreaded);
++	}
++
++	@Override
++	protected void bind(FuseOperations.Operation operation) {
++		switch (operation) {
++			case INIT -> fuse_operations.init(fuseOperationsStruct, fuse_operations.init.allocate(this::init, fuseArena));
++			case ACCESS -> fuse_operations.access(fuseOperationsStruct, fuse_operations.access.allocate(this::access, fuseArena));
++			case CHMOD -> fuse_operations.chmod(fuseOperationsStruct, fuse_operations.chmod.allocate(this::chmod, fuseArena));
++			case CHOWN -> fuse_operations.chown(fuseOperationsStruct, fuse_operations.chown.allocate(this::chown, fuseArena));
++			case CREATE -> fuse_operations.create(fuseOperationsStruct, fuse_operations.create.allocate(this::create, fuseArena));
++			case DESTROY -> fuse_operations.destroy(fuseOperationsStruct, fuse_operations.destroy.allocate(this::destroy, fuseArena));
++			case FLUSH -> fuse_operations.flush(fuseOperationsStruct, fuse_operations.flush.allocate(this::flush, fuseArena));
++			case FSYNC -> fuse_operations.fsync(fuseOperationsStruct, fuse_operations.fsync.allocate(this::fsync, fuseArena));
++			case FSYNCDIR -> fuse_operations.fsyncdir(fuseOperationsStruct, fuse_operations.fsyncdir.allocate(this::fsyncdir, fuseArena));
++			case GET_ATTR -> {
++				fuse_operations.getattr(fuseOperationsStruct, fuse_operations.getattr.allocate(this::getattr, fuseArena));
++				fuse_operations.fgetattr(fuseOperationsStruct, fuse_operations.fgetattr.allocate(this::fgetattr, fuseArena));
++			}
++			case GET_XATTR -> fuse_operations.getxattr(fuseOperationsStruct, fuse_operations.getxattr.allocate(this::getxattr, fuseArena));
++			case LIST_XATTR -> fuse_operations.listxattr(fuseOperationsStruct, fuse_operations.listxattr.allocate(this::listxattr, fuseArena));
++			case MKDIR -> fuse_operations.mkdir(fuseOperationsStruct, fuse_operations.mkdir.allocate(this::mkdir, fuseArena));
++			case OPEN -> fuse_operations.open(fuseOperationsStruct, fuse_operations.open.allocate(this::open, fuseArena));
++			case OPEN_DIR -> fuse_operations.opendir(fuseOperationsStruct, fuse_operations.opendir.allocate(this::opendir, fuseArena));
++			case READ -> fuse_operations.read(fuseOperationsStruct, fuse_operations.read.allocate(this::read, fuseArena));
++			case READ_DIR -> fuse_operations.readdir(fuseOperationsStruct, fuse_operations.readdir.allocate(this::readdir, fuseArena));
++			case READLINK -> fuse_operations.readlink(fuseOperationsStruct, fuse_operations.readlink.allocate(this::readlink, fuseArena));
++			case RELEASE -> fuse_operations.release(fuseOperationsStruct, fuse_operations.release.allocate(this::release, fuseArena));
++			case RELEASE_DIR -> fuse_operations.releasedir(fuseOperationsStruct, fuse_operations.releasedir.allocate(this::releasedir, fuseArena));
++			case REMOVE_XATTR -> fuse_operations.removexattr(fuseOperationsStruct, fuse_operations.removexattr.allocate(this::removexattr, fuseArena));
++			case RENAME -> fuse_operations.rename(fuseOperationsStruct, fuse_operations.rename.allocate(this::rename, fuseArena));
++			case RMDIR -> fuse_operations.rmdir(fuseOperationsStruct, fuse_operations.rmdir.allocate(this::rmdir, fuseArena));
++			case SET_XATTR -> fuse_operations.setxattr(fuseOperationsStruct, fuse_operations.setxattr.allocate(this::setxattr, fuseArena));
++			case STATFS -> fuse_operations.statfs(fuseOperationsStruct, fuse_operations.statfs.allocate(this::statfs, fuseArena));
++			case SYMLINK -> fuse_operations.symlink(fuseOperationsStruct, fuse_operations.symlink.allocate(this::symlink, fuseArena));
++			case TRUNCATE -> {
++				fuse_operations.truncate(fuseOperationsStruct, fuse_operations.truncate.allocate(this::truncate, fuseArena));
++				fuse_operations.ftruncate(fuseOperationsStruct, fuse_operations.ftruncate.allocate(this::ftruncate, fuseArena));
++			}
++			case UNLINK -> fuse_operations.unlink(fuseOperationsStruct, fuse_operations.unlink.allocate(this::unlink, fuseArena));
++			case UTIMENS -> fuse_operations.utimens(fuseOperationsStruct, fuse_operations.utimens.allocate(this::utimens, fuseArena));
++			case WRITE -> fuse_operations.write(fuseOperationsStruct, fuse_operations.write.allocate(this::write, fuseArena));
++		}
++	}
++
++	private MemorySegment init(MemorySegment conn) {
++		fuseOperations.init(new FuseConnInfoImpl(conn), null);
++		return MemorySegment.NULL;
++	}
++
++	private int access(MemorySegment path, int mask) {
++		return fuseOperations.access(path.getString(0), mask);
++	}
++
++	private int chmod(MemorySegment path, short mode) {
++		return fuseOperations.chmod(path.getString(0), Short.toUnsignedInt(mode), null);
++	}
++
++	@VisibleForTesting
++	int chown(MemorySegment path, int uid, int gid) {
++		return fuseOperations.chown(path.getString(0), uid, gid, null);
++	}
++
++	private int create(MemorySegment path, short mode, MemorySegment fi) {
++		return fuseOperations.create(path.getString(0), Short.toUnsignedInt(mode), new FileInfoImpl(fi));
++	}
++
++	private void destroy(MemorySegment addr) {
++		fuseOperations.destroy();
++	}
++
++	@VisibleForTesting
++	int flush(MemorySegment path, MemorySegment fi) {
++		return fuseOperations.flush(path.getString(0), new FileInfoImpl(fi));
++	}
++
++	@VisibleForTesting
++	int fsync(MemorySegment path, int datasync, MemorySegment fi) {
++		return fuseOperations.fsync(path.getString(0), datasync, new FileInfoImpl(fi));
++	}
++
++	@VisibleForTesting
++	int fsyncdir(MemorySegment path, int datasync, MemorySegment fi) {
++		return fuseOperations.fsyncdir(MemoryUtils.toUtf8StringOrNull(path), datasync, new FileInfoImpl(fi));
++	}
++
++	@VisibleForTesting
++	int getattr(MemorySegment path, MemorySegment stat) {
++		return fuseOperations.getattr(path.getString(0), new StatImpl(stat), null);
++	}
++
++	@VisibleForTesting
++	int fgetattr(MemorySegment path, MemorySegment stat, MemorySegment fi) {
++		return fuseOperations.getattr(path.getString(0), new StatImpl(stat), new FileInfoImpl(fi));
++	}
++
++	@VisibleForTesting
++	int getxattr(MemorySegment path, MemorySegment name, MemorySegment value, long size) {
++		var buffer = value.reinterpret(size).asByteBuffer();
++		return fuseOperations.getxattr(path.getString(0), name.getString(0), buffer);
++	}
++
++	@VisibleForTesting
++	int setxattr(MemorySegment path, MemorySegment name, MemorySegment value, long size, int flags) {
++		var buffer = value.reinterpret(size).asByteBuffer();
++		return fuseOperations.setxattr(path.getString(0), name.getString(0), buffer, flags);
++	}
++
++	@VisibleForTesting
++	int listxattr(MemorySegment path, MemorySegment value, long size) {
++		var buffer = value.reinterpret(size).asByteBuffer();
++		return fuseOperations.listxattr(path.getString(0), buffer);
++	}
++
++	@VisibleForTesting
++	int removexattr(MemorySegment path, MemorySegment name) {
++		return fuseOperations.removexattr(path.getString(0), name.getString(0));
++	}
++
++	private int mkdir(MemorySegment path, short mode) {
++		return fuseOperations.mkdir(path.getString(0), Short.toUnsignedInt(mode));
++	}
++
++	private int open(MemorySegment path, MemorySegment fi) {
++		return fuseOperations.open(path.getString(0), new FileInfoImpl(fi));
++	}
++
++	private int opendir(MemorySegment path, MemorySegment fi) {
++		return fuseOperations.opendir(path.getString(0), new FileInfoImpl(fi));
++	}
++
++	private int read(MemorySegment path, MemorySegment buf, long size, long offset, MemorySegment fi) {
++		var buffer = buf.reinterpret(size).asByteBuffer();
++		return fuseOperations.read(path.getString(0), buffer, size, offset, new FileInfoImpl(fi));
++	}
++
++	private int readdir(MemorySegment path, MemorySegment buf, MemorySegment filler, long offset, MemorySegment fi) {
++		try (var arena = Arena.ofConfined()) {
++			return fuseOperations.readdir(path.getString(0), new DirFillerImpl(buf, filler, arena), offset, new FileInfoImpl(fi), 0);
++		}
++	}
++
++	private int readlink(MemorySegment path, MemorySegment buf, long len) {
++		var buffer = buf.reinterpret(len).asByteBuffer();
++		return fuseOperations.readlink(path.getString(0), buffer, len);
++	}
++
++	private int release(MemorySegment path, MemorySegment fi) {
++		return fuseOperations.release(path.getString(0), new FileInfoImpl(fi));
++	}
++
++	private int releasedir(MemorySegment path, MemorySegment fi) {
++		return fuseOperations.releasedir(MemoryUtils.toUtf8StringOrNull(path), new FileInfoImpl(fi));
++	}
++
++	private int rename(MemorySegment oldpath, MemorySegment newpath) {
++		return fuseOperations.rename(oldpath.getString(0), newpath.getString(0), 0);
++	}
++
++	private int rmdir(MemorySegment path) {
++		return fuseOperations.rmdir(path.getString(0));
++	}
++
++	private int statfs(MemorySegment path, MemorySegment statvfs) {
++		return fuseOperations.statfs(path.getString(0), new StatvfsImpl(statvfs));
++	}
++
++	private int symlink(MemorySegment linkname, MemorySegment target) {
++		return fuseOperations.symlink(linkname.getString(0), target.getString(0));
++	}
++
++	@VisibleForTesting
++	int truncate(MemorySegment path, long size) {
++		return fuseOperations.truncate(path.getString(0), size, null);
++	}
++
++	@VisibleForTesting
++	int ftruncate(MemorySegment path, long size, MemorySegment fi) {
++		return fuseOperations.truncate(path.getString(0), size, new FileInfoImpl(fi));
++	}
++
++	private int unlink(MemorySegment path) {
++		return fuseOperations.unlink(path.getString(0));
++	}
++
++	@VisibleForTesting
++	int utimens(MemorySegment path, MemorySegment times) {
++		try (var arena = Arena.ofConfined()) {
++			if (MemorySegment.NULL.equals(times)) {
++				// set both times to current time
++				var segment = timespec.allocate(arena);
++				timespec.tv_sec(segment, 0);
++				timespec.tv_nsec(segment, stat_h.UTIME_NOW());
++				var time = new TimeSpecImpl(segment);
++				return fuseOperations.utimens(path.getString(0), time, time, null);
++			} else {
++				var time0 = timespec.asSlice(times, 0);
++				var time1 = timespec.asSlice(times, 1);
++				return fuseOperations.utimens(path.getString(0), new TimeSpecImpl(time0), new TimeSpecImpl(time1), null);
++			}
++		}
++	}
++
++	private int write(MemorySegment path, MemorySegment buf, long size, long offset, MemorySegment fi) {
++		var buffer = buf.reinterpret(size).asByteBuffer();
++		return fuseOperations.write(path.getString(0), buffer, size, offset, new FileInfoImpl(fi));
++	}
++
++}
+diff --git a/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FuseMountImpl.java b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FuseMountImpl.java
+new file mode 100644
+index 0000000..21f31cd
+--- /dev/null
++++ b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/FuseMountImpl.java
+@@ -0,0 +1,30 @@
++package org.cryptomator.jfuse.dragonfly;
++
++import org.cryptomator.jfuse.api.FuseMount;
++import org.cryptomator.jfuse.dragonfly.extr.fuse.fuse_h;
++
++import java.lang.foreign.MemorySegment;
++
++record FuseMountImpl(MemorySegment fuse, MemorySegment ch, FuseArgs args) implements FuseMount {
++
++	@Override
++	public int loop() {
++		if (args.multiThreaded()) {
++			return fuse_h.fuse_loop_mt(fuse);
++		} else {
++			return fuse_h.fuse_loop(fuse);
++		}
++	}
++
++	@Override
++	public void unmount() {
++		fuse_h.fuse_exit(fuse);
++		fuse_h.fuse_unmount(args.mountPoint(), ch);
++	}
++
++	@Override
++	public void destroy() {
++		fuse_h.fuse_destroy(fuse);
++	}
++
++}
+diff --git a/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/StatImpl.java b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/StatImpl.java
+new file mode 100644
+index 0000000..480c238
+--- /dev/null
++++ b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/StatImpl.java
+@@ -0,0 +1,82 @@
++package org.cryptomator.jfuse.dragonfly;
++
++import org.cryptomator.jfuse.api.Stat;
++import org.cryptomator.jfuse.api.TimeSpec;
++import org.cryptomator.jfuse.dragonfly.extr.fuse.stat;
++
++import java.lang.foreign.Arena;
++import java.lang.foreign.MemorySegment;
++
++record StatImpl(MemorySegment segment) implements Stat {
++
++	@Override
++	public TimeSpec aTime() {
++		return new TimeSpecImpl(stat.st_atim(segment));
++	}
++
++	@Override
++	public TimeSpec cTime() {
++		return new TimeSpecImpl(stat.st_ctim(segment));
++	}
++
++	@Override
++	public TimeSpec mTime() {
++		return new TimeSpecImpl(stat.st_mtim(segment));
++	}
++
++	@Override
++	public TimeSpec birthTime() {
++		return new TimeSpecImpl(stat.st_ctim(segment));
++	}
++
++	@Override
++	public void setMode(int mode) {
++		stat.st_mode(segment, (short) mode);
++	}
++
++	@Override
++	public int getMode() {
++		return Short.toUnsignedInt(stat.st_mode(segment));
++	}
++
++	@Override
++	public void setUid(int uid) {
++		stat.st_uid(segment, uid);
++	}
++
++	@Override
++	public int getUid() {
++		return stat.st_uid(segment);
++	}
++
++	@Override
++	public void setGid(int gid) {
++		stat.st_gid(segment, gid);
++	}
++
++	@Override
++	public int getGid() {
++		return stat.st_gid(segment);
++	}
++
++	@Override
++	public void setNLink(short count) {
++		stat.st_nlink(segment, Short.toUnsignedInt(count));
++	}
++
++	@Override
++	public long getNLink() {
++		return Integer.toUnsignedLong(stat.st_nlink(segment));
++	}
++
++	@Override
++	public void setSize(long size) {
++		stat.st_size(segment, size);
++	}
++
++	@Override
++	public long getSize() {
++		return stat.st_size(segment);
++	}
++
++}
+diff --git a/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/StatvfsImpl.java b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/StatvfsImpl.java
+new file mode 100644
+index 0000000..60a2eaf
+--- /dev/null
++++ b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/StatvfsImpl.java
+@@ -0,0 +1,73 @@
++package org.cryptomator.jfuse.dragonfly;
++
++import org.cryptomator.jfuse.api.Statvfs;
++import org.cryptomator.jfuse.dragonfly.extr.fuse.statvfs;
++
++import java.lang.foreign.Arena;
++import java.lang.foreign.MemorySegment;
++
++record StatvfsImpl(MemorySegment segment) implements Statvfs {
++
++	
++
++	@Override
++	public long getBsize() {
++		return statvfs.f_bsize(segment);
++	}
++
++	@Override
++	public void setBsize(long bsize) {
++		statvfs.f_bsize(segment, bsize);
++	}
++
++	@Override
++	public long getFrsize() {
++		return statvfs.f_frsize(segment);
++	}
++
++	@Override
++	public void setFrsize(long frsize) {
++		statvfs.f_frsize(segment, frsize);
++	}
++
++	@Override
++	public long getBlocks() {
++		return statvfs.f_blocks(segment);
++	}
++
++	@Override
++	public void setBlocks(long blocks) {
++		statvfs.f_blocks(segment,blocks);
++	}
++
++	@Override
++	public long getBfree() {
++		return statvfs.f_bfree(segment);
++	}
++
++	@Override
++	public void setBfree(long bfree) {
++		statvfs.f_bfree(segment,bfree);
++	}
++
++	@Override
++	public long getBavail() {
++		return statvfs.f_bavail(segment);
++	}
++
++	@Override
++	public void setBavail(long bavail) {
++		statvfs.f_bavail(segment,bavail);
++	}
++
++	@Override
++	public long getNameMax() {
++		return statvfs.f_namemax(segment);
++	}
++
++	@Override
++	public void setNameMax(long namemax) {
++		statvfs.f_namemax(segment, namemax);
++	}
++
++}
+diff --git a/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/TimeSpecImpl.java b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/TimeSpecImpl.java
+new file mode 100644
+index 0000000..c626b8d
+--- /dev/null
++++ b/jfuse-dragonfly/src/main/java/org/cryptomator/jfuse/dragonfly/TimeSpecImpl.java
+@@ -0,0 +1,37 @@
++package org.cryptomator.jfuse.dragonfly;
++
++import org.cryptomator.jfuse.api.TimeSpec;
++import org.cryptomator.jfuse.dragonfly.extr.stat.stat_h;
++import org.cryptomator.jfuse.dragonfly.extr.fuse.timespec;
++import java.lang.foreign.MemorySegment;
++
++import java.time.Instant;
++
++record TimeSpecImpl(MemorySegment segment) implements TimeSpec {
++
++	@Override
++	public boolean isUtimeOmit() {
++		var nanos = timespec.tv_nsec(segment);
++		return stat_h.UTIME_OMIT() == nanos;
++	}
++
++	@Override
++	public boolean isUtimeNow() {
++		var nanos = timespec.tv_nsec(segment);
++		return stat_h.UTIME_NOW() == nanos;
++	}
++
++	@Override
++	public void set(Instant newValue) {
++		timespec.tv_sec(segment, newValue.getEpochSecond());
++		timespec.tv_nsec(segment, newValue.getNano());
++	}
++
++	@Override
++	public Instant get() {
++		var seconds = timespec.tv_sec(segment);
++		var nanos = timespec.tv_nsec(segment);
++		return Instant.ofEpochSecond(seconds, nanos);
++	}
++
++}
+diff --git a/jfuse-dragonfly/src/main/resources/META-INF/services/org.cryptomator.jfuse.api.FuseBuilder b/jfuse-dragonfly/src/main/resources/META-INF/services/org.cryptomator.jfuse.api.FuseBuilder
+new file mode 100644
+index 0000000..4b7de51
+--- /dev/null
++++ b/jfuse-dragonfly/src/main/resources/META-INF/services/org.cryptomator.jfuse.api.FuseBuilder
+@@ -0,0 +1 @@
++org.cryptomator.jfuse.mac.MacFuseBuilder
+\ No newline at end of file
+diff --git a/pom.xml b/pom.xml
+index 53fad49..bfa0121 100644
+--- a/pom.xml
++++ b/pom.xml
+@@ -79,6 +79,7 @@
+ 		<module>jfuse-linux-aarch64</module>
+ 		<module>jfuse-linux-amd64</module>
+ 		<module>jfuse-mac</module>
++<module>jfuse-dragonfly</module>
+ 		<module>jfuse-win</module>
+ 		<module>jfuse</module>
+ 	</modules>

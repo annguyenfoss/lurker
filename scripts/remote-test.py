@@ -113,6 +113,8 @@ def validate_spec(spec):
                     raise ValueError("commands must be argv arrays")
         if stage.get("timeout", 1800) <= 0:
             raise ValueError("stage timeout must be positive")
+        if "preserve_on_timeout" in stage and not isinstance(stage["preserve_on_timeout"], bool):
+            raise ValueError("preserve_on_timeout must be a boolean")
 
 
 DEPLOY = r'''

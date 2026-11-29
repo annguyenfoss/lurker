@@ -30,3 +30,37 @@ Completion of the ABI batch is separate from FilesystemSupport. Compilation or
 pure marshalling tests do not establish caller I/O, FUSE readiness, close safety,
 filesystem backing support or product capability. Shared core/API/stager changes
 and actual transport qualification require a later coordinated review.
+
+
+## Current ordinary native adapter review, 2026-11-29
+
+The new active goal resumes the detailed remaining-work plan. `go-fuse.patch`
+and `gocryptfs.patch` retain reviewed native stat/time/dirent/syscall/wire
+adaptations from the prior work. They do not restore the archived allocator,
+fixed held-source/readiness environment protocol or root close-authority framework.
+The FD mount style is upstream Go-FUSE's existing `/dev/fd/N` interface: require
+an unprivileged native process and a real inherited FUSE device, then let the
+ordinary Go server perform INIT and own that descriptor. Normal unmount has no
+force/lazy fallback. A refused signal-triggered normal unmount retains the Go
+engine instead of exiting after failure. Actual authorized mounting and normal
+close still require the existing core/helper/supervisor integration and native
+mounted tests; this build recipe neither mounts nor admits a product route.
+
+`build.py` verifies the original pinned native source inventories, applies only
+these current patches in private copies, builds as the login user, compares the
+native C ABI, and runs seven bounded syscall/parser/transport-rejection tests.
+INIT controls include both native zero and nonzero unique IDs. Padded WRITE
+controls cover vectored/nonvectored, split buffers and an overdeclared payload.
+No test opens/adopts a live FUSE device or executes the archived broker. The
+older `freeze.py` remains source/ABI evidence tooling, not product activation.
+
+
+`native.c` is a short-lived OS API wrapper, compiled against installed native
+headers. It exposes public process metadata, FUSE mount by inherited descriptors
+and normal unmount relative to a held parent after checking the exact native FSID.
+It has no engine, process signalling, allocator, socket server or custom close
+protocol. Mutation modes require real/effective root; the executable must remain
+administrator controlled before elevation. The mounting process waits for native
+INIT and uses the kernel's existing bounded IPC wait. A failed/absent mount row is
+never positive close proof. Existing core supervision must still verify actual
+worker exit and persist the native command result before release.

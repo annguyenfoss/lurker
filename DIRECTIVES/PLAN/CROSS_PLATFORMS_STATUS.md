@@ -5,6 +5,24 @@ results and remaining release gates apply to this round. Earlier checkpoints
 retain their original dates and source revisions. The approved profiles are
 in `DIRECTIVES/LLM/ENCRYPTION.md`.
 
+## DragonFly directory engines: completed CLI/helper qualification, 2026-11-29
+
+Installed product `932ef51` passed 120 explicit/Auto CLI checks, nine helper
+payload/normal-close cycles, 69 failure/recovery assertions and ordinary reboot
+with five matching hashes per engine. Five-backing coverage is complete using
+identified current and reused evidence. CryFS uses trusted root execution and
+the upstream allocator; gocryptfs/Cryptomator engine I/O remains unprivileged.
+The custom allocator/bootstrap stays excluded. The native package is
+`f0ba826af3601faf99ad50feeabc642fa5e1cfb3c87c3a8e30a695a4dfa2b6d3`.
+Existing LUKS1/VeraCrypt qualification at `8ca1a4e` remains closed and reused.
+
+A HAMMER2 kernel panic interrupted one exFAT mount attempt. Its retained vault
+resumed with all five hashes intact; the OS fault remains unresolved. GUI, new
+double-encryption tests and OS repair were excluded. All owned test mounts,
+workers, vnode leases and crypto mappings are closed. Exact candidates, failures,
+resource retention and evidence are recorded in
+`HOST_FINISH_20261128/DRAGONFLY_REMAINING_20261129.md`.
+
 ## DragonFly VeraCrypt HAMMER2 candidate, 2026-11-24
 
 The exact `248b2a00a9e3106c55abbc506020d415e99cfaa5` package

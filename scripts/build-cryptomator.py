@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -27,6 +28,8 @@ MOUNT_PROFILES = {
               "runtime": "libfuse3", "transport": "fuse3"},
     "Darwin": {"provider": "org.cryptomator.frontend.fuse.mount.FuseTMountProvider",
                "runtime": "fuse-t", "transport": "fskit", "minimum_os": "26.0"},
+    "DragonFly": {"provider": "org.cryptomator.frontend.fuse.mount.DragonFlyFuseMountProvider",
+                  "runtime": "libfuse2", "transport": "fuse2"},
 }
 LINUX_PATCH_MODULES = {
     "org.cryptomator.cryptofs": ("org.cryptomator:cryptofs:2.8.0:jar:sources", "cryptofs-2.8.0.jar"),
@@ -209,8 +212,10 @@ def main() -> None:
         print(json.dumps({"backend": "cryptomator", "status": "built", "artifact": str(output),
                           "build_evidence": str(build)}))
         return
-    if platform.system() not in {"Linux", "Darwin"}:
-        raise SystemExit("Cryptomator requires a qualified native Linux, macOS or FreeBSD provider")
+    if platform.system() not in MOUNT_PROFILES:
+        raise SystemExit("Cryptomator requires a qualified native platform builder")
+    if platform.system() == "DragonFly" and platform.machine() not in {"amd64", "x86_64"}:
+        raise SystemExit("The native DragonFly provider requires amd64")
     if args.source_cache is not None or args.cc != "cc" or args.offline:
         raise SystemExit("--source-cache, --cc and --offline currently select the native FreeBSD builder only")
     for tool in ("java", "javac", "jlink"):
@@ -242,6 +247,14 @@ def main() -> None:
         shutil.copytree(modules, stage / "mods")
         shutil.copy2(project / "target/lurker-cryptomator-1.0.0.jar", stage / "mods")
         linux_patches = build_linux_patches(project, modules, stage, java_home, maven, env) if platform.system() == "Linux" else []
+        dragonfly = None
+        native_mount_adapter = None
+        if platform.system() == "DragonFly":
+            dragonfly = runpy.run_path(str(project / "dragonfly/prepare.py"))["build"](
+                project, stage, java_home, maven, env, PATCH_DATE)
+            folder_builder = runpy.run_path(str(ROOT / "scripts/build-folder-backends.py"))
+            with (work / "native-mount-tool.log").open("wb") as log:
+                native_mount_adapter = folder_builder["build_dragonfly_folder_tool"](stage, project, log, env)
         subprocess.run([
             str(java_home / "bin/jlink"), *link_options,
             "--add-modules", "java.base,java.compiler,java.naming,java.xml,jdk.net,jdk.unsupported",
@@ -265,6 +278,13 @@ exec "$LURKER_CRYPTOMATOR_ROOT/runtime/bin/java" \\
             launcher_text = launcher_text.replace("  --enable-native-access=org.cryptomator.jfuse.linux.amd64,org.cryptomator.jfuse.linux.aarch64,org.cryptomator.jfuse.mac \\\n", "")
             flags = ["  \"" + option + "\" \\\n" for option in linux_patch_options(Path("$LURKER_CRYPTOMATOR_ROOT"), linux_patches)]
             launcher_text = launcher_text.replace('  --module-path ', "".join(flags) + '  --module-path ', 1)
+        if dragonfly is not None:
+            launcher_text = launcher_text.replace('exec "$LURKER_CRYPTOMATOR_ROOT/runtime/bin/java"',
+                                                  'export LC_ALL=en_US.UTF-8\nexec "$LURKER_CRYPTOMATOR_ROOT/runtime/bin/java"')
+            launcher_text = launcher_text.replace(
+                "org.cryptomator.jfuse.linux.amd64,org.cryptomator.jfuse.linux.aarch64,org.cryptomator.jfuse.mac",
+                "org.cryptomator.cryptofs,org.cryptomator.jfuse.dragonfly")
+            launcher_text = launcher_text.replace("org.lurker.cryptomator.Main", "org.lurker.cryptomator.DragonFlyMain")
         launcher.write_text(launcher_text)
         launcher.chmod(0o755)
         licenses = stage / "licenses"
@@ -274,6 +294,21 @@ exec "$LURKER_CRYPTOMATOR_ROOT/runtime/bin/java" \\
         # Corresponding helper sources are part of the package; transitive source URLs
         # and binary digests remain in the lock and manifest for release source bundles.
         shutil.copytree(project, stage / "source", ignore=shutil.ignore_patterns("target"))
+        if dragonfly is not None:
+            native_work = project / "target/dragonfly"
+            for name in ("api-source", "platform-source", "nio-source"):
+                shutil.copytree(native_work / name, stage / "source/dragonfly-generated" / name)
+            upstream = stage / "source/upstream"
+            upstream.mkdir(exist_ok=True)
+            for name in dragonfly["sources"]:
+                shutil.copy2(native_work / name, upstream / name)
+            originals = stage / "source/base-jars"
+            originals.mkdir()
+            for name in ("jfuse-api-0.7.3.jar", "fuse-nio-adapter-5.1.0.jar"):
+                shutil.copy2(modules / name, originals / name)
+            shutil.copy2(ROOT / "native/folder/gocryptfs/dragonfly/native.c", stage / "source/lurker-dragonfly-native.c")
+            shutil.copy2(project / "dragonfly/LGPL-3.0.txt", licenses / "JFUSE-LGPL-3.0.txt")
+            shutil.copy2(ROOT / "LICENSE", licenses / "JFUSE-GPL-3.0.txt")
         for entry in linux_patches:
             work = project / "target/linux-patches" / entry["module"]
             shutil.copytree(work / "units", stage / "source/patched-modules" / entry["module"])
@@ -312,6 +347,9 @@ exec "$LURKER_CRYPTOMATOR_ROOT/runtime/bin/java" \\
             ], env=runtime_env, check=True)
             manifest["linux_patches"] = {"configuration_sha256": digest(project / "linux-patches/manifest.json"),
                                          "modules": linux_patches, "runtime_verified": True}
+        if dragonfly is not None:
+            manifest["dragonfly"] = dragonfly
+            manifest["native_mount_adapter"] = native_mount_adapter
         (stage / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         # Version discovery never initializes or mounts encrypted storage.
         subprocess.run([str(launcher), "--version"], env=env, check=True)

@@ -40,6 +40,15 @@ Each job publishes `result.json` atomically with source identity, toolchains, st
 
 Cancellation prevents queued jobs from launching and creates a marker for launched jobs; the live runner terminates only a child process group it launched. It never signals persisted PIDs, kills VMs, or force-unmounts storage. A killed runner may leave its host lock and resources: inspect the lock's owner record, reconcile that job and clean only its verified resources before removing the stale lock. A crashed dispatcher leaves queued jobs unstarted; inspect its log and start a new run rather than resubmitting potentially launched job IDs. Preserve failure evidence; old job/cache cleanup is currently explicit, not automatic.
 
+Native storage stages should set `"preserve_on_timeout": true`. A timeout or
+cancellation then stops observation without signaling or waiting for the owned
+operation. The stage reports its retained PID, launch command and observed process
+start signature, and the job fails while keeping its host lock. Its log hash is a
+snapshot because the retained operation may keep writing. Reconcile the live
+operation, storage and lock explicitly before starting another job. Ordinary
+process-group termination also has bounded waits; a child surviving termination
+is reported and retains the lock instead of blocking the runner indefinitely.
+
 The harness does not replace absent-backend/clean-machine packaging qualification. It does not yet provide automatic bootstrap, release signing, retention pruning, automatic stale-resource reconciliation, or every backend's native test recipe. These remain explicit implementation work.
 
 Harness verification (no SSH or encryption operations):

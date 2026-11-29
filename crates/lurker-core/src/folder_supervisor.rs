@@ -135,7 +135,7 @@ fn session_for_directory(root: &Path, canonical_dir: &Path) -> AppResult<Session
 }
 
 fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option<i32>) -> AppResult<()> {
-    if crate::effective_uid() == 0 && !cfg!(target_os = "openbsd") {
+    if crate::effective_uid() == 0 && !cfg!(any(target_os = "openbsd", target_os = "dragonfly")) {
         return Err(AppError::new(
             "Folder supervisor must run as the login user.",
         ));
@@ -152,6 +152,15 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
     if session.backend != VolumeType::Cryfs || crate::effective_uid() != 0 { return Err(AppError::new("Only authorized OpenBSD CryFS may use a privileged supervisor.")); }
     #[cfg(target_os = "openbsd")]
     openbsd::validate_backend(&executable)?;
+    #[cfg(target_os = "dragonfly")]
+    {
+        if !matches!(session.backend, VolumeType::Gocryptfs | VolumeType::Cryfs | VolumeType::Cryptomator)
+            || session.dragonfly.as_ref().is_none_or(|binding| binding.initializing != initializing)
+            || (initializing && session.backend != VolumeType::Cryfs) {
+            return Err(AppError::new("Only an authorized DragonFly directory mount may use this supervisor."));
+        }
+        dragonfly::validate_backend(&executable)?;
+    }
     let held_fence = fence::inherited(descriptor, &session)?;
     let mut password = Vec::new();
     std::io::stdin()
@@ -184,6 +193,18 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
         );
     }
     let mut command = backend_command(session.backend, &executable);
+    #[cfg(target_os = "dragonfly")]
+    let mut native = match dragonfly::prepare(&dir, &session, &mut command, &mut args) {
+        Ok(held) => held,
+        Err(error) => {
+            // No backend or native mount has been started. Preserve a failed
+            // result so the frontend can retire this unmounted startup after
+            // observing this monitor's exit, as it does for spawn failures.
+            write_record(&dir, "backend-result.json", &BackendResult { code: None, signal: None,
+                closed_ack: false, diagnostic: "Native source/target preparation refused before engine startup.".into() })?;
+            return Err(error);
+        }
+    };
     command
         .args(args)
         .stdout(Stdio::piped())
@@ -204,8 +225,19 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
     #[cfg(not(any(target_os = "netbsd", target_os = "openbsd")))]
     let identity = process_identity(child.id());
     if let Some(process) = identity {
-        write_record(&dir, "backend-process.json", &process)?;
+        let saved = write_record(&dir, "backend-process.json", &process);
+        #[cfg(target_os = "dragonfly")]
+        if saved.is_err() {
+            let _ = dragonfly::abort_unmounted_start(&mut child);
+        }
+        saved?;
     } else if held_fence.is_none() {
+        #[cfg(target_os = "dragonfly")]
+        {
+            let status = dragonfly::abort_unmounted_start(&mut child)?;
+            write_record(&dir, "backend-result.json", &BackendResult { code: status.code(), signal: status.signal(),
+                closed_ack: false, diagnostic: "Native startup ended before mount acquisition.".into() })?;
+        }
         return Err(AppError::new("Cannot confirm monitored backend identity."));
     }
     let stdout = child
@@ -232,6 +264,14 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
                 .map_err(|e| AppError::io("Cannot send managed backend credentials", e))
         })()
     } else { send(&mut child, secret) };
+    #[cfg(target_os = "dragonfly")]
+    let attach_result = if send_result.is_ok() {
+        let result = dragonfly::attach(&dir, &session, &child, &mut native);
+        if result.is_err() && !native.mounted_possible {
+            let _ = dragonfly::abort_unmounted_start(&mut child);
+        }
+        result
+    } else { Ok(()) };
     let status = child
         .wait()
         .map_err(|e| AppError::io("Cannot wait for backend exit", e))?;
@@ -266,6 +306,8 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
     // The original descriptor must outlive a crash. Only an explicit verified
     // recovery request releases the permission barrier and lets the guardian exit.
     if let Some(file) = &held_fence { fence::guard_until_requested(&dir, &session, file)?; }
+    #[cfg(target_os = "dragonfly")]
+    attach_result?;
     send_result
 }
 
@@ -393,6 +435,8 @@ mod tests {
             backend: VolumeType::Gocryptfs,
             source: base.join("vault"),
             source_identity: Identity { device: 1, inode: 2 },
+            #[cfg(target_os = "dragonfly")]
+            dragonfly: None,
             #[cfg(target_os = "openbsd")]
             openbsd_underlay: None,
             #[cfg(target_os = "freebsd")]
