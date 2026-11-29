@@ -349,6 +349,7 @@ pub(super) struct Held {
 }
 
 pub(super) fn prepare(
+    dir: &Path,
     session: &Session,
     command: &mut Command,
     args: &mut Vec<OsString>,
@@ -358,7 +359,7 @@ pub(super) fn prepare(
         .dragonfly
         .as_ref()
         .ok_or_else(|| AppError::new("Native directory ownership binding missing."))?;
-    if session.backend != VolumeType::Gocryptfs
+    if !matches!(session.backend, VolumeType::Gocryptfs | VolumeType::Cryfs)
         || session.readonly
         || binding.uid != owner.uid
         || binding.boot != boot()?
@@ -409,18 +410,42 @@ pub(super) fn prepare(
         .map_err(|e| AppError::io("Open native FUSE descriptor", e))?;
     let sourcefd = source.as_raw_fd();
     let fusefd = fuse.as_raw_fd();
-    *args = ["-fg", "-q", "-noprealloc", "-passfile", "/dev/stdin", "."]
-        .map(OsString::from)
-        .into();
-    args.push(format!("/dev/fd/{fusefd}").into());
     command
         .env_clear()
         .env("PATH", "/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin")
         .env("HOME", "/")
         .env("LC_ALL", "C")
-        .env("NO_COLOR", "1")
-        .uid(owner.uid)
-        .gid(owner.gid);
+        .env("NO_COLOR", "1");
+    if session.backend == VolumeType::Cryfs {
+        // Reuse the stock libfuse descriptor interface already used by the
+        // native filesystem adapter. The existing helper mounts the held
+        // target; CryFS only validates this private, unmounted probe directory.
+        let probe = dir.join("engine-mountpoint");
+        secure_dir(&probe)?;
+        let state_root = Path::new("/var/db/lurker-cryfs");
+        secure_dir(state_root)?;
+        let state = state_root.join(owner.uid.to_string());
+        secure_dir(&state)?;
+        *args = mount_args(VolumeType::Cryfs, Path::new("."), &probe, false)?;
+        args.splice(0..0, [
+            OsString::from("-o"), format!("uid={}", owner.uid).into(),
+            OsString::from("-o"), format!("gid={}", owner.gid).into(),
+        ]);
+        command
+            .env("FUSE_DEV_FD", fusefd.to_string())
+            .env("FUSE_NO_MOUNT", "1")
+            .env("CRYFS_FRONTEND", "noninteractive")
+            .env("CRYFS_NO_UPDATE_CHECK", "true")
+            .env("CRYFS_LOCAL_STATE_DIR", state)
+            .uid(0)
+            .gid(0);
+    } else {
+        *args = ["-fg", "-q", "-noprealloc", "-passfile", "/dev/stdin", "."]
+            .map(OsString::from)
+            .into();
+        args.push(format!("/dev/fd/{fusefd}").into());
+        command.uid(owner.uid).gid(owner.gid);
+    }
     unsafe {
         command.pre_exec(move || {
             if libc::fchdir(sourcefd) != 0 {
@@ -456,13 +481,14 @@ pub(super) fn attach(
 ) -> AppResult<()> {
     let owner = caller()?;
     let identity: serde_json::Value = query(&["process", &worker.id().to_string()])?;
+    let worker_uid = if session.backend == VolumeType::Cryfs { 0 } else { owner.uid };
     if ["uid", "ruid", "svuid"]
         .iter()
-        .any(|key| identity[*key].as_u64() != Some(owner.uid as u64))
+        .any(|key| identity[*key].as_u64() != Some(worker_uid as u64))
         || identity["zombie"] != false
     {
         return Err(AppError::new(
-            "Native engine did not permanently assume its caller identity.",
+            "Native engine does not have its required execution identity.",
         ));
     }
     supervisor::write_record(dir, "native-attach-attempt.json", &true)?;

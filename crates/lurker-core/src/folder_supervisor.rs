@@ -154,8 +154,8 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
     openbsd::validate_backend(&executable)?;
     #[cfg(target_os = "dragonfly")]
     {
-        if initializing || session.backend != VolumeType::Gocryptfs || session.dragonfly.is_none() {
-            return Err(AppError::new("Only an authorized DragonFly Go mount may use this supervisor."));
+        if initializing || !matches!(session.backend, VolumeType::Gocryptfs | VolumeType::Cryfs) || session.dragonfly.is_none() {
+            return Err(AppError::new("Only an authorized DragonFly directory mount may use this supervisor."));
         }
         dragonfly::validate_backend(&executable)?;
     }
@@ -192,7 +192,7 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
     }
     let mut command = backend_command(session.backend, &executable);
     #[cfg(target_os = "dragonfly")]
-    let mut native = match dragonfly::prepare(&session, &mut command, &mut args) {
+    let mut native = match dragonfly::prepare(&dir, &session, &mut command, &mut args) {
         Ok(held) => held,
         Err(error) => {
             // No backend or native mount has been started. Preserve a failed

@@ -1,5 +1,58 @@
 # DragonFly remaining work: assessment and execution plan
 
+## Stock descriptor integration checkpoint — 2026-11-29
+
+Commit `e09a83f4219ef642c31eb059c5bc2dac39bb0732` loads the stock FUSE module
+before native directory startup when `/dev/fuse` is absent, matching the existing
+native disk-filesystem adapter. Native workspace check, CLI/helper build and
+non-GUI tests passed (99 passed, zero failed, four ignored). After an explicit
+successful unload with zero FUSE mounts, the temporary candidate helper loaded
+FUSE and passed three write/append/verify cycles and normal closes. This fix is
+committed and tested, but is not yet in the `/usr/local` package. Evidence:
+`/srv/build/lurker-host-finish-20261128/dragonflybsd/go-fuse-autoload-20261129/`
+and `resumed-ordinary-20261129/go-autoload-helper-result.json` beside it.
+
+CryFS's unchanged clean engine also passed the existing native descriptor pilot
+with stock libfuse `FUSE_DEV_FD` and `FUSE_NO_MOUNT`, already used by the qualified
+filesystem adapter. It passed three payload/namespace cycles, busy normal-close
+refusal, stale mount-identity refusal and three natural zero-exit closes. Worker
+UID/RUID/SVUID were root; payload I/O was UID1300. Signal retention was deliberately
+not exercised by this pilot and remains unqualified. Its root-private empty probe
+directory is separate from the real held target mounted by the existing native
+helper. No new channel implementation, memory bootstrap, shutdown protocol,
+cryptographic code or OS patch was used. Host `fusefs-libs-2.9.9_3` owns the loaded
+library and passes the native package checksum audit. The descriptor variables
+are present in upstream libfuse2's BSD implementation:
+https://raw.githubusercontent.com/libfuse/libfuse/fuse-2.9.9/lib/mount_bsd.c
+
+Preserve both initial failed attempts: `/dev/fd/N` was rejected by CryFS's mount
+directory validation before startup; the next controller incorrectly reused the
+Go-specific backing-capacity equality assertion against CryFS's virtual statfs.
+Both attempts normally released their acquired resources. The successful pilot
+reused the second attempt's usable vault and retained the original failed result.
+It records capacity without claiming the Go equality contract. Receipt:
+`resumed-ordinary-20261129/cryfs-stock-fd-result.json`; the two failed receipts
+are retained beside it. No full-storage campaign was launched.
+
+The shared DragonFly supervisor now contains the root CryFS descriptor launch,
+using the existing held source/target, unique native source label and ordinary
+close logic. Its private persistent upstream integrity state is scoped per caller
+under `/var/db/lurker-cryfs/`. The engine and allocator are unchanged. This is
+prepared integration: current public CryFS admission and initialization remain
+closed until trusted creation/publication and core/helper qualification finish.
+Reuse the existing privileged publication implementation for that next step.
+
+Native check, CLI/helper build and non-GUI tests again passed 99/0 (four ignored)
+for this integration, input archive SHA-256
+`8520552ea8767ba6092f18efaf3863dd7e86a66fdadc5fe9e99634aa09a79eaa`.
+The modified shared launch also passed the existing Go helper's three mounted
+persistence cycles. Evidence: `cryfs-shared-transport-20261129/` in the same
+`/srv/build/lurker-host-finish-20261128/dragonflybsd/` directory and corresponding
+guest cache. These checks do not qualify CryFS core/helper operations yet.
+No FUSE test mount, vnode attachment or mapped device remains. Temporary trusted
+candidate prefixes, protected failed records and ciphertext fixtures are retained
+for continuation; no historical failure was relabeled as a clean close.
+
 ## CLI/helper scope and clean CryFS controls — 2026-11-29
 
 The user excludes GUI testing; CLI or helper validation is sufficient for this
