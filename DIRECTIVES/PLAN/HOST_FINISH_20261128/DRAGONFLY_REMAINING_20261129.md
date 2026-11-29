@@ -1,5 +1,47 @@
 # DragonFly remaining work: assessment and execution plan
 
+## Five plain CryFS backings and mountpoint fix — 2026-11-29
+
+The clean relinked CryFS engine `a4834f6d...` now has fresh shared-helper normal
+lifecycle/persistence passes on **HAMMER2, UFS1, ext4, NTFS and exFAT**. Each
+backing passed create/private publication, three write/append/verify cycles and
+normal closes. UFS1/ext4/NTFS/exFAT additionally passed a payload verification
+and normal close after plain backing-image unmount, vnode detach, reattach and
+remount. HAMMER2 is the authorized plain16GiB scratch device. No custom allocator
+or encrypted outer container was used. These are development-prefix results;
+installed-package, interruption/recovery and reboot qualification stay open.
+
+The first ext4 case retained a valid newly created vault: `/bin/mkdir -m0700`
+created the plaintext mountpoint but then returnedEPERM. A matched control
+reproduced that failure; ordinary mkdir with umask077 succeeded with UID1300 and
+mode0700. Commit `fcc98c2e09327ee96bda34e49e2d7ae4ffc48c39` uses that ordinary
+private creation method and retains the final ownership/mode check. No driver or
+OS change was made. The existing ext4 vault was resumed successfully with a new
+mountpoint, followed by backing detach/reattach and payload verification. Its
+original failure remains failed in the evidence.
+
+Native workspace check, non-GUI tests (99 passed, zero failed, four ignored) and
+CLI/helper build passed. All907 frozen source files match commitfcc98c2; source
+archive SHA-256 `5f8d1e4fe9343c19b499344350ea6abafe468443bb6934b3f0517879f49c815d`.
+Candidate prefix: `/usr/local/libexec/lurker-directory-core-5f8d1e4f`. A focused
+Go regression passed new private target creation, existing payload verification
+and normal close using this prefix.
+
+Go and CryFS each passed three ordinary helper/payload cycles on the HAMMER2
+scratch device. Go's first mount was refused by the existing concurrent-operation
+lock while the CryFS campaign was active; its successful create was reused, and
+all three cycles passed when resumed serially. This was a harness scheduling
+collision, not an engine or device failure. Device reboot persistence stays open.
+
+Evidence: `directory-plain-device-20261129/five-plain-backings-checkpoint.json`
+and `private-mountpoint-20261129/` under the existing off-host DragonFly evidence
+root. The four plain images retain their vaults/receipts for reuse by Cryptomator;
+all their outer mounts and vnode attachments are closed. The plain HAMMER2 device
+remains mounted at `/mnt/lurker-directory-tests` intentionally. The checkpoint
+found zero FUSE mounts and zero remaining filesystem-driver workers. Global
+installation still has the earlier identified Go package; this development
+prefix is not a final installed release.
+
 ## Current checkpoint — CLI/helper scope, 2026-11-29
 
 CLI or helper tests are sufficient; GUI acceptance remains excluded. Two-layer
