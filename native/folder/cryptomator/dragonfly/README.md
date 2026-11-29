@@ -1,8 +1,9 @@
 # DragonFly Cryptomator integration sources
 
-These recovered sources have passed a native mounted pilot and shared-helper
-reopen/close checks. The shared builder and core integrate them; final installed,
-filesystem, recovery and reboot qualification is tracked in the host-finish ledger.
+These recovered sources are integrated with the shared builder/core/helper and
+private runtime package. Installed CLI/helper acceptance, five plain backing
+filesystems, worker/monitor-loss recovery and ordinary reboot persistence passed.
+Exact artifact identities and OS limitations are tracked in the host-finish ledger.
 
 The provider uses pinned CryptoFS 2.8.0, fuse-nio-adapter 5.1.0 and jFUSE 0.7.3,
 with the host's stock libfuse2. The existing native mount helper owns mounting
@@ -34,8 +35,10 @@ Native pilot002 passed payload write/append/verify, directory/namespace I/O,
 foreign-user denial, busy-unmount refusal, stale-source refusal and three
 natural zero-exit engine closes. The separate directory-sync control passed
 held-directory force after rename, invalid/released-handle refusal and live-handle
-close refusal. Signal/recovery, other backing filesystems and installed-product
-qualification remain open.
+close refusal. Later installed acceptance passed 40 CLI checks and three helper
+payload cycles; worker/monitor-loss recovery and five matching payload hashes
+after an ordinary reboot passed on product source `932ef51`. Earlier backing
+receipts retain their original candidate identities.
 
 Pilot001 remains failed: its extra zero-loop-return condition retained the
 unmounted worker. An unmodified upstream libfuse 2.9.9 `hello.c` control reproduced

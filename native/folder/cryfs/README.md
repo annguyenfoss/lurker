@@ -127,16 +127,18 @@ patch uses O_CREAT|O_EXCL for a new unreachable block, checks and syncs its byte
 and directory entry, and retains synced same-directory rename for replacement.
 No custom locked-memory allocator, prelocked pool, credential bootstrap or managed
 broker is selected. Cryptographic algorithms and the upstream key allocator are
-unchanged. These retained ordinary fixes do not admit CryFS on DragonFly.
+unchanged. The qualified DragonFly route runs the trusted engine as root through
+the existing shared core/helper and stock inherited-FUSE descriptor handling.
 
 The shared core retains a bounded 180-second DragonFly CryFS startup allowance,
 separate from its existing close waits. Native experimental authentication took
 about 50–57 seconds in some valid cases. That measurement justifies the timeout
-policy; it does not qualify the withdrawn allocator or the remaining caller route.
-The clean full engine with these patches and the unchanged upstream allocator
-built successfully; its mounted caller route remains unqualified. A fresh native
-control on kernel `e17b9176` tested one page-aligned 4096-byte dummy mapping with
-unlimited soft/hard `RLIMIT_MEMLOCK`: UID1300 received `EPERM`, while root locked
+policy; the withdrawn allocator remains excluded. The final native package
+passed 40 installed CLI checks, helper payload cycles on all five plain backing
+filesystems, worker/monitor-loss recovery and ordinary reboot persistence.
+Exact candidates and the interrupted/resumed exFAT case are recorded in the
+host-finish ledger below. An earlier native control on kernel `e17b9176` tested
+one page-aligned 4096-byte dummy mapping with unlimited soft/hard `RLIMIT_MEMLOCK`: UID1300 received `EPERM`, while root locked
 and unlocked the same-sized mapping successfully. Raising the resource limit does
 not remove this OS privilege requirement. The control neither ran a CryFS engine
 as root nor supplied any alternative allocator. DragonFly's published manual

@@ -149,7 +149,7 @@ Protect disks, file containers and directories with the CLI or native desktop ap
       <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
       <td>○</td>
       <td>○</td>
-      <td><sup>—</sup></td>
+      <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
       <td>○</td>
     </tr>
     <tr height="60">
@@ -159,7 +159,7 @@ Protect disks, file containers and directories with the CLI or native desktop ap
       <td>WIP</td>
       <td>WIP</td>
       <td>WIP</td>
-      <td><sup>—</sup></td>
+      <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
       <td>○</td>
     </tr>
     <tr height="60">
@@ -169,7 +169,7 @@ Protect disks, file containers and directories with the CLI or native desktop ap
       <td>WIP</td>
       <td>○</td>
       <td>○</td>
-      <td><sup>—</sup></td>
+      <td><img src="extras/assets/status/avocado.png" width="24" align="absmiddle" alt="Included"></td>
       <td>○</td>
     </tr>
     <tr height="60">
@@ -300,12 +300,14 @@ Protect disks, file containers and directories with the CLI or native desktop ap
     </tr>
     <tr>
       <td>DragonFly&nbsp;BSD</td>
-      <td>—</td>
+      <td><code>fusefs-libs</code></td>
       <td><code>cryptsetup</code>, <code>dmsetup</code>, <code>vnconfig</code>, <code>kldload</code>, <code>newfs</code>, <code>mount</code>, <code>umount</code></td>
-      <td>—</td>
+      <td>Private Java runtime for Cryptomator</td>
     </tr>
   </tbody>
 </table>
+
+On DragonFly BSD, directory mounting and closing require administrator authorization. CryFS also runs its engine as root with the upstream allocator. gocryptfs and Cryptomator run their engines as the login user; Cryptomator includes a private Java runtime.
 
 For file encryption, age is included with Lurker. GnuPG requires an installed `gpg`. OpenSSL CMS requires OpenSSL 3 or newer and its matching `libcrypto`. macOS, OpenBSD and DragonFly BSD may require a separate OpenSSL package alongside system LibreSSL. These dependencies are needed only for their respective backends.
 
