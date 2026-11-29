@@ -394,7 +394,7 @@ pub(super) fn prepare(
         .dragonfly
         .as_ref()
         .ok_or_else(|| AppError::new("Native directory ownership binding missing."))?;
-    if !matches!(session.backend, VolumeType::Gocryptfs | VolumeType::Cryfs)
+    if !matches!(session.backend, VolumeType::Gocryptfs | VolumeType::Cryfs | VolumeType::Cryptomator)
         || session.readonly
         || binding.uid != owner.uid
         || binding.boot != boot()?
@@ -477,6 +477,13 @@ pub(super) fn prepare(
             .env("CRYFS_LOCAL_STATE_DIR", state)
             .uid(0)
             .gid(0);
+    } else if session.backend == VolumeType::Cryptomator {
+        *args = mount_args(VolumeType::Cryptomator, Path::new("."), &session.mountpoint, false)?;
+        command
+            .env("FUSE_DEV_FD", fusefd.to_string())
+            .env("FUSE_NO_MOUNT", "1")
+            .uid(owner.uid)
+            .gid(owner.gid);
     } else {
         *args = ["-fg", "-q", "-noprealloc", "-passfile", "/dev/stdin", "."]
             .map(OsString::from)

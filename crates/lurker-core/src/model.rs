@@ -217,7 +217,7 @@ impl VolumeType {
             Self::Softraid | Self::Raid1c => os == "openbsd",
             Self::Gocryptfs => matches!(os, "linux" | "macos" | "freebsd" | "dragonfly"),
             Self::Cryfs => matches!(os, "linux" | "macos" | "freebsd" | "dragonfly" | "netbsd" | "openbsd"),
-            Self::Cryptomator => matches!(os, "linux" | "macos"),
+            Self::Cryptomator => matches!(os, "linux" | "macos" | "dragonfly"),
         }
     }
 }
@@ -260,7 +260,7 @@ mod scope_tests {
             (VolumeType::Cryfs, [true, true, true, true, true, true]),
             (
                 VolumeType::Cryptomator,
-                [true, true, false, false, false, false],
+                [true, true, false, true, false, false],
             ),
         ];
         for (backend, allowed) in cases {

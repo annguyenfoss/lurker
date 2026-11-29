@@ -140,7 +140,7 @@ fn supported(kind: VolumeType) -> bool {
             target_os = "openbsd",
             target_os = "dragonfly"
         )),
-        VolumeType::Cryptomator => cfg!(any(target_os = "linux", target_os = "macos")),
+        VolumeType::Cryptomator => cfg!(any(target_os = "linux", target_os = "macos", target_os = "dragonfly")),
         _ => false,
     }
 }

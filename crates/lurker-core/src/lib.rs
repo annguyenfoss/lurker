@@ -124,14 +124,14 @@ pub fn request_requires_user_session(command: &CommandAction) -> AppResult<bool>
     #[cfg(target_os = "dragonfly")]
     {
         if command.volume_type() == VolumeType::Cryfs { return Ok(false); }
-        if command.volume_type() == VolumeType::Gocryptfs {
+        if matches!(command.volume_type(), VolumeType::Gocryptfs | VolumeType::Cryptomator) {
             return Ok(matches!(command, CommandAction::Create(_)));
         }
         if command.volume_type() == VolumeType::Auto {
             match command {
                 CommandAction::Unmount(_) => return Ok(false),
                 CommandAction::Mount(c) if c.source.is_dir()
-                    && matches!(folder::detect_type(&c.source)?, VolumeType::Gocryptfs | VolumeType::Cryfs) => return Ok(false),
+                    && matches!(folder::detect_type(&c.source)?, VolumeType::Gocryptfs | VolumeType::Cryfs | VolumeType::Cryptomator) => return Ok(false),
                 _ => (),
             }
         }
