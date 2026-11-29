@@ -125,5 +125,15 @@ The shared core retains a bounded 180-second DragonFly CryFS startup allowance,
 separate from its existing close waits. Native experimental authentication took
 about 50–57 seconds in some valid cases. That measurement justifies the timeout
 policy; it does not qualify the withdrawn allocator or the remaining caller route.
-A complete eligible engine build/mounted qualification without the custom allocator
-remains required; the ordinary caller's upstream mlock constraint remains open.
+The clean full engine with these patches and the unchanged upstream allocator
+built successfully; its mounted caller route remains unqualified. A fresh native
+control on kernel `e17b9176` tested one page-aligned 4096-byte dummy mapping with
+unlimited soft/hard `RLIMIT_MEMLOCK`: UID1300 received `EPERM`, while root locked
+and unlocked the same-sized mapping successfully. Raising the resource limit does
+not remove this OS privilege requirement. The control neither ran a CryFS engine
+as root nor supplied any alternative allocator. DragonFly's published manual
+documents the super-user requirement:
+https://github.com/DragonFlyBSD/DragonFlyBSD/blob/e17b9176356e3afb3427d71c21108a8a849cd4d5/lib/libc/sys/mlock.2
+
+Native evidence and remaining work are recorded in
+`DIRECTIVES/PLAN/HOST_FINISH_20261128/DRAGONFLY_REMAINING_20261129.md`.

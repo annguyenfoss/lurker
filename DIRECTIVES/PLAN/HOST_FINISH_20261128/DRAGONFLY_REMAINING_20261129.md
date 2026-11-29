@@ -4,6 +4,62 @@ Date: 2026-11-29 (Asia/Saigon). Branch: `host-finish-20261128-dragonflybsd`.
 This supplements `dragonflybsd.md`; it does not replace or reduce its requirements.
 Historical details and exact receipts remain in `results/dragonflybsd.md`.
 
+## Follow-up implementation — 2026-11-29
+
+The eight prepared harness paths are now native-tested and committed, superseding
+their pending status in the 04:23 assessment below:
+
+- `1b3e03ed5b3b86b7b1f8af378ba7ab19ca3df553` keeps conformance reports/logs
+  outside the backing filesystem being exhausted, including the actual backing
+  controller and the shared keyfile report-path consumer.
+- `d537f5fdfa12aaa4357e6db41d5d6441618d3df5` uses an explicit runner option to
+  retain live storage operations on timeout/cancel, records the owned operation
+  and retains its host lock. Ordinary termination waits are bounded.
+- Native Python checks passed **52/0**: runner 19, conformance 31, keyfile 2.
+  The exact input hashes match both commits. No real encrypted mount or capacity
+  workload was launched by these units. Evidence:
+  `validation/harness-review-20261129T043807Z/`.
+- `77f679be5f3ce962006748061d0b123af50d65cd` enables that existing option in
+  all four tracked DragonFly mounted pilot/product stages. Six actual runner
+  recipes passed native specification validation. An initial validation invocation
+  also selected the ABI metadata file `recipe.json`, which is not a runner spec;
+  that invocation failure is preserved separately. No mounted recipe was run.
+
+The **actual installed desktop window** now passes the existing X11/winit probe
+as UID1300, with unchanged installed desktop SHA-256 `a9360bb4...`, product source
+`f7d5f9a00426212d0cb6c8cde5f9e59641316a55`. It rendered a 1280×860 frame with
+1092 sampled colors using Slint's software renderer, no loader overrides and a
+private authenticated X server with TCP disabled. The frame was visually
+inspected. Both owned children were reaped and its X authority/socket/lock were
+removed. This closes the window/rendering subgate; the installed directory
+storage workflow remains incomplete because no directory engine is admitted.
+
+A fresh equivalent native **mlock control** tested only a 4096-byte aligned dummy
+mapping, independently of CryFS. The caller's real/effective/saved UID1300 and
+already unlimited soft/hard memory-lock limits still produced `EPERM`; root's
+same-sized call and unlock passed. This confirms the privilege constraint rather
+than a tunable-limit shortage. Pinned `vm_mmap.c` and `kern_caps.c` support this
+observation, and the published `mlock(2)` manual documents the super-user rule:
+https://github.com/DragonFlyBSD/DragonFlyBSD/blob/e17b9176356e3afb3427d71c21108a8a849cd4d5/lib/libc/sys/mlock.2
+No allocator/bootstrap, unlocked-key fallback or routine root encryption/I/O was
+introduced. Window and mlock evidence:
+`validation/ordinary-followup-20261129T044016Z/`.
+
+Independent Cryptomator prerequisite assessment found the existing DPorts
+`jextract-g20260826` package and its published OpenJDK source pin
+`2aaa694aa6d241f4704f5ac69c1f8d898e7cfcc8`. This is a route to the documented
+jFUSE native-header binding step, not a ready Cryptomator provider or mounted
+pass. Native package dry-run selects four new packages and no upgrades, requiring
+roughly 3 GiB. Resource preparation preserves and verifies two unused compiler
+caches off-host before any prerequisite installation; the active Rust cache and
+all mounted-test images remain untouched.
+https://github.com/DragonFlyBSD/DPorts/tree/master/java/jextract
+
+Go admission remains disabled. The reviewed recent upstream FUSE write-path
+history still lists the already-present lost-wakeup fix as its latest relevant
+commit; it supplies no newly established repair for the demonstrated write-error
+failure. No kernel patch, archived bridge or new lifecycle framework was added.
+
 ## Current reassessment — 2026-11-29 04:23 UTC
 
 This assessment supersedes the present-tense status in the chronological
