@@ -29,6 +29,8 @@ mod netbsd_process;
 mod openbsd_process;
 #[cfg(target_os = "openbsd")]
 mod openbsd;
+#[cfg(any(target_os = "openbsd", target_os = "dragonfly"))]
+mod publication;
 #[cfg(target_os = "netbsd")]
 mod netbsd;
 #[cfg(target_os = "dragonfly")]
@@ -38,8 +40,8 @@ mod dragonfly;
 mod macos_publication;
 
 pub(crate) fn run_supervisor_if_requested() -> Option<i32> {
-    #[cfg(target_os = "openbsd")]
-    if let Some(code) = openbsd::dispatch_publisher() { return Some(code); }
+    #[cfg(any(target_os = "openbsd", target_os = "dragonfly"))]
+    if let Some(code) = publication::dispatch_publisher() { return Some(code); }
     supervisor::dispatch()
 }
 
@@ -135,7 +137,8 @@ fn supported(kind: VolumeType) -> bool {
             target_os = "macos",
             target_os = "freebsd",
             target_os = "netbsd",
-            target_os = "openbsd"
+            target_os = "openbsd",
+            target_os = "dragonfly"
         )),
         VolumeType::Cryptomator => cfg!(any(target_os = "linux", target_os = "macos")),
         _ => false,
@@ -916,6 +919,10 @@ fn user_runtime() -> AppResult<Runtime> {
 fn create(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResult<()> {
     #[cfg(target_os = "openbsd")]
     { return openbsd::create(runtime, c, output); }
+    #[cfg(target_os = "dragonfly")]
+    if c.volume_type == VolumeType::Cryfs {
+        return publication::create(runtime, c, output, dragonfly::caller()?);
+    }
     #[cfg(not(target_os = "openbsd"))]
     create_common(runtime, c, output)
 }
@@ -939,6 +946,8 @@ fn create_common(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResu
         ));
     }
     let executable = find_program(c.volume_type)?;
+    #[cfg(target_os = "dragonfly")]
+    if c.volume_type == VolumeType::Cryfs { dragonfly::validate_backend(&executable)?; }
     #[cfg(target_os = "openbsd")]
     let executable = openbsd::validate_backend(&executable)?;
     let parent = fs::canonicalize(
@@ -969,6 +978,9 @@ fn create_common(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResu
     secure_dir(&staging)?;
     let result = (|| {
         if c.volume_type == VolumeType::Cryfs {
+            let initialize_privilege = if cfg!(target_os = "dragonfly") {
+                PrivilegeMode::Privileged
+            } else { PrivilegeMode::Unprivileged };
             // Native FUSE transports can reject plaintext mountpoints on an
             // otherwise usable ciphertext backing filesystem. Keep this
             // temporary mount in the private runtime on every platform.
@@ -981,7 +993,7 @@ fn create_common(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResu
                 MountCommand {
                     peer_sources: Vec::new(),
                     allow_degraded: false,
-                    privilege_mode: PrivilegeMode::Unprivileged,
+                    privilege_mode: initialize_privilege,
                     source: staging.clone(),
                     mountpoint: mp.clone(),
                     tag: None,
@@ -996,7 +1008,7 @@ fn create_common(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResu
             unmount(
                 runtime,
                 UnmountCommand {
-                    privilege_mode: PrivilegeMode::Unprivileged,
+                    privilege_mode: initialize_privilege,
                     target: mp.clone(),
                     tag: None,
                     volume_type: c.volume_type,
@@ -1197,7 +1209,7 @@ fn mount_inner(
     #[cfg(target_os = "openbsd")]
     openbsd::ensure_mountpoint(&c.mountpoint)?;
     #[cfg(target_os = "dragonfly")]
-    dragonfly::ensure_mountpoint(&c.mountpoint)?;
+    dragonfly::ensure_mountpoint(&c.mountpoint, initializing)?;
     #[cfg(not(any(target_os = "openbsd", target_os = "dragonfly")))]
     if !c.mountpoint.exists() {
         fs::DirBuilder::new()
@@ -1230,7 +1242,7 @@ fn mount_inner(
     #[cfg(target_os = "freebsd")]
     let boot_id = freebsd_boot_id()?;
     #[cfg(target_os = "dragonfly")]
-    let dragonfly = Some(dragonfly::binding(&source, &mountpoint)?);
+    let dragonfly = Some(dragonfly::binding(&source, &mountpoint, initializing)?);
     let dir = runtime
         .path
         .join(format!("session-{}-{}", std::process::id(), nonce()));

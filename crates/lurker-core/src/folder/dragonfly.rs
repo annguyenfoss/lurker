@@ -125,6 +125,13 @@ pub(super) fn runtime() -> AppResult<PathBuf> {
 }
 
 pub(super) fn validate_command(command: &CommandAction) -> AppResult<()> {
+    if matches!(command, CommandAction::Create(c) if c.volume_type == VolumeType::Cryfs) {
+        caller()?;
+        if command.privilege_mode() != PrivilegeMode::Privileged {
+            return Err(AppError::new("DragonFly CryFS creation requires administrator authorization."));
+        }
+        return Ok(());
+    }
     if matches!(command, CommandAction::Create(_)) {
         if crate::effective_uid() == 0 {
             return Err(AppError::new(
@@ -142,8 +149,19 @@ pub(super) fn validate_command(command: &CommandAction) -> AppResult<()> {
     Ok(())
 }
 
-pub(super) fn ensure_mountpoint(path: &Path) -> AppResult<()> {
+pub(super) fn ensure_mountpoint(path: &Path, initializing: bool) -> AppResult<()> {
     let owner = caller()?;
+    if initializing {
+        if !path.starts_with(runtime()?) {
+            return Err(AppError::new("Initialization requires a private runtime mountpoint."));
+        }
+        let target = directory(path)?;
+        private_owned(&target, 0)?;
+        // This new empty directory has a root-private ancestor. Give only its
+        // held underlay the caller ownership required by the existing adapter.
+        new_filesystem::assign_root(&target, owner)?;
+        return Ok(());
+    }
     if !path.is_absolute() {
         return Err(AppError::new("Use an absolute native mountpoint."));
     }
@@ -277,16 +295,21 @@ pub(super) struct Binding {
     parent: Identity,
     underlay: Identity,
     leaf: PathBuf,
+    #[serde(default)]
+    pub(super) initializing: bool,
 }
 
-pub(super) fn binding(source: &Path, target: &Path) -> AppResult<Binding> {
+pub(super) fn binding(source: &Path, target: &Path, initializing: bool) -> AppResult<Binding> {
     let owner = caller()?;
     if target.as_os_str().as_bytes().len() >= 80 {
         return Err(AppError::new(
             "DragonFly native mount paths must be shorter than 80 bytes.",
         ));
     }
-    private_owned(&directory(source)?, owner.uid)?;
+    if initializing && (!source.starts_with(runtime()?) || !target.starts_with(runtime()?)) {
+        return Err(AppError::new("Initialization must remain in the protected runtime."));
+    }
+    private_owned(&directory(source)?, if initializing { 0 } else { owner.uid })?;
     let held = directory(target)?;
     private_owned(&held, owner.uid)?;
     let parent = directory(
@@ -295,6 +318,7 @@ pub(super) fn binding(source: &Path, target: &Path) -> AppResult<Binding> {
             .ok_or_else(|| AppError::new("Native mount parent missing."))?,
     )?;
     Ok(Binding {
+        initializing,
         uid: owner.uid,
         boot: boot()?,
         parent: held_identity(&parent)?,
@@ -376,7 +400,7 @@ pub(super) fn prepare(
             .parent()
             .ok_or_else(|| AppError::new("Native mount parent missing."))?,
     )?;
-    private_owned(&source, owner.uid)?;
+    private_owned(&source, if binding.initializing { 0 } else { owner.uid })?;
     private_owned(&target, owner.uid)?;
     if held_identity(&source)? != session.source_identity
         || held_identity(&target)? != binding.underlay
@@ -427,6 +451,9 @@ pub(super) fn prepare(
         let state = state_root.join(owner.uid.to_string());
         secure_dir(&state)?;
         *args = mount_args(VolumeType::Cryfs, Path::new("."), &probe, false)?;
+        if binding.initializing {
+            args.splice(0..0, ["--cipher", "aes-256-gcm", "--blocksize", "16384"].map(OsString::from));
+        }
         args.splice(0..0, [
             OsString::from("-o"), format!("uid={}", owner.uid).into(),
             OsString::from("-o"), format!("gid={}", owner.gid).into(),

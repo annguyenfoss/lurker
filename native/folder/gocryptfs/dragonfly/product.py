@@ -1,5 +1,6 @@
 #!/usr/local/bin/python3.12
 """Development CLI/helper qualification; no archived mount service or allocator."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -10,7 +11,7 @@ import sys
 from pilot import controlled, sha
 
 
-def read_product(prefix):
+def read_product(prefix, backend='gocryptfs'):
     """Verify either the development payload or the actual installed package."""
     record = prefix / 'manifest.json'
     if record.exists():
@@ -22,7 +23,8 @@ def read_product(prefix):
         staged = json.loads(record.read_text())
         manifest = {'source': staged['source_commit'], 'package_manifest': str(record),
                     'sha256': {name: entry['sha256'] for name, entry in staged['files'].items()}}
-    required = {'bin/lurker', 'bin/lurker-helper', 'libexec/lurker/backends/gocryptfs',
+    engine = 'lurker-cryptomator' if backend == 'cryptomator' else backend
+    required = {'bin/lurker', 'bin/lurker-helper', 'libexec/lurker/backends/' + engine,
                 'libexec/lurker/backends/lurker-dragonfly-native'}
     if not required <= manifest['sha256'].keys():
         raise RuntimeError('Product manifest misses the Go CLI/helper/native payload')
@@ -113,17 +115,24 @@ def main():
         raise RuntimeError('Run the product pilot as the login user')
     checkout = Path(__file__).resolve().parents[4]
     job = Path(os.environ['LURKER_TEST_JOB_DIR'])
-    helper_only = len(sys.argv) == 3 and sys.argv[1] == '--helper-only'
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--helper-only', type=Path)
+    parser.add_argument('--backend', choices=['gocryptfs', 'cryfs', 'cryptomator'], default='gocryptfs')
+    args = parser.parse_args()
+    backend = args.backend
+    helper_only = args.helper_only is not None
     if helper_only:
-        prefix = Path(sys.argv[2])
-        manifest = read_product(prefix)
-    elif len(sys.argv) == 1:
+        prefix = args.helper_only
+        manifest = read_product(prefix, backend)
+    elif backend == 'gocryptfs':
         prefix, manifest = install_product()
     else:
-        raise RuntimeError('Use no arguments or --helper-only VERIFIED_PREFIX')
+        parser.error('Additional backends require --helper-only VERIFIED_PREFIX')
     payload = Path.home() / '.cache/lurker/native-fresh-20261127-dragonflybsd/evidence'
     report = {'status': 'running', 'manifest': manifest, 'prefix': str(prefix), 'commands': [],
-              'harness_source': os.environ['LURKER_TEST_SOURCE_COMMIT'], 'helper_only': helper_only}
+              'harness_source': os.environ['LURKER_TEST_SOURCE_COMMIT'], 'helper_only': helper_only,
+              'backend': backend, 'harness_sha256': sha(Path(__file__)),
+              'payload_harness_sha256': sha(checkout / 'scripts/test-mounted-payload.py')}
 
     def save():
         temporary = job / 'go-product-result.tmp'
@@ -164,7 +173,7 @@ def main():
         report['helper_fixture'] = str(fixture)
 
         def helper(action, **fields):
-            command = dict(action=action, privilege_mode='privileged', volume_type='gocryptfs', **fields)
+            command = dict(action=action, privilege_mode='privileged', volume_type=backend, **fields)
             response = json.loads(run([prefix / 'bin/lurker-helper', 'run'], json.dumps(command).encode()))
             if not response['ok']:
                 raise RuntimeError('Shared helper refused operation; retained helper fixture')
@@ -172,6 +181,8 @@ def main():
 
         helper('create', target=str(source), source_kind='directory', cipher='aes',
                force=False, passphrase=secret)
+        if source.stat().st_uid != os.getuid() or source.stat().st_mode & 0o077:
+            raise RuntimeError('New ciphertext directory is not private to the caller')
         for phase in ['write', 'append', 'verify']:
             helper('mount', source=str(source), mountpoint=str(target), passphrase=secret)
             listing = json.loads(run([prefix / 'bin/lurker-helper', 'list-native']))
@@ -185,8 +196,9 @@ def main():
             state = Path(owned[0]['source']).parent
             process = json.loads(run(['sudo', '-n', '/bin/cat', state / 'backend-process.json']))
             observed = json.loads(run(['sudo', '-n', prefix / 'libexec/lurker/backends/lurker-dragonfly-native', 'process', str(process['pid'])]))
-            if any(observed[key] != os.getuid() for key in ['uid', 'ruid', 'svuid']):
-                raise RuntimeError('Helper backend retained a privileged identity')
+            engine_uid = 0 if backend == 'cryfs' else os.getuid()
+            if any(observed[key] != engine_uid for key in ['uid', 'ruid', 'svuid']):
+                raise RuntimeError('Helper backend does not have the required execution identity')
             run([sys.executable, checkout / 'scripts/test-mounted-payload.py', phase, target, payload])
             helper('unmount', target=str(target))
             if os.path.ismount(target):

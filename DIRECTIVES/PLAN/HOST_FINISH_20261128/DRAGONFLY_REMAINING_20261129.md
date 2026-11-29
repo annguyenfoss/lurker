@@ -1,5 +1,47 @@
 # DragonFly remaining work: assessment and execution plan
 
+## CryFS shared create/helper pass — 2026-11-29
+
+The clean engine is now connected to the shared core/helper create, mount,
+listing and close flow. Creation reuses the existing privileged publication code
+extracted from the OpenBSD adapter into `folder/publication.rs`: initialize under
+the protected runtime, then publish through held directory descriptors after
+permanently assuming the invoking account. OpenBSD keeps that implementation;
+its prior internal publisher flag remains accepted. No allocator, cipher, KDF,
+key-management or OS implementation was replaced.
+
+DragonFly private initialization binds its root-owned source explicitly, while
+the held empty target uses the caller ownership expected by the existing native
+adapter. Normal sources/targets still require private caller ownership. Root
+CryFS launch, stable per-caller upstream integrity state, native identity checks
+and ordinary close use the previously tested descriptor route. Explicit and Auto
+CryFS requests require authorization. This is source/development integration;
+installed packaging and full qualification remain open.
+
+Native input archive SHA-256
+`16f122f535e9ad66938575ea78bdb94de55c42eff7b68c78b67af69862d6eb55`
+passed workspace check, non-GUI tests (99 passed, zero failed, four ignored) and
+CLI/helper build. The existing product helper controller now accepts a selected
+directory backend; its native manifest/tamper unit passed. With the exact clean
+CryFS engine `321b6ef3...`, the trusted development prefix passed real helper
+create, caller-owned private publication, listing, writable mount and root worker
+identity, payload write/append/verify, persistence and three normal closes.
+Creation also normally closed its private initialization mount. The source fix1,
+180-second allowance2 and original upstream allocator remain unchanged.
+
+Development prefix: `/usr/local/libexec/lurker-cryfs-core-16f122f5`.
+Guest evidence:
+`/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/`
+`cryfs-core-create-20261129/build-result.json` and
+`cryfs-core-create-20261129/mounted-cryfs/go-product-result.json`.
+Matching source archive/manifest are retained off-host under
+`/srv/build/lurker-host-finish-20261128/dragonflybsd/cryfs-core-create-20261129/`.
+The mounted controller's legacy result filename/status do not make this an
+installed-package or Go test: its backend field, exact CryFS entry, prefix and
+harness digest identify this CryFS development run. Remaining checks include
+CLI/Auto, permissions/failure/recovery, all five plain backing filesystems,
+applicable device/reboot tests and packaging, followed by Cryptomator integration.
+
 ## Stock descriptor integration checkpoint — 2026-11-29
 
 Commit `e09a83f4219ef642c31eb059c5bc2dac39bb0732` loads the stock FUSE module

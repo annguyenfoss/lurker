@@ -136,6 +136,16 @@ the native driver's probe. The defaults below apply to other filesystems.
 
 - gocryptfs 2.7: native AES-256-GCM contents, EME names and HKDF; explicit scrypt `N=2^16` for password wrapping.
 - CryFS stable 1.0.3: AES-256-GCM, 16384-byte blocks and the stable upstream scrypt configuration. CryFS 2.x alpha is excluded.
+- DragonFly CryFS uses administrator authorization for the trusted private engine,
+  retaining upstream key allocation and memory locking. Stock libfuse's inherited
+  descriptor interface shares the existing native held-target mount/close path.
+  Creation initializes in protected root storage and reuses the shared invoking-user
+  publication code; the published vault is private to that account. Upstream
+  integrity state persists per caller under `/var/db/lurker-cryfs/`. Block-publication
+  durability and the 180-second startup allowance remain enabled. No custom locked
+  allocator/bootstrap is included. Native helper create/persistence passes are
+  recorded in the host-finish ledger; final filesystem/package qualification is
+  separate.
 - NetBSD CryFS uses host-provided base ReFUSE API 29/puffs as the login user.
   An administrator must enable native user mounts and grant scoped device
   access; Lurker checks these prerequisites before changing vault data and never
