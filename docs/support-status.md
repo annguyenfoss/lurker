@@ -8,8 +8,10 @@ retained local receipts. Six platform reviews and a cross-cutting history review
 were reconciled. This was a documentation audit: no new storage tests, builds,
 host changes or runtime requalification were performed.
 
-Windows, BitLocker, EFS and securefs were excluded. Their existing roadmap and
-Windows filesystem research entries were preserved. Uncommitted NetBSD/OpenBSD
+Windows, BitLocker, EFS and securefs were excluded from native qualification.
+Their encryption roadmap remains. Every Windows filesystem cell uses the planned
+circle; host-capability research does not qualify Lurker support. No Windows
+product support or testing is claimed. Uncommitted NetBSD/OpenBSD
 LKL work and unrelated Arch report edits were not treated as qualified support.
 
 ## Reading the README
@@ -130,7 +132,11 @@ Relevant changes: `671fa06` APFS encryption, `7984df0` Apple ext4/NTFS/ZFS,
 GELI/PEFS remain native integrations; VeraCrypt, gocryptfs, CryFS and
 Cryptomator are included. CryFS and Cryptomator are no longer WIP. Nine
 filesystem rows have actual Create + Read/Write workflows; APFS has no admitted
-public workflow despite an internal read-only adapter.
+public workflow despite an internal read-only adapter. Earlier VeraCrypt/APFS
+read-only CLI imports passed at `c2e1313`; the deliberate removal of public
+read-only requests in `d8f4a82` made that route inaccessible. The current
+unavailable cell therefore includes an actual withdrawn import capability,
+not only an unimplemented research promise.
 
 - `DIRECTIVES/PLAN/HOST_FINISH_20261128/results/freebsd.md`, installed
   acceptance and configured shutdown sections: exact product `7c919a7`, native
@@ -295,14 +301,18 @@ rewritten into a pass.
 
 GitHub's Markdown API rendered the edited README; its sanitized output was
 previewed inside the actual repository page using GitHub's own stylesheet.
-At 1280, 1440 and 1920 pixel desktop viewports, the encryption table filled the
-838 pixel article with no horizontal overflow. Every OS header occupied one
-line; softraid occupied exactly two lines. Both tables were visually inspected.
-Narrow layouts can still use GitHub's native table scroller; the compact,
-unbroken seven-OS header has the same intrinsic width constraint as before.
+The original three encryption tables, headings and styling are preserved.
+At 1280, 1440 and 1920 pixel desktop viewports, each encryption table filled
+the 838 pixel article without horizontal overflow. Every OS header occupied
+one line; softraid occupied exactly two lines. The rendered encryption and
+filesystem tables were visually inspected. Narrow layouts can still use
+GitHub's native table scroller; the unbroken seven-OS header retains its
+existing intrinsic width constraint.
 
-Structural checks verified one encryption matrix, 18 methods, seven OS columns,
-ten filesystem rows and unchanged excluded/Windows cells. Whitespace checks
-were scoped to the edited files. Preview HTML, screenshots and layout measures
-are retained locally under `target/goal-validation/readme-support-20261129/`.
+Structural checks cover all 18 encryption methods, seven OS columns, ten
+filesystem rows, preserved encryption-cell content during layout restoration,
+and planned circles throughout the Windows filesystem column. Whitespace
+checks are scoped to the edited files. Preview HTML, screenshots and layout
+measures are retained locally under
+`target/goal-validation/readme-support-20261129/`.
 No Rust or storage tests were rerun for these documentation-only changes.
