@@ -501,6 +501,38 @@ Date: 2026-11-29 (Asia/Saigon). Branch: `host-finish-20261128-dragonflybsd`.
 This supplements `dragonflybsd.md`; it does not replace or reduce its requirements.
 Historical details and exact receipts remain in `results/dragonflybsd.md`.
 
+## Corrected reassessment and user scope decision — 2026-11-29 (historical)
+
+This checkpoint predates the completed work recorded in the completion audit
+at the beginning of this file. Its remaining-task column is historical.
+
+The previous global blocked conclusion was too broad. The user explicitly
+excludes the observed DragonFly FUSE full-disk OS stall and kernel repair from
+Lurker's scope. Preserve the incident and its failed results, but remove that
+OS-repair dependency from Lurker completion and remaining normal qualification.
+Do not label a backend unavailable solely because this OS failure occurred.
+This decision supersedes the kernel-repair/readmission gates below. It does not
+turn the failed full-storage test into a pass or revive the rejected
+no-clustering workaround.
+
+| Item previously treated as blocked | Actual evidence and corrected status | Remaining Lurker work |
+| --- | --- | --- |
+| gocryptfs | Implemented and working in recorded normal workflows. Five development backing cases each passed24 checks; installed explicit/Auto CLI passed20+20, helper three cycles, recovery32 assertions. The full-disk failure is an OS incident, outside the current work. | Remove the incident-only guard from CLI/core/helper/desktop selection; validate that reversal, restore an identified normal candidate, then finish installed five-backing, actual desktop directory flow, applicable device/reboot and remaining Lurker recovery cases. No upstream kernel repair is required before these tasks. |
+| CryFS caller startup | A demonstrated functional blocker for the required nonroot route: the clean full engine logs mlock EPERM before mounting. A separate4096-byte control fails as UID1300 despite unlimited limits and passes as root. This is an OS privilege constraint encountered by the current caller integration, not proof CryFS cannot run on DragonFly. | Establish a proven caller-safe locking/mount route while keeping upstream key protection and caller-owned I/O. Fixes1/2 stay; custom allocator/bootstrap3 stays excluded. Eligible UFS1 startup, normal close, persistence and installed qualification remain unpassed. This constraint belongs to CryFS, not the whole assignment. |
+| Cryptomator | Unfinished native provider integration. Active launcher dispatch and builder omit DragonFly. Native JDK/SDK and34 unmounted binding checks/eight callbacks passed; no current full mounted provider/lifecycle pass exists. Lack of a finished port is not proof of permanent OS unavailability. | Review minimal upstream-documented platform binding/provider integration and existing native mounting/normal close APIs; then implement/qualify eligible missing pieces, real directory fsync/error handling and runtime packaging. The archived custom bridge/lifecycle remains excluded. The newly archived header-port evidence is a prototype, not an approved or forbidden technique by itself. |
+| Installed package/CLI/helper delivery | Earlier native package, installation and CLI/helper lifecycle passed. The immediate current launch gate is the incident-only product guard added by Lurker, not a missing gocryptfs OS capability. | Reverse that guard and validate the selected installed candidate. Keep artifact identities explicit; do not equate a source reversal with an installed-package pass. |
+| Desktop directory flow | The actual installed Slint/winit window/rendering passed. The directory create/mount/list/close/reopen workflow is untested. | Continue through the restored Go candidate and shared helper. A missing test is unfinished work, not evidence the OS cannot support it. |
+| Five backing filesystems, devices and reboot | All five Go development backing cases passed under their recorded identities. Final installed five-backing, directory-device and directory-reboot acceptance remain incomplete. VM is healthy, scratch disk exists and no resource/access blocker was observed. | Continue normal qualification; use the verified disposable disk only after identity/consumer checks. Preserve preboot payload identities and verify all five hashes after normal reopen. |
+| Worker/control-loss and other recovery | Earlier32 recovery assertions passed; remaining process/control-loss and relevant product-failure cases were not completed. The OS full-disk stall was incorrectly made a prerequisite for all of them. | Finish the remaining Lurker cases separately. Record any OS failure distinctly; use authorized ordinary recovery/reboot as needed. Do not manufacture successful close receipts for old failures. |
+| Harness/runtime accounting | Complete:52 native harness checks, six recipe validations, and fourteen verified empty runtime directories removed. | Preserve receipts and account for resources from subsequent tests. No prepared uncommitted harness work remains. |
+
+The source correction restores only the ordinary gocryptfs admission that existed
+before `f7d5f9a`; it changes no engine, kernel, cipher profile, privileged mount
+technique, source identity or close policy. Native check/test/build validation is
+being collected in `validation/gocryptfs-scope-correction-20261129T064728Z/`.
+The installed package remains separately identified until its restoration is
+recorded. CryFS and Cryptomator admission is not silently enabled by this change.
+
 ## First-release boundary and latest follow-up — 2026-11-29 05:47 UTC
 
 The user's no-invention/no-overengineering rule remains binding. CryFS fixes
