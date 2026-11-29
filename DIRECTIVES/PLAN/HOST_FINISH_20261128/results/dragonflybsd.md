@@ -102,8 +102,10 @@ open; GUI and encrypted-outer tests stay excluded.
 > Current disposition — the user resumed original work after VM recovery.
 > The latest 2026-11-29 assessment at the beginning of
 > `../DRAGONFLY_REMAINING_20261129.md` supersedes historical present-tense status
-> below. The VM is healthy; installed gocryptfs containment is verified, while
-> actual kernel repair and the remaining directory qualification stay open.
+> below. The VM is healthy. The user excludes the observed OS full-disk stall
+> and kernel repair from Lurker scope. The incident-only gocryptfs guard was
+> reversed and validated in `45d99d8`; installed restoration is recorded in
+> `d9538a3`. The final result at the beginning of this file records completion.
 > CryFS fixes 1 and 2 remain; allocator/bootstrap 3 remains excluded.
 
 Branch: `host-finish-20261128-dragonflybsd`. Handoff:
@@ -172,9 +174,13 @@ incorrect dmsetup path; the follow-up resolved it through root's normal PATH.
 The unsupported `diskinfo -v` observation is retained; GPT/native header and
 libvirt geometry supplied the disk check instead.
 
-## Task-to-case ledger and still remaining
+## Task-to-case ledger and still remaining (historical checkpoint)
 
-Updated 2026-11-29 05:47 UTC. This table supersedes the original pilot-era tag
+This table records the earlier scope correction. Its partial statuses are
+superseded by the final result and completion audit at the beginning of the
+remaining-work plan.
+
+Updated after the 2026-11-29 user OS-scope clarification. This table supersedes the original pilot-era tag
 assessments. Full current evidence/constraints are at the beginning of the
 remaining-work plan. Archived allocator/provider experiments do not qualify
 active routes. Two narrowly scoped port tags are done; the other eighteen tags
@@ -194,25 +200,25 @@ does not count as a filesystem-specific installed product pass.
 
 | Filesystem | Exact assigned tag | Assessment | Completed evidence / unfinished acceptance |
 | --- | --- | --- | --- |
-| ext4 | GOCRYPTFS-PORT | Partial | Ordinary port, shared core/helper, target-identity retest and normal close passed for recorded builds. Kernel capacity safety and readmission remain unresolved. |
+| ext4 | GOCRYPTFS-PORT | Partial | Ordinary port, shared core/helper, target-identity retest and normal close passed for recorded builds. Remaining assigned product/recovery qualification is unfinished; the OS full-disk stall is outside Lurker scope. |
 | ext4 | CRYFS-BROKER | Partial | Retained publication/startup fixes and clean engine build passed. UID1300 mlock fails EPERM; no proven eligible caller/mount/product route. Allocator-dependent pilots are excluded. |
 | ext4 | CRYPTOMATOR-PROVIDER | Partial | Native SDK and isolated unmounted binding controls exist; experiment is dormant. Qualified mounting, fsync, safe disposal, integration and packaging remain. |
 | ext4 | EXT4-DIRECTORY-QUALIFICATION | Partial | Go development backing passed 24 checks with normal close/reopen and final hashes. Installed candidate, eligible other engines, applicable device/reboot and remaining failure cases are unqualified. |
 | UFS1 | DFLY-GOCRYPTFS-PORT | Done | Bounded native draft review, formatting/build and compile/marshalling repair completed. Product lifecycle/admission remains separate. |
-| UFS1 | DFLY-DIRECTORY-BROKER | Partial | Identity/held-parent correction, owned recovery close, shared core/helper and ordinary lifecycle passed. Capacity/write-error safety fails; new Go sessions remain disabled. |
+| UFS1 | DFLY-DIRECTORY-BROKER | Partial | Identity/held-parent correction, owned recovery close, shared core/helper and ordinary lifecycle passed. Remaining worker/control-loss and installed-candidate cases are unfinished; the incident-only guard is being reversed. |
 | UFS1 | DFLY-CRYFS-CALLER | Partial | Clean engine and retained fixes built; the caller mlock constraint remains. Eligible UFS1 startup, close, persistence and product qualification have not passed. |
 | UFS1 | DFLY-CRYPTOMATOR-PROVIDER | Partial | JDK/native SDK and unmounted callbacks passed; no qualified active provider. Mounted fsync/lifecycle/persistence, integration and delivery remain. |
-| UFS1 | DFLY-UFS1-DIRECTORY-QUALIFICATION | Partial | Go development backing passed 24 checks. The later capacity test stalled and must restart fresh after repair; installed/device/reboot and eligible other-engine cases remain. |
-| HAMMER2 | DF-GOCRYPTFS-PORT | Partial | Ordinary port and core/helper lifecycle integrated/tested under recorded identities. No accepted kernel capacity repair; final safe candidate qualification remains. |
+| UFS1 | DFLY-UFS1-DIRECTORY-QUALIFICATION | Partial | Go development backing passed 24 checks. The OS full-disk incident is excluded from Lurker scope; installed/device/reboot and eligible other-engine cases remain. |
+| HAMMER2 | DF-GOCRYPTFS-PORT | Partial | Ordinary port and core/helper lifecycle integrated/tested under recorded identities. Final installed-candidate and retained Lurker failure/recovery qualification remain. |
 | HAMMER2 | DF-CRYFS-CALLER | Partial | Publication/startup fixes retained; upstream allocator unchanged. No eligible caller-locking/mount route; old allocator-dependent passes remain historical only. |
 | HAMMER2 | DF-CRYPTOMATOR-PROVIDER | Partial | SDK and dormant binding experiment supply bounded ABI evidence. Actual provider/lifecycle/fsync, product integration and runtime delivery remain unqualified. |
 | HAMMER2 | DF-DIRECTORY-PRODUCT | Partial | Go development backing 24 checks, earlier installed CLI 40 checks/helper three cycles/recovery 32 assertions, packaging and real installed window passed in their recorded scopes. Final admitted candidate, desktop storage workflow, other engines, device/reboot and affected failures remain. |
-| NTFS | NTFS-GOCRYPTFS-PORT | Partial | Shared ordinary port/core/helper and NTFS development backing passed. Capacity safety blocks new admission and final installed qualification. |
+| NTFS | NTFS-GOCRYPTFS-PORT | Partial | Shared ordinary port/core/helper and NTFS development backing passed. Final installed qualification remains unfinished; the incident-only guard is being reversed. |
 | NTFS | NTFS-CRYFS-BROKER | Partial | Shared clean engine/fixes exist. Proven caller/mount route and eligible NTFS mounted/product qualification remain missing. |
 | NTFS | NTFS-CRYPTOMATOR-PROVIDER | Partial | Shared SDK/native controls exist, with no admitted provider or installed DragonFly runtime. NTFS qualification remains unperformed. |
 | NTFS | NTFS-DIRECTORY-QUALIFICATION | Partial | Go development backing passed 24 checks. Installed final candidate, eligible CryFS/Cryptomator, applicable devices/reboot and affected recovery remain unqualified. |
 | exFAT | GOC-PORT | Done | Bounded native port review, formatting/build and pure ABI controls completed. Filesystem/product qualification remains separate. |
-| exFAT | DIR-BROKER-CLOSE | Partial | Ordinary Go checked target/normal/busy/signal close and shared core/helper passed. Kernel capacity gate and remaining product/recovery qualification stay open. |
+| exFAT | DIR-BROKER-CLOSE | Partial | Ordinary Go checked target/normal/busy/signal close and shared core/helper passed. Remaining product/recovery qualification stays open; OS full-disk repair is excluded. |
 | exFAT | DIR-EXFAT-QUALIFY | Partial | Go development backing passed 24 checks with final hashes. Installed final candidate, eligible other engines, applicable devices/reboot and remaining failures are unqualified. |
 
 Shared pilot cases: native ABI/syscall semantics; held source/target/state and
