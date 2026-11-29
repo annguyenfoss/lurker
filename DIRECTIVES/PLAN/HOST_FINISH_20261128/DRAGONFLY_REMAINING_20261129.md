@@ -4,6 +4,68 @@ Date: 2026-11-29 (Asia/Saigon). Branch: `host-finish-20261128-dragonflybsd`.
 This supplements `dragonflybsd.md`; it does not replace or reduce its requirements.
 Historical details and exact receipts remain in `results/dragonflybsd.md`.
 
+## First-release boundary and latest follow-up — 2026-11-29 05:47 UTC
+
+The user's no-invention/no-overengineering rule remains binding. CryFS fixes
+1 and 2 remain active; allocator/bootstrap 3 and the older provider/bridge/close
+framework remain excluded. No kernel patch or new privileged workaround was
+written, installed or admitted in this follow-up.
+
+The ordinary upstream jFUSE module-copy/native-header procedure was assessed
+in an isolated temporary checkout of released **0.8.0**,
+`c21528fe2f5629d0bb04e33e6e4c0f1e463106cb`. Its native build and final **34 checks /
+eight actual C-to-Java callbacks** passed, with **zero mounts**. The control
+tested native widths, unsigned modes, UTF-8, large offsets/counts and callback
+error propagation, including fsyncdir. It did not run Cryptomator or synchronize
+a mounted directory. Earlier failed compilations and a signed-mode callback
+failure remain preserved as failures.
+
+This is an unqualified platform-port experiment, not a proven provider. It was
+stopped before inventing mount authorization or shutdown machinery and is now
+dormant under `DIRECTIVES/INVENTIONS/20261129-dragonfly-jfuse-header-port/`.
+Commit `4f7a592` preserves rationale, exact non-generated patch/test samples,
+license and identities. The complete 269-source/two-JAR snapshot was verified
+off-host. No active product source, dependency lock, builder, installed runtime
+or normal test workflow was changed. Mount/busy/failed-close disposal, actual
+Cryptomator directory fsync, persistence, packaging and frontends still lack
+accepted qualification. The former SDK checkpoint's proposed next porting work
+below is superseded by this dormant disposition.
+
+The bounded upstream kernel follow-up also found no eligible repair:
+
+- Current upstream `175de3bdf7d1405aa062a5e916fc65b954e8bcf0` has byte-identical
+  `fuse_vnops.c`, `fuse_io.c`, `vfs_cluster.c` and `vfs_bio.c` to the verified
+  `e17b9176` kernel source. Updating to that tree is not an established fix.
+- The 6.4 release branch at `fa3b19cbc1d785319e3359e67e3f806e59af267e`
+  unconditionally returns EOPNOTSUPP from `fuse_vop_write()`. Downgrading does
+  not supply the required FUSE read/write route.
+- Published issue3464 addresses ext2fs write-error handling. It is not a FUSE
+  repair; transplanting/adapting its patches was not attempted.
+
+These are source observations, not tests of another kernel or a claim that no
+future upstream fix can exist. Evidence and pinned URLs:
+`validation/upstream-release-review-20261129T0546Z/`. Go admission stays closed;
+the failed capacity fixture still needs a fresh run after an established repair.
+
+Fresh native inventory confirms the same healthy boot `1795925459.888660800`,
+unchanged installed CLI/helper/desktop hashes and passing `pkg check -s lurker`.
+There are no FUSE mounts/module, mapped devices, attached vnodes, engine/build
+workers or runner lock; native helper listing is empty. One inventory command
+used the wrong dmsetup path and failed; the preserved follow-up used the actual
+`/sbin/dmsetup` and returned “No devices found.” No experimental JAR was installed.
+Root has about3.3GiB free; `/tmp`598MiB and `/build`1.25GiB. The SDK and download
+cache remain accounted as before. Evidence:
+`validation/jfuse-standard-module-20261129T051248Z/`.
+
+The remaining accepted work is unchanged in substance: a proven Go kernel repair,
+a proven CryFS caller-locking/mount route and a qualified upstream-based
+Cryptomator route, then affected installed five-backing, failure/recovery,
+desktop directory workflow, device and reboot-persistence qualification.
+The 52 harness checks, six recipe validations, actual installed window pass and
+empty-runtime cleanup are complete. Completed native disk scope and earlier
+identity-bound Go passes remain usable. No current directory engine is admitted;
+dependent storage tests have not been launched or relabeled as passes.
+
 ## Native SDK qualification and runtime accounting — 2026-11-29
 
 The documented upstream jFUSE header-binding procedure now has a working native

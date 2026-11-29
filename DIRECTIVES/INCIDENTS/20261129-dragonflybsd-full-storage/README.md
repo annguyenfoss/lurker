@@ -158,6 +158,30 @@ does not make this route safe. No established upstream repair was found in the
 reviewed current FUSE source/history; a new local kernel patch is outside the
 user's first-release technique boundary.
 
+### Bounded upstream follow-up, 2026-11-29 05:47 UTC
+
+Current upstream master `175de3bdf7d1405aa062a5e916fc65b954e8bcf0` was compared
+with the verified `e17b9176356e3afb3427d71c21108a8a849cd4d5` source. Four complete
+files are byte-identical: `sys/vfs/fuse/fuse_vnops.c`, `fuse_io.c`,
+`sys/kern/vfs_cluster.c` and `vfs_bio.c`. A stock update to that tree is not an
+established repair of the identified paths. The reviewed FUSE history still ends
+with the already-present lost-wakeup fix.
+
+The 6.4 release branch at `fa3b19cbc1d785319e3359e67e3f806e59af267e` was also
+checked. Its `fuse_vop_write()` unconditionally returns EOPNOTSUPP before its
+write dispatch, so that downgrade does not provide the required read/write
+route. Published issue3464 is an ext2fs-specific write-error series, not a FUSE
+repair. No patch transplantation, local kernel change or alternate kernel test
+was attempted. These observations bound the reviewed candidates; they do not
+prove that no future established repair can exist.
+
+Source/API responses, hashes and assessment are collected under canonical
+evidence `validation/upstream-release-review-20261129T0546Z/`.
+Primary sources:
+https://github.com/DragonFlyBSD/DragonFlyBSD/tree/175de3bdf7d1405aa062a5e916fc65b954e8bcf0/sys/vfs/fuse
+https://github.com/DragonFlyBSD/DragonFlyBSD/blob/fa3b19cbc1d785319e3359e67e3f806e59af267e/sys/vfs/fuse/fuse_vnops.c
+https://bugs.dragonflybsd.org/issues/3464
+
 The product containment disables new DragonFly gocryptfs create/mount
 requests and removes its desktop create choice, preserving normal identity-checked
 close of existing sessions. This is prevention of a known unsafe route, **not a

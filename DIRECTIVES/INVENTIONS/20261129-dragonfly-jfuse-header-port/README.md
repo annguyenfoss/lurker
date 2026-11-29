@@ -75,7 +75,7 @@ does not generate bitfield accessors. No workaround was invented for these.
 - `NativeControl.java.sample`, `native-callback-probe.c.sample`: final native
   test sources. Reflection opens access only inside the isolated test; no
   product test hook was added.
-- `LICENSE.sample`: upstream LGPL2.1 license accompanying the derived samples.
+- `LICENSE.sample`: upstream LGPLv3 license accompanying the derived samples.
 - `snapshot.json`: sample hashes, source/artifact identities and evidence paths.
 
 All samples are non-executable and outside product/build/test paths. The full
