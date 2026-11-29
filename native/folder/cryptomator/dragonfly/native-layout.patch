@@ -1,0 +1,201 @@
+--- a/org/cryptomator/jfuse/dragonfly/StatImpl.java
++++ b/org/cryptomator/jfuse/dragonfly/StatImpl.java
+@@ -11,22 +11,22 @@
+ 
+ 	@Override
+ 	public TimeSpec aTime() {
+-		return new TimeSpecImpl(stat.st_atimespec(segment));
++		return new TimeSpecImpl(stat.st_atim(segment));
+ 	}
+ 
+ 	@Override
+ 	public TimeSpec cTime() {
+-		return new TimeSpecImpl(stat.st_ctimespec(segment));
++		return new TimeSpecImpl(stat.st_ctim(segment));
+ 	}
+ 
+ 	@Override
+ 	public TimeSpec mTime() {
+-		return new TimeSpecImpl(stat.st_mtimespec(segment));
++		return new TimeSpecImpl(stat.st_mtim(segment));
+ 	}
+ 
+ 	@Override
+ 	public TimeSpec birthTime() {
+-		return new TimeSpecImpl(stat.st_birthtimespec(segment));
++		return new TimeSpecImpl(stat.st_ctim(segment));
+ 	}
+ 
+ 	@Override
+@@ -36,7 +36,7 @@
+ 
+ 	@Override
+ 	public int getMode() {
+-		return stat.st_mode(segment);
++		return Short.toUnsignedInt(stat.st_mode(segment));
+ 	}
+ 
+ 	@Override
+@@ -61,12 +61,12 @@
+ 
+ 	@Override
+ 	public void setNLink(short count) {
+-		stat.st_nlink(segment, count);
++		stat.st_nlink(segment, Short.toUnsignedInt(count));
+ 	}
+ 
+ 	@Override
+ 	public long getNLink() {
+-		return stat.st_nlink(segment);
++		return Integer.toUnsignedLong(stat.st_nlink(segment));
+ 	}
+ 
+ 	@Override
+--- a/org/cryptomator/jfuse/dragonfly/DragonFlyFuseBuilder.java
++++ b/org/cryptomator/jfuse/dragonfly/DragonFlyFuseBuilder.java
+@@ -9,14 +9,13 @@
+ import org.cryptomator.jfuse.api.platforms.SupportedPlatform;
+ 
+ /**
+- * Builds FUSE file system instances on macOS.
++ * Builds FUSE file system instances on DragonFly.
+  */
+-@SupportedPlatform(os = OperatingSystem.MAC, arch = Architecture.AMD64)
+-@SupportedPlatform(os = OperatingSystem.MAC, arch = Architecture.ARM64)
++@SupportedPlatform(os = OperatingSystem.DRAGONFLY, arch = Architecture.AMD64)
+ public class DragonFlyFuseBuilder implements FuseBuilder {
+ 
+-	private static final String DEFAULT_MACFUSE_LIBNAME = "fuse";
+-	private static final String DEFAULT_FUSET_LIBNAMNE = "fuse-t";
++	private static final String DEFAULT_FUSE_LIBNAME = "fuse";
++	
+ 	private static final Errno ERRNO = new DragonFlyErrno();
+ 	private String libraryPath;
+ 
+@@ -41,16 +40,7 @@
+ 		if (libraryPath != null) {
+ 			System.load(libraryPath);
+ 		} else {
+-			try {
+-				System.loadLibrary(DEFAULT_MACFUSE_LIBNAME);
+-			} catch (UnsatisfiedLinkError errorLoadingMacFuse) {
+-				try {
+-					System.loadLibrary(DEFAULT_FUSET_LIBNAMNE);
+-				} catch (UnsatisfiedLinkError errorLoadingFuseT) {
+-					errorLoadingFuseT.addSuppressed(errorLoadingMacFuse);
+-					throw errorLoadingFuseT;
+-				}
+-			}
++			System.loadLibrary(DEFAULT_FUSE_LIBNAME);
+ 		}
+ 		return new FuseImpl(fuseOperations);
+ 	}
+--- a/org/cryptomator/jfuse/dragonfly/FileInfoImpl.java
++++ b/org/cryptomator/jfuse/dragonfly/FileInfoImpl.java
+@@ -20,7 +20,6 @@
+ 	private static final int O_TRUNC = fcntl_h.O_TRUNC();
+ 	private static final int O_EXCL = fcntl_h.O_EXCL();
+ 	private static final int O_SYNC = fcntl_h.O_SYNC();
+-	private static final int O_DSYNC = fcntl_h.O_DSYNC();
+ 
+ 	@Override
+ 	public long getFh() {
+@@ -66,8 +65,6 @@
+ 		// sync / dsync
+ 		if ((flags & O_SYNC) == O_SYNC) {
+ 			result.add(StandardOpenOption.SYNC);
+-		} else if ((flags & O_DSYNC) == O_DSYNC) {
+-			result.add(StandardOpenOption.DSYNC);
+ 		}
+ 		return result;
+ 	}
+--- a/org/cryptomator/jfuse/dragonfly/FuseImpl.java
++++ b/org/cryptomator/jfuse/dragonfly/FuseImpl.java
+@@ -118,7 +118,7 @@
+ 	}
+ 
+ 	private int chmod(MemorySegment path, short mode) {
+-		return fuseOperations.chmod(path.getString(0), mode, null);
++		return fuseOperations.chmod(path.getString(0), Short.toUnsignedInt(mode), null);
+ 	}
+ 
+ 	@VisibleForTesting
+@@ -127,7 +127,7 @@
+ 	}
+ 
+ 	private int create(MemorySegment path, short mode, MemorySegment fi) {
+-		return fuseOperations.create(path.getString(0), mode, new FileInfoImpl(fi));
++		return fuseOperations.create(path.getString(0), Short.toUnsignedInt(mode), new FileInfoImpl(fi));
+ 	}
+ 
+ 	private void destroy(MemorySegment addr) {
+@@ -183,7 +183,7 @@
+ 	}
+ 
+ 	private int mkdir(MemorySegment path, short mode) {
+-		return fuseOperations.mkdir(path.getString(0), mode);
++		return fuseOperations.mkdir(path.getString(0), Short.toUnsignedInt(mode));
+ 	}
+ 
+ 	private int open(MemorySegment path, MemorySegment fi) {
+--- a/org/cryptomator/jfuse/dragonfly/DragonFlyErrno.java
++++ b/org/cryptomator/jfuse/dragonfly/DragonFlyErrno.java
+@@ -87,7 +87,7 @@
+ 
+ 	@Override
+ 	public int enodata() {
+-		return errno_h.ENODATA();
++		return errno_h.ENOATTR();
+ 	}
+ 
+ 	@Override
+--- a/org/cryptomator/jfuse/dragonfly/StatvfsImpl.java
++++ b/org/cryptomator/jfuse/dragonfly/StatvfsImpl.java
+@@ -8,7 +8,7 @@
+ 
+ record StatvfsImpl(MemorySegment segment) implements Statvfs {
+ 
+-	private static final long MAX_UINT = 0xFFFFFFFFL;
++	
+ 
+ 	@Override
+ 	public long getBsize() {
+@@ -32,32 +32,32 @@
+ 
+ 	@Override
+ 	public long getBlocks() {
+-		return Integer.toUnsignedLong(statvfs.f_blocks(segment));
++		return statvfs.f_blocks(segment);
+ 	}
+ 
+ 	@Override
+ 	public void setBlocks(long blocks) {
+-		statvfs.f_blocks(segment,(int) Math.min(MAX_UINT, blocks));
++		statvfs.f_blocks(segment,blocks);
+ 	}
+ 
+ 	@Override
+ 	public long getBfree() {
+-		return Integer.toUnsignedLong(statvfs.f_bfree(segment));
++		return statvfs.f_bfree(segment);
+ 	}
+ 
+ 	@Override
+ 	public void setBfree(long bfree) {
+-		statvfs.f_bfree(segment,(int) Math.min(MAX_UINT, bfree));
++		statvfs.f_bfree(segment,bfree);
+ 	}
+ 
+ 	@Override
+ 	public long getBavail() {
+-		return Integer.toUnsignedLong(statvfs.f_bavail(segment));
++		return statvfs.f_bavail(segment);
+ 	}
+ 
+ 	@Override
+ 	public void setBavail(long bavail) {
+-		statvfs.f_bavail(segment,(int) Math.min(MAX_UINT, bavail));
++		statvfs.f_bavail(segment,bavail);
+ 	}
+ 
+ 	@Override
