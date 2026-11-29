@@ -324,6 +324,27 @@ Version needs section '.gnu.version_r' contains 2 entries:
         with self.assertRaisesRegex(ValueError, "native mount tool provenance"):
             stager.verify_dragonfly_gocryptfs(self.root, manifest, source)
 
+    def test_dragonfly_cryfs_requires_upstream_allocator_and_the_shared_native_tool(self):
+        binary = self.root / "lurker-dragonfly-native"
+        binary.write_bytes(b"native tool fixture")
+        binding = "native/folder/gocryptfs/dragonfly/native.c"
+        source = mock.Mock()
+        source.read.side_effect = lambda name: (stager.ROOT / name).read_bytes()
+        manifest = {"native_mount_adapter": {"name": binary.name, "source": binding,
+                    "source_sha256": stager.digest(stager.ROOT / binding), "sha256": stager.digest(binary)},
+                    "runtime": {"privilege": "root", "source_kind": "directory", "allocator": "upstream"}}
+        with mock.patch.object(stager.platform, "system", return_value="DragonFly"):
+            self.assertEqual(stager.backend_entries("cryfs"), ["cryfs", "lurker-dragonfly-native"])
+        stager.verify_dragonfly_cryfs(self.root, manifest, source)
+        for field, value in [("privilege", "user"), ("allocator", "custom"), ("source_kind", "file")]:
+            changed = json.loads(json.dumps(manifest))
+            changed["runtime"][field] = value
+            with self.assertRaisesRegex(ValueError, "upstream allocator"):
+                stager.verify_dragonfly_cryfs(self.root, changed, source)
+        binary.write_bytes(b"different native tool")
+        with self.assertRaisesRegex(ValueError, "native mount tool provenance"):
+            stager.verify_dragonfly_cryfs(self.root, manifest, source)
+
     def test_platform_publication_patches_do_not_change_freebsd_inputs(self):
         import ast
         def constant(name, variable):

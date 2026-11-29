@@ -447,7 +447,7 @@ class Suite:
         args = [str(self.options.binary), "--color=never", action, "--type", kind]
         if self.options.unprivileged:
             args.append("--unprivileged")
-        if self.options.native_folder_authorization and action != "create":
+        if self.options.native_folder_authorization and (action != "create" or self.options.backend == "cryfs"):
             args = [str(self.options.native_folder_sudo), "-n", "--", *args]
         return args + list(map(str, operands))
 
@@ -927,7 +927,7 @@ def parse_args(argv=None):
     parser.add_argument("--native-dismount", action="store_true",
                         help="Exercise recovery after a native unmount of the owned DragonFly VeraCrypt fixture")
     parser.add_argument("--native-folder-authorization", action="store_true",
-                        help="Authorize DragonFly Go mount/close with sudo -n; create and payload stay in the login session")
+                        help="Authorize native DragonFly directory operations with sudo -n; Go create and all payload I/O stay in the login session")
     parser.add_argument("--root", default="/tmp", help="Existing parent; a new private child is always allocated")
     parser.add_argument("--report-root", type=Path,
                         help="Separate existing parent for reports/logs, outside the filesystem being exhausted")
@@ -969,8 +969,8 @@ def parse_args(argv=None):
     if not options.binary.is_file() or not os.access(options.binary, os.X_OK):
         parser.error("--binary must name an existing executable artifact")
     if options.native_folder_authorization:
-        if platform.system() != "DragonFly" or options.backend != "gocryptfs" or os.geteuid() == 0:
-            parser.error("--native-folder-authorization requires DragonFly Go tests as the login user")
+        if platform.system() != "DragonFly" or options.backend not in {"gocryptfs", "cryfs"} or os.geteuid() == 0:
+            parser.error("--native-folder-authorization requires DragonFly directory tests as the login user")
         try:
             options.binary = administrator_executable(options.binary)
             sudo = shutil.which("sudo", path="/usr/local/bin:/usr/bin:/bin")

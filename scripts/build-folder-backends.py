@@ -659,6 +659,9 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
             license_paths = [src / "LICENSE"]
         elif build_system in {"FreeBSD", "DragonFly"}:
             binary, native_manifest = build_freebsd_cryfs(src, jobs, log, env, system=build_system)
+            if build_system == "DragonFly":
+                native_manifest["native_mount_adapter"] = build_dragonfly_folder_tool(output, src, log, env)
+                native_manifest["runtime"] = {"privilege": "root", "source_kind": "directory", "allocator": "upstream"}
             shutil.copy2(binary, output / name)
             run([str(output / name), "--version"], src, log, env)
             toolchain = capture(["cmake", "--version"], src).splitlines()[0]

@@ -58,6 +58,12 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(suite.args("create")[0], str(self.binary))
         for action in ["mount", "unmount", "session-close"]:
             self.assertEqual(suite.args(action)[:4], ["/usr/local/bin/sudo", "-n", "--", str(self.binary)])
+        with mock.patch.object(harness.platform, "system", return_value="DragonFly"), \
+             mock.patch.object(harness, "administrator_executable", side_effect=lambda p: Path(p)), \
+             mock.patch.object(harness.shutil, "which", return_value="/usr/local/bin/sudo"):
+            cryfs = harness.Suite(self.options("--backend", "cryfs", "--native-folder-authorization"))
+        for action in ["create", "mount", "unmount", "session-close"]:
+            self.assertEqual(cryfs.args(action)[:4], ["/usr/local/bin/sudo", "-n", "--", str(self.binary)])
         with self.assertRaisesRegex(ValueError, "administrator-owned"):
             harness.administrator_executable(self.binary)
         for system in ["Linux", "FreeBSD", "OpenBSD", "NetBSD", "Darwin"]:

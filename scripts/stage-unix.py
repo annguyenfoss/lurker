@@ -23,7 +23,7 @@ SUPPORTED = {"Linux", "FreeBSD", "DragonFly", "NetBSD", "OpenBSD"}
 ALLOW = {
     "luks": {"Linux"}, "luks1": {"Linux", "DragonFly"},
     "veracrypt": {"Linux", "FreeBSD", "DragonFly", "OpenBSD"},
-    "gocryptfs": {"Linux", "FreeBSD", "DragonFly"}, "cryfs": {"Linux", "FreeBSD", "NetBSD", "OpenBSD"},
+    "gocryptfs": {"Linux", "FreeBSD", "DragonFly"}, "cryfs": {"Linux", "FreeBSD", "DragonFly", "NetBSD", "OpenBSD"},
     "cryptomator": {"Linux"}, "geli": {"FreeBSD"}, "pefs": {"FreeBSD"},
     "cgd": {"NetBSD"}, "softraid": {"OpenBSD"}, "raid1c": {"OpenBSD"},
 }
@@ -52,7 +52,7 @@ TOOLS = {
     "OpenBSD": {"softraid": ["bioctl", "vnconfig", "disklabel", "newfs", "mount", "umount"],
                 "raid1c": ["bioctl", "vnconfig", "disklabel", "newfs", "mount", "umount"],
                 "cryfs": ["umount"]},
-    "DragonFly": {"gocryptfs": [],
+    "DragonFly": {"gocryptfs": ["kldload"], "cryfs": ["kldload"],
                   "luks1": ["cryptsetup", "vnconfig", "dmsetup", "kldload", "newfs", "mount", "umount"],
                   "veracrypt": ["vnconfig", "dmsetup", "kldload", "fstyp", "newfs_hammer2",
                                 "newfs_msdos", "mount_msdos", "umount"]},
@@ -65,7 +65,7 @@ def fail(message):
 
 def backend_entries(kind):
     names = ENTRY[kind]
-    if platform.system() == "DragonFly" and kind == "gocryptfs":
+    if platform.system() == "DragonFly" and kind in {"gocryptfs", "cryfs"}:
         names = names + ["lurker-dragonfly-native"]
     return names
 
@@ -348,13 +348,23 @@ def verify_folder_patches(kind, manifest, source):
         fail("folder artifact patch provenance differs from exact source: " + kind)
 
 
-def verify_dragonfly_gocryptfs(root, manifest, source):
+def verify_dragonfly_folder_tool(root, manifest, source):
     binding = "native/folder/gocryptfs/dragonfly/native.c"
     tool = manifest.get("native_mount_adapter", {})
     if (tool.get("name") != "lurker-dragonfly-native" or tool.get("source") != binding
             or tool.get("source_sha256") != hashlib.sha256(source.read(binding)).hexdigest()
             or tool.get("sha256") != digest(root / "lurker-dragonfly-native")):
-        fail("DragonFly Go native mount tool provenance differs from source/artifact")
+        fail("DragonFly native mount tool provenance differs from source/artifact")
+
+
+def verify_dragonfly_cryfs(root, manifest, source):
+    verify_dragonfly_folder_tool(root, manifest, source)
+    if manifest.get("runtime") != {"privilege": "root", "source_kind": "directory", "allocator": "upstream"}:
+        fail("DragonFly CryFS requires root execution with the upstream allocator")
+
+
+def verify_dragonfly_gocryptfs(root, manifest, source):
+    verify_dragonfly_folder_tool(root, manifest, source)
     module = manifest.get("go_fuse_module", {})
     if (module.get("path") != "github.com/hanwen/go-fuse/v2"
             or module.get("version") != source.constant("scripts/build-folder-backends.py", "DRAGONFLY_GO_FUSE_VERSION")
@@ -700,6 +710,8 @@ def validate_backend(kind, directory, source):
         verify_folder_patches(kind, manifest, source)
         if kind == "gocryptfs" and platform.system() == "DragonFly":
             verify_dragonfly_gocryptfs(root, manifest, source)
+        if kind == "cryfs" and platform.system() == "DragonFly":
+            verify_dragonfly_cryfs(root, manifest, source)
         if kind == "cryfs" and platform.system() == "NetBSD":
             verify_netbsd_cryfs(root, manifest)
         if kind == "cryfs" and platform.system() == "OpenBSD":
@@ -1289,8 +1301,12 @@ def stage(args):
         for kind, directory in artifacts.items():
             snapshot = input_snapshots[kind]
             def copied_file(name, target):
-                shutil.copyfile(directory / name, target)
                 expected = snapshot[name].get("sha256")
+                if target.exists():
+                    if not expected or digest(target) != expected:
+                        fail("selected backends disagree on shared payload: " + str(target.relative_to(prefix)))
+                else:
+                    shutil.copyfile(directory / name, target)
                 if not expected or digest(target) != expected:
                     fail("input changed during staging: " + name)
             def copied_tree(name, target):
