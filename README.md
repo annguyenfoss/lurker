@@ -255,7 +255,7 @@ Protect disks, file containers and directories with the CLI or native desktop ap
 
 The included/wrapper icons identify the encryption integration with native lifecycle coverage, within the tested backend and source-kind scope. They do not qualify every filesystem, physical device, desktop flow or failure scenario. Windows, BitLocker, EFS and securefs remain planned within their approved scope.
 
-CryFS is qualified on all six Unix OSes, but its encrypted directories cannot use exFAT backing on FreeBSD, OpenBSD or NetBSD; FreeBSD also excludes NTFS backing. FreeBSD PEFS has the same NTFS/exFAT restriction. NetBSD CryFS needs the documented native puffs/ReFUSE corrections and user-mount permissions; SQLite WAL remains unsupported.
+CryFS is qualified on all six Unix OSes; OpenBSD and NetBSD exclude exFAT backing. FreeBSD now builds unmodified upstream CryFS; its previous NTFS/exFAT exclusions came from the withdrawn Lurker durability patch. FreeBSD PEFS still excludes NTFS/exFAT. See `docs/support-status.md` for artifact-specific qualification. NetBSD CryFS needs the documented native puffs/ReFUSE corrections and user-mount permissions; SQLite WAL remains unsupported.
 
 🛈 DragonFly LUKS1 has limited sudden-power-loss resilience. HAMMER2 data-loss, full-storage stall and kernel-panic risks remain documented; ordinary lifecycle/reboot passes do not resolve them. Latest DragonFly directory-engine qualification covers the CLI/helper; GUI storage interaction was excluded.
 

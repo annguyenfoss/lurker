@@ -6,7 +6,8 @@ and `c6dfbcafbe06d1cf6326f28687e3d0b28f12c41c`, relevant implementation diffs,
 current dispatch/admission code, qualification directives, platform notes and
 retained local receipts. Six platform reviews and a cross-cutting history review
 were reconciled. This was a documentation audit: no new storage tests, builds,
-host changes or runtime requalification were performed.
+host changes or runtime requalification were performed for that audit. The later
+FreeBSD vanilla-CryFS change and its new checks are recorded separately below.
 
 Windows, BitLocker, EFS and securefs were excluded from native qualification.
 Their encryption roadmap remains. Every Windows filesystem cell uses the planned
@@ -159,11 +160,26 @@ function misses this route. `bsd/freebsd/filesystems.rs` validates formatting
 and 512-byte geometry. Guarded VeraCrypt partitions additionally require the
 private native device-flush protocol1 runtime.
 
-ext4 uses the native ext2fs subset. CryFS and PEFS cannot use NTFS/exFAT backing;
-bundled CryFS's durable hardlink publisher fails there even though matched
-upstream CryFS succeeds. PEFS HAMMER2 ciphertext cannot use a ZFS plaintext
+ext4 uses the native ext2fs subset. PEFS cannot use NTFS/exFAT backing. The older
+bundled CryFS's durable hardlink publisher failed there even though matched
+upstream CryFS succeeded. Source change `5646cc6` removes all CryFS source
+patches from FreeBSD and requires an empty patch inventory when packaging;
+other platforms retain their existing patch sets. FreeBSD's native CMake
+configuration, host FUSE2 dependency, runtime checks and license inventory remain.
+The older patched package's shutdown/crash results do not qualify vanilla CryFS.
+PEFS HAMMER2 ciphertext cannot use a ZFS plaintext
 mountpoint. ZFS accepts only private single-device disk-leaf pools with the
 documented topology limits. HAMMER2 uses the external port.
+
+Focused verification of `5646cc6df73d4064a8c64765b71370f63426c791` on
+FreeBSD 15.1-RELEASE-p7 passed in run `20261129T160843Z-6782879c`:
+23 folder-builder, 62 Unix-stager and 18 macOS-manifest tests, followed by a
+clean native CryFS 1.0.3 build and version check. The manifest records upstream
+revision `5d0cc36785d93e12250696a3ffc928042f2e8d61`, `patches: {}` and engine
+SHA-256 `c13da894d14fc7fc6902007b82f9e085e6885148841c4726d48358a89e770013`.
+The upstream NTFS/exFAT payload controls remain the previously recorded native
+evidence in `DIRECTIVES/PLAN/NATIVE_FRESH_20261127/FREEBSD_RESULTS.md`.
+No new storage/reboot matrix or installed-package replacement was performed.
 
 Relevant changes: `be2d05e` managed Cryptomator close, `c6dafda` GELI Btrfs/XFS
 files, `d497e15` private VeraCrypt files and `7c919a7` guarded data partitions.
