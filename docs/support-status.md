@@ -8,6 +8,8 @@ retained local receipts. Six platform reviews and a cross-cutting history review
 were reconciled. This was a documentation audit: no new storage tests, builds,
 host changes or runtime requalification were performed for that audit. The later
 FreeBSD vanilla-CryFS change and its new checks are recorded separately below.
+The subsequent focused automatic-reader checks are also identified separately;
+they do not rerun the earlier writable/package matrix.
 
 Windows, BitLocker, EFS and securefs were excluded from native qualification.
 Their encryption roadmap remains. Every Windows filesystem cell uses the planned
@@ -44,14 +46,25 @@ The mount policy has no user-selectable access mode. Ordinary mount chooses
 read/write when an eligible driver supports it, otherwise the available reader
 automatically, without an additional warning, prompt or special notice. Creation
 still requires writable support. This policy does not by itself establish that
-a previously inaccessible reader has been restored or natively verified.
+a previously inaccessible reader has been restored or natively verified. The
+four restored reader cells have the focused native evidence below.
 
 An unavailable cell can have a completed assessment. Diagnostic readers,
 formatters, build successes and withdrawn prototypes do not establish a usable
-public Lurker workflow. In particular, FreeBSD APFS, OpenBSD ext4/XFS/APFS and
-DragonFly XFS/APFS have reader research or internal adapters, but no qualified
-current public create/mount route. `credentials.rs::validate_request` rejects
-requests selecting read-only mode; Lurker has one ordinary mount action.
+public Lurker workflow. FreeBSD APFS and OpenBSD ext4/XFS/APFS now have verified
+ordinary read-only mounts of existing VeraCrypt file containers. They remain
+reader-only, not Create + Read/Write support. DragonFly XFS/APFS remain
+unqualified; their research/internal adapters do not establish public support.
+`credentials.rs::validate_request` still rejects user-selected read-only mode;
+automatic filesystem-capability routing uses the single ordinary mount action.
+
+`DIRECTIVES/PLAN/FILESYSTEM_ROUND/AUTOMATIC_READERS_20261129.md` records the
+four focused native checks for product change `78fca34`: ordinary CLI mount,
+known PDF/text hashes, kernel-observed read-only access and normal unmount.
+FreeBSD APFS uses the verified VeraCrypt regular-file view. OpenBSD ext4 uses
+its compatible native feature profile; XFS/APFS use the auxiliary regular-file
+view with the selected terminal extent and derived offset. This does not claim
+creation, writes, physical providers, GUI flows, reboot or package replacement.
 
 The frozen numeric filesystem-support scores in
 `DIRECTIVES/PLAN/LAST_STATUS_BEFORE_GOL_CRASH.md` remain unchanged, as required
@@ -148,14 +161,16 @@ Relevant changes: `671fa06` APFS encryption, `7984df0` Apple ext4/NTFS/ZFS,
 
 GELI/PEFS remain native integrations; VeraCrypt, gocryptfs, CryFS and
 Cryptomator are included. CryFS and Cryptomator are no longer WIP. Nine
-filesystem rows have actual Create + Read/Write workflows; APFS has no admitted
-public workflow at the recorded audit snapshot despite an internal read-only
-adapter. Earlier VeraCrypt/APFS read-only CLI imports passed at `c2e1313`;
-`d8f4a82` removed public read-only requests without replacing that selection with
+filesystem rows have actual Create + Read/Write workflows; APFS has restored
+read-only import support for VeraCrypt file containers. Earlier read-only CLI
+imports passed at `c2e1313`; `d8f4a82` removed public read-only requests without
+replacing that selection with
 automatic driver-capability routing. This made the reader inaccessible as a
 consequence of the selector removal. The recorded policy did not require
-abandoning reader-only drivers. Reader recovery is not claimed by this
-documentation change; it needs its own implementation and focused native check.
+abandoning reader-only drivers. Product change `78fca34` restores automatic
+selection of that reader. The focused native check passed ordinary mount,
+PDF/text hash verification, observed read-only access and normal close; its
+receipt is `/srv/lurker-fresh-20261127/fixtures/automatic-reader-20261129/import-veracrypt-apfs-wcyiqhl0/result.json`.
 
 - `DIRECTIVES/PLAN/HOST_FINISH_20261128/results/freebsd.md`, installed
   acceptance and configured shutdown sections: exact product `7c919a7`, native
@@ -218,9 +233,10 @@ limits do not lower them. Btrfs, XFS and APFS remain unavailable.
   closeout and the original encrypted CGD/ZFS fixture's configured graceful
   shutdown/reboot. Earlier recovery using force is separately labeled and is
   not a normal-import pass.
-- `results/netbsd-close-investigation.md`: NTFS first-close EBUSY is unfixed,
-  reproduced with pristine and corrected host libraries. Explicit ordinary
-  retries succeeded; no automatic retry or kernel repair was added. A narrow
+- `results/netbsd-close-investigation.md`: NTFS first-close EBUSY after the
+  CryFS backing workload is unfixed, reproduced with pristine and corrected
+  host libraries. CGD-only controls close normally. Explicit ordinary retries
+  succeeded; no automatic retry or kernel repair was added. A narrow
   CryFS exiting-state interpretation correction was validated separately; its
   development candidate is not new optimized-release qualification.
 - `native/netbsd/README.md`: corrected puffs/ReFUSE/perfuse prerequisites,
@@ -233,6 +249,9 @@ HAMMER2 driver's established `HAMMER2_WRITE=1` build setting. `folder.rs` admits
 CryFS but excludes NetBSD gocryptfs/Cryptomator. Base ReFUSE lacks shared
 writable mappings, so CryFS SQLite WAL fails. NTFS additionally requires the
 documented native access-library gates and socket-buffer setting.
+The disk-filesystem tick remains limited by fixed caller UID/GID and modes and
+unsupported named ACL changes. The CryFS backing-close condition above is
+separate from this disk/container benchmark.
 
 ZFS reboot evidence depends on documented `/etc/rc.shutdown.final` normal pool
 export. Stock import/host-ID limitations, direct reboot/crash and abrupt-loss
@@ -247,7 +266,13 @@ Relevant changes: `8e09ac8` native permission gates, `fcf09fb` installed matrix,
 ## OpenBSD
 
 softraid CRYPTO/RAID1C and private VeraCrypt qualify UFS1, UFS2, NTFS and
-exFAT through block encryption. Included CryFS qualifies UFS1/UFS2/NTFS
+exFAT through block encryption. Ordinary VeraCrypt file-container mounts also
+qualify read-only access to compatible ext4, XFS and APFS imports. The focused
+checks verify known PDF/text hashes, kernel-observed read-only access and normal
+close. Receipts are under `/tmp/lurker-auto-ro-20261129/` in
+`import-ext4-g2rkdv7l`, `import-xfs-e40oykcp` and `import-apfs-5nb29_ls`;
+the automatic-reader report records the exact inputs and scope.
+Included CryFS qualifies UFS1/UFS2/NTFS
 backings; exFAT cannot provide its required safe hardlink publication.
 LUKS1/LUKS2, gocryptfs and Cryptomator remain planned. HAMMER2 has no eligible
 qualified route on the assessed current OS; an older writable-port proposal
@@ -261,9 +286,10 @@ reboot passes. Source/package identities include `123d177` and `8c6f2b6`;
 `c47350f` records final installed/reboot evidence.
 
 Source: `crates/lurker-core/src/bsd/openbsd/filesystems.rs` accepts only the
-four qualified create selections; reader-only branches do not supply public
-writable mounts. `folder.rs` admits native confined CryFS and excludes the two
-other planned directory engines. `native/folder/cryfs/README.md` and the OpenBSD result report document native
+four qualified create selections. Its reader branches now select ordinary
+read-only access automatically; they do not supply writable mounts. `folder.rs`
+admits native confined CryFS and excludes the two other planned directory
+engines. `native/folder/cryfs/README.md` and the OpenBSD result report document native
 prerequisites. CRYPTO/RAID1C use checked whole disks; VeraCrypt uses checked
 data partitions. The follow-up host-finish round assigned no OpenBSD work.
 

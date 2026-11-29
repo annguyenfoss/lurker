@@ -348,14 +348,14 @@ Native CLI tests passed on all 11 build hosts across six Linux distributions, ma
 
 ## Filesystem Tested
 
-Linux, macOS and BSD cells benchmark the filesystem inside VeraCrypt or native OS disk/container encryption. They describe tested Create + Read/Write workflows with the documented host prerequisites. Directory-encryption backing limits are separate and do not lower these cells. Qualification applies to the recorded disk backend and source kind; it does not certify every combination, every filesystem feature or sudden-power-loss durability. Windows filesystem integration is planned; its cells do not claim current support.
+Linux, macOS and BSD cells benchmark the filesystem inside VeraCrypt or native OS disk/container encryption. Ticks describe tested Create + Read/Write workflows; reader-only access is marked separately. Directory-encryption backing limits are separate and do not lower these cells. Qualification applies to the recorded disk backend and source kind; it does not certify every combination, every filesystem feature or sudden-power-loss durability. Windows filesystem integration is planned; its cells do not claim current support.
 
 | Filesystem | Linux | macOS | FreeBSD | OpenBSD | NetBSD | DragonFly BSD | Windows |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ext4 | ✅ | ☑️ | ☑️ | — | ☑️ | ✅ | ○ |
+| ext4 | ✅ | ☑️ | ☑️ | ⚠️ R/O | ☑️ | ✅ | ○ |
 | Btrfs | ✅ | ☑️¹ | ☑️¹ | — | — | — | ○ |
-| XFS | ✅ | ☑️¹ | ☑️¹ | — | — | — | ○ |
-| APFS | ☑️ | ✅ | — | — | — | — | ○ |
+| XFS | ✅ | ☑️¹ | ☑️¹ | ⚠️ R/O | — | — | ○ |
+| APFS | ☑️ | ✅ | ⚠️ R/O | ⚠️ R/O | — | — | ○ |
 | UFS1 / FFSv1 | ☑️ | — | ✅ | ✅ | ✅ | ✅ | ○ |
 | UFS2 / FFSv2 | ☑️² | ☑️² | ✅ | ✅ | ✅ | — | ○ |
 | HAMMER2 | ✅² | — | ☑️² | — | ☑️ | ✅² | ○ |
@@ -367,16 +367,19 @@ Linux, macOS and BSD cells benchmark the filesystem inside VeraCrypt or native O
 
 - **✅** Create + Read/Write qualified in the documented scope.
 - **☑️** Create + Read/Write qualified with filesystem-feature or disk-backend restrictions. Routine host prerequisites do not lower a cell.
+- **⚠️ R/O** Existing filesystem reading qualified; no creation or writes. Ordinary mount selects the available reader automatically, without an access-mode selector or additional notice.
 - **○** Planned; no qualified current Lurker implementation.
 - **—** No qualified current Lurker workflow. Diagnostic host readers do not establish product support.
 - **¹** Separately installed native guardian required. macOS supports VeraCrypt regular-file containers only; FreeBSD supports GELI and private VeraCrypt containers and guarded data partitions. See the setup and mountpoint requirements in `docs/support-status.md`.
 - **²** Experimental driver or unresolved reliability limits; successful ordinary workflows are not a reliability certification. macOS UFS2 also refuses directory moves between parents.
-- **³** NetBSD NTFS can fail the first normal close with EBUSY; explicit ordinary retry succeeded. The native close limitation remains unfixed.
+- **³** NetBSD NTFS uses fixed caller UID/GID and modes; named ACL changes are unsupported.
 - **⁴** NetBSD encrypted ZFS reboot qualification requires configured graceful pool export; direct reboot, crash and stock recovery behavior are not covered.
 
 Linux coverage includes Arch, Debian, Ubuntu, Fedora, openSUSE and Gentoo on their qualified kernel/driver configurations. UFS1 needs a matching write-enabled module; UFS2 needs the corrected experimental userspace driver. HAMMER2 and OpenZFS require compatible kernel/module cohorts. Login-user VeraCrypt does not support APFS, UFS2, HAMMER2 or ZFS.
 
 macOS uses local macFUSE for VeraCrypt and local FUSE-T FSKit for directory engines. Btrfs/XFS do not use the historical VM/network transport and do not support Apple images or physical providers. macOS reboot and the deferred Linux/macOS interoperability work remain unqualified.
+
+FreeBSD APFS and OpenBSD ext4/XFS/APFS readers passed ordinary CLI mount, known PDF/text hashes, observed read-only access and normal close on VeraCrypt file containers. OpenBSD ext4 requires its compatible feature profile. See `DIRECTIVES/PLAN/FILESYSTEM_ROUND/AUTOMATIC_READERS_20261129.md` for the focused evidence and source scope.
 
 FreeBSD ordinary-reboot results require the opt-in shutdown service and a correctly sized watchdog; stock shutdown is not qualified. NetBSD's ext4 profile, corrected native libraries and mandatory CGD recovery parameters also apply. The CryFS/PEFS backing restrictions listed above describe directory encryption separately from this disk/container benchmark.
 
