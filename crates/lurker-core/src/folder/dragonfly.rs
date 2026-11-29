@@ -353,9 +353,6 @@ pub(super) fn prepare(
     command: &mut Command,
     args: &mut Vec<OsString>,
 ) -> AppResult<Held> {
-    if session.backend == VolumeType::Gocryptfs {
-        return Err(AppError::new(DRAGONFLY_GOCRYPTFS_BLOCKED));
-    }
     let owner = caller()?;
     let binding = session
         .dragonfly

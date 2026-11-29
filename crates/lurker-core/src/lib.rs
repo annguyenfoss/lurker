@@ -187,14 +187,6 @@ fn validate_platform(command: &CommandAction) -> AppResult<()> {
         create.validate_filesystem(std::env::consts::OS)?;
     }
     let backend = command.volume_type();
-    if cfg!(target_os = "dragonfly") && backend == VolumeType::Gocryptfs {
-        // Admission is closed, but existing sessions must retain their normal
-        // identity-checked close path, including explicit --type gocryptfs.
-        if matches!(command, CommandAction::Unmount(_)) {
-            return Ok(());
-        }
-        return Err(AppError::new(folder::DRAGONFLY_GOCRYPTFS_BLOCKED));
-    }
     if !backend.supports_platform(std::env::consts::OS) {
         return Err(AppError::new(format!(
             "Backend {backend} is not supported on {}.",
