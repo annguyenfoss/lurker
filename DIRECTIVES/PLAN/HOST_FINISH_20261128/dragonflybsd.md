@@ -12,23 +12,20 @@ and unresolved HAMMER2 OS panic are at the beginning of
 GUI, new double-encryption tests, OS repair and global merge/public release are
 outside this host handoff. Custom CryFS allocator/bootstrap stays excluded.
 
-## Incident gate, 2026-11-29
+## OS incident scope, corrected 2026-11-29
 
-The user has resumed the original work after the incident investigation. The
-2026-11-29 reassessment is at the beginning of
-`DRAGONFLY_REMAINING_20261129.md`. The VM incident investigation reproduced a
-system-wide FUSE write-error stall on
-plain UFS at ENOSPC. Disabling write clustering avoided the hang but lost
-acknowledged data after normal close/reopen, so that workaround is rejected.
-Commit `f7d5f9a00426212d0cb6c8cde5f9e59641316a55` disables new DragonFly gocryptfs
-create/mount requests and its desktop create choice while preserving owned
-normal close. The containment package is installed; this does not complete
-gocryptfs qualification or repair the kernel. Earlier successful normal pilots
-do not override this failed capacity qualification. Re-admission needs a proven
-upstream repair and fresh capacity/persistence tests, within the existing
-first-release technique boundary. Recovery/reboot and retesting are authorized;
-recovery alone does not repair this defect or qualify a failed test. Full
-evidence and recovery records are in
+The user explicitly excludes the observed DragonFly FUSE full-disk OS stall and
+kernel repair from Lurker's scope. It does not make gocryptfs unavailable and is
+not a prerequisite for the remaining ordinary product/backing/device/desktop/
+reboot qualification. The earlier blanket blocked conclusion is withdrawn.
+The latest reassessment is at the beginning of `DRAGONFLY_REMAINING_20261129.md`.
+The incident-only guard introduced by `f7d5f9a` was reversed and validated in
+`45d99d8`; `d9538a3` records the separately identified installed restoration.
+Keep the normal kernel configuration. The no-clustering workaround lost
+acknowledged data and remains rejected. Preserve the failed test as failed;
+excluding the OS repair does not claim a repair or a capacity-test pass.
+Recovery/reboot and continued testing after future failures are authorized.
+Full evidence and recovery records are in
 `DIRECTIVES/INCIDENTS/20261129-dragonflybsd-full-storage/README.md`.
 
 First-release boundary, reaffirmed by the user: use proven upstream/OS
