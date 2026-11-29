@@ -108,6 +108,60 @@ It is not an unapplied repair for this incident. DragonFly's documented
 `noclusterw` mount option is a candidate configuration control, not an accepted
 fix: testing must also reject lost data or falsely successful writes/fsyncs.
 
+## Matched controls after cold recovery
+
+All controls used the same verified kernel and frozen Go engine. Each used a
+new owned 384 MiB native UFS image, without LUKS/device-mapper encryption. Results
+and logs were kept outside the bounded backing. No test-process timeout signal
+was sent to the Go capacity workload. These changes remove the extra encryption,
+old active workers and forced timeout cleanup as necessary conditions for the
+reproduced failure.
+
+| Control | Observed result |
+| --- | --- |
+| Native UFS, ordinary file I/O | Three ENOSPC returns (`errno28`), open-filler deletion, resumed synced writes and normal unmount/detach passed. Fill took 4.53 seconds. |
+| Go with documented `MNT_NOCLUSTERW` | Baseline file/rename/directory-sync/SQLite WAL passed. Filling beyond capacity returned no ENOSPC. Inner and outer normal close completed; the capacity workload failed. |
+| Same no-clustering candidate, explicit persistence check | Every write and fsync succeeded for 413069312 bytes, and stat reported that length. Normal close/reopen returned only 361472000 bytes, with a different hash. **51597312 acknowledged bytes were missing.** Normal reclose completed. This candidate is rejected. |
+| Frozen installed Go with original clustering | Baseline passed; capacity handling stalled. Controller2907 reached `vinvalbu`, syslog and an unrelated owned HAMMER2 file creation reached `flstik`. Only this Go engine was active. |
+
+The final control's engine2932 had real/effective/saved uid1300 and birth identity
+`1795923492:183687`, independently reconciled before tracing. Stock `ktrace -t c`
+recorded **42168 `extpwrite` failures with ENOSPC** in the engine. Decoding
+completed successfully (2022762 decoded lines). Tracing was cleared after
+rechecking the process identity; no engine signal was used. The 172578232-byte
+trace is retained with SHA-256
+`26e4152f1b4a9f2c9eb0b4390e501905894c74356eb087b550c249771133a1b1`.
+New live counters included `dirtykvaspace=451870720`, `dirtybufcount=6895`,
+`dirtybufspacehw=28303360`, with the same `hidirtybufspace=103030784`.
+
+An additional short I/O-payload trace could not start: the tracing command itself
+blocked in `flstik` before creating its output file. No FUSE wire-reply capture is
+claimed. The saved reproduction includes this blocked diagnostic process.
+
+An unchanged upstream libfuse3.18.3 `example/passthrough.c` control was also built
+against the installed native libfuse3 package. Its stock mount/INIT timed out
+before a mounted filesystem appeared. The worker subsequently exited; the
+separate UFS backing was normally closed after verifying worker absence, mount
+identity and vnode backing identity. **It supplies no capacity-test result and
+does not establish an engine-independent live reproduction.** No reference
+transport workaround or kernel modification was added.
+
+The matched results and the pinned source identify a kernel write-error problem,
+with two distinct consequences: retaining failed clustered writes can poison
+global buffer progress, while disabling clustering exposes falsely acknowledged
+writes and failed persistence. `fuse_io_execute()` also replaces the original
+write errno with EINVAL, and `fuse_vop_write()` ignores `bwrite()`'s return value
+in its synchronous branch. A mount flag that merely restores responsiveness
+does not make this route safe. No established upstream repair was found in the
+reviewed current FUSE source/history; a new local kernel patch is outside the
+user's first-release technique boundary.
+
+The proposed product containment disables new DragonFly gocryptfs create/mount
+requests and removes its desktop create choice, preserving normal identity-checked
+close of existing sessions. This is prevention of a known unsafe route, **not a
+repair of DragonFly's FUSE implementation**. Native verification of that guard is
+still required before calling the containment complete.
+
 The pinned source identifies `flstik` as the buffer-pressure wait in `bd_wait`.
 The FUSE unlink path calls `vinvalbuf(..., V_SAVE, ...)` before removing the file.
 These establish the blocked operations, not the original buffer owner or causal
@@ -167,6 +221,32 @@ Serialized VM state: 3718026296 bytes, SHA-256
 Disk hash/check validation is deferred until ordinary shutdown: libvirt changes
 the backup bases' ownership while the recovery VM uses them. The completed
 libvirt backup receipt is preserved; no disk hash pass is claimed yet.
+
+The plain-UFS reproduction was subsequently preserved with a second `virsh save`:
+`baseline-preserved-20261129T0345Z/baseline-failed-state.save`, 3990925378 bytes,
+SHA-256 `4829c2d26922c695c6f807e5be9fb69d6d2f6269c182144cb90a48270ffc4bd7`.
+Its current disk overlays were retained, and another empty overlay generation is
+used for guard verification. The original incident and reproduction can each be
+restored with their respective saved memory/configuration and matching disk
+generation. They are not clean-close receipts.
+
+After shutdown, libvirt restored ownership of the first writable overlays but
+retained its ownership of the full backup bases. Their local hash checks remain
+permission-blocked even with the VM off; the earlier assumption that shutdown
+alone would release every file was incorrect. The four first-generation overlay
+hashes and the concrete backing-file permission errors are recorded in
+`baseline-preserved-20261129T0345Z/preserved-disk-and-memory-validation.json`.
+No successful `qemu-img check` is claimed. The next empty overlays use explicit
+virtual sizes from the saved QMP inventory, without opening the unreadable
+ancestors during creation; QEMU itself can read the unchanged backing chain.
+
+Control metadata and root session journals were exported separately without
+crossing live mounts: `incident-controls-metadata-20261129.tar`, 348160 bytes,
+95 entries, SHA-256
+`7dc59dcbd9695374dcdce8c3aa11a90ee20e3d7976ac6474779c4c66bf086109`.
+This private archive includes test passwords. A preceding live archive also
+contains current ciphertext files and has filename-translation warnings; it is
+not an atomic filesystem snapshot or the authoritative metadata archive.
 
 ## Investigation and repair acceptance
 
