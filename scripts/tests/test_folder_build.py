@@ -139,6 +139,26 @@ class DragonFlyModuleTests(unittest.TestCase):
 
 
 class FreeBSDRuntimeTests(unittest.TestCase):
+    def test_static_boost_notice_is_retained_without_a_dynamic_dependency(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = "/usr/local/lib/libboost_filesystem.a"
+            owner = "boost-libs-1.92.0"
+            outputs = {("ldd", str(root / "cryfs")): "libc.so.8 => /usr/lib/libc.so.8",
+                       ("pkg", "which", "-q", archive): owner,
+                       ("pkg", "query", "%n %v %o", owner): "boost-libs 1.92.0 devel/boost-libs",
+                       ("pkg", "query", "%L", owner): "BSL"}
+            with patch.object(BUILD, "capture", side_effect=lambda argv, _: outputs[tuple(argv)]), \
+                    patch.object(BUILD, "FREEBSD_LICENSE_ROOT", root / "licenses"):
+                with self.assertRaisesRegex(RuntimeError, "package license missing"):
+                    BUILD.freebsd_runtime_packages(root / "cryfs", root, root / "notices", static_libraries=[archive])
+                notice = root / "licenses" / owner / "LICENSE"
+                notice.parent.mkdir(parents=True)
+                notice.write_text("Boost Software License")
+                _, packages = BUILD.freebsd_runtime_packages(root / "cryfs", root, root / "notices", static_libraries=[archive])
+                self.assertEqual(packages[0]["libraries"], [archive])
+                self.assertEqual((root / "notices" / owner / "LICENSE").read_text(), notice.read_text())
+
     def test_missing_native_library_or_package_notice_blocks_publication(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

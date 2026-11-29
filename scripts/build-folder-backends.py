@@ -350,17 +350,19 @@ def conan_boost_include(conan: list[str], options: list[str], src: Path,
 
 
 def freebsd_runtime_packages(binary: Path, src: Path, licenses: Path,
-                             system: str = "FreeBSD") -> tuple[str, list[dict]]:
+                             system: str = "FreeBSD", static_libraries=()) -> tuple[str, list[dict]]:
     """Retain the actual official-package closure and its notices, not Conan identities."""
     linked = capture(["ldd", str(binary)], src)
     if "not found" in linked:
         raise RuntimeError(system + " CryFS has unresolved native runtime libraries")
     packages = {}
+    libraries = list(static_libraries)
     for line in linked.splitlines():
         fields = line.split()
         if len(fields) < 3 or fields[1] != "=>" or not fields[2].startswith("/usr/local/"):
             continue
-        library = fields[2]
+        libraries.append(fields[2])
+    for library in libraries:
         owner = capture(["pkg", "which", "-q", library], src)
         if owner in packages:
             packages[owner]["libraries"].append(library)
@@ -389,10 +391,22 @@ def build_freebsd_cryfs(src: Path, jobs: int, log, env,
     configure = ["-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=OFF",
                  "-DCRYFS_UPDATE_CHECKS=OFF", "-DDISABLE_OPENMP=ON", "-DCMAKE_SKIP_RPATH=TRUE",
                  "-DCMAKE_CXX_FLAGS=-DBOOST_STACKTRACE_GNU_SOURCE_NOT_REQUIRED"]
+    static_libraries = {}
+    if system == "DragonFly":
+        # Native Boost DSOs contain RPATH '.'. Use FindBoost's documented cache
+        # overrides; upstream Dependencies.cmake hardcodes USE_STATIC_LIBS OFF.
+        for component in ("atomic", "chrono", "filesystem", "program_options", "thread"):
+            archive = Path("/usr/local/lib") / ("libboost_" + component + ".a")
+            if not archive.is_file():
+                raise RuntimeError("Missing DragonFly static Boost archive: " + str(archive))
+            static_libraries[str(archive)] = sha256(archive)
+            configure += [f"-DBoost_{component.upper()}_LIBRARY_{mode}={archive}"
+                          for mode in ("RELEASE", "DEBUG")]
     run(["cmake", "-S", str(src), "-B", str(build), *configure], src, log, env)
     run(["cmake", "--build", str(build), "--parallel", str(jobs)], src, log, env)
     return build / "src/cryfs-cli/cryfs", {
         "native_build": {"provider": system + " packages", "configure": configure,
+                         "static_libraries": static_libraries,
                          "compiler": capture(["c++", "--version"], src).splitlines()[0],
                          "fuse_abi": capture(["pkg-config", "--modversion", "fuse"], src),
                          "packages": capture(["pkg", "query", "%n %v %o", "cmake-core", "ninja",
@@ -747,7 +761,8 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
             (license_dir / "go-runtime.json").write_text(json.dumps(runtime_notices, indent=2) + "\n")
         elif build_system in {"FreeBSD", "DragonFly"}:
             native_dependencies, dependencies = freebsd_runtime_packages(
-                output / name, src, license_dir / "native", system=build_system)
+                output / name, src, license_dir / "native", system=build_system,
+                static_libraries=native_manifest["native_build"].get("static_libraries", {}))
         elif build_system == "NetBSD":
             native_dependencies, dependencies = netbsd_runtime_packages(output / name, src, license_dir / "native")
         elif build_system == "OpenBSD":

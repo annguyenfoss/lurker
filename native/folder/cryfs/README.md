@@ -113,6 +113,14 @@ install dependencies or run automatically during a local build.
 
 ## Retained DragonFly fixes
 
+The native builder links the host package's Boost archives using FindBoost's
+documented `Boost_<COMPONENT>_LIBRARY_RELEASE` / `DEBUG` cache variables. The
+host Boost shared libraries contain RPATH `.` and fail the existing package
+dependency audit. Static linkage avoids that search path without changing the
+OS libraries, CryFS source or crypto behavior. Archive hashes, package ownership
+and Boost notices remain in the component manifest/license inventory.
+https://cmake.org/cmake/help/latest/module/FindBoost.html
+
 The DragonFly patch selection applies the common durability patch, the existing
 native memory-size query guard and `dragonfly-exclusive-create.patch`. The last
 patch uses O_CREAT|O_EXCL for a new unreachable block, checks and syncs its bytes
