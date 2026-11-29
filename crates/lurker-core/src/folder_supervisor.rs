@@ -154,7 +154,7 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
     openbsd::validate_backend(&executable)?;
     #[cfg(target_os = "dragonfly")]
     {
-        if !matches!(session.backend, VolumeType::Gocryptfs | VolumeType::Cryfs)
+        if !matches!(session.backend, VolumeType::Gocryptfs | VolumeType::Cryfs | VolumeType::Cryptomator)
             || session.dragonfly.as_ref().is_none_or(|binding| binding.initializing != initializing)
             || (initializing && session.backend != VolumeType::Cryfs) {
             return Err(AppError::new("Only an authorized DragonFly directory mount may use this supervisor."));

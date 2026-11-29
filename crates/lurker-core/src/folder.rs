@@ -1551,9 +1551,10 @@ fn finish_close(runtime: &Runtime, dir: PathBuf, mut session: Session, output: O
     if let Some(process) = &session.process {
         // FUSE unmount returns before the daemon's final destructor/metadata
         // flush has necessarily finished. gocryptfs/CryFS exit naturally;
-        // signalling them here can discard buffered root metadata. The private
-        // Java helper uses a shutdown hook and stays alive awaiting a signal.
-        if session.backend == VolumeType::Cryptomator && alive(process)? {
+        // signalling them here can discard buffered root metadata. DragonFly's
+        // Java entry also closes naturally after its native FUSE loop. The other
+        // Java routes use a shutdown hook and wait for a signal.
+        if session.backend == VolumeType::Cryptomator && !cfg!(target_os = "dragonfly") && alive(process)? {
             unsafe {
                 libc::kill(process.pid as i32, libc::SIGTERM);
             }
