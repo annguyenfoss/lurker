@@ -1,5 +1,35 @@
 # DragonFly remaining work: assessment and execution plan
 
+## Cryptomator UTF-8 CLI and five-backing checkpoint — 2026-11-29
+
+Launcher commit `c18271d1d640543923cf850b05cc4866b5213c52` selects the
+installed `en_US.UTF-8` locale. A matched Unicode-path initialization control
+failed under C and passed under UTF-8. No JAR or crypto/key behavior changed.
+Native builder tests passed 10/10. The trusted development prefix
+`/usr/local/libexec/lurker-directory-all-utf8-20261129` passed **20 explicit +
+20 Auto CLI checks**, zero failed/skipped. Rust inputs remain the tested
+`8244bf4`; the wrapper and source README are the only changed component files.
+
+Cryptomator also passed shared-helper create, write/append/verify and three
+normal close cycles on each existing plain UFS1, ext4, NTFS and exFAT image.
+Each then passed payload verification and normal close after outer unmount,
+vnode detach, reattach and remount. Existing CryFS vaults were preserved.
+Together with the HAMMER2 device CLI/helper evidence, normal lifecycle coverage
+now includes all five backing filesystems. This is development-prefix evidence,
+not final installed-package, interruption/recovery or reboot qualification.
+All four outer image mounts/vnodes closed; checkpoint found zero FUSE mounts.
+The plain HAMMER2 scratch remains intentionally mounted.
+
+Exact-source component/runtime/notices validation passed against `c18271d`;
+component manifest SHA-256 is
+`9d906d0ce3fec5a334c137ded66835ec46f00a301242f5900799d259b77ecbdd`.
+Receipts: `cryptomator-package-20261129/utf8-cli-four-backings-checkpoint.json`
+and `final-source-c18271d/cryptomator-staging-result.json` under the existing
+off-host DragonFly evidence root. Final native product build is in progress.
+Root free space recovered to approximately 4 GiB after ordinary bulkfree.
+Recovery/interruption, representative reboot and final installed acceptance stay
+open; GUI and encrypted-outer tests stay excluded.
+
 ## Cryptomator shared integration and runtime package — 2026-11-29
 
 The existing native provider now integrates with the shared core/helper and
