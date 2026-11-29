@@ -1,5 +1,74 @@
 # DragonFly remaining work: assessment and execution plan
 
+## Completion audit — 2026-11-29
+
+**Assigned Lurker work: FINISHED. Remaining in the agreed scope: none.**
+This is native CLI/helper qualification of the committed host branch. GUI
+acceptance, new double-encryption tests, storage-exhaustion/OS repair and global
+merge/public release are outside this handoff. The older checkpoints below are
+historical assessments; their pending/blocked wording is superseded here.
+
+| Item | Final assessment and decisive evidence |
+| --- | --- |
+| gocryptfs integration and retained close | Corrected integration/package installed. Final explicit/Auto CLI 20+20 and three helper cycles passed. The existing 32-assertion target/source/recovery pass at `2e7b2a4` is retained: its Go engine `9863975e...` and native helper `c636da96...` match the final artifacts, and native close source is unchanged. Fresh failure checks passed 23 assertions. No live retained failed mount/worker remains. |
+| CryFS | Trusted root execution uses the upstream allocator, publication fix 1 and startup allowance 2. The custom allocator/bootstrap remains excluded. Final engine `6078d3e5...` passed 40 installed CLI checks, all five plain backing helper flows, private publication, caller/foreign-user permissions, busy close, worker/monitor loss, persistence and reboot. Static Boost linkage uses normal documented build options; cipher/KDF/key handling is unchanged. |
+| Cryptomator | Recovered native provider/layout, upstream-jextract bindings, directory sync, ordinary natural-close handling and shared core/helper admission are integrated. Private runtime/notices/source provenance validate. Final installed 40 CLI checks, three helper cycles, 23 recovery assertions and reboot passed. Pinned CryptoFS/cryptolib/SIV JARs are unchanged. |
+| Five backing filesystems | ext4/UFS1/HAMMER2/NTFS/exFAT normal lifecycle coverage is complete. Go reuses five successful 24-check cases at `3c36422` under their original encrypted-outer identities; no new two-layer test was run or required. CryFS has final installed plain-backing results. Cryptomator reuses the qualified UTF-8 component's four plain-image/outer-reopen passes plus HAMMER2 evidence; final installed package acceptance is separately identified. Withdrawn custom-allocator-dependent passes do not count. |
+| Device and reboot | All three engines passed ordinary helper cycles on the same plain 16 GiB HAMMER2 scratch device. Shared ordinary guest reboot changed boot seconds from `1795952254` to `1795952966`; every engine reopened with all five pre-reboot hashes equal and then closed normally. No shutdown hook or repair was used. |
+| Delivery | Product source `932ef5111396a51d5471ea8d01df163eec006c5d`; native wrapper `420450c88e08587c4c245c34722078e451910d89`. Both products and internal helper built in release mode; the 1,209-entry native package installed successfully with source/runtime/notices, payload/link and dependency checks. CLI/helper acceptance totals 120 passed, zero failed/skipped, plus nine normal helper cycles. Desktop binary is included; GUI acceptance was excluded by the user. |
+| Failure and resource accounting | Fresh installed campaign passed 23 assertions per engine (69 total), including public-source refusal, actual foreign UID/EUID/GID with traversable external ancestors, busy close, verified owned-worker SIGKILL and supervisor loss. Unconfirmed closes stayed failed, followed by verified reopen. Final accounting found zero FUSE mounts, workers, vnode leases or crypto mappings and an available operation lock. The plain scratch mount was then normally unmounted with exit 0. |
+
+Package SHA-256:
+`f0ba826af3601faf99ad50feeabc642fa5e1cfb3c87c3a8e30a695a4dfa2b6d3`.
+Artifact: `/srv/build/lurker-host-finish-20261128/dragonflybsd/final-package-932ef51/lurker-0.1.0.pkg`.
+Final CLI/helper and recovery reports use the actual `/usr/local` installation,
+not a staging prefix. Older Go/backing and Cryptomator-component evidence stays
+attached to its own source/artifact identity; it is not relabeled as a new run.
+Native LUKS1/VeraCrypt qualification at `8ca1a4e` remains closed and reused.
+
+### OS failure, successful resume and retained resources
+
+A HAMMER2 I/O error/assertion interrupted the final exFAT CryFS verification mount
+after completed write/append and two normal closes. This ordinary case had free
+space; the kernel panic is an unresolved OS risk, not a fixed defect or evidence
+that an encryption method is unavailable. Four-disk external snapshots and the
+console were preserved before resetting the panicked VM. The retained vault
+subsequently matched all five hashes, closed normally, and passed another outer
+detach/reattach/reopen verification. Original interruption and first resume-harness
+refusal remain separate from the successful `resume-result-002.json`. That reset
+is not counted as the later successful ordinary reboot qualification.
+
+Stock `/etc/rc.d/cleanvar` recursively removes non-directory files under
+`/var/run` at boot. Thus 26 private runtime directory shells remain, with no
+session records or live owners. Test reports preserve the recorded failures and
+responses; the panic disk snapshot retains pre-recovery state. No clean-close
+receipt is inferred from boot cleanup. All vault/backing/secret fixtures, the
+attached unmounted scratch disk, root-owned package/development prefixes and
+off-host source/output archives remain intentionally retained. The failed
+incremental-cache scratch copy was never activated. Root has about 3.6 GiB free.
+No kernel/driver repair, cipher/KDF/key-management change, custom allocator or
+replacement broker framework was introduced.
+
+### Final evidence index
+
+Evidence root: `/srv/build/lurker-host-finish-20261128/dragonflybsd/`.
+
+- `final-package-932ef51/`: native package, wrapper receipt and installation checks.
+- `final-source-932ef51/`: frozen source manifest, native build/component audit and controllers.
+- `final-acceptance-932ef51/checkpoint.json`: all six installed CLI runs and three helper receipts.
+- `cryfs-static-boost-20261129/five-final-backings-checkpoint.json`: final CryFS backing cases and separate exFAT resume.
+- `cryptomator-package-20261129/utf8-cli-four-backings-checkpoint.json`: preserved qualified component/four backing cases.
+- `final-recovery-932ef51/result.json`: 69 assertions, actual identities/signals, retained-close errors and readbacks.
+- `final-reboot-932ef51/{prepare,verify}.json`: distinct boots, 15 matching hashes and post-reboot normal closes.
+- `final-accounting-932ef51/{result,scratch-close}.json`: process/mount/mapping/vnode/lock accounting and final plain scratch close.
+- `vm-diagnosis/final-package-interruption-20261129/`: panic screenshot, disk snapshot identities and recovery facts.
+- `final-docs-20261129/geometry.json`: candidate README rendered by GitHub Markdown API and inspected in a GitHub article; tables fit the 839 px article, OS headers remain single-line, and softraid keeps two lines. Preview only; no publish/push.
+
+Earlier Go five-backing and 32-assertion receipts remain under the canonical
+`target/goal-validation/host-finish-20261128/dragonflybsd/validation/` directory,
+respectively `current-go-backings-20261129/` and
+`installed-go-product-20261129/20261128T225451Z-967924e9/job/`.
+
 ## Installed acceptance and recovered OS panic — 2026-11-29
 
 The installed `932ef51` package passed **120 CLI checks** (20 explicit + 20 Auto

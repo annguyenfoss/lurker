@@ -1,5 +1,18 @@
 # DragonFly BSD host finish execution
 
+## Final result — 2026-11-29
+
+**FINISHED in the agreed CLI/helper scope.** Installed source `932ef51` passed
+120 CLI checks, nine helper cycles, 69 failure/recovery assertions and ordinary
+reboot with 15 matching payload hashes. Five-backing qualification reuses valid
+earlier Go/Cryptomator results and final installed CryFS results; original
+candidates and the successfully resumed exFAT panic case stay distinct. Scratch
+umount passed; no FUSE mounts, backend workers, vnode leases or crypto mappings
+remain. Package SHA-256:
+`f0ba826af3601faf99ad50feeabc642fa5e1cfb3c87c3a8e30a695a4dfa2b6d3`.
+Full audit/evidence index and unresolved OS risks:
+`../DRAGONFLY_REMAINING_20261129.md`. Older checkpoints below are historical.
+
 ## Installed acceptance and recovered OS panic — 2026-11-29
 
 The installed `932ef51` package passed **120 CLI checks** (20 explicit + 20 Auto

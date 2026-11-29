@@ -1,5 +1,17 @@
 # Goal: complete the assigned DragonFly BSD filesystem tasks
 
+## Completion — 2026-11-29
+
+The assigned Lurker work is finished in the agreed CLI/helper scope. Final
+installed acceptance passed 120 CLI checks and nine helper cycles; failure
+coverage passed 69 assertions, all three engines passed ordinary reboot with
+five matching hashes each, and scratch/resource cleanup passed. The authoritative
+requirement-by-requirement audit, candidate/reused evidence, retained resources
+and unresolved HAMMER2 OS panic are at the beginning of
+`DRAGONFLY_REMAINING_20261129.md`. Older remaining-task text below is historical.
+GUI, new double-encryption tests, OS repair and global merge/public release are
+outside this host handoff. Custom CryFS allocator/bootstrap stays excluded.
+
 ## Incident gate, 2026-11-29
 
 The user has resumed the original work after the incident investigation. The
