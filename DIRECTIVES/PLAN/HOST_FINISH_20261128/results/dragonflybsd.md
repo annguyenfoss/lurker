@@ -1,5 +1,30 @@
 # DragonFly BSD host finish execution
 
+## Installed acceptance and recovered OS panic — 2026-11-29
+
+The installed `932ef51` package passed **120 CLI checks** (20 explicit + 20 Auto
+per directory engine), zero failed/skipped, plus three helper payload/normal-close
+cycles per engine. Receipts include actual `/usr/local` package manifests and
+engine hashes. Off-host summary: `final-acceptance-932ef51/checkpoint.json`.
+
+The final static-Boost CryFS artifact then passed UFS1, ext4 and NTFS plain backing
+helper cycles and outer detach/reattach verification. exFAT completed write, append
+and two normal closes; its third mount was interrupted by an OS panic. The VM
+console showed HAMMER2 I/O error 5 followed by assertion `dio->bp == NULL` in
+`_hammer2_io_getblk`, `hammer2_io.c:254`. No storage-exhaustion test was active;
+last root free space was 3,731 MiB. The hypervisor reported no block-device error.
+The panic stack establishes the kernel failure, not an encryption-engine cause.
+
+The four-disk state was preserved by an atomic external libvirt snapshot before
+resetting the panicked VM. New boot seconds: `1795952254`. Disk serial/PCI/size
+were rechecked; the same plain HAMMER2 scratch remounted and installed package
+checksums passed again. No kernel/driver patch, sysctl workaround or filesystem
+repair was applied. Panic image, XML/disk identities and incident facts are under
+`vm-diagnosis/final-package-interruption-20261129/`. The original interrupted
+exFAT receipts remain unpassed; a separate resume is verifying the retained
+vault's five post-append hashes and normal/outer closes. This reset is recovery
+from failure, not the outstanding ordinary reboot-persistence qualification.
+
 ## Final native package installed — 2026-11-29
 
 Product source `932ef5111396a51d5471ea8d01df163eec006c5d` built all three
