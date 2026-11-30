@@ -66,6 +66,10 @@ Age, GnuPG OpenPGP, and OpenSSL CMS are approved for one-file encryption and dec
 - **Batch 2** — VeraCrypt on NetBSD.
 - **Batch 3**
   - LUKS1 and LUKS2 on macOS, FreeBSD, OpenBSD, and NetBSD, plus LUKS2 on DragonFly BSD. Start with file-backed AES profiles. Qualify Btrfs access separately for existing Linux Lurker vaults.
+    The [native LUKS research note](../../docs/native-luks-feasibility.md) recommends
+    investigating LUKS1 on FreeBSD first, then assessing NetBSD, before LUKS2
+    integration. Its QEMU/local-FUSE and CGD proposals are untested candidates,
+    not completed support or changes to the Linux LUKS2 default.
   - gocryptfs and securefs on OpenBSD and NetBSD.
   - Cryptomator on OpenBSD and NetBSD remains planned. Stable CryFS 1.x on FreeBSD, OpenBSD and NetBSD, and Cryptomator on FreeBSD now have packaged native lifecycle coverage; see `docs/support-status.md` for current scope and limitations.
 
