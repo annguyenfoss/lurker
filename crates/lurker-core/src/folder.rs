@@ -18,15 +18,48 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 #[path = "folder_supervisor.rs"]
 mod supervisor;
+#[cfg(any(target_os = "freebsd", test))]
+#[path = "folder/managed.rs"]
+mod managed;
 #[path = "folder/fence.rs"]
 mod fence;
+#[cfg(target_os = "netbsd")]
+mod netbsd_process;
+#[cfg(target_os = "openbsd")]
+mod openbsd_process;
+#[cfg(target_os = "openbsd")]
+mod openbsd;
+#[cfg(any(target_os = "openbsd", target_os = "dragonfly"))]
+mod publication;
+#[cfg(target_os = "netbsd")]
+mod netbsd;
+#[cfg(target_os = "dragonfly")]
+mod dragonfly;
+#[cfg(target_os = "macos")]
+#[path = "folder/macos_publication.rs"]
+mod macos_publication;
 
 pub(crate) fn run_supervisor_if_requested() -> Option<i32> {
+    #[cfg(any(target_os = "openbsd", target_os = "dragonfly"))]
+    if let Some(code) = publication::dispatch_publisher() { return Some(code); }
     supervisor::dispatch()
 }
 
 const WAIT: Duration = Duration::from_secs(60);
+
+fn startup_timeout(backend: VolumeType) -> Duration {
+    // Native CryFS authentication was measured above the former 45-second
+    // broker budget. Keep this startup allowance separate from close waits.
+    if cfg!(target_os = "dragonfly") && backend == VolumeType::Cryfs {
+        Duration::from_secs(180)
+    } else {
+        WAIT
+    }
+}
+
 const SCHEMA: u32 = 1;
+#[cfg(target_os = "freebsd")]
+const MANAGED_SCHEMA: u32 = 2;
 
 pub(crate) fn is_folder(kind: VolumeType) -> bool {
     matches!(
@@ -37,6 +70,10 @@ pub(crate) fn is_folder(kind: VolumeType) -> bool {
 
 pub(crate) fn requires_fence_protocol(kind: VolumeType, macos: bool) -> bool {
     macos && matches!(kind, VolumeType::Auto | VolumeType::Cryptomator)
+}
+
+pub(crate) fn requires_managed_protocol(kind: VolumeType, freebsd: bool) -> bool {
+    freebsd && matches!(kind, VolumeType::Auto | VolumeType::Cryptomator)
 }
 
 pub(crate) fn handles(command: &CommandAction) -> AppResult<bool> {
@@ -50,7 +87,7 @@ pub(crate) fn handles(command: &CommandAction) -> AppResult<bool> {
     match command {
         CommandAction::Mount(c) if c.source.is_dir() => Ok(is_folder(detect_type(&c.source)?)),
         CommandAction::Unmount(c) => {
-            let sessions = session_snapshot(&runtime_path())?;
+            let sessions = session_snapshot(&runtime_path()?)?;
             if sessions.is_empty() {
                 return Ok(false);
             }
@@ -59,6 +96,9 @@ pub(crate) fn handles(command: &CommandAction) -> AppResult<bool> {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
                 Err(error) => return Err(AppError::io("Cannot resolve unmount target", error)),
             };
+            #[cfg(target_os = "dragonfly")]
+            { return dragonfly::handles_target(&target, &sessions); }
+            #[cfg(not(target_os = "dragonfly"))]
             Ok(sessions
                 .iter()
                 .any(|(_, s)| s.source == target || s.mountpoint == target))
@@ -93,11 +133,18 @@ fn supported(kind: VolumeType) -> bool {
         VolumeType::Gocryptfs => cfg!(any(
             target_os = "linux",
             target_os = "macos",
-            target_os = "freebsd"
+            target_os = "freebsd",
+            target_os = "dragonfly"
         )),
-        VolumeType::Cryfs | VolumeType::Cryptomator => {
-            cfg!(any(target_os = "linux", target_os = "macos"))
-        }
+        VolumeType::Cryfs => cfg!(any(
+            target_os = "linux",
+            target_os = "macos",
+            target_os = "freebsd",
+            target_os = "netbsd",
+            target_os = "openbsd",
+            target_os = "dragonfly"
+        )),
+        VolumeType::Cryptomator => cfg!(any(target_os = "linux", target_os = "macos", target_os = "freebsd", target_os = "dragonfly")),
         _ => false,
     }
 }
@@ -116,7 +163,10 @@ fn executable(path: &Path) -> bool {
 }
 
 fn find_program(kind: VolumeType) -> AppResult<PathBuf> {
-    let name = program_name(kind)?;
+    private_program(program_name(kind)?)
+}
+
+fn private_program(name: &str) -> AppResult<PathBuf> {
     let exe = std::env::current_exe().ok();
     let executable_dir = exe.as_deref().and_then(Path::parent);
     if cfg!(target_os = "macos") {
@@ -202,6 +252,12 @@ struct Session {
     backend: VolumeType,
     source: PathBuf,
     source_identity: Identity,
+    #[cfg(target_os = "dragonfly")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    dragonfly: Option<dragonfly::Binding>,
+    #[cfg(target_os = "openbsd")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    openbsd_underlay: Option<Identity>,
     #[cfg(target_os = "freebsd")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     boot_id: Option<[u8; 16]>,
@@ -214,6 +270,12 @@ struct Session {
     supervisor: Option<Process>,
     #[serde(default)]
     fence: Option<fence::Journal>,
+    #[cfg(target_os = "freebsd")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    managed: Option<managed::Lease>,
+    #[cfg(target_os = "freebsd")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    managed_underlay: Option<Identity>,
 }
 
 fn secure_dir(path: &Path) -> AppResult<()> {
@@ -236,11 +298,15 @@ fn validate_private_directory(m: &fs::Metadata) -> AppResult<()> {
     Ok(())
 }
 
-fn runtime_path() -> PathBuf {
+fn runtime_path() -> AppResult<PathBuf> {
+    #[cfg(target_os = "dragonfly")]
+    if crate::effective_uid() == 0 { return dragonfly::runtime(); }
+    #[cfg(target_os = "openbsd")]
+    if crate::effective_uid() == 0 { return openbsd::runtime(); }
     // /tmp is a persistent location across CLI invocations on the supported OSs.
     // Boot cleanup may discard records; existing mounts then require explicit
     // native recovery rather than guessing ownership.
-    Path::new("/tmp").join(format!("lurker-folders-{}", crate::effective_uid()))
+    Ok(Path::new("/tmp").join(format!("lurker-folders-{}", crate::effective_uid())))
 }
 struct Runtime {
     path: PathBuf,
@@ -248,7 +314,7 @@ struct Runtime {
 }
 impl Runtime {
     fn lock() -> AppResult<Self> {
-        let path = runtime_path();
+        let path = runtime_path()?;
         secure_dir(&path)?;
         let lock = OpenOptions::new()
             .read(true)
@@ -310,18 +376,7 @@ fn session_snapshot(path: &Path) -> AppResult<Vec<(PathBuf, Session)>> {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
             Err(error) => return Err(AppError::io("Cannot read folder session", error)),
         };
-        let metadata = file
-            .metadata()
-            .map_err(|error| AppError::io("Cannot inspect open folder session", error))?;
-        if !metadata.is_file()
-            || metadata.uid() != crate::effective_uid()
-            || metadata.mode() & 0o077 != 0
-            || metadata.nlink() > 1
-        {
-            return Err(AppError::new(
-                "Folder session record must be a private regular file owned by the login user.",
-            ));
-        }
+        let metadata = private_record_metadata(&file)?;
         if metadata.len() > 65536 {
             return Err(AppError::new(
                 "Folder session exceeds the 64 KiB record limit.",
@@ -339,12 +394,53 @@ fn session_snapshot(path: &Path) -> AppResult<Vec<(PathBuf, Session)>> {
         let session: Session = serde_json::from_slice(&bytes).map_err(|_| {
             AppError::new("Malformed folder session; preserve it for manual recovery.")
         })?;
-        if session.schema != SCHEMA {
+        #[cfg(not(target_os = "freebsd"))]
+        let expected_schema = SCHEMA;
+        #[cfg(target_os = "freebsd")]
+        let expected_schema = {
+            if let Some(lease) = &session.managed {
+                lease.validate()?;
+                if session.backend != VolumeType::Cryptomator || session.managed_underlay.is_none() {
+                    return Err(AppError::new("Invalid managed directory session; preserve it."));
+                }
+                MANAGED_SCHEMA
+            } else {
+                if session.backend == VolumeType::Cryptomator || session.managed_underlay.is_some() {
+                    return Err(AppError::new("FreeBSD Cryptomator session lacks managed ownership; preserve it."));
+                }
+                SCHEMA
+            }
+        };
+        if session.schema != expected_schema {
             return Err(AppError::new("Unsupported folder session schema."));
         }
         result.push((directory, session));
     }
     Ok(result)
+}
+
+fn private_record_metadata(file: &File) -> AppResult<fs::Metadata> {
+    private_record_metadata_with_wait(file, || std::thread::sleep(Duration::from_millis(1)))
+}
+
+fn private_record_metadata_with_wait(
+    file: &File,
+    mut wait: impl FnMut(),
+) -> AppResult<fs::Metadata> {
+    for attempt in 0..32 {
+        let metadata = file.metadata()
+            .map_err(|error| AppError::io("Cannot inspect open folder session", error))?;
+        if !metadata.is_file() || metadata.uid() != crate::effective_uid()
+            || metadata.mode() & 0o077 != 0 {
+            return Err(AppError::new("Folder session record must be a private regular file owned by the login user."));
+        }
+        if metadata.nlink() <= 1 { return Ok(metadata); }
+        // Native UFS rename can briefly expose two links while atomically
+        // replacing session.json. Re-stat this same already-open inode only;
+        // a persistent hardlink remains invalid after the bounded wait.
+        if attempt < 31 { wait(); }
+    }
+    Err(AppError::new("Folder session record has persistent extra hardlinks; preserve it."))
 }
 
 #[cfg(target_os = "freebsd")]
@@ -451,6 +547,12 @@ fn linux_stat_process_absent(error: &std::io::Error) -> bool {
 // Distinguish a confirmed exit from an inspection/permission failure. An
 // unreadable process must never authorize recovery of an unreadable mount.
 fn process_snapshot(pid: u32) -> AppResult<Option<Process>> {
+    #[cfg(target_os = "dragonfly")]
+    return dragonfly::process_snapshot(pid);
+    #[cfg(target_os = "openbsd")]
+    return openbsd_process::snapshot(pid);
+    #[cfg(target_os = "netbsd")]
+    return netbsd_process::snapshot(pid);
     #[cfg(target_os = "linux")]
     {
         let stat = match fs::read_to_string(format!("/proc/{pid}/stat")) {
@@ -579,7 +681,7 @@ fn process_snapshot(pid: u32) -> AppResult<Option<Process>> {
         }
         unreachable!("bounded process query always returns on its final attempt")
     }
-    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "freebsd")))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd", target_os = "dragonfly")))]
     {
         let _ = pid;
         Err(AppError::new(
@@ -587,16 +689,39 @@ fn process_snapshot(pid: u32) -> AppResult<Option<Process>> {
         ))
     }
 }
-#[cfg(any(test, target_os = "freebsd"))]
+#[cfg(any(test, target_os = "freebsd", target_os = "netbsd"))]
 fn process_query_absent(result: i32, size: usize, error: Option<i32>) -> bool {
     (result == 0 && size == 0) || (result != 0 && error == Some(libc::ESRCH))
 }
 
+#[cfg(not(any(target_os = "netbsd", target_os = "openbsd")))]
 fn process_identity(pid: u32) -> Option<Process> {
     process_snapshot(pid).ok().flatten()
 }
+
+#[cfg(any(target_os = "netbsd", target_os = "openbsd"))]
+fn owned_process_identity(child: &Child) -> Option<Process> {
+    // These callers still own an unreaped spawn, so its PID cannot be reused.
+    // NetBSD can briefly omit its user area even after exec has completed.
+    for attempt in 0..200 {
+        if let Ok(snapshot) = process_snapshot(child.id()) {
+            return snapshot;
+        }
+        if attempt < 199 {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+    None
+}
 fn alive(process: &Process) -> AppResult<bool> {
     Ok(process_snapshot(process.pid)?.is_some_and(|p| p.birth == process.birth))
+}
+
+fn exit_pending(process: &Process) -> AppResult<bool> {
+    #[cfg(target_os = "netbsd")]
+    return netbsd_process::exit_pending(process);
+    #[cfg(not(target_os = "netbsd"))]
+    alive(process)
 }
 
 fn validate_directory_identity(
@@ -641,6 +766,10 @@ fn unescape(value: &str) -> String {
         .replace("\\134", "\\")
 }
 fn mount_identity(path: &Path) -> AppResult<Option<String>> {
+    #[cfg(target_os = "dragonfly")]
+    return dragonfly::mount_identity(path);
+    #[cfg(any(target_os = "netbsd", target_os = "openbsd"))]
+    return crate::bsd::folder_mount_identity(path);
     #[cfg(target_os = "linux")]
     {
         let text = fs::read_to_string("/proc/self/mountinfo")
@@ -653,7 +782,7 @@ fn mount_identity(path: &Path) -> AppResult<Option<String>> {
         }
         Ok(None)
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "netbsd", target_os = "openbsd", target_os = "dragonfly")))]
     {
         let value = Command::new("/sbin/mount")
             .env("LC_ALL", "C")
@@ -667,6 +796,21 @@ fn mount_identity(path: &Path) -> AppResult<Option<String>> {
             .lines()
             .find(|l| l.contains(&needle))
             .map(str::to_owned))
+    }
+}
+
+fn session_mount_observation(_dir: &Path, session: &Session) -> AppResult<Option<String>> {
+    #[cfg(target_os = "dragonfly")]
+    { return Ok(dragonfly::observation(_dir, session)?.map(|row| row.fsid)); }
+    #[cfg(not(target_os = "dragonfly"))]
+    {
+    #[cfg(target_os = "freebsd")]
+    if session.managed.is_some() {
+        // Positive readiness/listing observation only. NOWAIT can omit busy
+        // entries; managed close never treats its absence as release authority.
+        return crate::bsd::folder_mount_identity(&session.mountpoint);
+    }
+    mount_identity(&session.mountpoint)
     }
 }
 
@@ -740,6 +884,8 @@ fn mount_args(
     if cfg!(target_os = "macos") && kind == VolumeType::Cryfs {
         args.extend(["-o".into(), "backend=fskit".into()]);
     }
+    #[cfg(target_os = "openbsd")]
+    if kind == VolumeType::Cryfs { args.extend(["-o".into(), "allow_other".into()]); }
     args.extend([source.as_os_str().into(), mountpoint.as_os_str().into()]);
     if readonly && kind == VolumeType::Cryptomator {
         args.push("--readonly".into());
@@ -748,6 +894,10 @@ fn mount_args(
 }
 
 pub(crate) fn run(command: CommandAction, output: Output) -> AppResult<()> {
+    #[cfg(target_os = "openbsd")]
+    openbsd::validate_command(&command)?;
+    #[cfg(target_os = "dragonfly")]
+    dragonfly::validate_command(&command)?;
     let runtime = user_runtime()?;
     match command {
         CommandAction::Create(c) => create(&runtime, c, output),
@@ -761,11 +911,15 @@ pub(crate) fn run(command: CommandAction, output: Output) -> AppResult<()> {
 
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn unmount_source(command: UnmountCommand, output: Output) -> AppResult<()> {
+    #[cfg(target_os = "openbsd")]
+    openbsd::validate_command(&CommandAction::Unmount(command.clone()))?;
+    #[cfg(target_os = "dragonfly")]
+    dragonfly::validate_command(&CommandAction::Unmount(command.clone()))?;
     unmount(&user_runtime()?, command, output, true)
 }
 
 fn user_runtime() -> AppResult<Runtime> {
-    if crate::effective_uid() == 0 {
+    if crate::effective_uid() == 0 && !cfg!(any(target_os = "openbsd", target_os = "dragonfly")) {
         return Err(AppError::new(
             "Directory encryption runs as your login user; do not use sudo.",
         ));
@@ -774,11 +928,24 @@ fn user_runtime() -> AppResult<Runtime> {
 }
 
 fn create(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResult<()> {
+    #[cfg(target_os = "openbsd")]
+    { return openbsd::create(runtime, c, output); }
+    #[cfg(target_os = "dragonfly")]
+    if c.volume_type == VolumeType::Cryfs {
+        return publication::create(runtime, c, output, dragonfly::caller()?);
+    }
+    #[cfg(not(target_os = "openbsd"))]
+    create_common(runtime, c, output)
+}
+
+fn create_common(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResult<()> {
     if !supported(c.volume_type) {
         return Err(AppError::new(
             "This directory backend is not selected for this OS.",
         ));
     }
+    #[cfg(target_os = "netbsd")]
+    netbsd::require_fuse_access()?;
     if c.source_kind != crate::SourceKind::Directory
         || c.force
         || c.size_gb.is_some()
@@ -790,6 +957,10 @@ fn create(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResult<()> 
         ));
     }
     let executable = find_program(c.volume_type)?;
+    #[cfg(target_os = "dragonfly")]
+    if c.volume_type == VolumeType::Cryfs { dragonfly::validate_backend(&executable)?; }
+    #[cfg(target_os = "openbsd")]
+    let executable = openbsd::validate_backend(&executable)?;
     let parent = fs::canonicalize(
         c.target
             .parent()
@@ -818,21 +989,22 @@ fn create(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResult<()> 
     secure_dir(&staging)?;
     let result = (|| {
         if c.volume_type == VolumeType::Cryfs {
-            // fusermount rejects plaintext mountpoints on some otherwise
-            // usable encrypted backing filesystems (e.g. APFS/HAMMER2).
-            #[cfg(target_os = "linux")]
+            let initialize_privilege = if cfg!(target_os = "dragonfly") {
+                PrivilegeMode::Privileged
+            } else { PrivilegeMode::Unprivileged };
+            // Native FUSE transports can reject plaintext mountpoints on an
+            // otherwise usable ciphertext backing filesystem. Keep this
+            // temporary mount in the private runtime on every platform.
             let mp = runtime
                 .path
                 .join(format!("initialize-{}-{}", std::process::id(), nonce()));
-            #[cfg(not(target_os = "linux"))]
-            let mp = target.join(".lurker-initial-mount");
             secure_dir(&mp)?;
             mount_inner(
                 runtime,
                 MountCommand {
                     peer_sources: Vec::new(),
                     allow_degraded: false,
-                    privilege_mode: PrivilegeMode::Unprivileged,
+                    privilege_mode: initialize_privilege,
                     source: staging.clone(),
                     mountpoint: mp.clone(),
                     tag: None,
@@ -847,7 +1019,7 @@ fn create(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResult<()> 
             unmount(
                 runtime,
                 UnmountCommand {
-                    privilege_mode: PrivilegeMode::Unprivileged,
+                    privilege_mode: initialize_privilege,
                     target: mp.clone(),
                     tag: None,
                     volume_type: c.volume_type,
@@ -900,13 +1072,26 @@ fn create(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResult<()> 
             ));
         }
         sync_tree(&staging)?;
-        for entry in fs::read_dir(&staging)
+        // Snapshot names before publication mutates the directory. Native FUSE
+        // directory offsets can otherwise shift after each removed entry.
+        let initialized = fs::read_dir(&staging)
             .map_err(|e| AppError::io("Cannot inspect initialized vault", e))?
-        {
-            let entry = entry.map_err(|e| AppError::io("Cannot inspect vault data", e))?;
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| AppError::io("Cannot inspect vault data", e))?;
+        for entry in initialized {
             if entry.file_name() != config {
                 let published = target.join(entry.file_name());
                 if let Err(error) = fs::rename(entry.path(), &published) {
+                    #[cfg(target_os = "macos")]
+                    if matches!(error.raw_os_error(), Some(libc::ENOTSUP | libc::EOPNOTSUPP))
+                        && fs::symlink_metadata(entry.path())
+                            .map_err(|e| AppError::io("Cannot inspect unpublished vault data", e))?
+                            .is_dir()
+                    {
+                        macos_publication::publish_directory(&entry.path(), &published)
+                            .map_err(|e| AppError::io("Cannot publish vault directory", e))?;
+                        continue;
+                    }
                     // Darwin moves AppleDouble metadata with its base entry on
                     // exFAT. The directory iterator can still return the old name.
                     #[cfg(target_os = "macos")]
@@ -915,7 +1100,10 @@ fn create(runtime: &Runtime, c: CreateCommand, output: Output) -> AppResult<()> 
                     {
                         continue;
                     }
-                    return Err(AppError::io("Cannot publish vault data", error));
+                    return Err(AppError::io(
+                        format!("Cannot publish vault data {}", entry.path().display()),
+                        error,
+                    ));
                 }
             }
         }
@@ -976,12 +1164,18 @@ fn mount_inner(
             "This directory backend is not selected for this OS.",
         ));
     }
+    #[cfg(target_os = "netbsd")]
+    netbsd::require_fuse_access()?;
     if c.keyfile.is_some() || c.tag.is_some() {
         return Err(AppError::new(
             "Directory mounts do not accept keyfiles or mapper tags.",
         ));
     }
     let executable = find_program(c.volume_type)?;
+    #[cfg(target_os = "openbsd")]
+    let executable = openbsd::validate_backend(&executable)?;
+    #[cfg(target_os = "dragonfly")]
+    dragonfly::validate_backend(&executable)?;
     if fence::required(c.volume_type) {
         let capabilities = backend_command(c.volume_type, &executable).arg("--capabilities")
             .stdout(Stdio::piped()).output()
@@ -989,6 +1183,15 @@ fn mount_inner(
         let supported = capabilities.status.success() && serde_json::from_slice::<serde_json::Value>(&capabilities.stdout)
             .ok().and_then(|v| v.get("fenced_mountpoint_protocol").and_then(|n| n.as_u64())) == Some(1);
         if !supported { return Err(AppError::new("The private Cryptomator backend must support mountpoint fencing protocol 1; update it before unlocking.")); }
+    }
+    #[cfg(target_os = "freebsd")]
+    if c.volume_type == VolumeType::Cryptomator {
+        let capabilities = backend_command(c.volume_type, &executable).arg("--capabilities")
+            .stdout(Stdio::piped()).output()
+            .map_err(|e| AppError::io("Cannot inspect managed-close capability", e))?;
+        let supported = capabilities.status.success() && serde_json::from_slice::<serde_json::Value>(&capabilities.stdout)
+            .ok().and_then(|v| v.get("managed_close_protocol").and_then(|n| n.as_u64())) == Some(1);
+        if !supported { return Err(AppError::new("FreeBSD Cryptomator requires managed close protocol 1; update the private backend.")); }
     }
     let secret = password(c.passphrase, false)?;
     let source = fs::canonicalize(&c.source)
@@ -1014,6 +1217,11 @@ fn mount_inner(
             ));
         }
     }
+    #[cfg(target_os = "openbsd")]
+    openbsd::ensure_mountpoint(&c.mountpoint)?;
+    #[cfg(target_os = "dragonfly")]
+    dragonfly::ensure_mountpoint(&c.mountpoint, initializing)?;
+    #[cfg(not(any(target_os = "openbsd", target_os = "dragonfly")))]
     if !c.mountpoint.exists() {
         fs::DirBuilder::new()
             .mode(0o700)
@@ -1022,7 +1230,7 @@ fn mount_inner(
     }
     let mountpoint = fs::canonicalize(&c.mountpoint)
         .map_err(|e| AppError::io("Cannot resolve mountpoint", e))?;
-    if cfg!(target_os = "freebsd") && sessions.iter().any(|(_, s)| s.mountpoint == mountpoint) {
+    if cfg!(any(target_os = "freebsd", target_os = "dragonfly")) && sessions.iter().any(|(_, s)| s.mountpoint == mountpoint) {
         return Err(AppError::new(
             "Mountpoint has an active or recoverable session; close it before reusing it.",
         ));
@@ -1044,16 +1252,26 @@ fn mount_inner(
     }
     #[cfg(target_os = "freebsd")]
     let boot_id = freebsd_boot_id()?;
+    #[cfg(target_os = "dragonfly")]
+    let dragonfly = Some(dragonfly::binding(&source, &mountpoint, initializing)?);
     let dir = runtime
         .path
         .join(format!("session-{}-{}", std::process::id(), nonce()));
     secure_dir(&dir)?;
     let held_fence = if fence::required(c.volume_type) { Some(fence::prepare(&mountpoint)?) } else { None };
+    #[cfg(target_os = "freebsd")]
+    let managed = if c.volume_type == VolumeType::Cryptomator { Some(managed::Lease::new()?) } else { None };
+    #[cfg(target_os = "freebsd")]
+    let managed_underlay = if managed.is_some() { Some(Identity::read(&mountpoint)?) } else { None };
     let mut session = Session {
         schema: SCHEMA,
         backend: c.volume_type,
         source,
         source_identity,
+        #[cfg(target_os = "dragonfly")]
+        dragonfly,
+        #[cfg(target_os = "openbsd")]
+        openbsd_underlay: Some(openbsd::held_mountpoint(&mountpoint)?),
         #[cfg(target_os = "freebsd")]
         boot_id,
         mountpoint,
@@ -1063,14 +1281,27 @@ fn mount_inner(
         process: None,
         supervisor: None,
         fence: held_fence.as_ref().map(|(journal, _)| journal.clone()),
+        #[cfg(target_os = "freebsd")]
+        managed,
+        #[cfg(target_os = "freebsd")]
+        managed_underlay,
     };
+    #[cfg(target_os = "freebsd")]
+    if session.managed.is_some() { session.schema = MANAGED_SCHEMA; }
     save(&dir, &session)?;
     if let Some((_, file)) = held_fence.as_ref() {
         fence::arm(&session.mountpoint, file, session.fence.as_mut().unwrap())?;
         save(&dir, &session)?;
     }
-    let mut command = Command::new(std::env::current_exe()
-        .map_err(|e| AppError::io("Cannot locate folder supervisor", e))?);
+    let supervisor = std::env::current_exe()
+        .map_err(|e| AppError::io("Cannot locate folder supervisor", e))?;
+    #[cfg(any(target_os = "openbsd", target_os = "dragonfly"))]
+    let supervisor = crate::trusted_privileged_executable(&supervisor)?;
+    let mut command = Command::new(supervisor);
+    #[cfg(target_os = "openbsd")]
+    openbsd::configure_supervisor(&mut command, &executable)?;
+    #[cfg(target_os = "dragonfly")]
+    dragonfly::configure_supervisor(&mut command, &executable)?;
     command.arg("--lurker-folder-supervisor").arg(&dir).arg(&executable)
         .arg(if initializing { "init" } else { "mount" })
         .stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
@@ -1093,7 +1324,10 @@ fn mount_inner(
     let mut child = command
         .spawn()
         .map_err(|e| AppError::io("Cannot start directory backend", e))?;
-    session.supervisor = process_identity(child.id());
+    #[cfg(any(target_os = "netbsd", target_os = "openbsd"))]
+    { session.supervisor = owned_process_identity(&child); }
+    #[cfg(not(any(target_os = "netbsd", target_os = "openbsd")))]
+    { session.supervisor = process_identity(child.id()); }
     save(&dir, &session)?;
     send(&mut child, &secret)?;
     let started = Instant::now();
@@ -1104,7 +1338,18 @@ fn mount_inner(
                 save(&dir, &session)?;
             }
         }
-        if let Some(identity) = mount_identity(&session.mountpoint)? {
+        #[cfg(target_os = "freebsd")]
+        if let (Some(lease), Some(process)) = (&session.managed, &session.process) {
+            if managed::endpoint_published(&dir)?
+                && managed::request(&dir, lease, process, managed::Command::Status)? == managed::State::Retained {
+                return Err(AppError::new("Cryptomator startup retained its resources; explicitly close this source before retrying."));
+            }
+        }
+        #[cfg(target_os = "dragonfly")]
+        if let Some(row) = dragonfly::observation(&dir, &session)? {
+            session.mountpoint = row.target;
+        }
+        if let Some(identity) = session_mount_observation(&dir, &session)? {
             if session.process.is_none() {
                 return Err(AppError::new("Mounted backend identity unavailable; session retained."));
             }
@@ -1112,9 +1357,18 @@ fn mount_inner(
                 return Err(AppError::new("Mount changed before backend readiness; session retained."));
             }
             if session.mount_identity.is_none() {
-                session.mount_identity = Some(identity);
+                session.mount_identity = Some(identity.clone());
                 session.mounted_directory = Some(Identity::read(&session.mountpoint)?);
+                #[cfg(target_os = "openbsd")]
+                if initializing { openbsd::initialize_owner(&session)?; }
                 save(&dir, &session)?;
+            }
+            // Keep the observed identity journaled even on refusal so ordinary
+            // owned-session close can recover an unexpected mount.
+            if cfg!(target_os = "macos") && !darwin_fuse_t_fskit_mount(&identity) {
+                return Err(AppError::new(
+                    "Directory vault requires a local FUSE-T FSKit mount; unexpected transport retained for ordinary close. Network fallback is disabled.",
+                ));
             }
             // Java installs its close hook after native mount() returns. The
             // kernel can expose the mount first; an immediate close must wait
@@ -1139,6 +1393,10 @@ fn mount_inner(
         {
             let diagnostic = supervisor::check_close(&dir, session.backend).err()
                 .map(|error| error.message).unwrap_or_default();
+            #[cfg(target_os = "dragonfly")]
+            if !dragonfly::startup_failed_without_mount(&dir)? {
+                return Err(AppError::new(format!("Backend startup ended ({status}) without confirmed resource release; session retained at {}. {diagnostic}", dir.display())));
+            }
             let archive = runtime.path.join(format!("failed-{}", dir.file_name().unwrap().to_string_lossy()));
             fs::rename(&dir, &archive).map_err(|e| AppError::io("Cannot preserve failed startup", e))?;
             sync_dir(&runtime.path)?;
@@ -1147,7 +1405,7 @@ fn mount_inner(
                 session.backend, archive.display()
             )));
         }
-        if started.elapsed() > WAIT {
+        if started.elapsed() > startup_timeout(session.backend) {
             // A live backend may still acquire a mount. Preserve its identity
             // rather than terminating a potentially active filesystem blindly.
             return Err(AppError::new(format!(
@@ -1159,7 +1417,12 @@ fn mount_inner(
     }
 }
 
-fn native_unmount(path: &Path, capture_busy: bool) -> AppResult<std::process::Output> {
+fn native_unmount(path: &Path, capture_busy: bool, expected: &str) -> AppResult<std::process::Output> {
+    #[cfg(target_os = "openbsd")]
+    { let _ = capture_busy; return openbsd::unmount(path, expected); }
+    #[cfg(not(target_os = "openbsd"))]
+    {
+    let _ = expected;
     #[cfg(target_os = "linux")]
     let mut command = {
         let program = [
@@ -1189,6 +1452,7 @@ fn native_unmount(path: &Path, capture_busy: bool) -> AppResult<std::process::Ou
         .stdout(Stdio::null())
         .output()
         .map_err(|e| AppError::io("Cannot unmount directory", e))
+    }
 }
 
 fn darwin_unmount_busy(stderr: &[u8]) -> bool {
@@ -1210,10 +1474,21 @@ fn darwin_fuse_t_fskit_mount(identity: &str) -> bool {
         return false;
     };
     let mut options = options.split(", ");
-    options.next() == Some("fuse-t") && options.any(|option| option == "fskit")
+    options.next() == Some("fuse-t") && {
+        let options: Vec<_> = options.collect();
+        options.contains(&"local") && options.contains(&"fskit")
+    }
 }
 
 fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bool) -> AppResult<()> {
+    #[cfg(target_os = "dragonfly")]
+    { return dragonfly::unmount(runtime, c, output, source_only); }
+    #[cfg(not(target_os = "dragonfly"))]
+    unmount_generic(runtime, c, output, source_only)
+}
+
+#[cfg(not(target_os = "dragonfly"))]
+fn unmount_generic(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bool) -> AppResult<()> {
     if c.tag.is_some() {
         return Err(AppError::new(
             "Directory unmount does not accept mapper tags.",
@@ -1226,7 +1501,7 @@ fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bo
         .into_iter()
         .filter(|(_, s)| s.source == target || (!source_only && s.mountpoint == target))
         .collect();
-    let [(dir, mut session)] = matches.try_into().map_err(|_| {
+    let [(dir, session)] = matches.try_into().map_err(|_| {
         AppError::new("Target must identify exactly one directory session owned by you.")
     })?;
     if c.volume_type != VolumeType::Auto && c.volume_type != session.backend {
@@ -1240,6 +1515,10 @@ fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bo
             "Previous-boot directory session has no confirmed close. Evidence retained at {}. You can reopen the vault.",
             archive.display()
         )));
+    }
+    #[cfg(target_os = "freebsd")]
+    if session.managed.is_some() {
+        return unmount_managed(&dir, &session, output);
     }
     let mut retry_available = cfg!(target_os = "macos");
     loop {
@@ -1264,7 +1543,7 @@ fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bo
         let retry_busy = retry_available
             && (darwin_fuse_t_fskit_mount(&identity)
                 || (session.backend == VolumeType::Cryptomator && session.fence.is_some()));
-        let result = native_unmount(&session.mountpoint, retry_busy)?;
+        let result = native_unmount(&session.mountpoint, retry_busy, &identity)?;
         if result.status.success() {
             break;
         }
@@ -1283,21 +1562,26 @@ fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bo
             "Mount remains active; preserving its session.",
         ));
     }
+    finish_close(runtime, dir, session, output)
+}
+
+fn finish_close(runtime: &Runtime, dir: PathBuf, mut session: Session, output: Output) -> AppResult<()> {
     session.mount_identity = None;
     session.mounted_directory = None;
     save(&dir, &session)?;
     if let Some(process) = &session.process {
         // FUSE unmount returns before the daemon's final destructor/metadata
         // flush has necessarily finished. gocryptfs/CryFS exit naturally;
-        // signalling them here can discard buffered root metadata. The private
-        // Java helper uses a shutdown hook and stays alive awaiting a signal.
-        if session.backend == VolumeType::Cryptomator && alive(process)? {
+        // signalling them here can discard buffered root metadata. DragonFly's
+        // Java entry also closes naturally after its native FUSE loop. The other
+        // Java routes use a shutdown hook and wait for a signal.
+        if session.backend == VolumeType::Cryptomator && !cfg!(target_os = "dragonfly") && alive(process)? {
             unsafe {
                 libc::kill(process.pid as i32, libc::SIGTERM);
             }
         }
         let start = Instant::now();
-        while alive(process)? {
+        while exit_pending(process)? {
             if start.elapsed() > Duration::from_secs(15) {
                 return Err(AppError::new(
                     "Filesystem detached but backend has not exited; session retained for retry.",
@@ -1313,7 +1597,7 @@ fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bo
     }
     if let Some(monitor) = &session.supervisor {
         let started = Instant::now();
-        while alive(monitor)? {
+        while exit_pending(monitor)? {
             if started.elapsed() > Duration::from_secs(15) {
                 return Err(AppError::new("Backend monitor has not completed; session retained."));
             }
@@ -1336,25 +1620,91 @@ fn unmount(runtime: &Runtime, c: UnmountCommand, output: Output, source_only: bo
     Ok(())
 }
 
+/// Provider-owned FSID unmount precedes CryptoFS disposal. This branch never
+/// invokes the generic native unmount helper or signals the JVM. Its admission
+/// requires the FreeBSD private backend's managed-close protocol 1.
+#[cfg(target_os = "freebsd")]
+fn unmount_managed(dir: &Path, session: &Session, output: Output) -> AppResult<()> {
+    if Identity::read(&session.source)? != session.source_identity {
+        return Err(AppError::new("Encrypted directory was replaced; managed session retained."));
+    }
+    let lease = session.managed.as_ref().ok_or_else(|| AppError::new("Managed lease missing."))?;
+    let recovered_process;
+    let process = if let Some(process) = session.process.as_ref() {
+        process
+    } else {
+        recovered_process = supervisor::read_record::<Process>(dir, "backend-process.json")?
+            .ok_or_else(|| AppError::new("Managed backend identity unavailable; session retained."))?;
+        &recovered_process
+    };
+    let mut state = managed::request(dir, lease, process, managed::Command::Close)?;
+    let started = Instant::now();
+    while state == managed::State::Closing && started.elapsed() < WAIT {
+        std::thread::sleep(Duration::from_millis(50));
+        state = managed::request(dir, lease, process, managed::Command::Status)?;
+    }
+    if state != managed::State::Closed {
+        return Err(AppError::new("Managed close was not confirmed; backend, CryptoFS and session retained. Close consumers and retry."));
+    }
+    // The authenticated CLOSED reply requires the provider's successful owned
+    // normal-unmount receipt and natural loop0. Underlay identity additionally
+    // rejects a replacement at the mountpoint without a global MNT_WAIT scan.
+    let underlay = session.managed_underlay.as_ref()
+        .ok_or_else(|| AppError::new("Original managed underlay identity unavailable; session retained."))?;
+    if &Identity::read(&session.mountpoint)? != underlay
+        || Identity::read(&session.source)? != session.source_identity {
+        return Err(AppError::new("Managed source or mountpoint changed after close; session retained."));
+    }
+    let monitor = session.supervisor.as_ref()
+        .ok_or_else(|| AppError::new("Managed supervisor identity unavailable; session retained."))?;
+    let started = Instant::now();
+    while alive(process)? || alive(monitor)? {
+        if started.elapsed() > Duration::from_secs(15) {
+            return Err(AppError::new("Managed close replied but natural process exit is unconfirmed; session retained."));
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    supervisor::check_managed_close(dir)?;
+    fs::remove_dir_all(dir).map_err(|e| AppError::io("Cannot remove closed managed session", e))?;
+    output.success("Directory vault closed.");
+    Ok(())
+}
+
 pub(crate) fn list_active_volumes() -> AppResult<Vec<ActiveVolume>> {
-    if crate::effective_uid() == 0 {
+    if (crate::effective_uid() == 0 && !cfg!(any(target_os = "openbsd", target_os = "dragonfly")))
+        || (cfg!(any(target_os = "openbsd", target_os = "dragonfly")) && crate::effective_uid() != 0) {
         return Ok(Vec::new());
     }
     let mut result = Vec::new();
-    for (dir, s) in session_snapshot(&runtime_path())? {
+    for (dir, s) in session_snapshot(&runtime_path()?)? {
+        #[cfg(target_os = "dragonfly")]
+        let mut s = s;
         #[cfg(target_os = "freebsd")]
         if from_previous_freebsd_boot(&s)? {
             continue;
         }
-        let mounted = mount_identity(&s.mountpoint)?
+        #[cfg(target_os = "dragonfly")]
+        {
+            if dragonfly::previous_boot(&s)? { continue; }
+            if let Some(row) = dragonfly::observation(&dir, &s)? { s.mountpoint = row.target; }
+        }
+        let mounted = session_mount_observation(&dir, &s)?
             .is_some_and(|identity| s.mount_identity.as_ref() == Some(&identity));
         let running = match s.process.as_ref() {
             Some(process) => alive(process)?,
             None => false,
         };
-        if mounted || running || s.fence.as_ref().is_some_and(|journal| journal.armed) {
+        #[cfg(target_os = "freebsd")]
+        let managed_retained = s.managed.is_some();
+        #[cfg(not(target_os = "freebsd"))]
+        let managed_retained = false;
+        #[cfg(target_os = "dragonfly")]
+        let native_retained = s.dragonfly.is_some();
+        #[cfg(not(target_os = "dragonfly"))]
+        let native_retained = false;
+        if mounted || running || managed_retained || native_retained || s.fence.as_ref().is_some_and(|journal| journal.armed) {
             result.push(ActiveVolume {
-                privilege_mode: PrivilegeMode::Unprivileged,
+                privilege_mode: if cfg!(any(target_os = "openbsd", target_os = "dragonfly")) { PrivilegeMode::Privileged } else { PrivilegeMode::Unprivileged },
                 source_path: Some(s.source),
                 readonly: s.readonly,
                 mapper_name: format!(
@@ -1375,6 +1725,18 @@ pub(crate) fn list_active_volumes() -> AppResult<Vec<ActiveVolume>> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn cryfs_startup_allowance_preserves_other_backends_and_close_budget() {
+        let expected = if cfg!(target_os = "dragonfly") { 180 } else { 60 };
+        assert_eq!(
+            startup_timeout(VolumeType::Cryfs),
+            Duration::from_secs(expected)
+        );
+        assert_eq!(startup_timeout(VolumeType::Gocryptfs), WAIT);
+        assert_eq!(startup_timeout(VolumeType::Cryptomator), WAIT);
+        assert_eq!(WAIT, Duration::from_secs(60));
+    }
+
     #[cfg(target_os = "macos")]
     #[test]
     fn distinguishes_darwin_unmount_busy_from_other_failures() {
@@ -1392,6 +1754,12 @@ mod tests {
         assert!(darwin_fuse_t_fskit_mount(
             "file:///private/tmp/fuset-session-42/session.json on /tmp/vault (fuse-t, local, nodev, fskit, mounted by tester)"
         ));
+        for identity in [
+            "fuse-t on /tmp/vault (smbfs, local, fskit)",
+            "fuse-t on /tmp/vault (fuse-t, fskit)",
+        ] {
+            assert!(!darwin_fuse_t_fskit_mount(identity));
+        }
         assert!(!darwin_fuse_t_fskit_mount(
             "fuse-t:/fskit on /tmp/vault (nfs, nodev, nosuid)"
         ));
@@ -1411,6 +1779,16 @@ mod tests {
         }
         assert!(!requires_fence_protocol(VolumeType::Gocryptfs, true));
         assert!(!requires_fence_protocol(VolumeType::Apple, true));
+    }
+    #[test]
+    fn helper_managed_contract_covers_freebsd_auto_before_format_detection() {
+        for kind in [VolumeType::Auto, VolumeType::Cryptomator] {
+            assert!(requires_managed_protocol(kind, true));
+            assert!(!requires_managed_protocol(kind, false));
+        }
+        for kind in [VolumeType::Gocryptfs, VolumeType::Cryfs, VolumeType::Geli] {
+            assert!(!requires_managed_protocol(kind, true));
+        }
     }
     #[test]
     fn only_definite_process_absence_authorizes_exit_recovery() {
@@ -1441,7 +1819,7 @@ mod tests {
             assert!(!linux_stat_process_absent(&std::io::Error::from_raw_os_error(errno)));
         }
     }
-    #[cfg(target_os = "freebsd")]
+    #[cfg(any(target_os = "freebsd", target_os = "dragonfly"))]
     #[test]
     fn native_process_query_distinguishes_live_child_from_reaped_exit() {
         let mut child = Command::new("/bin/cat")
@@ -1456,7 +1834,7 @@ mod tests {
         assert!(child.wait().unwrap().success());
         assert!(process_snapshot(pid).unwrap().is_none());
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "dragonfly"))]
     #[test]
     fn native_process_query_recognizes_exit_before_child_reaping() {
         let mut child = Command::new("/bin/cat")
@@ -1492,6 +1870,10 @@ mod tests {
                 device: 1,
                 inode: 2,
             },
+            #[cfg(target_os = "dragonfly")]
+            dragonfly: None,
+            #[cfg(target_os = "openbsd")]
+            openbsd_underlay: None,
             #[cfg(target_os = "freebsd")]
             boot_id: None,
             mountpoint: "mountpoint".into(),
@@ -1501,7 +1883,38 @@ mod tests {
             process: None,
             supervisor: None,
             fence: None,
+            #[cfg(target_os = "freebsd")]
+            managed: None,
+            #[cfg(target_os = "freebsd")]
+            managed_underlay: None,
         }
+    }
+    #[cfg(target_os = "freebsd")]
+    #[test]
+    fn managed_sessions_require_new_schema_and_bound_cryptomator_underlay() {
+        let root = std::env::temp_dir().join(format!("lurker-managed-schema-{}", nonce()));
+        secure_dir(&root).unwrap();
+        let directory = root.join("session-test");
+        secure_dir(&directory).unwrap();
+        let mut session = snapshot_record();
+        session.backend = VolumeType::Cryptomator;
+        save(&directory, &session).unwrap();
+        assert!(session_snapshot(&root).is_err(), "No legacy unmount/signal fallback");
+        session.managed = Some(managed::Lease::new().unwrap());
+        session.schema = MANAGED_SCHEMA;
+        save(&directory, &session).unwrap();
+        assert!(session_snapshot(&root).is_err(), "An underlying mountpoint identity is mandatory");
+        session.managed_underlay = Some(Identity { device: 7, inode: 8 });
+        save(&directory, &session).unwrap();
+        assert_eq!(session_snapshot(&root).unwrap().len(), 1);
+        session.schema = SCHEMA;
+        save(&directory, &session).unwrap();
+        assert!(session_snapshot(&root).is_err(), "Old helpers must reject the new ownership protocol");
+        session.schema = MANAGED_SCHEMA;
+        session.backend = VolumeType::Gocryptfs;
+        save(&directory, &session).unwrap();
+        assert!(session_snapshot(&root).is_err(), "Managed protocol is confined to its selected backend");
+        fs::remove_dir_all(root).unwrap();
     }
     #[cfg(target_os = "freebsd")]
     #[test]
@@ -1648,6 +2061,10 @@ mod tests {
                 device: 1,
                 inode: 2,
             },
+            #[cfg(target_os = "dragonfly")]
+            dragonfly: None,
+            #[cfg(target_os = "openbsd")]
+            openbsd_underlay: None,
             #[cfg(target_os = "freebsd")]
             boot_id: None,
             mountpoint: "mountpoint".into(),
@@ -1660,6 +2077,10 @@ mod tests {
             process: None,
             supervisor: None,
             fence: None,
+            #[cfg(target_os = "freebsd")]
+            managed: None,
+            #[cfg(target_os = "freebsd")]
+            managed_underlay: None,
         };
         assert!(confirmed_mount_directory(&session, "confirmed mount").is_ok());
         assert!(confirmed_mount_directory(&session, "replacement mount").is_err());
@@ -1686,6 +2107,36 @@ mod tests {
                 .any(|a| matches!(a.to_str(), Some("-ro" | "ro" | "--readonly"))));
         }
     }
+    #[test]
+    fn atomic_record_replacement_preserves_held_snapshot_and_rejects_persistent_links() {
+        let root = tempfile::tempdir().unwrap();
+        let directory = root.path().join("session-test");
+        secure_dir(&directory).unwrap();
+        let old_session = snapshot_record();
+        save(&directory, &old_session).unwrap();
+        let mut held = OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW)
+            .open(directory.join("session.json")).unwrap();
+        let old_inode = held.metadata().unwrap().ino();
+        let mut replacement = old_session.clone();
+        replacement.backend = VolumeType::Cryfs;
+        save(&directory, &replacement).unwrap();
+        assert_eq!(private_record_metadata(&held).unwrap().nlink(), 0);
+        let mut bytes = Vec::new(); held.read_to_end(&mut bytes).unwrap();
+        assert_eq!(serde_json::from_slice::<Session>(&bytes).unwrap().backend, old_session.backend);
+        let current = File::open(directory.join("session.json")).unwrap();
+        assert_ne!(private_record_metadata(&current).unwrap().ino(), old_inode);
+        let alias = directory.join("temporary-rename-link");
+        fs::hard_link(directory.join("session.json"), &alias).unwrap();
+        assert_eq!(current.metadata().unwrap().nlink(), 2);
+        let mut retries = 0;
+        let metadata = private_record_metadata_with_wait(&current, || {
+            retries += 1; fs::remove_file(&alias).unwrap();
+        }).unwrap();
+        assert_eq!(retries, 1); assert_eq!(metadata.nlink(), 1);
+        fs::hard_link(directory.join("session.json"), &alias).unwrap();
+        assert!(private_record_metadata_with_wait(&current, || {}).is_err());
+    }
+
     #[test]
     fn conflicting_vault_markers_are_rejected() {
         let dir = std::env::temp_dir().join(format!("lurker-folder-markers-{}", nonce()));

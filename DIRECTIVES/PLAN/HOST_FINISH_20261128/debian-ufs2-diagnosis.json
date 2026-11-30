@@ -1,0 +1,9 @@
+{
+  "suite": "debian-host-finish-bounded-ufs2-diagnosis",
+  "privilege_route": "login-user-native-diagnostic",
+  "inner_filesystem": "ufs2",
+  "stages": [
+    {"name": "ufs2-actual-daemon-exit", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-ufs2-reproduce.py"]], "timeout": 300}
+  ],
+  "artifacts": []
+}

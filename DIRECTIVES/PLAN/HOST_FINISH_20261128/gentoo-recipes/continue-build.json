@@ -1,0 +1,15 @@
+{
+  "suite": "gentoo-ntfs-same-source-short-tmp-continuation",
+  "stages": [
+    {
+      "name": "continue-source-gates-and-package",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/gentoo-recipes/continue-build.py"
+        ]
+      ],
+      "timeout": 7200
+    }
+  ]
+}

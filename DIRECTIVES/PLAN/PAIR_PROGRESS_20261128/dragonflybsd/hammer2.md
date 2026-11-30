@@ -1,0 +1,44 @@
+- DragonFly BSD
+  - HAMMER2
+    - **Completion:** 3/5
+    - **Completion judgement:** Native disk-encryption qualification is complete within its recorded scope. Substantial retained directory-engine implementation and qualification remain. This is engineering work, so neither 5/5 nor FINISHED applies.
+    - **Filesystem support:** 5/5, unchanged finalized capability ceiling.
+    - **Remaining works:**
+      - `DF-GOCRYPTFS-PORT`: Review/build the retained 27-file gocryptfs/Go-FUSE userspace draft; complete native mount authorization, INIT readiness and checked normal close.
+      - `DF-CRYFS-CALLER`: Complete safe caller/confinement and native mount-broker integration, preserving locked secrets and caller-owned ciphertext/state.
+      - `DF-CRYPTOMATOR-PROVIDER`: Implement/qualify the native DragonFly FUSE/JVM provider and suitable target Java runtime.
+      - `DF-DIRECTORY-PRODUCT`: Admit completed directory routes through shared core, private packaging and CLI/helper/desktop; qualify HAMMER2 backing-storage payload/privacy, persistence, close and relevant failures.
+    - **Complexity:**
+      - `DF-GOCRYPTFS-PORT` — High: native ABI/syscall behavior and FD/process lifetime remain uncompiled/unqualified; the current draft explicitly refuses transport operations.
+      - `DF-CRYFS-CALLER` — High: a working root diagnostic must become a confined caller workflow while native mlock and FUSE authorization constraints remain real.
+      - `DF-CRYPTOMATOR-PROVIDER` — High: target FUSE callbacks/structures, JVM foreign access and checked teardown need native integration; another BSD's provider is not proof.
+      - `DF-DIRECTORY-PRODUCT` — Medium after the routes are safe: reuse shared lifecycle code, but perform actual target package/frontend and caller/persistence qualification for each retained engine.
+
+## Independently checked evidence
+
+Assessment source baseline: `25d480a92052551cc7b61a7ca9bef9417a4af684` before this documentation round. Fresh read-only SSH to `adjutant@dragonflybsd-core-01`, plus authorized root metadata reads, completed at 2026-11-27 19:00:53–19:05:00 UTC. Commands and complete selected outputs are private under `target/goal-validation/pair-progress-20261128/dragonflybsd/hammer2/` (`ssh-inventory.*`, `ssh-receipts.*`, `ssh-root.*`, `ssh-process-final.*`). No builds, tests, probes launching engines, mounts or host changes were performed.
+
+The four actual `cell-{luks1,veracrypt}-hammer2-receipt.json` files under `cases/final-8ca1a4e/` and `device/final-8ca1a4e/` were read locally and freshly on the host. They identify frozen product `8ca1a4e26d5f3701c379bb256382a72b388e2078`, explicit HAMMER2, containers or checked `/dev/vbd0s1`, native writable `@DATA` mounts, successful creates and normal close/reopens. Actual UID/eUID 1300 readers and writers, matching append/final hashes, and UID 65534 list/read/write/create denial are recorded. The executed `run-final-case.py` was read directly: it drops groups/GID/UID for payload work rather than treating `SUDO_UID` as caller-I/O proof. Its SHA-256 is `99ecaf6ef369f4addfa31719032c6570b020a20befcd175e8c90c9767bbb8c13`. Representative raw create and final-close logs confirm successful native operations; the VeraCrypt device close log also records ordinary close.
+
+`validation/ordinary-reboot-result.json` (SHA-256 `1f9075308bbf48744f3c64d28d679cd1b19d6bd34b96b983ee3ace5e286ad9a3`) contains the actual HAMMER2/VeraCrypt container case after boot change 1795733143 → 1795744636: Auto reopen, UID 1300 reads/writes, foreign denial, append/new file, matching hashes after a further normal reopen and final close. Its earlier container receipt deliberately retains a mount for that reboot; this is reconciled by the terminal reboot receipt rather than mistaken for an active session today.
+
+The fresh package receipt records 847 verified files. Installed CLI SHA-256 remains `9d6fb4e4a24ab192ec7dfcb8a3720035969517276c312354f4b0f622d6e3e93b`; helper remains `b8900e3e975f06eb30aa6bd49029174ba77d3fe514db83cc5f1ecf03c5d89b8e`. The actual native VeraCrypt desktop callback log reports UID 1300 and one executed test, zero failures/ignored. The independently read HAMMER2 VeraCrypt/password conformance result reports 26 passes, zero failures/skips, including busy close, aliases, wrong credentials, application I/O, payload persistence and external-native-dismount recovery. This root workload is separate from the caller matrix.
+
+## Retained engineering and current source
+
+Current `crates/lurker-core/src/bsd/dragonfly/filesystems.rs` uses stock `newfs_hammer2`, recognizes HAMMER2 and dispatches its native mount route. DragonFly disk/filesystem/physical modules and `native/dragonfly-tcplay` inputs have no changes from the qualified `8ca1a4e` source; later shared `bsd.rs` changes inspected here concern other BSD routes. History includes `f288f6e` (HAMMER2 selection), `6a4b88c` (checked GPT lifecycle), `d1789f5` (ABI freeze), `fd7c756` (durable receipts) and `3f62d5c` (experimental LKL cut). Relevant current tracked files have no dirty changes; unrelated worktree changes were preserved. Historical artifact results retain their original identity and are not relabeled as a new HEAD test run.
+
+Directory engineering is demonstrably unfinished:
+
+- The retained pristine gocryptfs native compiler log still fails on missing Go-FUSE constants, dirent/stat-time adapters and syscall providers. Its SHA-256 is `1eb6c591c73b68e4fdf5c3bd9c1d43781d6d5fbd7804ca9a295df0a3e95e39df`; native build exit is 1. The preserved local UNVALIDATED patches contain five gocryptfs and 22 Go-FUSE files. Their `fuse/mount_dragonfly.go` explicitly returns “DragonFly FUSE transport is not qualified” for mount/unmount. This is draft source, not a compiled engine.
+- Freshly read `build/gocryptfs-abi-002/inputs.json` has terminal `frozen-native-ABI-passed-no-transport`, SHA-256 `bf0955e3c7e7bee7619a6596621c7d71ca3d84e7ac42e6d8fa71506689a808e7`. Its actual commands are Go version, C compiler version, C probe compile and C probe execution. It proves native FUSE wire 7.28 and 64-byte INIT against pinned stock headers, not a Go build or live FUSE lifecycle. Workspace `/var/lurker-native-fresh-20261127/lkl-work/build/gocryptfs-abi-002` retains frozen engine/Go-FUSE inputs and the C probe. Earlier missing `001` custody is historical, not reconstructed success or a new task.
+- CryFS engine SHA-256 `94ec8564d2fc9157f61983c9afff48d7b08ffba735e9885296242d4db715bf60` built. Directly read root control `/root/lurker-native-fresh-20261127/cryfs-native-control-50_22tmt/receipt.json` passes write/append/verify with normal unmount and backend exit 0; its privilege scope explicitly excludes product credit. UID-1300 control `_th9ls3v/receipt.json` fails `mlock` with errno 1 before a mount. Native source inspection confirms the restricted-root memory-lock check and FUSE mount capability check; a confinement/broker solution remains userspace work.
+- `folder.rs::supported` still excludes DragonFly for all three directory engines. The private folder builder has no DragonFly production port admission; `scripts/build-cryptomator.py` supports Linux/Darwin mount profiles and rejects other hosts. Existing FreeBSD provider work is not DragonFly qualification. HAMMER2 directory backing scope remains retained, not a limitation of the native disk filesystem.
+
+## Completed scope, active state and limitations
+
+The native LUKS1/VeraCrypt HAMMER2 container/device, caller/privacy, representative conformance, frontend and ordinary-reboot scope stays complete. Deep CoW/ACL certification and power-loss behavior are not claimed. An earlier audit's inability to locate every mounted deletion/absence observation does not reopen that accepted native scope or create namespace work.
+
+Fresh host observation is DragonFly 6.5-DEVELOPMENT `e17b9176`, stock kernel SHA-256 `dbc7827922fed75bf63ef0678fd5884f007c178ecc610d5a1ffe467d92ba3d62`, boot epoch 1795770750. Root inspection finds all four vnodes idle, no mapper devices and an empty `/var/run/lurker-bsd`; process inspection finds no relevant engine/compiler/coordinator. No active engineering job was found. The only retained work mount is `/dev/vbd1s1@LKLWORK` on `/var/lurker-native-fresh-20261127/lkl-work`, ordinary HAMMER2 storage, not an executing LKL filesystem service.
+
+The experimental LKL route remains cut under the kernel-scope reconciliation and `native/dragonfly-filesystems/lkl/SCOPE_CUT.md`; its novel `timer_quiesce` ABI is not retained work or support credit. Cold recovery is operational recovery evidence, distinct from the earlier ordinary-reboot result. This bounded assessment verifies the cited native receipts and latest directory gates; it does not rerun workloads, independently certify every historical matrix cell or infer a completed Cryptomator port from missing package names. Finalized filesystem support stays 5/5 throughout.

@@ -1,0 +1,15 @@
+{
+  "suite": "gentoo-ntfs-verified-envelope-restage",
+  "stages": [
+    {
+      "name": "verified-envelope-native-package",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/gentoo-recipes/restage.py"
+        ]
+      ],
+      "timeout": 3000
+    }
+  ]
+}

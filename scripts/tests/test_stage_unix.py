@@ -1,5 +1,6 @@
 """Packaging policy and path tests; no payloads or encryption tools execute."""
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -23,6 +24,26 @@ class PackagingPolicy(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="lurker-stage-test-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name).resolve()
+
+    def test_freebsd_shutdown_materials_are_pinned_public_and_dormant(self):
+        prefix = self.root / "prefix"
+        source = mock.Mock()
+        expected = {"native/freebsd/README.md": b"Explicit administrator setup.\n",
+                    "native/freebsd/lurker_shutdown": b"#!/bin/sh\n# Disabled by default.\n"}
+        source.read.side_effect = expected.__getitem__
+        previous = os.umask(0o077)
+        try:
+            stager.stage_freebsd_host_setup(prefix, source)
+            stager.normalize_payload_modes(prefix)
+        finally:
+            os.umask(previous)
+        for relative, data in expected.items():
+            installed = prefix / "share/lurker/host-setup/freebsd" / Path(relative).name
+            self.assertEqual(data, installed.read_bytes())
+            self.assertEqual(0o644, stat.S_IMODE(installed.stat().st_mode))
+            self.assertEqual(0o755, stat.S_IMODE(installed.parent.stat().st_mode))
+        self.assertEqual([mock.call(name) for name in expected], source.read.call_args_list)
+        self.assertFalse((prefix / "etc").exists())
 
     def test_external_symlink_is_rejected_before_copy(self):
         source = self.root / "source"
@@ -53,6 +74,49 @@ class PackagingPolicy(unittest.TestCase):
         self.assertEqual("jvm.so", os.readlink(link))
         self.assertEqual(b"library", link.read_bytes())
         self.assertEqual(0o644, stat.S_IMODE((destination / "runtime/lib/jvm.so").stat().st_mode))
+
+    def test_fuse_implementation_libraries_remain_host_prerequisites(self):
+        for name in ("libfuse.so.2", "libfuse3.so.3.17", "librefuse.so.2", "libpuffs.so.2"):
+            directory = self.root / name
+            directory.mkdir()
+            (directory / name).write_bytes(b"fixture never executed")
+            with self.subTest(name=name), mock.patch.object(stager.shutil, "which", return_value="/trusted/tool"), mock.patch.object(stager.subprocess, "run", return_value=mock.Mock(stdout="")):
+                with self.assertRaisesRegex(ValueError, "host prerequisite"):
+                    stager.audit_dependencies(directory)
+        disguised = self.root / "renamed"
+        disguised.mkdir()
+        (disguised / "innocent.so").write_bytes(b"fixture never executed")
+        info = {"soname": ["libfuse.so.2"], "needed": [], "search": [], "interpreters": []}
+        with mock.patch.object(stager.shutil, "which", return_value="/trusted/tool"), mock.patch.object(stager.subprocess, "run", return_value=mock.Mock(stdout="")), mock.patch.object(stager, "elf_info", return_value=info):
+            with self.assertRaisesRegex(ValueError, "under another filename"):
+                stager.audit_dependencies(disguised)
+            info["soname"] = ["libindependentcrypto.so.1"]
+            self.assertEqual(1, len(stager.audit_dependencies(disguised)))
+        embedded = self.root / "embedded"
+        embedded.mkdir()
+        with zipfile.ZipFile(embedded / "runtime.jar", "w") as jar:
+            jar.writestr("native/libfuse3.so.3", b"fixture never executed")
+        with mock.patch.object(stager.shutil, "which", return_value="/trusted/tool"), mock.patch.object(stager.subprocess, "run", return_value=mock.Mock(stdout="")), mock.patch.object(stager, "elf_info", return_value=None):
+            with self.assertRaisesRegex(ValueError, "inside a JAR"):
+                stager.audit_dependencies(embedded)
+
+    def test_netbsd_cryfs_requires_base_refuse_linkage_and_api29_entrypoint(self):
+        manifest = {"native_build": {"fuse_provider": "NetBSD base ReFUSE", "fuse_api": 29,
+                                      "fuse_entrypoint": "__fuse_main"}}
+        info = {"needed": ["librefuse.so.2", "libpuffs.so.2", "libutil.so.7"]}
+        with mock.patch.object(stager.shutil, "which", side_effect=lambda name: "/trusted/" + name), mock.patch.object(stager, "elf_info", return_value=info), mock.patch.object(stager.subprocess, "check_output", return_value=" U __fuse_main\n") as symbols:
+            stager.verify_netbsd_cryfs(self.root, manifest)
+            manifest["native_build"]["fuse_api"] = 26
+            with self.assertRaisesRegex(ValueError, "ReFUSE API29"):
+                stager.verify_netbsd_cryfs(self.root, manifest)
+            manifest["native_build"]["fuse_api"] = 29
+            info["needed"].append("libfuse.so.2")
+            with self.assertRaisesRegex(ValueError, "without pkgsrc FUSE"):
+                stager.verify_netbsd_cryfs(self.root, manifest)
+            info["needed"].pop()
+            symbols.return_value = " U fuse_main_real_v26\n"
+            with self.assertRaisesRegex(ValueError, "incompatible FUSE entry"):
+                stager.verify_netbsd_cryfs(self.root, manifest)
 
     def test_traversal_and_absolute_manifest_paths_are_rejected(self):
         for name in ("../private", "/etc/passwd", "safe/../../private"):
@@ -187,6 +251,8 @@ Version needs section '.gnu.version_r' contains 2 entries:
         self.assertEqual(["fusermount3"], stager.TOOLS["Linux"]["cryptomator"])
         self.assertEqual([["fusermount3", "fusermount"]], stager.TOOLS["Linux"]["gocryptfs"])
         self.assertEqual(["mount_fusefs"], stager.TOOLS["FreeBSD"]["gocryptfs"])
+        self.assertIn("FreeBSD", stager.ALLOW["cryfs"])
+        self.assertEqual(["mount_fusefs", "umount"], stager.TOOLS["FreeBSD"]["cryfs"])
 
     def test_folder_targets_use_go_or_native_target_not_build_host(self):
         with mock.patch.object(stager.platform, "system", return_value="Linux"), mock.patch.object(stager.platform, "machine", return_value="x86_64"):
@@ -196,6 +262,10 @@ Version needs section '.gnu.version_r' contains 2 entries:
                 stager.verify_platform({"target": {"GOOS": "freebsd", "GOARCH": "amd64"}, "build_platform": "Linux"})
         with mock.patch.object(stager.platform, "system", return_value="FreeBSD"), mock.patch.object(stager.platform, "machine", return_value="amd64"):
             stager.verify_platform({"target": {"GOOS": "freebsd", "GOARCH": "amd64"}, "build_platform": "Linux"})
+            with self.assertRaisesRegex(ValueError, "OS/architecture"):
+                stager.verify_platform({"target": {"GOOS": "dragonfly", "GOARCH": "amd64"}})
+        with mock.patch.object(stager.platform, "system", return_value="DragonFly"), mock.patch.object(stager.platform, "machine", return_value="x86_64"):
+            stager.verify_platform({"target": {"GOOS": "dragonfly", "GOARCH": "amd64"}})
 
     def test_folder_durability_patch_provenance_rejects_stale_or_missing_patch(self):
         import hashlib
@@ -208,10 +278,116 @@ Version needs section '.gnu.version_r' contains 2 entries:
         for stale in ({}, {"patches": {}}, {"patches": {name: "old-patch-sha256"}}):
             with self.assertRaisesRegex(ValueError, "patch provenance"):
                 stager.verify_folder_patches("cryfs", stale, source)
-        stager.verify_folder_patches("gocryptfs", {}, source)
-        stager.verify_folder_patches("gocryptfs", {"patches": {}}, source)
-        with self.assertRaisesRegex(ValueError, "patch provenance"):
-            stager.verify_folder_patches("gocryptfs", correct, source)
+        with mock.patch.object(stager.platform, "system", return_value="Linux"):
+            stager.verify_folder_patches("gocryptfs", {}, source)
+            stager.verify_folder_patches("gocryptfs", {"patches": {}}, source)
+            with self.assertRaisesRegex(ValueError, "patch provenance"):
+                stager.verify_folder_patches("gocryptfs", correct, source)
+
+    def test_dragonfly_go_requires_both_reviewed_patches_and_its_native_tool(self):
+        import ast
+        def constant(name, variable):
+            for node in ast.parse((stager.ROOT / name).read_bytes()).body:
+                if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == variable for t in node.targets):
+                    return ast.literal_eval(node.value)
+            raise AssertionError("Source constant missing")
+        source = mock.Mock()
+        source.constant.side_effect = constant
+        source.read.side_effect = lambda name: (stager.ROOT / name).read_bytes()
+        paths = ["native/folder/gocryptfs/dragonfly/gocryptfs.patch", "native/folder/gocryptfs/dragonfly/go-fuse.patch"]
+        hashes = {name: stager.digest(stager.ROOT / name) for name in paths}
+        with mock.patch.object(stager.platform, "system", return_value="DragonFly"):
+            self.assertEqual(stager.backend_entries("gocryptfs"), ["gocryptfs", "lurker-dragonfly-native"])
+            stager.verify_folder_patches("gocryptfs", {"patches": hashes}, source)
+            for missing in paths:
+                with self.assertRaisesRegex(ValueError, "patch provenance"):
+                    stager.verify_folder_patches("gocryptfs", {"patches": {n: h for n, h in hashes.items() if n != missing}}, source)
+        for system in ["Linux", "FreeBSD"]:
+            with mock.patch.object(stager.platform, "system", return_value=system):
+                self.assertEqual(stager.backend_entries("gocryptfs"), ["gocryptfs"])
+        binary = self.root / "lurker-dragonfly-native"
+        binary.write_bytes(b"native tool fixture")
+        binding = "native/folder/gocryptfs/dragonfly/native.c"
+        manifest = {"native_mount_adapter": {"name": binary.name, "source": binding,
+                    "source_sha256": stager.digest(stager.ROOT / binding), "sha256": stager.digest(binary)},
+                    "go_fuse_module": {"path": "github.com/hanwen/go-fuse/v2", "version": constant("scripts/build-folder-backends.py", "DRAGONFLY_GO_FUSE_VERSION"), "sum": "h1:" + "a" * 43 + "="}}
+        stager.verify_dragonfly_gocryptfs(self.root, manifest, source)
+        for field in ["name", "source", "source_sha256", "sha256"]:
+            changed = json.loads(json.dumps(manifest)); changed["native_mount_adapter"][field] = "stale"
+            with self.assertRaisesRegex(ValueError, "native mount tool provenance"):
+                stager.verify_dragonfly_gocryptfs(self.root, changed, source)
+        for field in ["path", "version", "sum"]:
+            changed = json.loads(json.dumps(manifest)); changed["go_fuse_module"][field] = "stale"
+            with self.assertRaisesRegex(ValueError, "Go-FUSE module provenance"):
+                stager.verify_dragonfly_gocryptfs(self.root, changed, source)
+        binary.write_bytes(b"modified native tool")
+        with self.assertRaisesRegex(ValueError, "native mount tool provenance"):
+            stager.verify_dragonfly_gocryptfs(self.root, manifest, source)
+
+    def test_dragonfly_cryfs_requires_upstream_allocator_and_the_shared_native_tool(self):
+        binary = self.root / "lurker-dragonfly-native"
+        binary.write_bytes(b"native tool fixture")
+        binding = "native/folder/gocryptfs/dragonfly/native.c"
+        source = mock.Mock()
+        source.read.side_effect = lambda name: (stager.ROOT / name).read_bytes()
+        manifest = {"native_mount_adapter": {"name": binary.name, "source": binding,
+                    "source_sha256": stager.digest(stager.ROOT / binding), "sha256": stager.digest(binary)},
+                    "runtime": {"privilege": "root", "source_kind": "directory", "allocator": "upstream"}}
+        with mock.patch.object(stager.platform, "system", return_value="DragonFly"):
+            self.assertEqual(stager.backend_entries("cryfs"), ["cryfs", "lurker-dragonfly-native"])
+        stager.verify_dragonfly_cryfs(self.root, manifest, source)
+        for field, value in [("privilege", "user"), ("allocator", "custom"), ("source_kind", "file")]:
+            changed = json.loads(json.dumps(manifest))
+            changed["runtime"][field] = value
+            with self.assertRaisesRegex(ValueError, "upstream allocator"):
+                stager.verify_dragonfly_cryfs(self.root, changed, source)
+        binary.write_bytes(b"different native tool")
+        with self.assertRaisesRegex(ValueError, "native mount tool provenance"):
+            stager.verify_dragonfly_cryfs(self.root, manifest, source)
+
+    def test_platform_publication_patches_do_not_change_freebsd_inputs(self):
+        import ast
+        def constant(name, variable):
+            for node in ast.parse((stager.ROOT / name).read_bytes()).body:
+                if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == variable for t in node.targets):
+                    return ast.literal_eval(node.value)
+            raise AssertionError("Source constant missing")
+        source = mock.Mock()
+        source.constant.side_effect = constant
+        source.read.side_effect = lambda name: (stager.ROOT / name).read_bytes()
+        common = "native/folder/cryfs/fsyncdir.patch"
+        local = "native/folder/cryfs/linux-localstate.patch"
+        publication = "native/folder/cryfs/linux-exclusive-publication.patch"
+        hashes = {name: stager.digest(stager.ROOT / name) for name in (common, local, publication)}
+        with mock.patch.object(stager.platform, "system", return_value="Linux"):
+            stager.verify_folder_patches("cryfs", {"patches": hashes}, source)
+            with self.assertRaisesRegex(ValueError, "patch provenance"):
+                stager.verify_folder_patches("cryfs", {"patches": {name: hashes[name] for name in (common, local)}}, source)
+        mac = [common, "native/macos/cryfs-fuse-t.patch", "native/folder/cryfs/macos-exclusive-publication.patch"]
+        mac_hashes = {name: stager.digest(stager.ROOT / name) for name in mac}
+        with mock.patch.object(stager.platform, "system", return_value="Darwin"):
+            stager.verify_folder_patches("cryfs", {"patches": mac_hashes}, source)
+            with self.assertRaisesRegex(ValueError, "patch provenance"):
+                stager.verify_folder_patches("cryfs", {"patches": {name: mac_hashes[name] for name in mac[:-1]}}, source)
+        with mock.patch.object(stager.platform, "system", return_value="FreeBSD"):
+            stager.verify_folder_patches("cryfs", {"patches": {}}, source)
+            with self.assertRaisesRegex(ValueError, "patch provenance"):
+                stager.verify_folder_patches("cryfs", {"patches": {common: hashes[common]}}, source)
+            with self.assertRaisesRegex(ValueError, "patch provenance"):
+                stager.verify_folder_patches("cryfs", {"patches": hashes}, source)
+        netbsd = [common, "native/folder/cryfs/netbsd-platform.patch"]
+        netbsd_hashes = {name: stager.digest(stager.ROOT / name) for name in netbsd}
+        with mock.patch.object(stager.platform, "system", return_value="NetBSD"):
+            stager.verify_folder_patches("cryfs", {"patches": netbsd_hashes}, source)
+            with self.assertRaisesRegex(ValueError, "patch provenance"):
+                stager.verify_folder_patches("cryfs", {"patches": {common: hashes[common]}}, source)
+        openbsd = [common, "native/folder/cryfs/openbsd-platform.patch"]
+        openbsd_hashes = {name: stager.digest(stager.ROOT / name) for name in openbsd}
+        with mock.patch.object(stager.platform, "system", return_value="OpenBSD"):
+            stager.verify_folder_patches("cryfs", {"patches": openbsd_hashes}, source)
+            with self.assertRaisesRegex(ValueError, "patch provenance"):
+                stager.verify_folder_patches("cryfs", {"patches": {common: hashes[common]}}, source)
+
 
     def test_freebsd_gocryptfs_requires_its_platform_patch(self):
         name = "native/folder/gocryptfs/freebsd-futimes.patch"
@@ -258,14 +434,15 @@ Version needs section '.gnu.version_r' contains 2 entries:
             ("native/bsd-veracrypt/auxiliary-path.patch", "PATCH_SHA256"),
             ("native/bsd-veracrypt/openbsd-vnd-io.patch", "OPENBSD_VND_PATCH_SHA256"),
             ("native/bsd-veracrypt/openbsd-ffs-shutdown.patch", "OPENBSD_FFS_SHUTDOWN_PATCH_SHA256"),
+            ("native/bsd-veracrypt/openbsd-device-discovery.patch", "OPENBSD_DEVICE_DISCOVERY_PATCH_SHA256"),
             ("native/bsd-veracrypt/freebsd-md-sync.patch", "FREEBSD_MD_PATCH_SHA256"),
         ]
         hashes = {constant: stager.hashlib.sha256(name.encode()).hexdigest() for name, constant in entries}
         source.constant.side_effect = lambda _path, name: hashes[name]
         provenance = [{"path": name, "sha256": hashes[constant]} for name, constant in entries]
         common = provenance[:2]
-        openbsd = provenance[2:4]
-        freebsd = provenance[4:]
+        openbsd = provenance[2:5]
+        freebsd = provenance[5:]
         for system, local, other in (("OpenBSD", openbsd, freebsd), ("FreeBSD", freebsd, openbsd)):
             with self.subTest(platform=system):
                 stager.verify_bsd_patches({"platform": system, "patches": common + local}, source)
@@ -426,6 +603,59 @@ Version needs section '.gnu.version_r' contains 2 entries:
             with self.assertRaisesRegex(ValueError, r"exact \$ORIGIN"):
                 stager.verify_linux_private_libraries(self.root, "veracrypt-create")
 
+    def test_linux_host_fuse_is_external_abi_bound_and_accepts_admin_updates(self):
+        manifest, private_elf = self._linux_closure()
+        name = "libfuse3.so.4"
+        provider = Path("/usr/lib/x86_64-linux-gnu/libfuse3.so.4.0.1")
+        host = {"name": name, "soname": name, "path": str(provider.parent / name),
+                "machine": "Advanced Micro Devices X86-64", "build_sha256": "a" * 64,
+                "build_resolved_path": str(provider), "required_by": ["lurker-veracrypt-create"],
+                "producer_package": {"manager": "dpkg", "name": "libfuse3-4", "version": "fixture"}}
+        manifest["host_libraries"] = [host]
+        self._save_closure(manifest)
+        original_digest = stager.digest
+        def elf(path, tool):
+            if path == provider:return {"soname": [name], "needed": ["libc.so.6"], "search": [], "interpreters": []}
+            info = private_elf(path, tool)
+            if path.name == "lurker-veracrypt-create":info["needed"].append(name)
+            return info
+        with mock.patch.object(stager.platform, "machine", return_value="x86_64"), mock.patch.object(stager, "elf_info", side_effect=elf), mock.patch.object(stager, "administrator_file", return_value=provider), mock.patch.object(stager, "linux_host_library", return_value=provider), mock.patch.object(stager, "digest", side_effect=lambda path: "b" * 64 if path == provider else original_digest(path)):
+            stager.verify_linux_private_libraries(self.root, "veracrypt-create")
+            observed = stager.verify_linux_host_libraries(self.root, "veracrypt-create", manifest, "/trusted/readelf")
+            self.assertEqual("b" * 64, observed[0]["sha256"])
+            self.assertEqual("a" * 64, observed[0]["build_sha256"])
+            for field, value in (("path", "/tmp/libfuse3.so.4"), ("soname", "libfuse3.so.3"), ("required_by", ["unrelated"]), ("machine", "AArch64")):
+                original = host[field]
+                host[field] = value
+                self._save_closure(manifest)
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, "ABI/provenance"):
+                    stager.verify_linux_private_libraries(self.root, "veracrypt-create")
+                host[field] = original
+            self._save_closure(manifest)
+            with mock.patch.object(stager, "linux_host_library", return_value=Path("/usr/lib/different-provider")):
+                with self.assertRaisesRegex(ValueError, "different host FUSE"):
+                    stager.verify_linux_private_libraries(self.root, "veracrypt-create")
+
+    def test_linux_private_closure_refuses_bundled_fuse_even_with_a_manifest(self):
+        manifest, elf = self._linux_closure()
+        manifest["libraries"][0]["name"] = "libfuse3.so.4"
+        self._save_closure(manifest)
+        with mock.patch.object(stager, "elf_info", side_effect=elf):
+            with self.assertRaisesRegex(ValueError, "forbidden"):
+                stager.verify_linux_private_libraries(self.root, "veracrypt-create")
+
+    def test_linux_host_fuse_resolution_uses_native_loader_cache_before_defaults(self):
+        name = "libfuse3.so.4"
+        cache, default = self.root / "cache", self.root / "default"
+        cache.mkdir();default.mkdir()
+        header = bytearray(20);header[:6] = b"\x7fELF\x02\x01";header[18:20] = (62).to_bytes(2, "little")
+        for path in (cache / name, default / name):path.write_bytes(header)
+        result = mock.Mock(returncode=0, stdout=name + " (libc6,x86-64) => " + str(cache / name) + "\n")
+        with mock.patch.object(stager.platform, "machine", return_value="x86_64"), mock.patch.object(stager.shutil, "which", return_value="/sbin/ldconfig"), mock.patch.object(stager.subprocess, "run", return_value=result), mock.patch.object(stager, "LINUX_HOST_LIBRARY_DIRS", (default,)), mock.patch.object(stager, "administrator_file", side_effect=lambda path: path.resolve()):
+            self.assertEqual(cache / name, stager.linux_host_library(name))
+            other_arch = bytearray(header);other_arch[18:20] = (183).to_bytes(2, "little");(cache / name).write_bytes(other_arch)
+            self.assertEqual(default / name, stager.linux_host_library(name))
+
     def test_bsd_veracrypt_requires_complete_wxwidgets_notices(self):
         engine = self.root / "lurker-veracrypt-bsd"
         engine.write_bytes(b"\x7fELFfixture")
@@ -441,7 +671,7 @@ Version needs section '.gnu.version_r' contains 2 entries:
                     "files": {engine.name: stager.digest(engine), "licenses/wxWidgets.txt": stager.digest(exception)}}
         receipt = self.root / "bsd-veracrypt-source.json"
         receipt.write_text(json.dumps(manifest))
-        with mock.patch.object(stager, "verify_platform"), mock.patch.object(stager, "verify_bsd_patches"):
+        with mock.patch.object(stager, "verify_platform"), mock.patch.object(stager, "verify_bsd_patches"), mock.patch.object(stager, "verify_bsd_host_fuse"):
             with self.assertRaisesRegex(ValueError, "wxWidgets license texts are missing"):
                 stager.validate_backend("veracrypt-bsd", self.root, source)
             library_license = "licenses/wxWidgets-LGPL.txt"
@@ -449,6 +679,91 @@ Version needs section '.gnu.version_r' contains 2 entries:
             manifest["files"][library_license] = stager.digest(self.root / library_license)
             receipt.write_text(json.dumps(manifest))
             self.assertEqual(self.root, stager.validate_backend("veracrypt-bsd", self.root, source))
+
+    def test_bsd_host_fuse_accepts_compatible_updates_and_records_current_provider(self):
+        provider = self.root / "provider"
+        provider.write_bytes(b"updated administrator-installed compatible library")
+        host = {"api": "fuse2", "library": "libfuse.so.2", "path": "/usr/local/lib/libfuse.so.2", "sha256": "a" * 64}
+        info = {"soname": [host["library"]]}
+        engine = {"needed": [host["library"], "libc.so.7"]}
+        with mock.patch.object(stager.platform, "system", return_value="FreeBSD"), \
+                mock.patch.object(stager, "administrator_file", return_value=Path("/usr/local/lib/libfuse.so.2.9")), \
+                mock.patch.object(stager.shutil, "which", return_value="/usr/bin/readelf"), \
+                mock.patch.object(stager, "elf_info", side_effect=[info, engine]), \
+                mock.patch.object(stager, "digest", return_value=stager.digest(provider)):
+            observed = stager.verify_bsd_host_fuse(self.root, {"host_fuse": host})
+        self.assertEqual(observed["sha256"], stager.digest(provider))
+        self.assertEqual(observed["build_sha256"], "a" * 64)
+        self.assertNotEqual(observed["sha256"], observed["build_sha256"])
+        for field, invalid in (("api", "fuse3"), ("path", "/tmp/libfuse.so.2"), ("library", "libfuse.so.3"), ("sha256", "bad")):
+            with mock.patch.object(stager.platform, "system", return_value="FreeBSD"):
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, "ABI provenance"):
+                    stager.verify_bsd_host_fuse(self.root, {"host_fuse": {**host, field: invalid}})
+        with mock.patch.object(stager.platform, "system", return_value="FreeBSD"), \
+                mock.patch.object(stager, "administrator_file", return_value=Path("/usr/local/lib/libfuse.so.2")), \
+                mock.patch.object(stager.shutil, "which", return_value="/usr/bin/readelf"), \
+                mock.patch.object(stager, "elf_info", side_effect=[{"soname": ["libfuse.so.3"]}, engine]):
+            with self.assertRaisesRegex(ValueError, "SONAME/engine ABI"):
+                stager.verify_bsd_host_fuse(self.root, {"host_fuse": host})
+
+    def test_host_prerequisite_checks_symlink_target_and_all_ancestors(self):
+        provider = self.root / "libfuse.so.2.9"
+        provider.write_bytes(b"host fixture")
+        alias = self.root / "libfuse.so.2"
+        alias.symlink_to(provider.name)
+        real_lstat = Path.lstat
+        def administrator_stat(path):
+            original = real_lstat(path)
+            values = list(original)
+            values[4] = 0
+            values[0] &= ~0o022
+            return os.stat_result(values)
+        with mock.patch.object(Path, "lstat", administrator_stat):
+            self.assertEqual(stager.administrator_file(alias), provider)
+        def writable_target(path):
+            info = administrator_stat(path)
+            values = list(info)
+            if path == provider:
+                values[0] |= 0o020
+            return os.stat_result(values)
+        with mock.patch.object(Path, "lstat", writable_target):
+            with self.assertRaisesRegex(ValueError, "administrator-controlled"):
+                stager.administrator_file(alias)
+        def unowned_ancestor(path):
+            info = administrator_stat(path)
+            values = list(info)
+            if path == self.root:
+                values[4] = 1234
+            return os.stat_result(values)
+        with mock.patch.object(Path, "lstat", unowned_ancestor):
+            with self.assertRaisesRegex(ValueError, "administrator-controlled"):
+                stager.administrator_file(alias)
+
+    def test_openbsd_cryfs_staging_requires_root_contract_and_host_provider(self):
+        manifest = {"native_build": {"fuse_provider": "OpenBSD base FUSE", "privilege": "root"},
+                    "runtime": {"privilege": "root", "source_kind": "directory", "native_unveil_protocol": 1}}
+        with mock.patch.object(stager, "verify_bsd_host_fuse") as verify:
+            stager.verify_openbsd_cryfs(self.root, manifest)
+            verify.assert_called_once_with(self.root, manifest, "cryfs")
+        with self.assertRaisesRegex(ValueError, "administrator/base-FUSE"):
+            stager.verify_openbsd_cryfs(self.root, {"native_build": {"fuse_provider": "OpenBSD base FUSE", "privilege": "user"}})
+
+    def test_openbsd_cryfs_only_desktop_requires_native_authorization(self):
+        with mock.patch.object(stager.platform, "system", return_value="OpenBSD"), mock.patch.object(stager.shutil, "which", return_value=None):
+            with self.assertRaisesRegex(ValueError, "administrator policy"):
+                stager.desktop_authorization({"cryfs"}, True)
+        with mock.patch.object(stager.platform, "system", return_value="OpenBSD"), mock.patch.object(stager.shutil, "which", side_effect=lambda name, **kw: "/usr/local/bin/sudo" if name == "sudo" else None):
+            self.assertEqual(["cryfs"], stager.desktop_authorization({"cryfs"}, True)["required_for"])
+        with mock.patch.object(stager.platform, "system", return_value="NetBSD"):
+            self.assertIsNone(stager.desktop_authorization({"cryfs"}, True))
+
+    def test_openbsd_fuse_audit_inspects_the_selected_cryfs_executable(self):
+        manifest = {"host_fuse": {"api": "fuse2", "library": "libfuse.so.4.0", "path": "/usr/lib/libfuse.so.4.0", "sha256": "a" * 64}}
+        with mock.patch.object(stager.platform, "system", return_value="OpenBSD"), mock.patch.object(stager, "administrator_file", return_value=Path("/usr/lib/libfuse.so.4.0")), mock.patch.object(stager.shutil, "which", return_value="/usr/bin/readelf"), mock.patch.object(stager, "elf_info", side_effect=[{"soname": ["libfuse.so.4.0"]}, {"needed": ["libfuse.so.4.0"]}]) as inspect, mock.patch.object(stager, "digest", return_value="b" * 64):
+            result = stager.verify_bsd_host_fuse(self.root, manifest, "cryfs")
+            self.assertEqual(self.root / "cryfs", inspect.call_args.args[0])
+            self.assertEqual("b" * 64, result["sha256"])
+            self.assertEqual("a" * 64, result["build_sha256"])
 
     def test_rust_notices_follow_the_build_receipt_and_verify_registry_bytes(self):
         source = mock.Mock(root=self.root / "project", commit="a" * 40)
@@ -499,6 +814,7 @@ Version needs section '.gnu.version_r' contains 2 entries:
             self.assertEqual(0, stager.stage(args))
             installed = args.output / "share/lurker/licenses/rust/packages.json"
             self.assertEqual(installed.read_text(), "[]")
+            self.assertFalse((args.output / "share/lurker/licenses/fonts").exists())
             args.output = self.root / "invalid-package"
             (notices / "packages.json").write_text("modified")
             with self.assertRaisesRegex(ValueError, "notice inventory differs"):
@@ -512,29 +828,81 @@ Version needs section '.gnu.version_r' contains 2 entries:
         (directory / "licenses").mkdir()
         for name in ("lurker-veracrypt-create", "creator-source.json", "private-libraries.json", "lib/libexample.so.1", "licenses/example.txt"):
             (directory / name).write_text(name)
+        (directory / "private-libraries.json").write_text("{}")
         args.select = ["veracrypt"]
         args.backend = ["veracrypt-create=" + str(directory)]
-        with mock.patch.object(stager, "Source", return_value=source), mock.patch.object(stager.platform, "system", return_value="Linux"), mock.patch.object(stager.shutil, "which", return_value="/trusted/tool"), mock.patch.object(stager, "validate_backend", return_value=directory), mock.patch.object(stager, "audit_dependencies", return_value=[]):
+        with mock.patch.object(stager, "Source", return_value=source), mock.patch.object(stager.platform, "system", return_value="Linux"), mock.patch.object(stager.shutil, "which", return_value="/trusted/tool"), mock.patch.object(stager, "validate_backend", return_value=directory), mock.patch.object(stager, "audit_dependencies", return_value=[]), mock.patch.object(stager, "verify_linux_host_libraries", return_value=[]):
             self.assertEqual(0, stager.stage(args))
         self.assertEqual("lib/libexample.so.1", (args.output / "libexec/lurker/backends/lib/libexample.so.1").read_text())
-        self.assertEqual("private-libraries.json", (args.output / "libexec/lurker/backends/private-libraries.json").read_text())
-        self.assertEqual("private-libraries.json", (args.output / "share/lurker/provenance/veracrypt-create-libraries.json").read_text())
+        self.assertEqual("{}", (args.output / "libexec/lurker/backends/private-libraries.json").read_text())
+        self.assertEqual("{}", (args.output / "share/lurker/provenance/veracrypt-create-libraries.json").read_text())
 
     def test_userspace_package_keeps_creator_loader_inventory_beside_executables(self):
         args, source = self._stage_fixture()
         directory = self.root / "userspace"
         (directory / "lib").mkdir(parents=True)
         (directory / "licenses").mkdir()
-        for name in (*stager.ENTRY["veracrypt-userspace"], "private-libraries.json", "lib/libexample.so.1", "licenses/example.txt"):
+        for name in (*stager.ENTRY["veracrypt-userspace"], "userspace-crypto-source.json", "private-libraries.json", "lib/libexample.so.1", "licenses/example.txt"):
             (directory / name).write_text(name)
+        (directory / "private-libraries.json").write_text("{}")
         args.select = ["veracrypt"]
         args.backend = ["veracrypt-userspace=" + str(directory)]
-        with mock.patch.object(stager, "Source", return_value=source), mock.patch.object(stager.platform, "system", return_value="Linux"), mock.patch.object(stager.shutil, "which", return_value="/trusted/tool"), mock.patch.object(stager, "validate_backend", return_value=directory), mock.patch.object(stager, "audit_dependencies", return_value=[]):
+        with mock.patch.object(stager, "Source", return_value=source), mock.patch.object(stager.platform, "system", return_value="Linux"), mock.patch.object(stager.shutil, "which", return_value="/trusted/tool"), mock.patch.object(stager, "validate_backend", return_value=directory), mock.patch.object(stager, "audit_dependencies", return_value=[]), mock.patch.object(stager, "verify_linux_host_libraries", return_value=[]):
             self.assertEqual(0, stager.stage(args))
         name = "libexec/lurker/backends/private-libraries.json"
-        self.assertEqual("private-libraries.json", (args.output / name).read_text())
+        self.assertEqual("{}", (args.output / name).read_text())
         manifest = json.loads((args.output / "share/lurker/manifest.json").read_text())
         self.assertEqual(stager.digest(args.output / name), manifest["files"][name]["sha256"])
+        self.assertEqual(manifest["userspace_filesystem"], {"bundled": False,
+            "helper": "lurker-fs", "protocol": 5, "contract": "private-crypto-external-filesystem"})
+        self.assertFalse((args.output / "libexec/lurker/backends/lurker-fs").exists())
+
+    def test_crypto_contract_rejects_legacy_filesystem_sdk(self):
+        root = self.root / "crypto-contract"; root.mkdir()
+        (root / "lurker-veracrypt").write_bytes(b"crypto")
+        (root / "private-libraries.json").write_text("{}")
+        pin = {"veracrypt": ["upstream", "revision"]}; archives = {"veracrypt": "archive"}
+        source = mock.Mock(); source.read.return_value = b"patch"
+        manifest = {"schema": 1, "protocol": "lurker-userspace-4",
+            "contract": "private-crypto-external-filesystem", "source": pin["veracrypt"],
+            "source_archive_sha256": "archive", "patch_sha256": hashlib.sha256(b"patch").hexdigest(),
+            "binary_sha256": stager.digest(root / "lurker-veracrypt"),
+            "private_libraries_sha256": stager.digest(root / "private-libraries.json")}
+        path = root / "userspace-crypto-source.json"; path.write_text(json.dumps(manifest))
+        stager.verify_linux_crypto_contract(root, source, pin, archives)
+        driver = root / "lurker-fs"; driver.write_bytes(b"external only")
+        with self.assertRaisesRegex(ValueError, "filesystem driver"):
+            stager.verify_linux_crypto_contract(root, source, pin, archives)
+        driver.unlink()
+        manifest["contract"] = "legacy-bundled-filesystem"; path.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, "contract or provenance"):
+            stager.verify_linux_crypto_contract(root, source, pin, archives)
+
+    def test_dragonfly_binding_derivatives_cannot_change_crypto_or_add_modules(self):
+        modules = self.root / "mods"
+        modules.mkdir()
+        originals = {"jfuse-api-0.7.3.jar": b"original API", "fuse-nio-adapter-5.1.0.jar": b"original NIO",
+                     "cryptofs-2.8.0.jar": b"original CryptoFS", "cryptolib-2.2.0.jar": b"original cryptolib",
+                     "siv-mode-1.5.2.jar": b"original SIV"}
+        lock = {"sha256": {n: hashlib.sha256(b).hexdigest() for n, b in originals.items()}}
+        for name, data in originals.items():
+            (modules / name).write_bytes(data)
+        (modules / "lurker-cryptomator-1.0.0.jar").write_bytes(b"helper")
+        derived = {}
+        for name in ("jfuse-api-0.7.3.jar", "fuse-nio-adapter-5.1.0.jar", "jfuse-dragonfly-0.7.3.jar"):
+            (modules / name).write_bytes(("native " + name).encode())
+            derived[name] = stager.digest(modules / name)
+        stager.verify_cryptomator_dependencies(self.root, lock, derived)
+        for name in ("cryptofs-2.8.0.jar", "cryptolib-2.2.0.jar", "siv-mode-1.5.2.jar"):
+            with self.subTest(name=name):
+                (modules / name).write_bytes(b"changed crypto")
+                forged = {**derived, name: stager.digest(modules / name)}
+                with self.assertRaisesRegex(ValueError, "dependencies differ"):
+                    stager.verify_cryptomator_dependencies(self.root, lock, forged)
+                (modules / name).write_bytes(originals[name])
+        (modules / "unexpected.jar").write_bytes(b"extra")
+        with self.assertRaisesRegex(ValueError, "dependencies differ"):
+            stager.verify_cryptomator_dependencies(self.root, lock, derived)
 
     def test_cryptomator_helper_runtime_sources_match_selected_commit(self):
         names = ("src/main/java/org/lurker/cryptomator/Main.java", "src/main/java/module-info.java",
@@ -653,6 +1021,61 @@ Version needs section '.gnu.version_r' contains 2 entries:
         with self.assertRaisesRegex(ValueError, "unreviewed entries"):
             stager.verify_cryptomator_dependencies(self.root, lock)
 
+    def test_freebsd_cryptomator_binds_native_sources_and_only_reviewed_module_derivations(self):
+        prefix = "native/folder/cryptomator/"
+        source_bytes = {prefix + "freebsd/sources.json": json.dumps({"archives": {}}).encode(),
+                        prefix + "src/main/java/Main.java": b"native helper",
+                        "scripts/build-freebsd-cryptomator.py": b"native builder",
+                        "scripts/build-cryptomator.py": b"shared builder"}
+        source = mock.Mock()
+        source.files.return_value = [name for name in source_bytes if name.startswith(prefix)]
+        source.read.side_effect = source_bytes.__getitem__
+        originals = {name: name.encode() for name in
+                     ["jfuse-api-0.7.3.jar", "fuse-nio-adapter-5.1.0.jar", "cryptofs.jar"]}
+        lock = {"sha256": {name: hashlib.sha256(data).hexdigest() for name, data in originals.items()}}
+        inputs = {name: hashlib.sha256(data).hexdigest() for name, data in source_bytes.items()}
+        for name, data in source_bytes.items():
+            path = self.root / "source/build-inputs" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        modules = self.root / "mods"
+        modules.mkdir()
+        (modules / "lurker-cryptomator-1.0.0.jar").write_bytes(b"helper")
+        derivations = {}
+        for name, data in originals.items():
+            changed = name != "cryptofs.jar"
+            (modules / name).write_bytes(b"native " + data if changed else data)
+            if changed:
+                base = self.root / "source/base-jars" / name
+                base.parent.mkdir(parents=True, exist_ok=True)
+                base.write_bytes(data)
+                derivations[name] = {"original_sha256": lock["sha256"][name],
+                                     "derived_sha256": stager.digest(modules / name)}
+        native = modules / "jfuse-freebsd-amd64-0.7.3.jar"
+        native.write_bytes(b"genuine native platform")
+        manifest = {"backend": "cryptomator", "protocol": 1, "managed_close_protocol": 1,
+                    "native_fs_fuse_bundled": False, "crypto_algorithms_changed": False,
+                    "source_files": inputs, "complete_build_source_kit": inputs,
+                    "port_inputs": {"archives": {}}, "original_runtime_dependencies": lock["sha256"],
+                    "derivations": derivations, "freebsd_platform_sha256": stager.digest(native)}
+        with mock.patch.object(stager, "verify_freebsd_cryptomator_host_fuse", return_value={}):
+            stager.verify_freebsd_cryptomator(self.root, manifest, source, lock)
+            for capability in [None, True, "1", 1.0, 2]:
+                altered = dict(manifest, managed_close_protocol=capability)
+                with self.assertRaisesRegex(ValueError, "managed-close"):
+                    stager.verify_freebsd_cryptomator(self.root, altered, source, lock)
+            for name in ["cryptofs.jar", "jfuse-api-0.7.3.jar", native.name]:
+                path = modules / name
+                original = path.read_bytes()
+                path.write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError, "runtime dependencies differ"):
+                    stager.verify_freebsd_cryptomator(self.root, manifest, source, lock)
+                path.write_bytes(original)
+            path = self.root / "source/build-inputs" / (prefix + "src/main/java/Main.java")
+            path.write_bytes(b"different source")
+            with self.assertRaisesRegex(ValueError, "checksum differs"):
+                stager.verify_freebsd_cryptomator(self.root, manifest, source, lock)
+
     def _stage_fixture(self):
         binaries = self.root / "binaries"
         binaries.mkdir()
@@ -671,6 +1094,45 @@ Version needs section '.gnu.version_r' contains 2 entries:
                                   output=self.root / "package", desktop=False)
         return args, source
 
+    def test_private_umask_keeps_work_private_and_installed_runtime_readable(self):
+        args, source = self._stage_fixture()
+        args.select = ["cryptomator"]
+        directory = self.root / "cryptomator-input"
+        previous = os.umask(0o077)
+        try:
+            (directory / "runtime/bin").mkdir(parents=True)
+            (directory / "runtime/lib/server").mkdir(parents=True)
+            (directory / "licenses").mkdir()
+            for name in ("lurker-cryptomator", "runtime/bin/java", "runtime/lib/server/libjvm.so",
+                         "manifest.json", "licenses/notice.txt"):
+                (directory / name).write_bytes(name.encode())
+            for name in stager.ENTRY["cryptomator"]:
+                (directory / name).chmod(0o700)
+            (directory / "runtime/lib/libjvm.so").symlink_to("server/libjvm.so")
+            args.backend = ["cryptomator=" + str(directory)]
+            with mock.patch.object(stager, "Source", return_value=source), mock.patch.object(stager.platform, "system", return_value="Linux"), mock.patch.object(stager.shutil, "which", return_value="/trusted/tool"), mock.patch.object(stager, "validate_backend", return_value=directory), mock.patch.object(stager, "audit_dependencies", return_value=[]):
+                self.assertEqual(0, stager.stage(args))
+        finally:
+            os.umask(previous)
+        prefix = args.output.resolve()
+        self.assertEqual(0o700, stat.S_IMODE(prefix.parent.stat().st_mode))
+        self.assertEqual(0o755, stat.S_IMODE(prefix.stat().st_mode))
+        for path in prefix.rglob("*"):
+            if path.is_symlink():
+                self.assertEqual("server/libjvm.so", os.readlink(path))
+            elif path.is_dir():
+                self.assertEqual(0o755, stat.S_IMODE(path.stat().st_mode), str(path))
+            else:
+                executable = path.name in ("lurker", "lurker-helper", "lurker-cryptomator", "java")
+                self.assertEqual(0o755 if executable else 0o644, stat.S_IMODE(path.stat().st_mode), str(path))
+        with tarfile.open(prefix / "package.tar.gz") as archive:
+            for member in archive:
+                if member.isdir():
+                    self.assertEqual(0o755, member.mode)
+                elif member.isfile():
+                    executable = Path(member.name).name in ("lurker", "lurker-helper", "lurker-cryptomator", "java")
+                    self.assertEqual(0o755 if executable else 0o644, member.mode, member.name)
+
     def _raid1c_stage_fixture(self):
         args, source = self._stage_fixture()
         args.select = ["raid1c"]
@@ -681,6 +1143,10 @@ Version needs section '.gnu.version_r' contains 2 entries:
 
     def test_desktop_native_package_requires_external_authorization_executable(self):
         args, source = self._stage_fixture()
+        font_notices = {name: ("upstream font notice " + name).encode()
+                        for name in ("InterTight-OFL.txt", "JetBrainsMono-OFL.txt", "README.md")}
+        source.read.side_effect = lambda name: (font_notices[Path(name).name]
+            if name.startswith("apps/lurker-desktop/ui/fonts/") else b"package license")
         args.desktop = True
         binary = args.binaries / "lurker-desktop"
         binary.write_bytes(b"\x7fELFfixture-never-executed")
@@ -699,6 +1165,10 @@ Version needs section '.gnu.version_r' contains 2 entries:
         with mock.patch.object(stager, "Source", return_value=source), mock.patch.object(stager.platform, "system", return_value="Linux"), mock.patch.object(stager.shutil, "which", side_effect=sudo_present), mock.patch.object(stager, "audit_dependencies", return_value=[]):
             self.assertEqual(0, stager.stage(args))
         manifest = json.loads((args.output / "share/lurker/manifest.json").read_text())
+        for name, data in font_notices.items():
+            relative = "share/lurker/licenses/fonts/" + name
+            self.assertEqual(data, (args.output / relative).read_bytes())
+            self.assertEqual(hashlib.sha256(data).hexdigest(), manifest["files"][relative]["sha256"])
         authorization = manifest["desktop_authorization"]
         self.assertEqual(["luks"], authorization["required_for"])
         self.assertEqual({"sudo": "/trusted/sudo"}, authorization["available"])
@@ -722,7 +1192,7 @@ Version needs section '.gnu.version_r' contains 2 entries:
                 self.assertIsNone(stager.desktop_display_requirements(system, False))
 
     def test_login_user_folder_or_cli_only_does_not_require_desktop_elevation(self):
-        with mock.patch.object(stager.shutil, "which") as lookup:
+        with mock.patch.object(stager.platform, "system", return_value="Linux"), mock.patch.object(stager.shutil, "which") as lookup:
             self.assertIsNone(stager.desktop_authorization({"gocryptfs", "cryfs", "cryptomator"}, True))
             self.assertIsNone(stager.desktop_authorization({"luks", "geli", "cgd", "softraid", "raid1c"}, False))
         lookup.assert_not_called()

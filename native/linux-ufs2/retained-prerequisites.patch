@@ -1,0 +1,137 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 7bb74ed..eba65e7 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -17,7 +17,7 @@ fuse2rs = "0.1.2"
+ # Technically the libfuse dependency is only needed on FreeBSD,
+ # but because of https://github.com/rust-lang/cargo/issues/1197
+ # we're forced to also take the dependency on Linux.
+-fuser = { version = "0.16.0", features = [ "libfuse" ] }
++fuser = { version = "0.16.0", features = [ "libfuse", "abi-7-23" ] }
+ libc = "0.2.176"
+ log = "0.4.22"
+ nix = "0.29.0"
+diff --git a/fuse-ufs/src/fuse3.rs b/fuse-ufs/src/fuse3.rs
+index 17dd6aa..e2bb7f1 100644
+--- a/fuse-ufs/src/fuse3.rs
++++ b/fuse-ufs/src/fuse3.rs
+@@ -38,6 +38,34 @@ impl Filesystem for Fs {
+ 
+ 	fn destroy(&mut self) {}
+ 
++	fn fsync(
++		&mut self,
++		_req: &Request<'_>,
++		_ino: u64,
++		_fh: u64,
++		_datasync: bool,
++		reply: ReplyEmpty,
++	) {
++		match run(|| self.ufs.sync_all()) {
++			Ok(()) => reply.ok(),
++			Err(error) => reply.error(error),
++		}
++	}
++
++	fn fsyncdir(
++		&mut self,
++		_req: &Request<'_>,
++		_ino: u64,
++		_fh: u64,
++		_datasync: bool,
++		reply: ReplyEmpty,
++	) {
++		match run(|| self.ufs.sync_all()) {
++			Ok(()) => reply.ok(),
++			Err(error) => reply.error(error),
++		}
++	}
++
+ 	fn getattr(&mut self, _req: &Request<'_>, ino: u64, _fh: Option<u64>, reply: fuser::ReplyAttr) {
+ 		let f = || {
+ 			let inr = transino(ino)?;
+@@ -71,8 +99,8 @@ impl Filesystem for Fs {
+ 	) {
+ 		let f = || {
+ 			let inr = transino(inr)?;
+-			if offset != 0 {
+-				return Ok(());
++			if offset < 0 {
++				return Err(IoError::from_raw_os_error(libc::EINVAL));
+ 			}
+ 
+ 			let mut i = 0;
+diff --git a/fuse-ufs/tests/integration.rs b/fuse-ufs/tests/integration.rs
+index 6cc4bf3..0b0be23 100644
+--- a/fuse-ufs/tests/integration.rs
++++ b/fuse-ufs/tests/integration.rs
+@@ -1,7 +1,7 @@
+ #[cfg(target_os = "freebsd")]
+-use std::os::fd::AsRawFd;
++use std::{ffi::CStr, os::fd::AsRawFd};
+ use std::{
+-	ffi::{CStr, OsStr, OsString},
++	ffi::{OsStr, OsString},
+ 	fmt,
+ 	fs::{self, File},
+ 	io::{Error, ErrorKind, Read, Seek, SeekFrom, Write},
+diff --git a/rufs/src/blockreader.rs b/rufs/src/blockreader.rs
+index 453bdbd..fac9d4b 100644
+--- a/rufs/src/blockreader.rs
++++ b/rufs/src/blockreader.rs
+@@ -26,6 +26,11 @@ pub struct BlockReader<T: Backend> {
+ }
+ 
+ impl BlockReader<File> {
++	pub(crate) fn sync_all(&mut self) -> IoResult<()> {
++		self.flush()?;
++		self.inner.sync_all()
++	}
++
+ 	pub fn open(path: &Path, rw: bool) -> IoResult<Self> {
+ 		let file = File::options().read(true).write(rw).open(path)?;
+ 		#[cfg(unix)]
+diff --git a/rufs/src/decoder.rs b/rufs/src/decoder.rs
+index 4e7191f..3a0c940 100644
+--- a/rufs/src/decoder.rs
++++ b/rufs/src/decoder.rs
+@@ -65,6 +65,10 @@ impl<T: Read> Decoder<T> {
+ 		&self.inner
+ 	}
+ 
++	pub(crate) fn inner_mut(&mut self) -> &mut T {
++		&mut self.inner
++	}
++
+ 	pub fn decode<X: Decode<()>>(&mut self) -> Result<X> {
+ 		self.config.decode(&mut self.inner)
+ 	}
+diff --git a/rufs/src/ufs/dir.rs b/rufs/src/ufs/dir.rs
+index 9986db3..a353031 100644
+--- a/rufs/src/ufs/dir.rs
++++ b/rufs/src/ufs/dir.rs
+@@ -519,7 +519,7 @@ impl<R: Backend> Ufs<R> {
+ 
+ 		if !replace {
+ 			// User has requested to error if the destination already exists
+-			match self.dir_lookup(s_dinr, s_name) {
++			match self.dir_lookup(d_dinr, d_name) {
+ 				Ok(_) => return Err(err!(EEXIST)),
+ 				// TODO: Need raw OS error here?
+ 				Err(e) if e.kind() == ErrorKind::NotFound => {}
+diff --git a/rufs/src/ufs/mod.rs b/rufs/src/ufs/mod.rs
+index 3909303..23b5978 100644
+--- a/rufs/src/ufs/mod.rs
++++ b/rufs/src/ufs/mod.rs
+@@ -85,6 +85,11 @@ pub struct Ufs<R: Backend> {
+ }
+ 
+ impl Ufs<File> {
++	/// Flush this filesystem and request a durable barrier on its backing file.
++	pub fn sync_all(&mut self) -> IoResult<()> {
++		self.file.inner_mut().sync_all()
++	}
++
+ 	pub fn open(path: &Path, rw: bool) -> IoResult<Self> {
+ 		let file = BlockReader::open(path, rw)?;
+ 		Self::new(file)

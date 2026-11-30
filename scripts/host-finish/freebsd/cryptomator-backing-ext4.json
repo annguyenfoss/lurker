@@ -1,0 +1,11 @@
+{
+  "suite": "freebsd-cryptomator-encrypted-ext4-backing",
+  "privilege_route": "sudo root-controlled frozen CLI for GELI; login user for Cryptomator",
+  "stages": [
+    {"name": "payload-regressions", "commands": [["{python}", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_filesystem_cli.py"]], "timeout": 120},
+    {"name": "snapshot-tool", "commands": [["{python}", "scripts/host-finish/freebsd/snapshot-controls.py"]], "timeout": 90},
+    {"name": "close-retained-harness-failure", "commands": [["{python}", "scripts/host-finish/freebsd/recover-ext4-backing.py"]], "timeout": 120},
+    {"name": "ext4-backing", "commands": [["{python}", "scripts/host-finish/freebsd/cryptomator-backings.py", "--filesystem", "ext4", "--attempt", "3"]], "timeout": 1500}
+  ],
+  "artifacts": []
+}

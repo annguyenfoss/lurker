@@ -135,18 +135,31 @@ fn session_for_directory(root: &Path, canonical_dir: &Path) -> AppResult<Session
 }
 
 fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option<i32>) -> AppResult<()> {
-    if crate::effective_uid() == 0 {
+    if crate::effective_uid() == 0 && !cfg!(any(target_os = "openbsd", target_os = "dragonfly")) {
         return Err(AppError::new(
             "Folder supervisor must run as the login user.",
         ));
     }
     let dir =
         fs::canonicalize(dir).map_err(|e| AppError::io("Cannot resolve folder session", e))?;
-    let session = session_for_directory(&runtime_path(), &dir)?;
+    let session = session_for_directory(&runtime_path()?, &dir)?;
     if find_program(session.backend)? != executable {
         return Err(AppError::new(
             "Supervisor backend differs from the selected private executable.",
         ));
+    }
+    #[cfg(target_os = "openbsd")]
+    if session.backend != VolumeType::Cryfs || crate::effective_uid() != 0 { return Err(AppError::new("Only authorized OpenBSD CryFS may use a privileged supervisor.")); }
+    #[cfg(target_os = "openbsd")]
+    openbsd::validate_backend(&executable)?;
+    #[cfg(target_os = "dragonfly")]
+    {
+        if !matches!(session.backend, VolumeType::Gocryptfs | VolumeType::Cryfs | VolumeType::Cryptomator)
+            || session.dragonfly.as_ref().is_none_or(|binding| binding.initializing != initializing)
+            || (initializing && session.backend != VolumeType::Cryfs) {
+            return Err(AppError::new("Only an authorized DragonFly directory mount may use this supervisor."));
+        }
+        dragonfly::validate_backend(&executable)?;
     }
     let held_fence = fence::inherited(descriptor, &session)?;
     let mut password = Vec::new();
@@ -168,6 +181,11 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
         session.readonly,
     )?;
     if held_fence.is_some() { args.push("--fenced-mountpoint".into()); }
+    #[cfg(target_os = "freebsd")]
+    if session.managed.is_some() {
+        args.push("--managed-close".into());
+        args.push(dir.clone().into_os_string());
+    }
     if initializing && session.backend == VolumeType::Cryfs {
         args.splice(
             0..0,
@@ -175,10 +193,24 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
         );
     }
     let mut command = backend_command(session.backend, &executable);
+    #[cfg(target_os = "dragonfly")]
+    let mut native = match dragonfly::prepare(&dir, &session, &mut command, &mut args) {
+        Ok(held) => held,
+        Err(error) => {
+            // No backend or native mount has been started. Preserve a failed
+            // result so the frontend can retire this unmounted startup after
+            // observing this monitor's exit, as it does for spawn failures.
+            write_record(&dir, "backend-result.json", &BackendResult { code: None, signal: None,
+                closed_ack: false, diagnostic: "Native source/target preparation refused before engine startup.".into() })?;
+            return Err(error);
+        }
+    };
     command
         .args(args)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    #[cfg(target_os = "openbsd")]
+    { openbsd::confine(&mut command, &executable, &session, initializing)?; }
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(error) => {
@@ -188,9 +220,24 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
             return Err(AppError::io("Cannot start monitored backend", error));
         }
     };
-    if let Some(process) = process_identity(child.id()) {
-        write_record(&dir, "backend-process.json", &process)?;
+    #[cfg(any(target_os = "netbsd", target_os = "openbsd"))]
+    let identity = owned_process_identity(&child);
+    #[cfg(not(any(target_os = "netbsd", target_os = "openbsd")))]
+    let identity = process_identity(child.id());
+    if let Some(process) = identity {
+        let saved = write_record(&dir, "backend-process.json", &process);
+        #[cfg(target_os = "dragonfly")]
+        if saved.is_err() {
+            let _ = dragonfly::abort_unmounted_start(&mut child);
+        }
+        saved?;
     } else if held_fence.is_none() {
+        #[cfg(target_os = "dragonfly")]
+        {
+            let status = dragonfly::abort_unmounted_start(&mut child)?;
+            write_record(&dir, "backend-result.json", &BackendResult { code: status.code(), signal: status.signal(),
+                closed_ack: false, diagnostic: "Native startup ended before mount acquisition.".into() })?;
+        }
         return Err(AppError::new("Cannot confirm monitored backend identity."));
     }
     let stdout = child
@@ -204,7 +251,27 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
     let ready = (session.backend == VolumeType::Cryptomator).then(|| dir.clone());
     let out = std::thread::spawn(move || collect(stdout, ready));
     let err = std::thread::spawn(move || collect(stderr, None));
+    #[cfg(not(target_os = "freebsd"))]
     let send_result = send(&mut child, secret);
+    #[cfg(target_os = "freebsd")]
+    let send_result = if let Some(lease) = &session.managed {
+        (|| {
+            lease.validate()?;
+            let mut pipe = child.stdin.take().ok_or_else(|| AppError::new("Missing managed credential pipe."))?;
+            pipe.write_all(secret.as_bytes()).and_then(|_| pipe.write_all(b"\n"))
+                .and_then(|_| pipe.write_all(lease.bootstrap_token().as_bytes()))
+                .and_then(|_| pipe.write_all(b"\n"))
+                .map_err(|e| AppError::io("Cannot send managed backend credentials", e))
+        })()
+    } else { send(&mut child, secret) };
+    #[cfg(target_os = "dragonfly")]
+    let attach_result = if send_result.is_ok() {
+        let result = dragonfly::attach(&dir, &session, &child, &mut native);
+        if result.is_err() && !native.mounted_possible {
+            let _ = dragonfly::abort_unmounted_start(&mut child);
+        }
+        result
+    } else { Ok(()) };
     let status = child
         .wait()
         .map_err(|e| AppError::io("Cannot wait for backend exit", e))?;
@@ -217,6 +284,12 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
     let closed_ack = acknowledged(&stdout, "closed");
     // Redact each stream before joining: either bounded capture may end
     // halfway through a password, independently of the other stream.
+    #[cfg(target_os = "freebsd")]
+    let (stdout, stderr) = if let Some(lease) = &session.managed {
+        // Redact bootstrap credentials independently before password redaction.
+        (diagnostic(stdout, lease.bootstrap_token().as_bytes()).into_bytes(),
+         diagnostic(stderr, lease.bootstrap_token().as_bytes()).into_bytes())
+    } else { (stdout, stderr) };
     let combined = format!(
         "{}\n{}",
         diagnostic(stdout, &password),
@@ -233,6 +306,8 @@ fn run(dir: PathBuf, executable: PathBuf, initializing: bool, descriptor: Option
     // The original descriptor must outlive a crash. Only an explicit verified
     // recovery request releases the permission barrier and lets the guardian exit.
     if let Some(file) = &held_fence { fence::guard_until_requested(&dir, &session, file)?; }
+    #[cfg(target_os = "dragonfly")]
+    attach_result?;
     send_result
 }
 
@@ -254,6 +329,22 @@ pub(super) fn check_close(dir: &Path, backend: VolumeType) -> AppResult<()> {
         "Backend did not confirm a clean close (exit {:?}, signal {:?}, close acknowledgment {}). Inspect the retained backend-result.json for redacted diagnostics.",
         result.code, result.signal, result.closed_ack
     )))
+}
+
+#[cfg(target_os = "freebsd")]
+pub(super) fn check_managed_close(dir: &Path) -> AppResult<()> {
+    let result = read_record::<BackendResult>(dir, "backend-result.json")?
+        .ok_or_else(|| AppError::new("Managed backend exit result unavailable; session retained."))?;
+    if managed_exit_accepted(&result) {
+        Ok(())
+    } else {
+        Err(AppError::new("Managed backend requires natural exit zero and its close acknowledgment; session retained."))
+    }
+}
+
+#[cfg(target_os = "freebsd")]
+fn managed_exit_accepted(result: &BackendResult) -> bool {
+    result.code == Some(0) && result.signal.is_none() && result.closed_ack
 }
 
 pub(super) fn dispatch() -> Option<i32> {
@@ -286,6 +377,21 @@ pub(super) fn dispatch() -> Option<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "freebsd")]
+    #[test]
+    fn managed_close_requires_natural_zero_exit_and_independent_stdout_ack() {
+        for (code, signal, closed_ack, accepted) in [
+            (Some(0), None, true, true),
+            (Some(0), None, false, false),
+            (Some(143), None, true, false),
+            (None, Some(libc::SIGTERM), true, false),
+            (Some(1), None, true, false),
+            (None, None, true, false),
+        ] {
+            let result = BackendResult { code, signal, closed_ack, diagnostic: String::new() };
+            assert_eq!(managed_exit_accepted(&result), accepted);
+        }
+    }
     #[test]
     fn mounted_ack_is_published_before_stdout_closes_and_only_after_a_complete_message() {
         let dir = std::env::temp_dir().join(format!("lurker-supervisor-ready-{}", nonce()));
@@ -329,6 +435,10 @@ mod tests {
             backend: VolumeType::Gocryptfs,
             source: base.join("vault"),
             source_identity: Identity { device: 1, inode: 2 },
+            #[cfg(target_os = "dragonfly")]
+            dragonfly: None,
+            #[cfg(target_os = "openbsd")]
+            openbsd_underlay: None,
             #[cfg(target_os = "freebsd")]
             boot_id: None,
             mountpoint: base.join("mount"),
@@ -338,6 +448,10 @@ mod tests {
             process: None,
             supervisor: None,
             fence: None,
+            #[cfg(target_os = "freebsd")]
+            managed: None,
+            #[cfg(target_os = "freebsd")]
+            managed_underlay: None,
         };
         write_record(&dir, "session.json", &session).unwrap();
         let canonical = fs::canonicalize(&dir).unwrap();

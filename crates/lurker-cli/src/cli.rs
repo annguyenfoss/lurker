@@ -822,6 +822,13 @@ where
                 // lstat distinguishes an absent entry from a dangling symlink.
                 match fs::symlink_metadata(&source) {
                     Ok(metadata) if metadata.file_type().is_file() => Some(SourceKind::File),
+                    Ok(metadata)
+                        if os == "openbsd"
+                            && cfg!(target_os = "openbsd")
+                            && native_device_type(metadata.file_type()) =>
+                    {
+                        Some(SourceKind::Block)
+                    }
                     Err(err)
                         if err.kind() == std::io::ErrorKind::NotFound
                             && allow_degraded
@@ -977,11 +984,11 @@ pub fn render_help(script_name: &str, color_mode: ColorMode, stdout_destination:
     };
 
     let mount_help = "\nMount access follows filesystem and driver capabilities.\n";
-    let filesystem_help = "\nFilesystems (file-container create only):\n  --filesystem ext4|btrfs|xfs|apfs|ufs1|ufs2|hammer2|ntfs|exfat|zfs\n  Native default when omitted. Available choices depend on the OS, encryption route and installed tools.\n";
+    let filesystem_help = "\nFilesystems (encrypted file containers and supported native devices):\n  --filesystem ext4|btrfs|xfs|apfs|ufs1|ufs2|hammer2|ntfs|exfat|zfs\n  Native default when omitted. Available choices depend on the OS, encryption route and installed tools.\n";
     let directory_help = "\nDirectory backends (where supported):\n  create --type gocryptfs|cryfs|cryptomator|pefs <directory>\n  mount --type BACKEND <encrypted-directory> <mountpoint>\n  unmount --type BACKEND <mountpoint>\n  No size or cipher option; fixed native encryption profile.\n";
     let session_help = "\nSession shutdown hook:\n  session-close --type BACKEND [--timeout SECONDS] <absolute-vault-source>\n";
     let raid_help = if cfg!(target_os = "openbsd") {
-        "\nRAID1C (two mirrored file members, native AES/password only):\n  create --type raid1c --member <peer-file> <file> <size-gb>\n  mount [--type raid1c] [--member <peer-file>] <file> <mountpoint>\n  mount --type raid1c --degraded <surviving-file> <mountpoint>\n  --degraded explicitly recovers an existing array; never used during create.\n  Keep both files and their RAID1C descriptors together; no --force or keyfiles.\n"
+        "\nRAID1C (two mirrored files or physical disks, native AES/password only):\n  create --type raid1c --member <peer-file> <file> <size-gb>\n  create --type raid1c --member <peer-disk> <disk> --force\n  mount [--type raid1c] [--member <peer>] <source> <mountpoint>\n  mount --type raid1c --degraded <surviving-member> <mountpoint>\n  --degraded explicitly recovers an existing array; never used during create.\n  File members require a size and no --force; physical disks require --force and no size.\n  Keep file descriptors with their members; back up physical descriptors in /var/db/lurker-raid1c.\n  Physical RAID1C uses two idle whole /dev/sdNc disks. Keyfiles are unavailable.\n"
     } else {
         ""
     };
@@ -990,15 +997,33 @@ pub fn render_help(script_name: &str, color_mode: ColorMode, stdout_destination:
     } else {
         ""
     };
+    let native_targets = if cfg!(target_os = "netbsd") {
+        "File containers and CGD GPT data partitions"
+    } else if cfg!(target_os = "freebsd") {
+        "File containers and GELI data providers"
+    } else if cfg!(target_os = "openbsd") {
+        "File containers, softraid disks and VeraCrypt data partitions"
+    } else {
+        "File containers only"
+    };
+    let native_device_help = if cfg!(target_os = "netbsd") {
+        "\nPhysical CGD data partitions:\n  create --type cgd [--filesystem NAME] <GPT-wedge> --force\n  mount --type cgd <GPT-wedge> <mountpoint>\n  Back up /var/db/lurker-cgd/<partition-UUID>.cgdparams with the encrypted partition.\n"
+    } else if cfg!(target_os = "freebsd") {
+        "\nPhysical GELI data providers:\n  create --type geli [--filesystem NAME] <data-provider> --force\n  mount --type geli <data-provider> <mountpoint>\n  System disks and providers in use are refused.\n"
+    } else if cfg!(target_os = "openbsd") {
+        "\nPhysical OpenBSD encryption:\n  create --type softraid [--filesystem NAME] <whole-/dev/sdNc-disk> --force\n  create --type veracrypt [--filesystem NAME] <data-partition> --force\n  VeraCrypt partitions must exclude the outer disklabel sector.\n  System disks and disks in use are refused.\n"
+    } else {
+        ""
+    };
     if !cfg!(any(target_os = "linux", target_os = "macos")) {
         return format!(
-            "Usage: {script_name} create [--type TYPE] <file> <size-gb>\n  {script_name} mount [--type TYPE] <file> <mountpoint>\n  {script_name} unmount [--type TYPE] <file|mountpoint>\n  {script_name} list\nNative default: {}. File containers only; native device operations require administrator privileges.\n{raid_help}{dragonfly_help}{mount_help}{filesystem_help}{directory_help}{session_help}",
+            "Usage: {script_name} create [--type TYPE] <file> <size-gb>\n  {script_name} mount [--type TYPE] <file> <mountpoint>\n  {script_name} unmount [--type TYPE] <file|mountpoint>\n  {script_name} list\nNative default: {}. {native_targets}; native device operations require administrator privileges.\n{native_device_help}{raid_help}{dragonfly_help}{mount_help}{filesystem_help}{directory_help}{session_help}",
             VolumeType::default_create()
         );
     }
     if cfg!(target_os = "macos") {
         return format!(
-            "\n{header}Usage:{reset}\n  {accent}{script_name} create [--type apple|apfs|veracrypt] [--cipher CIPHER] <file> <size-gb> [-F|--force]{reset}\n  {accent}{script_name} createvc [--cipher CIPHER] <file> <size-gb> [-F|--force]{reset}\n  {accent}{script_name} mount [--type auto|apple|apfs|veracrypt] <file> <mountpoint>{reset}\n  {accent}{script_name} unmount [--type auto|apple|apfs|veracrypt] <file|mountpoint|virtual-device>{reset}\n\n{header}Examples:{reset}\n  {accent}{script_name} create ./vault.dmg 4{reset}\n  {accent}{script_name} createvc --cipher serpent ./vault.hc 4{reset}\n  {accent}{script_name} mount ./vault.dmg ~/vault-mount{reset}\n  {accent}{script_name} unmount ~/vault-mount{reset}\n\n{header}Options:{reset}\n  {accent}--type TYPE{reset}       Create defaults to apple; mount/unmount default to auto\n  {accent}--key-file FILE{reset}   Use a keyfile instead of a password (VeraCrypt create or mount)\n  {accent}--cipher CIPHER{reset}   aes (default), serpent, twofish; Apple uses AES-256 only\n  {accent}-F, --force{reset}       Replace an existing unmounted regular file after successful create\n  {accent}--color=WHEN{reset}      auto, always, never\n  {accent}-h, --help{reset}        Show this help text\n\n  macOS supports file containers (minimum 32 MiB). APFS also supports unmounted external data partitions with --force. LUKS and tags require Linux.\n{mount_help}{filesystem_help}{directory_help}"
+            "\n{header}Usage:{reset}\n  {accent}{script_name} create [--type apple|apfs|veracrypt] [--cipher CIPHER] <file> <size-gb> [-F|--force]{reset}\n  {accent}{script_name} createvc [--cipher CIPHER] <file> <size-gb> [-F|--force]{reset}\n  {accent}{script_name} mount [--type auto|apple|apfs|veracrypt] <file> <mountpoint>{reset}\n  {accent}{script_name} unmount [--type auto|apple|apfs|veracrypt] <file|mountpoint|virtual-device>{reset}\n\n{header}Examples:{reset}\n  {accent}{script_name} create ./vault.dmg 4{reset}\n  {accent}{script_name} createvc --cipher serpent ./vault.hc 4{reset}\n  {accent}{script_name} mount ./vault.dmg ~/vault-mount{reset}\n  {accent}{script_name} unmount ~/vault-mount{reset}\n\n{header}Options:{reset}\n  {accent}--type TYPE{reset}       Create defaults to apple; mount/unmount default to auto\n  {accent}--key-file FILE{reset}   Use a keyfile instead of a password (VeraCrypt create or mount)\n  {accent}--cipher CIPHER{reset}   aes (default), serpent, twofish; Apple uses AES-256 only\n  {accent}-F, --force{reset}       Replace an existing unmounted regular file after successful create\n  {accent}--color=WHEN{reset}      auto, always, never\n  {accent}-h, --help{reset}        Show this help text\n\n  macOS supports file containers (minimum 32 MiB). APFS and VeraCrypt also support unmounted external GPT data partitions with --force and no file size. Physical VeraCrypt uses exFAT. LUKS and tags require Linux.\n{mount_help}{filesystem_help}{directory_help}"
         );
     }
 
@@ -1064,7 +1089,7 @@ fn parse_create_cipher(
 fn path_source_kind(path: &Path) -> Option<SourceKind> {
     let metadata = fs::metadata(path).ok()?;
     let file_type = metadata.file_type();
-    if file_type.is_block_device() {
+    if native_device_type(file_type) {
         Some(SourceKind::Block)
     } else if file_type.is_dir() {
         Some(SourceKind::Directory)
@@ -1075,6 +1100,14 @@ fn path_source_kind(path: &Path) -> Option<SourceKind> {
     }
 }
 
+fn native_device_type(file_type: fs::FileType) -> bool {
+    file_type.is_block_device()
+        || (cfg!(any(
+            target_os = "freebsd", target_os = "openbsd",
+            target_os = "netbsd", target_os = "dragonfly"
+        )) && file_type.is_char_device())
+}
+
 fn classify_create_target(
     path: &Path,
     script_name: &str,
@@ -1083,7 +1116,7 @@ fn classify_create_target(
     match fs::symlink_metadata(path) {
         Ok(metadata) => {
             let file_type = metadata.file_type();
-            if file_type.is_block_device() {
+            if native_device_type(file_type) {
                 Ok(SourceKind::Block)
             } else if file_type.is_file() {
                 Ok(SourceKind::File)
@@ -1153,12 +1186,18 @@ mod tests {
         let source = executable.to_str().unwrap();
         let target = std::env::temp_dir();
         let mountpoint = target.to_str().unwrap();
-        for os in ["linux", "macos", "freebsd", "dragonfly", "netbsd", "openbsd"] {
+        for os in [
+            "linux",
+            "macos",
+            "freebsd",
+            "dragonfly",
+            "netbsd",
+            "openbsd",
+        ] {
             let parse = |arguments: &[&str]| {
                 super::parse_args_for_platform(arguments.iter().copied().map(OsString::from), os)
             };
-            let ParseOutcome::Run(cli) =
-                parse(&["lurker", "mount", source, mountpoint]).unwrap()
+            let ParseOutcome::Run(cli) = parse(&["lurker", "mount", source, mountpoint]).unwrap()
             else {
                 panic!("expected a mount command on {os}");
             };
@@ -1167,14 +1206,7 @@ mod tests {
             };
             assert!(!command.readonly);
             for option in ["--readonly", "--readonly=true", "--readonly=false"] {
-                let failure = parse(&[
-                    "lurker",
-                    "mount",
-                    option,
-                    source,
-                    mountpoint,
-                ])
-                .unwrap_err();
+                let failure = parse(&["lurker", "mount", option, source, mountpoint]).unwrap_err();
                 assert!(failure
                     .message
                     .unwrap()
@@ -1413,6 +1445,42 @@ mod tests {
         }
     }
 
+    #[cfg(target_os = "openbsd")]
+    #[test]
+    #[ignore = "stat-only parser checks; requires LURKER_TEST_OPENBSD_PHYSICAL_SOURCE naming the verified scratch disk"]
+    fn raid1c_native_members_are_admitted_as_devices_before_core_validation() {
+        use std::os::unix::fs::FileTypeExt;
+        let source = std::env::var("LURKER_TEST_OPENBSD_PHYSICAL_SOURCE").unwrap();
+        assert!(std::fs::symlink_metadata(&source)
+            .unwrap()
+            .file_type()
+            .is_block_device());
+        let raw = source.replacen("/dev/", "/dev/r", 1);
+        assert!(std::fs::symlink_metadata(&raw)
+            .unwrap()
+            .file_type()
+            .is_char_device());
+        for source in [&source, &raw] {
+            let args = [
+                "lurker",
+                "mount",
+                "--type=raid1c",
+                source,
+                "/tmp",
+            ];
+            let ParseOutcome::Run(cli) =
+                super::parse_args_for_platform(args.map(OsString::from), "openbsd").unwrap()
+            else {
+                panic!()
+            };
+            let CommandAction::Mount(command) = cli.command else {
+                panic!()
+            };
+            assert_eq!(command.source, std::path::Path::new(source));
+            assert_eq!(command.volume_type, VolumeType::Raid1c);
+        }
+    }
+
     #[test]
     fn raid1c_mount_normalizes_auto_members_before_helper_serialization() {
         for flag in [
@@ -1539,12 +1607,18 @@ mod tests {
         symlink(&peer, &link).unwrap();
         assert!(parse(&link, &["--type=raid1c", "--degraded"], true).is_err());
         assert!(parse(&mountpoint, &["--type=raid1c", "--degraded"], true).is_err());
-        assert!(parse(
-            std::path::Path::new("/dev/null"),
-            &["--type=raid1c", "--degraded"],
-            true
-        )
-        .is_err());
+        // Native character nodes reach the core inspector on OpenBSD. This
+        // parsing decision grants no device access; /dev/null is rejected by
+        // the core's physical-disk namespace and geometry validation.
+        assert_eq!(
+            parse(
+                std::path::Path::new("/dev/null"),
+                &["--type=raid1c", "--degraded"],
+                true
+            )
+            .is_ok(),
+            cfg!(target_os = "openbsd")
+        );
         let args = [
             OsString::from("lurker"),
             "unmount".into(),

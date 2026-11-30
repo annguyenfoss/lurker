@@ -23,9 +23,10 @@ PATCH_SHA256 = "b532ade3b7944a414162efe5d2b21a137698a0a05bbe3b6cdd146a861a4ace9d
 COMMON_PATCH_SHA256 = "3d945f1ed832ffa61d7fb1ab817b36d5b15de858cd864a65ea181567cf6986e0"
 OPENBSD_VND_PATCH_SHA256 = "4173de985131b068615bf4a7f16d75fd300a02245007b35af353faa6e999abd0"
 OPENBSD_FFS_SHUTDOWN_PATCH_SHA256 = "a5cb728ce738ca621d13e4a16109b7a97fd2555fdf31e26fc030ee32e0f56255"
-FREEBSD_MD_PATCH_SHA256 = "9e2793dfa9671819b81719d14e18c12c99c9d621924bab08d5f9028677eba708"
+OPENBSD_DEVICE_DISCOVERY_PATCH_SHA256 = "d7f3ce8e8b1ee274c455f2b029d044cacaad20b69c56e12458de8ca2152b6d1e"
+FREEBSD_MD_PATCH_SHA256 = "5358ba352aa59823be58e386d64888e55a7c69db5d60b848ba85a9c6a239c130"
 PATCH_TARGET = "src/Main/UserInterface.cpp"
-PATCH_TARGETS = (PATCH_TARGET, "src/Core/Unix/CoreUnix.cpp", "src/Driver/Fuse/FuseService.cpp")
+PATCH_TARGETS = (PATCH_TARGET, "src/Core/Unix/CoreUnix.cpp", "src/Driver/Fuse/FuseService.cpp", "src/Core/Unix/OpenBSD/CoreOpenBSD.cpp", "src/Main/TextUserInterface.cpp")
 WX_NOTICES = {"docs/licence.txt": "wxWidgets.txt", "docs/lgpl.txt": "wxWidgets-LGPL.txt"}
 PINS = {
     "veracrypt": {
@@ -53,9 +54,10 @@ def digest(path):
 
 def patched_inputs(archive):
     originals = {}
+    targets = PATCH_TARGETS + (("src/Platform/Unix/File.cpp",) if platform.system() == "FreeBSD" else ())
     with tarfile.open(archive) as tar:
         top = tar.getmembers()[0].name.split("/")[0]
-        for target in PATCH_TARGETS:
+        for target in targets:
             originals[target] = tar.extractfile(top + "/" + target).read()
     for entry in patch_inventory():
         patch = ROOT / entry["path"]
@@ -68,7 +70,7 @@ def patched_inputs(archive):
             if not lines[index].startswith(b"--- a/"):
                 raise RuntimeError("Expected reviewed private backend patch file header")
             target = lines[index][6:].strip().decode("ascii")
-            if target not in PATCH_TARGETS or target in seen or index + 2 >= len(lines) or lines[index + 1].rstrip() != b"+++ b/" + target.encode():
+            if target not in targets or target in seen or index + 2 >= len(lines) or lines[index + 1].rstrip() != b"+++ b/" + target.encode():
                 raise RuntimeError("Unexpected private backend patch target")
             seen.add(target)
             index += 2
@@ -107,6 +109,8 @@ def patch_inventory():
                         "sha256": OPENBSD_VND_PATCH_SHA256})
         patches.append({"path": "native/bsd-veracrypt/openbsd-ffs-shutdown.patch",
                         "sha256": OPENBSD_FFS_SHUTDOWN_PATCH_SHA256})
+        patches.append({"path": "native/bsd-veracrypt/openbsd-device-discovery.patch",
+                        "sha256": OPENBSD_DEVICE_DISCOVERY_PATCH_SHA256})
     return patches
 
 
@@ -132,6 +136,11 @@ def prepare(name, cache, offline=False):
     # Preserve old qualified sources and their wx output across engine updates.
     # wx and libiconv keep their existing pinned cache layout.
     cache_name = f"{name}-{pin['revision'][:16]}" if name == "veracrypt" else name
+    if name == "veracrypt" and platform.system() == "FreeBSD":
+        # Keep the prior qualified source/object tree and wx prefix intact.
+        # A reviewed FreeBSD patch change gets a fresh adjacent engine tree.
+        variant = hashlib.sha256(json.dumps(patch_inventory(), sort_keys=True).encode()).hexdigest()[:12]
+        cache_name += "-" + variant
     source = cache / cache_name
     stamp = cache / f"{cache_name}.inputs.json"
     if not source.exists():
@@ -256,8 +265,38 @@ def compatible_wx_build(stamp, source, wx):
         return None
 
 
+def elf_tags(binary, tag):
+    text = subprocess.check_output(["readelf", "-d", str(binary)], text=True, stderr=subprocess.STDOUT)
+    return re.findall(r"\(" + re.escape(tag) + r"\).*?\[([^\]]+)\]", text)
+
+
+def host_fuse_identity(binary, dependencies, target):
+    providers = [p for p in dependencies if p.name.startswith("libfuse.so.")]
+    if len(providers) != 1:
+        raise RuntimeError("Expected exactly one native host FUSE provider")
+    provider = providers[0].resolve(strict=True)
+    expected = Path("/usr/local/lib") if target == "FreeBSD" else Path("/usr/lib")
+    if provider.parent != expected:
+        raise RuntimeError("FUSE must resolve to the host prerequisite, never the private SDK")
+    soname = elf_tags(provider, "SONAME")
+    allowed = r"libfuse\.so\.2" if target == "FreeBSD" else r"libfuse\.so\.[1-9][0-9]*\.[0-9]+"
+    if len(soname) != 1 or not re.fullmatch(allowed, soname[0]):
+        raise RuntimeError("Unexpected native FUSE ABI/SONAME")
+    needed = [name for name in elf_tags(binary, "NEEDED") if name.startswith("libfuse")]
+    if needed != soname:
+        raise RuntimeError("Backend does not require exactly the declared host FUSE ABI")
+    entry = expected / soname[0]
+    if entry.resolve(strict=True) != provider:
+        raise RuntimeError("Host FUSE SONAME entry does not resolve to the linked native provider")
+    # This hash records the build/qualification input, not a runtime byte pin:
+    # administrator-controlled compatible updates retain the same ABI entry.
+    return {"api": "fuse2", "library": soname[0], "path": str(entry), "sha256": digest(provider)}
+
+
 def stage(binary, output, source, wx, target, build_options, iconv_source=None):
     output.mkdir(parents=True, exist_ok=True)
+    if (output / "lib").is_dir() and any(p.name.startswith("libfuse") for p in (output / "lib").iterdir()):
+        raise RuntimeError("Old SDK contains bundled FUSE; preserve it and stage into a fresh output directory")
     (output / "bsd-veracrypt-source.json").unlink(missing_ok=True)
     destination = output / "lurker-veracrypt-bsd"
     temporary = output / ".lurker-veracrypt-bsd.tmp"
@@ -267,11 +306,13 @@ def stage(binary, output, source, wx, target, build_options, iconv_source=None):
     dependencies = linked_libraries(temporary)
     private = []
     for library in dependencies:
+        if library.name.startswith("libfuse.so."):
+            continue  # Host prerequisite, including the userspace ABI.
         if str(library).startswith(("/lib/", "/usr/lib/", "/usr/libexec/")):
             continue
         if target != "FreeBSD" or library.parent not in (Path("/usr/local/lib"), output / "lib"):
             raise RuntimeError(f"Unqualified runtime library path: {library}")
-        if library.name not in ("libfuse.so.2", "libiconv.so.2"):
+        if library.name != "libiconv.so.2":
             raise RuntimeError(f"Unqualified private library/license inventory: {library.name}")
         libdir = output / "lib"
         libdir.mkdir(exist_ok=True)
@@ -289,6 +330,7 @@ def stage(binary, output, source, wx, target, build_options, iconv_source=None):
         for item in private:
             if resolved.get(item["name"]) != (output / "lib" / item["name"]).resolve():
                 raise RuntimeError(f"Private runtime library resolves outside the staged package: {item['name']}")
+    host_fuse = host_fuse_identity(temporary, linked_libraries(temporary), target)
     version = subprocess.check_output([str(temporary), "--text", "--version"], text=True).strip()
     if "VeraCrypt" not in version:
         raise RuntimeError("Built backend failed its version check")
@@ -302,8 +344,8 @@ def stage(binary, output, source, wx, target, build_options, iconv_source=None):
         shutil.copy2(iconv_source / "COPYING.LIB", licenses / "libiconv-LGPL-2.1.txt")
     # Private copies of OS packages retain their upstream notices. Base system
     # libraries are external; their installed OS license inventory remains host-owned.
-    for component in ["libiconv", "fusefs-libs"]:
-        if any(component.startswith("libiconv") and p["name"].startswith("libiconv") or component == "fusefs-libs" and p["name"].startswith("libfuse") for p in private):
+    for component in ["libiconv"]:
+        if any(p["name"].startswith("libiconv") for p in private):
             candidates = list(Path("/usr/local/share/licenses").glob(component + "-*"))
             if not candidates:
                 raise RuntimeError(f"Missing installed package notices for {component}")
@@ -315,15 +357,18 @@ def stage(binary, output, source, wx, target, build_options, iconv_source=None):
         "patches": patch_inventory(), "build_options": build_options,
         "version": version, "binary": destination.name, "binary_sha256": digest(destination),
         "private_libraries": private,
+        "host_fuse": host_fuse,
         "system_libraries": [p.name for p in dependencies if str(p).startswith(("/lib/", "/usr/lib/", "/usr/libexec/"))],
         "fuse_version": subprocess.check_output(["pkg-config", "--modversion", "fuse"], text=True).strip(),
-        "runtime": {"external_fuse_kernel": True, "separate_veracrypt": False, "privilege": "root", "source_kind": "regular_file"},
+        "runtime": {"external_fuse_kernel": True, "separate_veracrypt": False, "privilege": "root", "source_kind": "regular_file", "physical_source_protocol": 1},
     }
+    if target == "FreeBSD":
+        manifest["runtime"]["freebsd_device_flush_protocol"] = 1
     members = [destination, *[output / "lib" / item["name"] for item in private],
                licenses / "VeraCrypt.txt", *[licenses / name for name in WX_NOTICES.values()]]
     if iconv_source is not None:
         members.append(licenses / "libiconv-LGPL-2.1.txt")
-    for name in ("libiconv", "fusefs-libs"):
+    for name in ("libiconv",):
         owned = licenses / name
         if owned.is_dir():
             members.extend(p for p in owned.rglob("*") if p.is_file())
@@ -361,7 +406,7 @@ def main():
     if target == "FreeBSD":
         # The top-level immediate variable and exported submake each consume
         # one $$ layer; the recipe shell then preserves quoted ORIGIN.
-        # Base wx is static; bundle libiconv/libfuse as private shared objects.
+        # Base wx is static; libiconv is private and FUSE remains a host prerequisite.
         flags.append("TC_EXTRA_LFLAGS=-Wl,-rpath,'$$$$ORIGIN/lib'")
     wx_stamp = options.source_dir.resolve() / "wx-build.json"
     wx_spec = wx_specification(source, wx)

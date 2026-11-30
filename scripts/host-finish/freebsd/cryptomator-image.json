@@ -1,0 +1,11 @@
+{
+  "suite": "freebsd-cryptomator-native-image",
+  "privilege_route": "login-user-build; native-package-metadata-maintenance",
+  "stages": [
+    {"name": "maintenance", "commands": [["{python}", "scripts/host-finish/freebsd/maintenance.py"]], "timeout": 300},
+    {"name": "packaging-policy-tests", "commands": [["{python}", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_stage_unix.py"]], "timeout": 120},
+    {"name": "native-builder-tests", "commands": [["env", "LURKER_FREEBSD_CRYPTO_SOURCE_CACHE=/srv/lurker-fresh-20261127/cryptomator-source-cache", "LURKER_FREEBSD_ABI_PROFILE=/srv/lurker-fresh-20261127/cryptomator-real-pilot-image-v1/image/source/abi-profile.json", "{python}", "-m", "unittest", "discover", "-s", "scripts/tests", "-p", "test_freebsd_cryptomator_build.py"]], "timeout": 120},
+    {"name": "native-image", "commands": [["env", "TMPDIR=/srv/lurker-fresh-20261127/compiler-cache", "{python}", "scripts/build-cryptomator.py", "--java-home", "/usr/local/openjdk25", "--maven", "/usr/local/bin/mvn", "--cc", "/usr/local/llvm19/bin/clang", "--source-cache", "/srv/lurker-fresh-20261127/cryptomator-source-cache", "--output", "/srv/lurker-fresh-20261127/host-finish-20261128-cryptomator-image-01", "--offline", "--test"]], "timeout": 1800}
+  ],
+  "artifacts": []
+}

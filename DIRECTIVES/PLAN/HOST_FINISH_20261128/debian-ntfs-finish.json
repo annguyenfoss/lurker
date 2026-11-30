@@ -1,0 +1,11 @@
+{
+  "suite": "debian-host-finish-installed-preservation-desktop",
+  "privilege_route": "login-user-installed-cli-and-desktop",
+  "inner_filesystem": "ntfs",
+  "stages": [
+    {"name": "layered-reopen", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-reopen-scopes.py", "ntfs-installed-1"]], "timeout": 600},
+    {"name": "ntfs-preservation", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-old-ntfs.py"]], "timeout": 600},
+    {"name": "desktop-window", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "scripts/test-desktop-window.py", "--binary", "/usr/bin/lurker-desktop", "--binary-sha256", "51cd50080880faf49568b3d7f810e8ce397d533a712048cd2750663238801c6c", "--commit", "6b58e2cb2f0ea7344f9ac101d691e39a7ca0ae02", "--expected-uid", "1300", "--output", "/tmp/lurker-debian-host-finish-window-1"]], "timeout": 120}
+  ],
+  "artifacts": []
+}

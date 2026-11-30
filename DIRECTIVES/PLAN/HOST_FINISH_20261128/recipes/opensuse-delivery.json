@@ -1,0 +1,17 @@
+{
+  "suite": "opensuse-ntfs-native-delivery",
+  "privilege_route": "installed-administrator-controlled-rpm",
+  "inner_filesystem": "ntfs",
+  "stages": [
+    {
+      "name": "native-rpm-package",
+      "commands": [["{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-delivery.py", "package"]],
+      "timeout": 600
+    },
+    {
+      "name": "native-rpm-install",
+      "commands": [["{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-delivery.py", "install"]],
+      "timeout": 600
+    }
+  ]
+}

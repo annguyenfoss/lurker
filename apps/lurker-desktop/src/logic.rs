@@ -55,6 +55,31 @@ fn parse_format(format: &str) -> Option<VolumeType> {
     .filter(|backend| *backend != VolumeType::Auto)
 }
 
+pub fn with_freebsd_create_filesystem(
+    mut command: CreateCommand,
+    selected: &str,
+    os: &str,
+) -> Result<CreateCommand, String> {
+    if os == "freebsd"
+        && matches!(
+            command.volume_type,
+            VolumeType::Geli | VolumeType::Veracrypt
+        )
+    {
+        command.filesystem = Some(
+            lurker_core::CreateFilesystem::parse(selected)
+                .filter(|filesystem| {
+                    !matches!(
+                        filesystem,
+                        lurker_core::CreateFilesystem::Apfs | lurker_core::CreateFilesystem::Fat32
+                    )
+                })
+                .ok_or_else(|| "Choose a supported FreeBSD filesystem.".to_string())?,
+        );
+    }
+    Ok(command)
+}
+
 pub fn validate_create_platform(
     command: &CreateCommand,
     os: &str,
@@ -67,10 +92,34 @@ pub fn validate_create_platform(
         ));
     }
     if command.source_kind == SourceKind::Block
-        && (!(os == "macos" && command.volume_type == VolumeType::Apfs)
+        && (!(os == "macos"
+            && mode == lurker_core::PrivilegeMode::Privileged
+            && matches!(
+                command.volume_type,
+                VolumeType::Apfs | VolumeType::Veracrypt
+            ))
+            && !(os == "netbsd" && command.volume_type == VolumeType::Cgd)
+            && !(os == "freebsd"
+                && mode == lurker_core::PrivilegeMode::Privileged
+                && matches!(
+                    command.volume_type,
+                    VolumeType::Geli | VolumeType::Veracrypt
+                ))
+            && !(os == "dragonfly"
+                && mode == lurker_core::PrivilegeMode::Privileged
+                && matches!(
+                    command.volume_type,
+                    VolumeType::Luks1 | VolumeType::Veracrypt
+                ))
+            && !(os == "openbsd"
+                && mode == lurker_core::PrivilegeMode::Privileged
+                && matches!(
+                    command.volume_type,
+                    VolumeType::Softraid | VolumeType::Raid1c | VolumeType::Veracrypt
+                ))
             && (os != "linux" || mode == lurker_core::PrivilegeMode::Unprivileged))
     {
-        return Err("Physical-device creation requires Linux Privileged mode.".into());
+        return Err("Physical-device creation requires a supported native device backend.".into());
     }
     if mode == lurker_core::PrivilegeMode::Unprivileged
         && !create_formats(os, true)
@@ -190,9 +239,14 @@ pub fn with_create_members(
     os: &str,
 ) -> Result<CreateCommand, String> {
     if command.volume_type == VolumeType::Raid1c {
-        command
-            .peer_sources
-            .push(input_path(required_value("Second member file", member)?)?);
+        command.peer_sources.push(input_path(required_value(
+            if command.source_kind == SourceKind::Block {
+                "Second member disk"
+            } else {
+                "Second member file"
+            },
+            member,
+        )?)?);
     }
     lurker_core::CommandAction::Create(command.clone())
         .validate_raid1c_options(os)
@@ -424,6 +478,76 @@ mod tests {
     use std::path::PathBuf;
 
     #[test]
+    fn freebsd_filesystem_selection_reaches_both_native_create_requests() {
+        for format in ["geli", "vera"] {
+            for target in ["file", "partition"] {
+                let command = build_create_command(
+                    target,
+                    format,
+                    "/tmp",
+                    "image",
+                    "/dev/vtbd5p1",
+                    "3",
+                    "GB",
+                    "aes",
+                    "password",
+                    "password",
+                    "pass",
+                    "",
+                )
+                .unwrap();
+                for selected in [
+                    "ufs2", "ufs1", "ext4", "btrfs", "xfs", "hammer2", "ntfs", "exfat", "zfs",
+                ] {
+                    let updated =
+                        super::with_freebsd_create_filesystem(command.clone(), selected, "freebsd")
+                            .unwrap();
+                    updated.validate_filesystem("freebsd").unwrap();
+                    assert_eq!(updated.filesystem.unwrap().as_str(), selected);
+                    assert_eq!(updated.target, command.target);
+                    assert_eq!(updated.passphrase, command.passphrase);
+                    assert_eq!(updated.cipher, command.cipher);
+                }
+                for invalid in ["", "apfs", "fat32", "unknown"] {
+                    assert!(super::with_freebsd_create_filesystem(
+                        command.clone(),
+                        invalid,
+                        "freebsd"
+                    )
+                    .is_err());
+                }
+                assert!(
+                    super::with_freebsd_create_filesystem(command, "unknown", "dragonfly")
+                        .unwrap()
+                        .filesystem
+                        .is_none()
+                );
+            }
+        }
+        let directory = build_create_command(
+            "directory",
+            "cryptomator",
+            "/tmp",
+            "vault",
+            "",
+            "",
+            "GB",
+            "aes",
+            "password",
+            "password",
+            "pass",
+            "",
+        )
+        .unwrap();
+        assert!(
+            super::with_freebsd_create_filesystem(directory, "ufs2", "freebsd")
+                .unwrap()
+                .filesystem
+                .is_none()
+        );
+    }
+
+    #[test]
     fn mirrored_forms_validate_members_and_ignore_inactive_recovery_fields() {
         let create = build_create_command(
             "file", "raid1c", "/tmp", "mirror-a", "", "128", "MB", "twofish", "password",
@@ -472,10 +596,10 @@ mod tests {
         for (os, default, expected_count) in [
             ("linux", "luks", 6),
             ("macos", "apple", 6),
-            ("freebsd", "geli", 4),
-            ("netbsd", "cgd", 1),
-            ("openbsd", "softraid", 3),
-            ("dragonfly", "luks1", 2),
+            ("freebsd", "geli", 6),
+            ("netbsd", "cgd", 2),
+            ("openbsd", "softraid", 4),
+            ("dragonfly", "luks1", 5),
         ] {
             let formats = super::create_formats(os, false);
             assert_eq!(formats[0], default);
@@ -588,13 +712,17 @@ mod tests {
             "",
         )
         .unwrap();
-        for os in ["macos", "freebsd", "netbsd", "openbsd", "dragonfly"] {
+        for os in ["netbsd"] {
             assert!(super::validate_create_platform(&raw, os, PrivilegeMode::Privileged).is_err());
         }
         assert!(
             super::validate_create_platform(&raw, "linux", PrivilegeMode::Unprivileged).is_err()
         );
         super::validate_create_platform(&raw, "linux", PrivilegeMode::Privileged).unwrap();
+        super::validate_create_platform(&raw, "freebsd", PrivilegeMode::Privileged).unwrap();
+        super::validate_create_platform(&raw, "macos", PrivilegeMode::Privileged).unwrap();
+        super::validate_create_platform(&raw, "openbsd", PrivilegeMode::Privileged).unwrap();
+        super::validate_create_platform(&raw, "dragonfly", PrivilegeMode::Privileged).unwrap();
     }
 
     #[test]
@@ -626,10 +754,7 @@ mod tests {
             "file", "vera", "/tmp", "vault", "", "1", "GB", "aes", "", "", "key", " "
         )
         .is_err());
-        assert!(
-            build_mount_command("vault", "/mnt/v", "invalid", "password", "", "file")
-                .is_err()
-        );
+        assert!(build_mount_command("vault", "/mnt/v", "invalid", "password", "", "file").is_err());
     }
 
     #[test]
@@ -818,6 +943,234 @@ mod tests {
     }
 
     #[test]
+    fn cgd_partition_uses_the_native_helper_command_without_a_file_size() {
+        let command = build_create_command(
+            "partition",
+            "cgd",
+            "",
+            "",
+            "/dev/dk0",
+            "",
+            "GB",
+            "aes",
+            "password",
+            "password",
+            "pass",
+            "",
+        )
+        .unwrap();
+        assert_eq!(command.source_kind, SourceKind::Block);
+        assert!(command.force);
+        assert!(command.size_gb.is_none());
+        super::validate_create_platform(&command, "netbsd", lurker_core::PrivilegeMode::Privileged)
+            .unwrap();
+        assert!(super::validate_create_platform(
+            &command,
+            "linux",
+            lurker_core::PrivilegeMode::Privileged
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn geli_partition_uses_the_native_helper_without_a_file_size() {
+        let command = build_create_command(
+            "partition",
+            "geli",
+            "",
+            "",
+            "/dev/da1p1",
+            "",
+            "GB",
+            "aes",
+            "password",
+            "password",
+            "pass",
+            "",
+        )
+        .unwrap();
+        assert_eq!(command.source_kind, SourceKind::Block);
+        assert!(command.force);
+        assert!(command.size_gb.is_none());
+        super::validate_create_platform(&command, "freebsd", lurker_core::PrivilegeMode::Privileged)
+            .unwrap();
+        assert!(super::validate_create_platform(
+            &command,
+            "netbsd",
+            lurker_core::PrivilegeMode::Privileged
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn macos_veracrypt_partition_requires_the_native_mode_and_omits_size() {
+        let command = build_create_command(
+            "partition",
+            "vera",
+            "",
+            "",
+            "/dev/disk9s1",
+            "",
+            "GB",
+            "aes",
+            "password",
+            "password",
+            "pass",
+            "",
+        )
+        .unwrap();
+        assert_eq!(command.source_kind, SourceKind::Block);
+        assert!(command.force);
+        assert!(command.size_gb.is_none());
+        super::validate_create_platform(&command, "macos", lurker_core::PrivilegeMode::Privileged)
+            .unwrap();
+        assert!(
+            super::validate_create_platform(
+                &command,
+                "macos",
+                lurker_core::PrivilegeMode::Unprivileged
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn dragonfly_physical_forms_preserve_native_backend_and_privilege() {
+        for format in ["luks1", "vera"] {
+            let command = build_create_command(
+                "partition",
+                format,
+                "",
+                "",
+                "/dev/vbd0s1",
+                "",
+                "MB",
+                "serpent",
+                "password",
+                "password",
+                "pass",
+                "",
+            )
+            .unwrap();
+            assert_eq!(command.source_kind, SourceKind::Block);
+            assert!(command.force);
+            assert!(command.size_gb.is_none());
+            assert_eq!(command.cipher, CreateCipher::Serpent);
+            assert_eq!(
+                command.volume_type,
+                if format == "luks1" {
+                    lurker_core::VolumeType::Luks1
+                } else {
+                    lurker_core::VolumeType::Veracrypt
+                }
+            );
+            super::validate_create_platform(
+                &command,
+                "dragonfly",
+                lurker_core::PrivilegeMode::Privileged,
+            )
+            .unwrap();
+            assert!(
+                super::validate_create_platform(
+                    &command,
+                    "dragonfly",
+                    lurker_core::PrivilegeMode::Unprivileged
+                )
+                .is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn openbsd_physical_commands_keep_force_members_and_native_authentication() {
+        for format in ["softraid", "raid1c", "vera"] {
+            let command = build_create_command(
+                "partition",
+                format,
+                "",
+                "",
+                if format == "vera" {
+                    "/dev/sd1a"
+                } else {
+                    "/dev/sd1c"
+                },
+                "",
+                "GB",
+                "aes",
+                "password",
+                "password",
+                "pass",
+                "",
+            )
+            .unwrap();
+            let command = super::with_create_members(
+                command,
+                if format == "raid1c" { "/dev/sd2c" } else { "" },
+                "openbsd",
+            )
+            .unwrap();
+            assert_eq!(command.source_kind, SourceKind::Block);
+            assert!(command.force);
+            assert!(command.size_gb.is_none());
+            assert!(command.keyfile.is_none());
+            assert_eq!(command.peer_sources.len(), usize::from(format == "raid1c"));
+            super::validate_create_platform(
+                &command,
+                "openbsd",
+                lurker_core::PrivilegeMode::Privileged,
+            )
+            .unwrap();
+            assert!(super::validate_create_platform(
+                &command,
+                "openbsd",
+                lurker_core::PrivilegeMode::Unprivileged
+            )
+            .is_err());
+        }
+    }
+
+    #[test]
+    fn freebsd_veracrypt_partition_preserves_cipher_and_keyfile_without_a_file_size() {
+        let command = build_create_command(
+            "partition",
+            "vera",
+            "",
+            "",
+            "/dev/da1p2",
+            "",
+            "GB",
+            "twofish",
+            "",
+            "",
+            "key",
+            "/tmp/native-volume.key",
+        )
+        .unwrap();
+        assert_eq!(command.source_kind, SourceKind::Block);
+        assert!(command.force);
+        assert!(command.size_gb.is_none());
+        assert_eq!(command.cipher, lurker_core::CreateCipher::Twofish);
+        assert_eq!(
+            command.keyfile.as_deref(),
+            Some(std::path::Path::new("/tmp/native-volume.key"))
+        );
+        super::validate_create_platform(&command, "freebsd", lurker_core::PrivilegeMode::Privileged)
+            .unwrap();
+        assert!(super::validate_create_platform(
+            &command,
+            "freebsd",
+            lurker_core::PrivilegeMode::Unprivileged
+        )
+        .is_err());
+        assert!(super::validate_create_platform(
+            &command,
+            "netbsd",
+            lurker_core::PrivilegeMode::Privileged
+        )
+        .is_err());
+    }
+
+    #[test]
     fn build_create_command_rejects_mismatched_confirm() {
         let err = build_create_command(
             "file", "luks", "~/", "a", "", "1", "GB", "aes", "alpha", "bravo", "pass", "",
@@ -828,8 +1181,8 @@ mod tests {
 
     #[test]
     fn build_mount_command_leaves_access_to_backend_capabilities() {
-        let cmd = build_mount_command("/tmp/v.luks", "/mnt/v", "pass", "secret", "", "file")
-            .unwrap();
+        let cmd =
+            build_mount_command("/tmp/v.luks", "/mnt/v", "pass", "secret", "", "file").unwrap();
         assert_eq!(cmd.source, PathBuf::from("/tmp/v.luks"));
         assert_eq!(cmd.mountpoint, PathBuf::from("/mnt/v"));
         assert!(!cmd.readonly);
@@ -838,15 +1191,8 @@ mod tests {
 
     #[test]
     fn build_mount_command_accepts_key_file_auth() {
-        let command = build_mount_command(
-            "/tmp/v.luks",
-            "/mnt/v",
-            "key",
-            "",
-            "/tmp/k.key",
-            "file",
-        )
-        .unwrap();
+        let command =
+            build_mount_command("/tmp/v.luks", "/mnt/v", "key", "", "/tmp/k.key", "file").unwrap();
         assert!(command.passphrase.is_none());
         assert_eq!(command.keyfile, Some("/tmp/k.key".into()));
     }
@@ -908,15 +1254,8 @@ mod tests {
         assert_eq!(rows[0].source, "/tmp/a.dmg");
         assert_eq!(rows[0].source_kind, "file");
         assert!(rows[0].readonly);
-        let c = build_mount_command(
-            "/tmp/a.dmg",
-            "/tmp/mount",
-            "pass",
-            " secret ",
-            "",
-            "file",
-        )
-        .unwrap();
+        let c = build_mount_command("/tmp/a.dmg", "/tmp/mount", "pass", " secret ", "", "file")
+            .unwrap();
         assert_eq!(c.passphrase.as_deref(), Some(" secret "));
     }
 }

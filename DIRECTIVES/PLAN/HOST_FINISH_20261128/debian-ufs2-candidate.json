@@ -1,0 +1,9 @@
+{
+  "suite": "debian-host-finish-ufs2-fragment-candidate",
+  "privilege_route": "login-user-native-regression",
+  "inner_filesystem": "ufs2",
+  "stages": [
+    {"name": "candidate-build-and-regression", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-ufs2-candidate.py"]], "timeout": 1200}
+  ],
+  "artifacts": []
+}

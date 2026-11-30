@@ -31,13 +31,15 @@ option. Mount uses writable access where the filesystem and driver support it.
 Reader-only access or unavailable creation is a degraded capability, not a
 completed create-and-write workflow.
 
-File-container creation also accepts `--filesystem NAME`. Names are `ext4`,
+File-container creation and privileged Linux device creation accept
+`--filesystem NAME`. Names are `ext4`,
 `btrfs`, `xfs`, `apfs`, `ufs1`, `ufs2`, `hammer2`, `ntfs`, `exfat`, and `zfs`;
 availability depends on the OS, encryption route and installed formatter/mount
 driver. Unsupported combinations fail explicitly. Omit the option to retain
 the native default. Mounting detects the existing inner filesystem; it does
 not reformat it. Native APFS encryption remains APFS-only, and directory
-encryption engines do not take a filesystem selection.
+encryption engines do not take a filesystem selection. External macOS APFS
+data partitions may explicitly select `--filesystem apfs`.
 
 For example, on a Linux host with the required ext4 tools:
 
@@ -82,6 +84,36 @@ Linux examples:
 ./target/release/lurker mount ./vault.img /mnt/vault
 ./target/release/lurker unmount /mnt/vault
 ```
+
+### Encrypt and decrypt individual files
+
+Use `encrypt` and `decrypt` as your normal login user. Specify `--type age`,
+`--type gnupg`, or `--type openssl` and provide an input and an output path.
+Use `--force` to replace an existing regular output file after success.
+
+```sh
+lurker encrypt --type age --passphrase report.pdf report.pdf.age
+lurker decrypt --type age --passphrase report.pdf.age restored.pdf
+lurker keys --type gnupg
+lurker encrypt --type gnupg --public-key Alice.asc report.pdf report.pdf.gpg
+lurker decrypt --type gnupg report.pdf.gpg restored.pdf
+lurker encrypt --type openssl --public-key Alice.crt report.pdf report.pdf.cms
+lurker decrypt --type openssl --private-key Alice.key --certificate Alice.crt report.pdf.cms restored.pdf
+```
+
+Each example assumes a fresh output path. Repeat `--public-key` for multiple
+recipients. For age, use public recipient files and a matching `--private-key`
+identity file, or use `--passphrase` for both operations. GnuPG accepts a local
+key fingerprint or an exported public key file. It uses `--key-file` to read
+the first line of a passphrase file. GnuPG and OpenSSL CMS can add multiple
+credential types during encryption. Any one matching credential opens the file.
+For OpenSSL CMS, `--key-file` supplies a 256-bit AES key as 32 raw bytes or 64
+hex digits. `--passphrase` prompts for the shared passphrase.
+
+Age is built into the CLI. GnuPG requires an installed `gpg`. OpenSSL CMS
+requires installed OpenSSL and uses its matching `libcrypto` for shared AES
+keys and passphrases. The [native implementation plan](../DIRECTIVES/PLAN/FILE_ENCRYPTION.md)
+lists tool paths and package choices for the build hosts.
 
 ### Opt-in session and shutdown close on Linux and BSD
 
@@ -228,8 +260,9 @@ Privileged mode uses these system tools; unprivileged requirements are listed ab
 Complete Linux/BSD distributions are staged with `scripts/stage-unix.py`; see
 `docs/unix-packaging.md` for build inputs, dependency manifests and archive layout.
 A Cargo-only build supplies the Rust products, not the bundled encryption engines.
-Directory engines run as the login user: gocryptfs needs host FUSE support, stable
-CryFS 1.0.3 uses FUSE ABI 2, and Cryptomator carries a private Java runtime.
+Directory data I/O runs as the login user: gocryptfs needs host FUSE support,
+stable CryFS 1.0.3 uses FUSE ABI 2, and Cryptomator carries a private Java runtime.
+OpenBSD CryFS also needs administrator authorization for native FUSE mounting.
 
 ## Directory and native BSD CLI backends
 
@@ -246,17 +279,61 @@ installed FUSE-T with its File System Extensions entry enabled in System
 Settings. Install FUSE-T 1.2.9 for the full bundle, which uses its versioned
 gocryptfs helper. [macOS requirements](macos-backends.md)
 
+FreeBSD can use privately packaged stable CryFS 1.0.3 with the host's FUSE
+facilities. It runs as the login user. Filesystem-specific qualification and
+prerequisites are recorded in `DIRECTIVES/PLAN/NATIVE_FRESH_20261127/`.
+
+FreeBSD/amd64 Cryptomator uses a private Java runtime and the separately
+installed native FUSE3 library and fusefs module. Run it as the login user.
+Normal close preserves a busy vault; close its consumers and retry. Install
+the helper and desktop from the same candidate: explicit Cryptomator and Auto
+requests require the helper's managed-close capability. The current backing
+and package qualification checkpoint is
+`DIRECTIVES/PLAN/HOST_FINISH_20261128/results/freebsd.md`.
+
+OpenBSD can use privately packaged stable CryFS with base FUSE. Run CLI
+create/mount/unmount through administrator authorization while preserving the
+invoking account; the desktop uses its trusted helper. Use a private directory
+owned by that account for both the new vault's parent and the mountpoint's
+parent. CryFS takes a passphrase, without a size, keyfile or alternate cipher.
+Native integration does not establish every backing filesystem; see the fresh
+round's `OPENBSD_RESULTS.md` for qualified cases and current limitations.
+
 Native BSD defaults are GELI/UFS (FreeBSD), CGD/FFSv2 (NetBSD), softraid CRYPTO/FFS
 (OpenBSD), and LUKS1/UFS (DragonFly). Native containers take `<file> <size-gb>` and
-administrator authorization. The current BSD workflows create file-backed vaults.
+administrator authorization. NetBSD CGD also accepts GPT data partitions.
 Keep NetBSD `.cgdparams` and PEFS `.pefs.conf`/`.pefs.db` metadata with their
 encrypted data. OpenBSD CRYPTO and RAID1C refuse read-only attachment.
 See `docs/backend-testing.md` for the exact tested revisions and remaining gates.
+
+On NetBSD, identify the intended GPT wedge before using destructive creation:
+
+```sh
+sudo lurker create --type cgd --filesystem ufs2 /dev/dkN --force
+sudo lurker mount --type cgd /dev/dkN /mnt/vault
+sudo lurker unmount /mnt/vault
+```
+
+Physical CGD recovery parameters live in
+`/var/db/lurker-cgd/<GPT-partition-UUID>.cgdparams`. Back up that mandatory file
+with the encrypted partition. Wedge numbers can change after reboot; Lurker
+finds the parameters from the current wedge's checked GPT UUID. Existing
+parameters are never overwritten during create, even with `--force`; preserve
+them before deliberately reusing a partition UUID.
 
 For a new FreeBSD GELI image, plan for the full requested size on the backing
 filesystem. Lurker reserves and syncs that space before formatting when the
 filesystem supports native preallocation. On filesystems that decline
 preallocation, new images use sparse files.
+
+FreeBSD Btrfs and XFS selections require separately installed native formatters
+and `/usr/local/sbin/lklfuse-host-guardian` with guardian marker5. New GELI
+containers or data partitions with either explicit filesystem use 512-byte
+encrypted sectors. Other GELI selections retain 4096-byte sectors and the same
+AES-XTS/password profile. Existing volumes keep their geometry. Native driver,
+mountpoint and shutdown prerequisites and the qualified artifact identities are
+recorded in `DIRECTIVES/PLAN/HOST_FINISH_20261128/results/freebsd.md` and
+`native/freebsd/lkl/README.md`.
 
 DragonFly uses the stock `dm_target_linear` module. Unlock accepts the
 DragonFly LUKS1 cipher and keyslot profiles in
@@ -343,7 +420,7 @@ The macOS backend implementations are:
 - **APFS (Encrypted)** (`--type apfs`): a plain disk image containing a natively encrypted APFS volume, or an unmounted external data partition initialized with `--force`. Password only. APFS unlock/lock uses `diskutil`; physical disks remain unqualified.
 - **VeraCrypt**: a normal file container with AES, Serpent, or Twofish, SHA-512, and an exFAT filesystem inside.
 
-Apple encryption uses the built-in `/usr/bin/hdiutil`. VeraCrypt unmount uses `/usr/sbin/diskutil` to reject busy filesystems. The packaged private VeraCrypt backend uses separately installed FUSE-T 1.2.9 or later. For a source build, stage the private backend with `scripts/build-macos-backends.py`.
+Apple encryption uses the built-in `/usr/bin/hdiutil`. VeraCrypt unmount uses `/usr/sbin/diskutil` to reject busy filesystems. The packaged private VeraCrypt backend uses separately installed macFUSE with its kernel extension approved. Directory vaults use local FUSE-T/FSKit. For a source build, stage the private backend with `scripts/build-macos-backends.py`.
 
 Build and install the same binaries as above. Keep `lurker-helper` next to `lurker-desktop`. On macOS the helper runs in the login user session; Linux pkexec/sudo escalation is not used.
 

@@ -1,0 +1,541 @@
+{
+  "execution_started": false,
+  "launch_mode": "independent Codex instance; read only assigned absolute plan path and carry it out",
+  "parent_session_required": false,
+  "prompt_structure": [
+    "context and exact filesystem scope",
+    "prerequisites and access",
+    "already done and remaining tasks per filesystem",
+    "validation and definition of done",
+    "special notes and user approval before scope expansion"
+  ],
+  "assigned_pair_count": 45,
+  "assigned_task_count": 108,
+  "hosts": [
+    {
+      "host": "archlinux",
+      "ssh": "adjutant@archlinux-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/archlinux.md",
+      "launch_needed": true,
+      "assigned_filesystems": [
+        {
+          "filesystem": "ntfs",
+          "task_tags": [
+            "NTFS-CANDIDATE",
+            "NTFS-NAMESPACE"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/archlinux/ntfs.md"
+        }
+      ],
+      "plan_commit": "49f7facda1bfc0af8e62562dbb2bc44150ee8d9a",
+      "plan_sha256": "69a64ecf84693396e85ae24d1d17f55bc29bdfc9c13e41e954aa765b01cd0de0"
+    },
+    {
+      "host": "debian",
+      "ssh": "adjutant@debian-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian.md",
+      "launch_needed": true,
+      "assigned_filesystems": [
+        {
+          "filesystem": "ufs2",
+          "task_tags": [
+            "UFS2-UNLINK-DIAGNOSIS",
+            "UFS2-REQUALIFICATION"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/debian/ufs2.md"
+        },
+        {
+          "filesystem": "hammer2",
+          "task_tags": [
+            "HAMMER2-NAMESPACE"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/debian/hammer2.md"
+        },
+        {
+          "filesystem": "ntfs",
+          "task_tags": [
+            "NTFS-DEPLOY",
+            "NTFS-PRIVACY",
+            "NTFS-NAMESPACE"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/debian/ntfs.md"
+        }
+      ],
+      "plan_commit": "321488147f0a3bcb68bba7c6a8026e8b13d0064b",
+      "plan_sha256": "be97f6b9ce1d5b1267f78992a493a64231d327322dd9e34820dc0a3e7b70267c"
+    },
+    {
+      "host": "ubuntu",
+      "ssh": "adjutant@ubuntu-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/ubuntu.md",
+      "launch_needed": true,
+      "assigned_filesystems": [
+        {
+          "filesystem": "ufs2",
+          "task_tags": [
+            "UFS2-UNLINK-DIAGNOSIS",
+            "UFS2-REQUALIFICATION"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/ubuntu/ufs2.md"
+        },
+        {
+          "filesystem": "ntfs",
+          "task_tags": [
+            "NTFS-CANDIDATE",
+            "NTFS-VERIFY",
+            "NTFS-NAMESPACE"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/ubuntu/ntfs.md"
+        }
+      ],
+      "plan_commit": "0b3827e17706b407a8ea8d77376f4bbe45c34a00",
+      "plan_sha256": "3b96baad7d41bba4b6d1e3fb22ea89255e8efcde209d9b635155d08df779f174"
+    },
+    {
+      "host": "fedora",
+      "ssh": "adjutant@fedora-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/fedora.md",
+      "launch_needed": true,
+      "assigned_filesystems": [
+        {
+          "filesystem": "ufs2",
+          "task_tags": [
+            "UFS2-UNLINK-CAUSE",
+            "UFS2-ROUTE-RESOLUTION",
+            "UFS2-NAMESPACE-REQUALIFICATION"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/fedora/ufs2.md"
+        },
+        {
+          "filesystem": "ntfs",
+          "task_tags": [
+            "NTFS-CANDIDATE",
+            "NTFS-NAMESPACE"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/fedora/ntfs.md"
+        }
+      ],
+      "plan_commit": "661ef6ccbd20f85629e6fbf6dd486ff66528ede3",
+      "plan_sha256": "d72244af0f2cb50ad18f6ff6e4c8cc3e77c0a843e3b6648b2d1234e60f131c82"
+    },
+    {
+      "host": "opensuse",
+      "ssh": "adjutant@opensuse-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/opensuse.md",
+      "launch_needed": true,
+      "assigned_filesystems": [
+        {
+          "filesystem": "ext4",
+          "task_tags": [
+            "EXT4-NAMESPACE"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/ext4.md"
+        },
+        {
+          "filesystem": "btrfs",
+          "task_tags": [
+            "BTRFS-NAMESPACE"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/btrfs.md"
+        },
+        {
+          "filesystem": "xfs",
+          "task_tags": [
+            "XFS-NAMESPACE",
+            "XFS-PERMISSIONS"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/xfs.md"
+        },
+        {
+          "filesystem": "apfs",
+          "task_tags": [
+            "APFS-NAMESPACE",
+            "APFS-PERMISSIONS"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/apfs.md"
+        },
+        {
+          "filesystem": "ufs1",
+          "task_tags": [
+            "UFS1-NAMESPACE",
+            "UFS1-PERMISSIONS"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/ufs1.md"
+        },
+        {
+          "filesystem": "ufs2",
+          "task_tags": [
+            "UFS2-APPLICABILITY",
+            "UFS2-NAMESPACE",
+            "UFS2-PERMISSIONS"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/ufs2.md"
+        },
+        {
+          "filesystem": "hammer2",
+          "task_tags": [
+            "HAMMER2-SUPPLEMENT"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/hammer2.md"
+        },
+        {
+          "filesystem": "ntfs",
+          "task_tags": [
+            "NTFS-RELEASE"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/ntfs.md"
+        },
+        {
+          "filesystem": "exfat",
+          "task_tags": [
+            "EXFAT-NAMESPACE"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/exfat.md"
+        },
+        {
+          "filesystem": "zfs",
+          "task_tags": [
+            "ZFS-NAMESPACE"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/opensuse/zfs.md"
+        }
+      ],
+      "plan_commit": "5cd4df74e2d1dac0bf520244cde584456096c600",
+      "plan_sha256": "7ae37b104c9166c530c0ccfd9eaca07c72ed8651e675509983106739f4ae190d"
+    },
+    {
+      "host": "gentoo",
+      "ssh": "adjutant@gentoo-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/gentoo.md",
+      "launch_needed": true,
+      "assigned_filesystems": [
+        {
+          "filesystem": "ntfs",
+          "task_tags": [
+            "NTFS-CANDIDATE",
+            "NTFS-VERIFY"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/gentoo/ntfs.md"
+        }
+      ],
+      "plan_commit": "d5bbcaa0956eaf757343a44c8354b61eca5df431",
+      "plan_sha256": "7b8e701e9b1df9313e015b9e0bac5159f527e297d52ddc284b40754d15e07eba"
+    },
+    {
+      "host": "freebsd",
+      "ssh": "adjutant@freebsd-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/freebsd.md",
+      "launch_needed": true,
+      "assigned_filesystems": [
+        {
+          "filesystem": "ext4",
+          "task_tags": [
+            "FREEBSD-CRYPTOMATOR-EXT4",
+            "EXT4-SHUTDOWN",
+            "EXT4-DELIVERY"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/freebsd/ext4.md"
+        },
+        {
+          "filesystem": "btrfs",
+          "task_tags": [
+            "BTRFS-SERVICE-COMPOSITION",
+            "BTRFS-CUSTODY-LIFECYCLE",
+            "BTRFS-CORE-ADMISSION",
+            "BTRFS-PRODUCT-QUALIFICATION",
+            "BTRFS-RELEASE-FRONTENDS"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/freebsd/btrfs.md"
+        },
+        {
+          "filesystem": "xfs",
+          "task_tags": [
+            "XFS-GUARDIAN",
+            "XFS-CORE-CUSTODY",
+            "XFS-ENCRYPTED-QUALIFICATION",
+            "XFS-PACKAGE-FRONTENDS"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/freebsd/xfs.md"
+        },
+        {
+          "filesystem": "ufs1",
+          "task_tags": [
+            "FREEBSD-CRYPTOMATOR-REAL",
+            "UFS1-CRYPTOMATOR-PRODUCT",
+            "FREEBSD-SHUTDOWN"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/freebsd/ufs1.md"
+        },
+        {
+          "filesystem": "ufs2",
+          "task_tags": [
+            "UFS2-CRYPTOMATOR",
+            "UFS2-PRODUCT",
+            "UFS2-SHUTDOWN"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/freebsd/ufs2.md"
+        },
+        {
+          "filesystem": "hammer2",
+          "task_tags": [
+            "HAMMER2-CRYPTOMATOR",
+            "HAMMER2-CANDIDATE",
+            "HAMMER2-SHUTDOWN"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/freebsd/hammer2.md"
+        },
+        {
+          "filesystem": "ntfs",
+          "task_tags": [
+            "NTFS-CRYPTOMATOR",
+            "NTFS-DELIVERY",
+            "NTFS-SHUTDOWN"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/freebsd/ntfs.md"
+        },
+        {
+          "filesystem": "exfat",
+          "task_tags": [
+            "EXFAT-CRYPTOMATOR",
+            "EXFAT-SHUTDOWN",
+            "EXFAT-CANDIDATE"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/freebsd/exfat.md"
+        },
+        {
+          "filesystem": "zfs",
+          "task_tags": [
+            "ZFS-CRYPTOMATOR",
+            "ZFS-SHUTDOWN"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/freebsd/zfs.md"
+        }
+      ],
+      "plan_commit": "5990d2fe121c127c1af9a29a20fe16d74cb024d8",
+      "plan_sha256": "9848c4dfa1bae4f7a1a18ebdcd6980e5833ea51cec592508737404be32acf130"
+    },
+    {
+      "host": "netbsd",
+      "ssh": "adjutant@netbsd-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/netbsd.md",
+      "launch_needed": true,
+      "assigned_filesystems": [
+        {
+          "filesystem": "ext4",
+          "task_tags": [
+            "NETBSD-EXT4-DELETE",
+            "NETBSD-EXT4-LEDGER"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/netbsd/ext4.md"
+        },
+        {
+          "filesystem": "ufs1",
+          "task_tags": [
+            "UFS1-NAMESPACE",
+            "UFS1-LEDGER"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/netbsd/ufs1.md"
+        },
+        {
+          "filesystem": "ufs2",
+          "task_tags": [
+            "UFS2-DELETE",
+            "UFS2-LEDGER"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/netbsd/ufs2.md"
+        },
+        {
+          "filesystem": "hammer2",
+          "task_tags": [
+            "HAMMER2-NAMESPACE",
+            "HAMMER2-LEDGER"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/netbsd/hammer2.md"
+        },
+        {
+          "filesystem": "ntfs",
+          "task_tags": [
+            "NTFS-DELETE",
+            "NTFS-LEDGER"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/netbsd/ntfs.md"
+        },
+        {
+          "filesystem": "exfat",
+          "task_tags": [
+            "NETBSD-EXFAT-NAMESPACE",
+            "NETBSD-EXFAT-LEDGER"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/netbsd/exfat.md"
+        },
+        {
+          "filesystem": "zfs",
+          "task_tags": [
+            "ZFS-ALIAS-CONTINUATION",
+            "ZFS-CGD-REBOOT"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/netbsd/zfs.md"
+        }
+      ],
+      "plan_commit": "4c86d6ea51bd418e3d91e4431a83642d0ad23a5e",
+      "plan_sha256": "78e0b5ce667adf2b621c73c2fa43d9d02efad43931cb1779e01547e7020cfcbf"
+    },
+    {
+      "host": "openbsd",
+      "ssh": "adjutant@openbsd-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/openbsd.md",
+      "launch_needed": false,
+      "assigned_filesystems": [],
+      "plan_commit": "5929b2faaeb7fb44df3fc6c460cfd5eb2842633a",
+      "plan_sha256": "824b5a3fde244dc22f5af8b493242867d8365cb82a720b6a2ef7f9ef4a9df0a2"
+    },
+    {
+      "host": "dragonflybsd",
+      "ssh": "adjutant@dragonflybsd-core-01",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/dragonflybsd.md",
+      "launch_needed": true,
+      "assigned_filesystems": [
+        {
+          "filesystem": "ext4",
+          "task_tags": [
+            "GOCRYPTFS-PORT",
+            "CRYFS-BROKER",
+            "CRYPTOMATOR-PROVIDER",
+            "EXT4-DIRECTORY-QUALIFICATION"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/dragonflybsd/ext4.md"
+        },
+        {
+          "filesystem": "ufs1",
+          "task_tags": [
+            "DFLY-GOCRYPTFS-PORT",
+            "DFLY-DIRECTORY-BROKER",
+            "DFLY-CRYFS-CALLER",
+            "DFLY-CRYPTOMATOR-PROVIDER",
+            "DFLY-UFS1-DIRECTORY-QUALIFICATION"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/dragonflybsd/ufs1.md"
+        },
+        {
+          "filesystem": "hammer2",
+          "task_tags": [
+            "DF-GOCRYPTFS-PORT",
+            "DF-CRYFS-CALLER",
+            "DF-CRYPTOMATOR-PROVIDER",
+            "DF-DIRECTORY-PRODUCT"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/dragonflybsd/hammer2.md"
+        },
+        {
+          "filesystem": "ntfs",
+          "task_tags": [
+            "NTFS-GOCRYPTFS-PORT",
+            "NTFS-CRYFS-BROKER",
+            "NTFS-CRYPTOMATOR-PROVIDER",
+            "NTFS-DIRECTORY-QUALIFICATION"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/dragonflybsd/ntfs.md"
+        },
+        {
+          "filesystem": "exfat",
+          "task_tags": [
+            "GOC-PORT",
+            "DIR-BROKER-CLOSE",
+            "DIR-EXFAT-QUALIFY"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/dragonflybsd/exfat.md"
+        }
+      ],
+      "plan_commit": "7580d39cad4773923fea0faa25cb316741cf73f0",
+      "plan_sha256": "586682c7355a7c41dffd8c9203a4f27b1eba37a18d5806c768296143972bd96f"
+    },
+    {
+      "host": "macos",
+      "ssh": "adjutant@buran",
+      "plan": "DIRECTIVES/PLAN/HOST_FINISH_20261128/macos.md",
+      "launch_needed": true,
+      "assigned_filesystems": [
+        {
+          "filesystem": "ext4",
+          "task_tags": [
+            "EXT4-GOCRYPTFS-RMDIR"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/macos/ext4.md"
+        },
+        {
+          "filesystem": "btrfs",
+          "task_tags": [
+            "BTRFS-GUARDIAN",
+            "BTRFS-PRODUCT",
+            "BTRFS-QUALIFICATION"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/macos/btrfs.md"
+        },
+        {
+          "filesystem": "xfs",
+          "task_tags": [
+            "MAC-XFS-SERVICE",
+            "MAC-XFS-NATIVE-PILOT",
+            "MAC-XFS-CORE-CREATE",
+            "MAC-XFS-INSTALLED"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/macos/xfs.md"
+        },
+        {
+          "filesystem": "apfs",
+          "task_tags": [
+            "APFS-MOUNT-PRIVACY"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/macos/apfs.md"
+        },
+        {
+          "filesystem": "exfat",
+          "task_tags": [
+            "CRYFS-EXFAT-EIO"
+          ],
+          "assessment": "DIRECTIVES/PLAN/PAIR_PROGRESS_20261128/macos/exfat.md"
+        }
+      ],
+      "plan_commit": "72ce200f8e1d0c05a533aafce92a0acb5c30eff4",
+      "plan_sha256": "62fb1cd7e70933929864f91ecbc20ecdb3c6c80c94ad7e840b008fd73d44fb7b"
+    }
+  ],
+  "validation": {
+    "assigned_pairs": 45,
+    "named_tasks": 108,
+    "plan_files": 11,
+    "hosts_with_work": 10,
+    "completed_pair_entries": 0,
+    "numeric_progress_ratings": 0,
+    "explicit_done_facts_and_tasks_per_assigned_filesystem": true,
+    "user_followup_required_before_scope_expansion": true,
+    "unrelated_work_preserved": true,
+    "host_operations_started": false,
+    "no_cross_instance_implementation_gates": true
+  },
+  "host_access": {
+    "ssh": "ssh adjutant@{{ hostname }}",
+    "scope": "ten development test/build VMs and Buran",
+    "sudo": "passwordless; sudo freely to root when needed for assigned work",
+    "supersedes": "older password-required VM instructions",
+    "buran_reboot_or_shutdown": false
+  },
+  "test_order": {
+    "rule": "put only deep-memory inspection or kernel injection/debugging last on each host",
+    "power_loss_forced_dismount_crash_tests": "normal assigned sequence unless actual execution requires the deferred techniques",
+    "classify_actual_operation_not_test_name": true,
+    "defer_only_actually_dependent_cases": true,
+    "new_scope_added": false,
+    "openbsd_assignment_added": false,
+    "buran_reboot_or_shutdown_allowed": false
+  },
+  "independence": {
+    "implementation_authority": "each assigned host instance may diagnose, implement eligible fixes and validate all its tasks, including directly required shared-code changes in its own branch",
+    "peer_fix_required": false,
+    "peer_approval_or_ownership_transfer_required": false,
+    "reuse_ready_committed_peer_fix": "optional; validate independently",
+    "shared_checkout_edits_allowed": false,
+    "cross_host_merge": "later integration task",
+    "new_scope": "ask user before expansion"
+  }
+}

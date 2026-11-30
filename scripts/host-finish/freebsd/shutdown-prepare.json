@@ -1,0 +1,48 @@
+{
+  "suite": "freebsd-configured-broader-shutdown-prepare",
+  "privilege_route": "canonical package/helper and opt-in native rc.d service; newly owned disk only; original ext4 failure preserved",
+  "stages": [
+    {
+      "name": "snapshot-tool",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/snapshot-controls.py"
+        ]
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "canonical-winit-x11-window",
+      "commands": [
+        [
+          "{python}",
+          "scripts/test-desktop-window.py",
+          "--binary",
+          "/usr/local/bin/lurker-desktop",
+          "--binary-sha256",
+          "0fa6e506b8be76a109e4db57a212e17751482a9238bd191f6d6687e1b4e8e161",
+          "--commit",
+          "7c919a7ea6f3641449c204e33f4c5baabc08cbaf",
+          "--expected-uid",
+          "1300",
+          "--output",
+          "/tmp/lurker-host-finish-package-window-20261128-01"
+        ]
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "broader-shutdown-prepare",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/shutdown-cohort.py",
+          "prepare"
+        ]
+      ],
+      "timeout": 10800
+    }
+  ],
+  "artifacts": []
+}

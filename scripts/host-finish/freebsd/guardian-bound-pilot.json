@@ -1,0 +1,9 @@
+{
+  "suite": "freebsd-native-persisted-running-context-pilot",
+  "privilege_route": "unprivileged controller; verified root-controlled guardian; unchanged caller-only worker",
+  "stages": [
+    {"name": "snapshot-tool", "commands": [["{python}", "scripts/host-finish/freebsd/snapshot-controls.py"]], "timeout": 90},
+    {"name": "real-geli-bound-rpc", "commands": [["{python}", "scripts/host-finish/freebsd/guardian-bound-pilot.py"]], "timeout": 600}
+  ],
+  "artifacts": []
+}

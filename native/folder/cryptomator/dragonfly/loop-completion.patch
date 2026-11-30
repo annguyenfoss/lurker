@@ -1,0 +1,71 @@
+--- a/org/cryptomator/jfuse/dragonfly/FuseImpl.java
++++ b/org/cryptomator/jfuse/dragonfly/FuseImpl.java
+@@ -19,7 +19,30 @@
+ 
+ import static java.lang.foreign.ValueLayout.JAVA_INT;
+ 
+-final class FuseImpl extends Fuse {
++final class FuseImpl extends Fuse implements DragonFlyMountControl {
++    private final java.util.concurrent.CompletableFuture<Integer> loopCompletion = new java.util.concurrent.CompletableFuture<>();
++    private boolean nativeMountCreated;
++
++    @Override public void awaitLoop() throws java.io.IOException {
++        try {
++            // Like upstream Fuse.close(), wait for termination; its integer return
++            // is not a close receipt. The native supervisor proves normal unmount.
++            int result = loopCompletion.get();
++            if (result != 0) System.err.println("Native FUSE loop terminated with status " + result);
++        } catch (InterruptedException error) {
++            Thread.currentThread().interrupt();
++            throw new java.io.IOException("FUSE loop wait interrupted", error);
++        } catch (java.util.concurrent.ExecutionException error) {
++            throw new java.io.IOException("Native FUSE loop failed", error);
++        }
++    }
++    @Override public synchronized void closeNormally() throws java.util.concurrent.TimeoutException {
++        if (nativeMountCreated && (!loopCompletion.isDone() || loopCompletion.isCompletedExceptionally()))
++            throw new java.util.concurrent.TimeoutException("Normal native unmount must finish before disposal");
++        super.close();
++    }
++    @Override public synchronized void close() throws java.util.concurrent.TimeoutException { closeNormally(); }
++
+ 
+ 	public FuseImpl(FuseOperations fuseOperations) {
+ 		super(fuseOperations, fuse_operations::allocate);
+@@ -37,7 +60,8 @@
+ 			fuse_h.fuse_unmount(fuseArgs.mountPoint(), ch);
+ 			throw new FuseMountFailedException("fuse_new failed");
+ 		}
+-		return new FuseMountImpl(fuse, ch, fuseArgs);
++		nativeMountCreated = true;
++		return new FuseMountImpl(fuse, ch, fuseArgs, loopCompletion);
+ 	}
+ 
+ 	@VisibleForTesting
+--- a/org/cryptomator/jfuse/dragonfly/FuseMountImpl.java
++++ b/org/cryptomator/jfuse/dragonfly/FuseMountImpl.java
+@@ -5,15 +5,18 @@
+ 
+ import java.lang.foreign.MemorySegment;
+ 
+-record FuseMountImpl(MemorySegment fuse, MemorySegment ch, FuseArgs args) implements FuseMount {
++record FuseMountImpl(MemorySegment fuse, MemorySegment ch, FuseArgs args, java.util.concurrent.CompletableFuture<Integer> completion) implements FuseMount {
+ 
+ 	@Override
+ 	public int loop() {
+-		if (args.multiThreaded()) {
+-			return fuse_h.fuse_loop_mt(fuse);
+-		} else {
+-			return fuse_h.fuse_loop(fuse);
+-		}
++        try {
++            int code = args.multiThreaded() ? fuse_h.fuse_loop_mt(fuse) : fuse_h.fuse_loop(fuse);
++            completion.complete(code);
++            return code;
++        } catch (RuntimeException | Error error) {
++            completion.completeExceptionally(error);
++            throw error;
++        }
+ 	}
+ 
+ 	@Override

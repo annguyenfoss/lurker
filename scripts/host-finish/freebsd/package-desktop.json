@@ -1,0 +1,27 @@
+{
+  "suite": "freebsd-canonical-desktop-files-devices-and-seven-Cryptomator-backings",
+  "privilege_route": "unprivileged Slint callbacks; exact canonical native package helper",
+  "stages": [
+    {
+      "name": "snapshot-tool",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/snapshot-controls.py"
+        ]
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "canonical-desktop-native-lifecycles",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/package-desktop.py"
+        ]
+      ],
+      "timeout": 14400
+    }
+  ],
+  "artifacts": []
+}

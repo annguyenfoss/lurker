@@ -1,0 +1,15 @@
+{
+  "suite": "gentoo-installed-ntfs-acceptance",
+  "stages": [
+    {
+      "name": "affected-installed-ntfs",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/gentoo-recipes/acceptance.py"
+        ]
+      ],
+      "timeout": 3600
+    }
+  ]
+}

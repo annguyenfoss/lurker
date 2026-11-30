@@ -24,11 +24,16 @@ def atomic_json(path, value):
     os.replace(temp, path)
 
 
-def digest(path):
+def digest(path, byte_limit=None):
     hasher = hashlib.sha256()
     with open(path, "rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        while byte_limit is None or byte_limit > 0:
+            chunk = stream.read(1024 * 1024 if byte_limit is None else min(1024 * 1024, byte_limit))
+            if not chunk:
+                break
             hasher.update(chunk)
+            if byte_limit is not None:
+                byte_limit -= len(chunk)
     return hasher.hexdigest()
 
 
@@ -161,7 +166,12 @@ def terminate_group(process):
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-        process.wait()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            # An uninterruptible native operation may survive even SIGKILL.
+            # Preserve it and report the incomplete termination without hanging.
+            pass
 
 
 def execute(stage, source, job, env):
@@ -175,13 +185,25 @@ def execute(stage, source, job, env):
             command = [part.replace("{python}", sys.executable).replace("{native_cache}", env.get("LURKER_NATIVE_CACHE_DIR", "")) for part in command]
             process = subprocess.Popen(command, cwd=source, env=env, stdin=subprocess.DEVNULL,
                                        stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+            identity = {"pid": process.pid, "command": command, "launched": time.time()}
+            if stage.get("preserve_on_timeout"):
+                try:
+                    signature = subprocess.run(["ps", "-p", str(process.pid), "-o", "lstart="],
+                                               capture_output=True, text=True, timeout=5)
+                    identity["signature"] = signature.stdout.strip() if signature.returncode == 0 else None
+                except (OSError, subprocess.TimeoutExpired):
+                    identity["signature"] = None
             while process.poll() is None:
                 if (job / "cancel").exists() or time.monotonic() >= deadline:
                     record["status"] = "cancelled" if (job / "cancel").exists() else "timeout"
-                    terminate_group(process)
+                    record["termination_attempted"] = not stage.get("preserve_on_timeout", False)
+                    if record["termination_attempted"]:
+                        terminate_group(process)
+                    if process.poll() is None:
+                        record["retained_process"] = identity
                     break
                 time.sleep(0.2)
-            record["exit_code"] = process.wait()
+            record["exit_code"] = process.poll()
             if record.get("status") in ("cancelled", "timeout") or record["exit_code"] != 0:
                 if record["status"] == "running":
                     record["status"] = "failed"
@@ -190,18 +212,24 @@ def execute(stage, source, job, env):
             record["status"] = "passed"
             record["exit_code"] = 0
     record["duration_seconds"] = round(time.time() - record.pop("started"), 3)
-    record["log_sha256"] = digest(log)
+    record["log_sha256"] = digest(log, log.stat().st_size)
+    if record.get("retained_process"):
+        record["log_hash_is_snapshot"] = True
     # Rust reports counts itself. Never invent test counts from command success.
     counts = {key: 0 for key in ("passed", "failed", "skipped")}
-    with log.open(errors="replace") as stream:
-        for line in stream:
-            match = re.search(r"test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;", line)
-            if match:
-                for key, amount in zip(counts, match.groups()):
-                    counts[key] += int(amount)
+    if not record.get("retained_process"):
+        with log.open(errors="replace") as stream:
+            for line in stream:
+                match = re.search(r"test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;", line)
+                if match:
+                    for key, amount in zip(counts, match.groups()):
+                        counts[key] += int(amount)
     record["test_counts"] = counts
     if record["status"] != "passed":
         record["diagnostic"] = excerpt(log)
+        if record.get("retained_process"):
+            record["diagnostic"] = ("Owned operation remains live; host lock retained for explicit reconciliation. "
+                                    + record["diagnostic"])
     return record
 
 
@@ -290,7 +318,8 @@ def run_job(job):
             result["stages"].append({"name": preflight_stage, "status": "blocked", "reason": result["diagnostic"]})
             result["failing_stage"] = preflight_stage
     finally:
-        if active_lock is not None:
+        retained = any(stage.get("retained_process") for stage in result["stages"])
+        if active_lock is not None and not retained:
             (active_lock / "owner.json").unlink(missing_ok=True)
             active_lock.rmdir()
         result["duration_seconds"] = round(time.time() - result["started"], 3)

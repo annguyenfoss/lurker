@@ -16,6 +16,30 @@ BSD = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BSD)
 
 
+class NativeDependencyTests(unittest.TestCase):
+    def test_freebsd_declares_dynamically_loaded_fuse3_and_rejects_changed_provider(self):
+        path = "/usr/local/lib/libfuse3.so.3.18.3"
+        host = {"api": "fuse3", "path": path, "sha256": "a" * 64}
+        manifest = {"host_tools": {}, "selected_backends": ["cryptomator"],
+                    "host_fuse": {"cryptomator": host}}
+        with patch.object(BSD, "staged_libraries", return_value={}), \
+                patch.object(BSD.STAGE, "administrator_file", return_value=Path(path)), \
+                patch.object(BSD.STAGE, "digest", return_value="a" * 64):
+            libraries, external = BSD.dependency_paths("FreeBSD", manifest, False)
+            self.assertEqual(libraries, {path: "libfuse3.so.3.18.3"})
+            self.assertEqual(external, [path])
+            host["sha256"] = "b" * 64
+            with self.assertRaisesRegex(ValueError, "native FUSE3"):
+                BSD.dependency_paths("FreeBSD", manifest, False)
+            host["sha256"] = "a" * 64
+            host["api"] = "fuse2"
+            with self.assertRaisesRegex(ValueError, "native FUSE3"):
+                BSD.dependency_paths("FreeBSD", manifest, False)
+            manifest["host_fuse"] = {}
+            with self.assertRaisesRegex(ValueError, "native FUSE3"):
+                BSD.dependency_paths("FreeBSD", manifest, False)
+
+
 class PackagePayloadTests(unittest.TestCase):
     payload = {"bin/lurker": b"native binary", "share/lurker/manifest.json": b"staged manifest"}
     manifest = {"files": {
@@ -86,3 +110,16 @@ class PackagePayloadTests(unittest.TestCase):
             (lib / "libX11.so.1").write_bytes(b"\0" * 4096)
             with patch.dict(BSD.PREFIXES, {"FreeBSD": directory}), self.assertRaisesRegex(ValueError, "not ELF"):
                 BSD.find_display_libraries("FreeBSD")
+
+    def test_pkg_retains_jextract_names_without_allowing_plist_directives(self):
+        executable = self.manifest["files"]["bin/lurker"]
+        files = {"bin/lurker": executable, "bin/lurker-helper": executable}
+        name = "libexec/lurker/backends/cryptomator/source/fuse_h$shared.java"
+        files[name] = {"sha256": "0" * 64, "executable": False}
+        manifest = {"selected_backends": ["cryptomator"], "files": files}
+        self.assertIn(name, BSD.payload_files(manifest, "DragonFly"))
+        for unsafe in [name + "\n@exec command", name + "@exec"]:
+            files[unsafe] = files[name]
+            with self.assertRaisesRegex(ValueError, "packing-list"):
+                BSD.payload_files(manifest, "DragonFly")
+            del files[unsafe]

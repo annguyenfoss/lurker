@@ -1,0 +1,18 @@
+{
+  "suite": "freebsd-private-veracrypt-native-device-flush-build",
+  "privilege_route": "unprivileged native SDK build; unchanged verified wx cache; no storage mutation",
+  "stages": [
+    {
+      "name": "private-native-device-engine",
+      "commands": [
+        [
+          "{python}",
+          "scripts/host-finish/freebsd/veracrypt-device-build.py",
+          "--reuse-prepared-02"
+        ]
+      ],
+      "timeout": 2400
+    }
+  ],
+  "artifacts": []
+}

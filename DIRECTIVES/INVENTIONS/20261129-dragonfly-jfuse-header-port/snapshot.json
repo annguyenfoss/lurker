@@ -1,0 +1,49 @@
+{
+  "status": "dormant-experiment-preserved",
+  "upstream": "c21528fe2f5629d0bb04e33e6e4c0f1e463106cb",
+  "experiment_commit": "68bd52dbbebf578cc7c8cdb5b4ca9da721f19b15",
+  "source_files": 269,
+  "archive_sha256": "32bec423b63174d60a081151d5b72b833d696ae68b4d9086046d018cfeabcbed",
+  "archive_bytes": 403828,
+  "control": {
+    "status": "passed",
+    "checks": 34,
+    "native_callbacks": 8,
+    "mount_operations": 0,
+    "os_name": "DragonFlyBSD"
+  },
+  "jars": {
+    "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/jfuse-standard-module-20261129T051248Z/source/jfuse-api/target/jfuse-api-0.8.0.jar": "ba0ff9903f1fbbdbdc791fed2aad8b6634c121ced3712c91e99bc117b9d5f63a",
+    "/home/adjutant/.cache/lurker/host-finish-20261128-dragonflybsd/jfuse-standard-module-20261129T051248Z/source/jfuse-dragonfly/target/jfuse-dragonfly-0.8.0.jar": "672a5c99fbfb774e236f536b26620014db2a4f8c1070a0bc0dc12763f5e8a604"
+  },
+  "product_integration": false,
+  "mount_operations": 0,
+  "created_utc": "2026-11-29T05:42:52.957772+00:00",
+  "source_manifest_evidence": "validation/jfuse-standard-module-20261129T051248Z/preservation.json",
+  "sample_manifest": [
+    {
+      "path": "LICENSE.sample",
+      "bytes": 7651,
+      "sha256": "a5681bf9b05db14d86776930017c647ad9e6e56ff6bbcfdf21e5848288dfaf1b",
+      "mode": "0o644"
+    },
+    {
+      "path": "NativeControl.java.sample",
+      "bytes": 7289,
+      "sha256": "a86de33812e866a614dae0809e1a22c62793ac9f2c7010208914627ff4216651",
+      "mode": "0o644"
+    },
+    {
+      "path": "native-callback-probe.c.sample",
+      "bytes": 2088,
+      "sha256": "dabfa5ac0ad20d50718028706c4d1f011922ef8bb0bd2e6e020fc7527bbfd9bf",
+      "mode": "0o644"
+    },
+    {
+      "path": "platform-port.patch.sample",
+      "bytes": 41258,
+      "sha256": "8991d4d84eac827b119cc76cba79c6d0f5513184ab5a188fc726f9718ef03ab8",
+      "mode": "0o644"
+    }
+  ]
+}

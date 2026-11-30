@@ -1,0 +1,15 @@
+{
+  "suite": "gentoo-ntfs-final-audit-cleanup",
+  "stages": [
+    {
+      "name": "final-audit-cleanup",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/gentoo-recipes/final-audit.py"
+        ]
+      ],
+      "timeout": 300
+    }
+  ]
+}

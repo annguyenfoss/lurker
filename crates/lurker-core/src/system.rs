@@ -160,6 +160,11 @@ impl AppContext {
         context: &str,
     ) -> AppResult<()> {
         let mut command = self.prepare_command(program, args, privileged, interactive)?;
+        // Buffered helper output is serialized as one JSON response. Native
+        // progress must not leak onto that protocol's stdout stream.
+        if !self.output.inherit_child_stdout() {
+            command.stdout(Stdio::null());
+        }
         run_status(&mut command, context)
     }
 
@@ -216,7 +221,7 @@ impl AppContext {
     }
 
     fn ensure_sudo(&mut self) -> AppResult<()> {
-        if self.is_root || self.sudo_ready {
+        if self.try_ensure_sudo() {
             return Ok(());
         }
 
@@ -244,16 +249,8 @@ impl AppContext {
         let Ok(sudo) = crate::trusted_system_executable("sudo") else {
             return false;
         };
-        let Ok(status) = Command::new(sudo)
-            .arg("-v")
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-        else {
-            return false;
-        };
-        if status.success() {
+        let true_program = crate::trusted_system_executable("true").ok();
+        if noninteractive_sudo_authorized(&sudo, true_program.as_deref()) {
             self.sudo_ready = true;
             true
         } else {
@@ -277,6 +274,7 @@ impl AppContext {
                 return false;
             };
             let mut command = Command::new(sudo);
+            command.args(["-n", "--"]);
             command.arg(program);
             command.args(args);
             command
@@ -292,6 +290,26 @@ impl AppContext {
             .map(|status| status.success())
             .unwrap_or(false)
     }
+}
+
+fn noninteractive_sudo_authorized(sudo: &Path, true_program: Option<&Path>) -> bool {
+    let run = |arguments: &[OsString]| {
+        Command::new(sudo)
+            .args(arguments)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    };
+    // Refresh a cached authorization when policy permits validation. Some
+    // NOPASSWD policies require a password for -v while allowing commands.
+    if run(&["-n".into(), "-v".into()]) {
+        return true;
+    }
+    true_program
+        .is_some_and(|program| run(&["-n".into(), "--".into(), program.as_os_str().to_os_string()]))
+    // Every subsequent privileged command still goes through sudo policy.
 }
 
 impl Drop for AppContext {
@@ -350,11 +368,6 @@ impl ToolPaths {
                 filesystem,
                 ..
             }) => {
-                if *filesystem == Some(crate::api::CreateFilesystem::Ufs1)
-                    && matches!(volume_type, VolumeType::Auto | VolumeType::Luks)
-                {
-                    return Err(AppError::new("Linux UFS1 requires 512-byte logical sectors; default LUKS2 creation can select 4096. Select luks1 or veracrypt for UFS1."));
-                }
                 tools.formatter = Some(require_command(linux_formatter(*filesystem)?)?);
                 let module = linux_filesystem_module(*filesystem);
                 if let Some(module) = module {
@@ -393,8 +406,44 @@ pub(crate) fn linux_filesystem_module(
         Some(crate::api::CreateFilesystem::Hammer2) => Some("hammer2"),
         Some(crate::api::CreateFilesystem::Zfs) => Some("zfs"),
         Some(crate::api::CreateFilesystem::Ufs1) => Some("ufs"),
+        Some(crate::api::CreateFilesystem::Ntfs) => match linux_ntfs_mount_driver() {
+            "ntfs3" => Some("ntfs3"),
+            "ntfs" => Some("ntfs"),
+            _ => None,
+        },
         _ => None,
     }
+}
+
+pub(crate) fn linux_ntfs_mount_driver() -> &'static str {
+    if native_filesystem_available("ntfs3") {
+        return "ntfs3";
+    }
+    // The newer ntfs module is writable, unlike the legacy reader. Check its
+    // explicit capability identity rather than assuming every ntfs module
+    // is writable, including older kernels and vendor backports.
+    if let Ok((program, arguments)) = linux_module_invocation(
+        "modinfo",
+        &["-F".into(), "description".into(), "ntfs".into()],
+    ) {
+        if Command::new(program)
+            .args(arguments)
+            .output()
+            .is_ok_and(|output| {
+                output.status.success()
+                    && writable_ntfs_description(&String::from_utf8_lossy(&output.stdout))
+            })
+        {
+            return "ntfs";
+        }
+    }
+    "ntfs-3g"
+}
+
+fn writable_ntfs_description(description: &str) -> bool {
+    description
+        .lines()
+        .any(|line| line.trim() == "NTFS read-write filesystem driver")
 }
 
 fn native_filesystem_available(name: &str) -> bool {
@@ -404,16 +453,37 @@ fn native_filesystem_available(name: &str) -> bool {
     }) {
         return true;
     }
-    crate::trusted_system_executable("modinfo")
+    linux_module_invocation("modinfo", &[name.into()])
         .ok()
-        .is_some_and(|program| {
+        .is_some_and(|(program, arguments)| {
             Command::new(program)
-                .arg(name)
+                .args(arguments)
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
                 .status()
                 .is_ok_and(|status| status.success())
         })
+}
+
+/// kmod selects its applet from argv[0], which canonical executable resolution
+/// intentionally removes. A trusted env launcher preserves that name even when
+/// sudo starts the canonical executable on our behalf.
+pub(crate) fn linux_module_invocation(
+    applet: &str,
+    arguments: &[OsString],
+) -> AppResult<(PathBuf, Vec<OsString>)> {
+    if !matches!(applet, "modinfo" | "modprobe") {
+        return Err(AppError::new("Unsupported Linux module applet."));
+    }
+    let program = crate::trusted_system_executable(applet)?;
+    let launcher = crate::trusted_system_executable("env")?;
+    let mut args = vec![
+        format!("--argv0={applet}").into(),
+        "--".into(),
+        program.into_os_string(),
+    ];
+    args.extend_from_slice(arguments);
+    Ok((launcher, args))
 }
 
 /// Explicit native Linux formatters. Unsupported selections fail before staging
@@ -446,6 +516,8 @@ pub(crate) fn linux_format_args(
     match filesystem {
         Btrfs => vec!["-q".into()],
         Ext4 => vec![
+            "-t".into(),
+            "ext4".into(),
             "-q".into(),
             "-E".into(),
             format!("root_owner={}:{}", owner.uid, owner.gid).into(),
@@ -754,6 +826,162 @@ mod tests {
         assert!(super::find_executable_with_path("lurker-no-such-tool", None).is_none());
     }
 
+    #[test]
+    fn native_ntfs_selection_rejects_legacy_reader_descriptions() {
+        assert!(super::writable_ntfs_description(
+            "NTFS read-write filesystem driver\n"
+        ));
+        for description in [
+            "NTFS filesystem driver",
+            "NTFS 1.2/3.x driver",
+            "NTFS read-only filesystem driver",
+            "",
+        ] {
+            assert!(!super::writable_ntfs_description(description));
+        }
+    }
+
+    fn sudo_probe_fixture(body: &str) -> std::path::PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("lurker-sudo-probe-{nonce}"));
+        std::fs::create_dir(&root).unwrap();
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let program = root.join("sudo");
+        std::fs::write(
+            &program,
+            format!("#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$0.log\"\n{body}\n"),
+        )
+        .unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+        program
+    }
+
+    #[test]
+    fn noninteractive_sudo_accepts_command_only_nopasswd_policy() {
+        let program =
+            sudo_probe_fixture("if [ \"$1\" = -n ] && [ \"$2\" = -- ]; then exit 0; fi\nexit 1");
+        assert!(super::noninteractive_sudo_authorized(
+            &program,
+            Some(std::path::Path::new("/bin/true"))
+        ));
+        assert_eq!(
+            std::fs::read_to_string(program.with_extension("log")).unwrap(),
+            "-n -v\n-n -- /bin/true\n"
+        );
+        std::fs::remove_dir_all(program.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn noninteractive_sudo_never_prompts_when_policy_denies_both_probes() {
+        let program = sudo_probe_fixture("exit 1");
+        assert!(!super::noninteractive_sudo_authorized(
+            &program,
+            Some(std::path::Path::new("/bin/true"))
+        ));
+        assert_eq!(
+            std::fs::read_to_string(program.with_extension("log")).unwrap(),
+            "-n -v\n-n -- /bin/true\n"
+        );
+        std::fs::remove_dir_all(program.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn noninteractive_sudo_refreshes_cached_authorization_before_command_probe() {
+        let program = sudo_probe_fixture("exit 0");
+        assert!(super::noninteractive_sudo_authorized(
+            &program,
+            Some(std::path::Path::new("/bin/true"))
+        ));
+        assert_eq!(
+            std::fs::read_to_string(program.with_extension("log")).unwrap(),
+            "-n -v\n"
+        );
+        std::fs::remove_dir_all(program.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    #[ignore = "requires native Linux kmod and an env launcher supporting --argv0"]
+    fn canonical_linux_module_tools_keep_the_requested_applet() {
+        for applet in ["modinfo", "modprobe"] {
+            let (program, arguments) =
+                super::linux_module_invocation(applet, &["--version".into()]).unwrap();
+            let output = std::process::Command::new(program)
+                .args(arguments)
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{applet}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert!(String::from_utf8_lossy(&output.stdout).contains("kmod"));
+        }
+    }
+
+    #[test]
+    #[ignore = "formats a private image with the installed native mke2fs"]
+    fn canonical_ext4_formatter_creates_a_journaled_ext4_superblock() {
+        use std::os::unix::fs::{FileExt, OpenOptionsExt, PermissionsExt};
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!("lurker-ext4-{nonce}"));
+        std::fs::create_dir(&directory).unwrap();
+        std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let image = directory.join("native.img");
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&image)
+            .unwrap()
+            .set_len(64 * 1024 * 1024)
+            .unwrap();
+        let owner = crate::new_filesystem::Owner {
+            uid: unsafe { libc::geteuid() },
+            gid: unsafe { libc::getegid() },
+        };
+        let mut arguments = super::linux_format_args(crate::api::CreateFilesystem::Ext4, owner);
+        arguments.extend(["-F".into(), image.as_os_str().to_os_string()]);
+        // Execute the canonical multicall binary, as privileged execution does.
+        let program = crate::trusted_system_executable("mke2fs").unwrap();
+        let output = std::process::Command::new(program)
+            .args(arguments)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let mut features = [0; 8];
+        std::fs::File::open(&image)
+            .unwrap()
+            .read_exact_at(&mut features, 1024 + 92)
+            .unwrap();
+        let compatible = u32::from_le_bytes(features[..4].try_into().unwrap());
+        let incompatible = u32::from_le_bytes(features[4..].try_into().unwrap());
+        assert_ne!(
+            compatible & 0x4,
+            0,
+            "ext4 journal absent: {}",
+            image.display()
+        );
+        assert_ne!(
+            incompatible & 0x40,
+            0,
+            "ext4 extents absent: {}",
+            image.display()
+        );
+        std::fs::remove_file(image).unwrap();
+        std::fs::remove_dir(directory).unwrap();
+    }
+
     fn subprocess_context() -> super::AppContext {
         super::AppContext {
             output: crate::output::Output::buffered().0,
@@ -771,6 +999,52 @@ mod tests {
             sudo_ready: false,
             cleanup_mapper: None,
             loop_lease: None,
+        }
+    }
+
+    #[test]
+    fn native_status_stdout_respects_output_mode_without_hiding_prompts() {
+        const MODE: &str = "LURKER_TEST_NATIVE_STDOUT_MODE";
+        if let Ok(mode) = std::env::var(MODE) {
+            let mut context = subprocess_context();
+            context.output = match mode.as_str() {
+                "terminal" => crate::output::Output::new(crate::model::ColorMode::Never),
+                "buffered" => crate::output::Output::buffered().0,
+                "silent" => crate::output::Output::silent(),
+                _ => panic!("unexpected output fixture mode"),
+            };
+            context
+                .run_command(
+                    std::path::Path::new("/bin/sh"),
+                    &[
+                        "-c".into(),
+                        "printf 'NATIVE_PROGRESS_MARKER\\n'; printf 'NATIVE_PROMPT_MARKER\\n' >&2"
+                            .into(),
+                    ],
+                    false,
+                    true,
+                    "Native stdout fixture",
+                )
+                .unwrap();
+            return;
+        }
+        for mode in ["terminal", "buffered", "silent"] {
+            let result = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "system::tests::native_status_stdout_respects_output_mode_without_hiding_prompts",
+                    "--nocapture",
+                ])
+                .env(MODE, mode)
+                .output()
+                .unwrap();
+            assert!(result.status.success(), "{mode}");
+            assert_eq!(
+                String::from_utf8_lossy(&result.stdout).contains("NATIVE_PROGRESS_MARKER"),
+                mode == "terminal",
+                "{mode}"
+            );
+            assert!(String::from_utf8_lossy(&result.stderr).contains("NATIVE_PROMPT_MARKER"));
         }
     }
 

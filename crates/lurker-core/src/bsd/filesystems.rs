@@ -16,3 +16,15 @@ pub(super) fn mount(mapped: &str, target: &Path, readonly: bool) -> AppResult<()
 pub(super) fn matches_mount(mapped: &str, mounted: &Mounted) -> bool {
     native::matches_filesystem_mount(mapped, mounted)
 }
+
+/// Filesystem access follows the selected host driver, independently of the
+/// writable crypto transport. Never turn an arbitrary mount error into RO.
+pub(super) fn reader_only(mapped: &str) -> AppResult<bool> {
+    #[cfg(any(target_os = "freebsd", target_os = "openbsd"))]
+    return native::filesystem_is_readonly(mapped);
+    #[cfg(not(any(target_os = "freebsd", target_os = "openbsd")))]
+    {
+        let _ = mapped;
+        Ok(false)
+    }
+}

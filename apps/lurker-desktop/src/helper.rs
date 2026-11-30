@@ -101,22 +101,36 @@ fn list_native_from_helper(helper_path: &Path) -> Result<Vec<ActiveVolume>, Stri
 pub fn run_helper(helper_path: &Path, command: CommandAction) -> Result<OperationResponse, String> {
     let cryptomator_fence =
         lurker_core::request_requires_cryptomator_fence(&command).map_err(|error| error.message)?;
-    run_helper_checked(helper_path, command, cryptomator_fence)
+    let cryptomator_managed = lurker_core::request_requires_cryptomator_managed_close(&command);
+    let freebsd_native = lurker_core::request_requires_freebsd_native_guardian(&command);
+    let macos_guardian = lurker_core::request_requires_macos_native_guardian(&command);
+    run_helper_checked(helper_path, command, cryptomator_fence, cryptomator_managed, freebsd_native, macos_guardian)
 }
 
 fn run_helper_checked(
     helper_path: &Path,
     command: CommandAction,
     cryptomator_fence: bool,
+    cryptomator_managed: bool,
+    freebsd_native: bool,
+    macos_guardian: bool,
 ) -> Result<OperationResponse, String> {
-    let directory_backend =
+    let user_session =
         lurker_core::request_requires_user_session(&command).map_err(|e| e.message)?;
+    let directory_backend = user_session || matches!(command.volume_type(),
+        lurker_core::VolumeType::Gocryptfs | lurker_core::VolumeType::Cryfs | lurker_core::VolumeType::Cryptomator);
+    // Auto can identify a native folder session only after authorization.
+    let dragonfly_directory = cfg!(target_os = "dragonfly") && matches!(command.volume_type(),
+        lurker_core::VolumeType::Auto | lurker_core::VolumeType::Gocryptfs);
     // Directory requests have their own login-session capability. A row's
     // Unprivileged mode must not require Linux's separate VeraCrypt transport.
     let unprivileged =
         !directory_backend && command.privilege_mode() == lurker_core::PrivilegeMode::Unprivileged;
+    // Closing an owned userspace session needs its existing processes and
+    // fusermount, even if package helpers have since been removed.
+    let check_userspace_ready = unprivileged && !matches!(&command, CommandAction::Unmount(_));
     let privileged_tools = !cfg!(target_os = "macos")
-        && !directory_backend
+        && !user_session
         && command.privilege_mode() == lurker_core::PrivilegeMode::Privileged;
     let keyfile = match &command {
         CommandAction::Create(c) => c.keyfile.is_some(),
@@ -125,7 +139,7 @@ fn run_helper_checked(
         CommandAction::Unmount(_) => false,
     };
     let keyslots = matches!(&command, CommandAction::Keyslots(_));
-    let filesystem = matches!(&command, CommandAction::Create(c) if c.filesystem.is_some());
+    let filesystem = cfg!(target_os = "dragonfly") && matches!(&command, CommandAction::Create(c) if c.filesystem.is_some());
     // OpenBSD Auto unmounts can refer to mirrored sessions by mountpoint alone.
     // Require the member-aware helper there before sending any native request.
     let raid1c = (cfg!(target_os = "openbsd") && !directory_backend)
@@ -148,10 +162,17 @@ fn run_helper_checked(
         || filesystem
         || raid1c
         || cryptomator_fence
+        || cryptomator_managed
+        || freebsd_native
+        || macos_guardian
+        || dragonfly_directory
     {
-        let result = Command::new(helper_path)
-            .arg("capabilities")
-            .stdin(Stdio::null())
+        let mut query = Command::new(helper_path);
+        query.arg("capabilities");
+        if check_userspace_ready {
+            query.arg("--userspace-readiness");
+        }
+        let result = query.stdin(Stdio::null())
             .output()
             .map_err(|error| format!("Failed to check helper capabilities: {error}"))?;
         let capabilities: serde_json::Value =
@@ -175,14 +196,44 @@ fn run_helper_checked(
         {
             return Err("Installed lurker-helper does not support fail-closed Cryptomator mountpoints on macOS. Update it together with the desktop app.".into());
         }
+        if cryptomator_managed
+            && (capabilities["protocol_version"] != 3
+                || capabilities["cryptomator_managed_close_protocol"].as_u64() != Some(1))
+        {
+            return Err("Installed lurker-helper does not support managed Cryptomator close on FreeBSD. Update it together with the desktop app.".into());
+        }
+        if macos_guardian
+            && (capabilities["protocol_version"] != 3
+                || capabilities["macos_native_guardian_protocol"].as_u64() != Some(1))
+        {
+            return Err("Installed lurker-helper does not support native macOS filesystem guardian sessions. Update it together with the desktop app.".into());
+        }
+        if dragonfly_directory
+            && (capabilities["protocol_version"] != 3
+                || capabilities["dragonfly_directory_protocol"].as_u64() != Some(1))
+        {
+            return Err("Installed lurker-helper does not support the current DragonFly directory lifecycle. Update it together with the desktop app.".into());
+        }
         if unprivileged && capabilities["unprivileged_veracrypt"] != true {
             return Err("Installed lurker-helper does not support unprivileged operation. Update it together with the desktop app.".into());
         }
+        let userspace_protocol = capabilities["userspace_backend_protocol"].as_u64();
+        let userspace_protocol_supported = if check_userspace_ready {
+            userspace_protocol == Some(5)
+        } else {
+            matches!(userspace_protocol, Some(4 | 5))
+        };
         if unprivileged
-            && (capabilities["protocol_version"] != 3
-                || capabilities["userspace_backend_protocol"] != 4)
+            && (capabilities["protocol_version"] != 3 || !userspace_protocol_supported)
         {
             return Err("Installed lurker-helper does not support the durable userspace backend protocol. Update the helper and native components together.".into());
+        }
+        if check_userspace_ready && capabilities["userspace_backend_ready"] == false {
+            return Err(capabilities["userspace_backend_error"]
+                .as_str()
+                .filter(|error| !error.trim().is_empty())
+                .unwrap_or("Unprivileged VeraCrypt prerequisites are unavailable. Install its crypto support and host filesystem driver.")
+                .to_owned());
         }
         if (keyfile && capabilities["keyfile_authentication"] != true)
             || (keyslots && capabilities["luks_keyslots"] != true)
@@ -217,6 +268,12 @@ fn run_helper_checked(
             && capabilities["noninteractive_sudo"] != true
         {
             return Err("Installed lurker-helper does not support desktop authorization without a terminal. Update it together with the desktop app.".into());
+        }
+        if freebsd_native
+            && (capabilities["protocol_version"] != 3
+                || capabilities["freebsd_native_guardian_protocol"].as_u64() != Some(1))
+        {
+            return Err("Installed lurker-helper does not support native guardian sessions on FreeBSD. Update it together with the desktop app.".into());
         }
     }
     let payload = serde_json::to_vec(&command)
@@ -287,6 +344,158 @@ mod tests {
     static HELPER_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     #[test]
+    #[cfg(target_os = "dragonfly")]
+    fn native_directory_contract_is_checked_before_request_stdin() {
+        let _guard = HELPER_TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let directory = std::env::temp_dir().join(format!("lurker-dragonfly-directory-helper-{}", std::process::id()));
+        fs::create_dir(&directory).unwrap();
+        let helper = directory.join("helper");
+        let mut commands = vec![CommandAction::Create(lurker_core::CreateCommand {
+            privilege_mode: PrivilegeMode::Privileged, target: directory.join("vault"), peer_sources: Vec::new(),
+            size_gb: None, force: false, source_kind: lurker_core::SourceKind::Directory,
+            volume_type: VolumeType::Gocryptfs, cipher: lurker_core::CreateCipher::Aes, filesystem: None,
+            passphrase: Some("fixture password".into()), keyfile: None,
+        })];
+        for kind in [VolumeType::Gocryptfs, VolumeType::Auto] {
+            commands.push(CommandAction::Mount(lurker_core::MountCommand {
+                privilege_mode: PrivilegeMode::Privileged, source: directory.join("unresolved-vault"),
+                peer_sources: Vec::new(), allow_degraded: false, mountpoint: directory.join("mount"),
+                tag: None, volume_type: kind, passphrase: Some("fixture password".into()), keyfile: None, readonly: false,
+            }));
+            commands.push(CommandAction::Unmount(UnmountCommand {
+                privilege_mode: PrivilegeMode::Privileged, target: directory.join("mount"), tag: None, volume_type: kind,
+            }));
+        }
+        for value in [serde_json::Value::Null, serde_json::json!(true), serde_json::json!("1"), serde_json::json!(1.0), serde_json::json!(0), serde_json::json!(2), serde_json::json!(1)] {
+            let capabilities = serde_json::json!({"protocol_version":3,"directory_backends":true,"folder_supervision_protocol":1,
+                "trusted_privileged_tools":true,"noninteractive_sudo":true,"dragonfly_directory_protocol":value});
+            fs::write(&helper, format!("#!/bin/sh\nif [ \"$1\" = capabilities ]; then printf '%s\\n' '{}'; else cat >\"${{0}}.ran\"; printf '%s\\n' '{{\"ok\":true,\"logs\":[],\"error\":null}}'; fi\n", capabilities)).unwrap();
+            fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
+            for command in &commands {
+                let result = run_helper(&helper, command.clone());
+                if value.as_u64() == Some(1) {
+                    assert!(result.unwrap().ok);
+                    assert!(directory.join("helper.ran").is_file());
+                    fs::remove_file(directory.join("helper.ran")).unwrap();
+                } else {
+                    assert!(result.unwrap_err().contains("DragonFly directory lifecycle"));
+                    assert!(!directory.join("helper.ran").exists());
+                }
+            }
+        }
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn freebsd_native_guardian_fence_precedes_native_and_auto_request_secrets() {
+        let _guard = HELPER_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let directory = std::env::temp_dir().join(format!(
+            "lurker-freebsd-native-fence-{}",
+            std::process::id()
+        ));
+        fs::create_dir(&directory).unwrap();
+        let helper = directory.join("helper");
+        let mut commands = Vec::new();
+        for backend in [VolumeType::Geli, VolumeType::Veracrypt, VolumeType::Auto] {
+            commands.push(CommandAction::Mount(lurker_core::MountCommand {
+                privilege_mode: PrivilegeMode::Privileged,
+                source: directory.join("encrypted.img"),
+                peer_sources: Vec::new(),
+                allow_degraded: false,
+                mountpoint: directory.join("mount"),
+                tag: None,
+                volume_type: backend,
+                passphrase: Some("native fixture secret".into()),
+                keyfile: None,
+                readonly: false,
+            }));
+            commands.push(CommandAction::Unmount(UnmountCommand {
+                privilege_mode: PrivilegeMode::Privileged,
+                target: directory.join("mount"),
+                tag: None,
+                volume_type: backend,
+            }));
+        }
+        for filesystem in [
+            lurker_core::CreateFilesystem::Xfs,
+            lurker_core::CreateFilesystem::Btrfs,
+        ] {
+            commands.push(CommandAction::Create(lurker_core::CreateCommand {
+                privilege_mode: PrivilegeMode::Privileged,
+                target: directory.join("new.img"),
+                peer_sources: Vec::new(),
+                size_gb: Some("2".into()),
+                force: false,
+                source_kind: lurker_core::SourceKind::File,
+                volume_type: VolumeType::Geli,
+                cipher: lurker_core::CreateCipher::Aes,
+                filesystem: Some(filesystem),
+                passphrase: Some("native fixture secret".into()),
+                keyfile: None,
+            }));
+        }
+        for capability in [
+            serde_json::Value::Null,
+            serde_json::json!(true),
+            serde_json::json!("1"),
+            serde_json::json!(1.0),
+            serde_json::json!(0),
+            serde_json::json!(2),
+            serde_json::json!(1),
+        ] {
+            let capabilities = serde_json::json!({
+                "protocol_version":3, "trusted_privileged_tools":true,
+                "noninteractive_sudo":true, "linux_loop_lease_protocol":1,
+                "dragonfly_veracrypt_filesystem":true,
+                "cryptomator_managed_close_protocol":1,
+                "cryptomator_fence_protocol":1,
+                "dragonfly_directory_protocol":1,
+                "freebsd_native_guardian_protocol":capability
+            });
+            fs::write(
+                &helper,
+                format!(
+                    r#"#!/bin/sh
+if [ "$1" = capabilities ]; then
+  printf '%s\n' '{}'
+else
+  cat > "$0.input"
+  printf '%s\n' '{{"ok":true,"logs":[],"error":null}}'
+fi
+"#,
+                    capabilities
+                ),
+            )
+            .unwrap();
+            fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
+            for command in &commands {
+                assert_eq!(
+                    lurker_core::request_requires_freebsd_native_guardian(command),
+                    cfg!(target_os = "freebsd")
+                );
+                let result = if cfg!(target_os = "freebsd") {
+                    run_helper(&helper, command.clone())
+                } else {
+                    run_helper_checked(&helper, command.clone(), false, false, true, false)
+                };
+                let input = directory.join("helper.input");
+                if capability == serde_json::json!(1) {
+                    assert!(result.unwrap().ok);
+                    let received = fs::read_to_string(&input).unwrap();
+                    if !matches!(command, CommandAction::Unmount(_)) {
+                        assert!(received.contains("native fixture secret"));
+                    }
+                    fs::remove_file(input).unwrap();
+                } else {
+                    assert!(result.unwrap_err().contains("native guardian sessions"));
+                    assert!(!input.exists());
+                }
+            }
+        }
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
     fn cryptomator_fence_capability_is_required_before_secret_stdin() {
         let _guard = HELPER_TEST_LOCK
             .lock()
@@ -335,26 +544,141 @@ mod tests {
             serde_json::json!(0),
             serde_json::json!(2),
         ] {
-            let capabilities = serde_json::json!({"protocol_version":3,"directory_backends":true,"folder_supervision_protocol":1,"cryptomator_fence_protocol":capability});
+            let capabilities = serde_json::json!({"protocol_version":3,"directory_backends":true,"folder_supervision_protocol":1,"dragonfly_directory_protocol":1,"trusted_privileged_tools":true,"noninteractive_sudo":true,"cryptomator_fence_protocol":capability});
             fs::write(&helper, format!("#!/bin/sh\nif [ \"$1\" = capabilities ]; then printf '%s\\n' '{}'; else : > \"${{0}}.ran\"; fi\n", capabilities)).unwrap();
             fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
             for command in &commands {
-                let error = run_helper_checked(&helper, command.clone(), true).unwrap_err();
+                let error = run_helper_checked(&helper, command.clone(), true, false, false, false).unwrap_err();
                 assert!(error.contains("fail-closed Cryptomator"), "{error}");
                 assert!(!directory.join("helper.ran").exists());
             }
         }
         fs::write(&helper, r#"#!/bin/sh
 if [ "$1" = capabilities ]; then
-  printf '%s\n' '{"protocol_version":3,"directory_backends":true,"folder_supervision_protocol":1,"cryptomator_fence_protocol":1}'
+  printf '%s\n' '{"protocol_version":3,"directory_backends":true,"folder_supervision_protocol":1,"dragonfly_directory_protocol":1,"trusted_privileged_tools":true,"noninteractive_sudo":true,"cryptomator_fence_protocol":1}'
 else
   cat >/dev/null
   printf '%s\n' '{"ok":true,"logs":[],"error":null}'
 fi
 "#).unwrap();
         for command in commands {
-            assert!(run_helper_checked(&helper, command, true).unwrap().ok);
+            assert!(run_helper_checked(&helper, command, true, false, false, false).unwrap().ok);
         }
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn managed_cryptomator_capability_rejects_old_helpers_before_request_input() {
+        let _guard = HELPER_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let directory = std::env::temp_dir().join(format!(
+            "lurker-managed-capability-{}", std::process::id()
+        ));
+        fs::create_dir(&directory).unwrap();
+        let vault = directory.join("vault");
+        fs::create_dir(&vault).unwrap();
+        fs::write(vault.join("vault.cryptomator"), b"fixture marker").unwrap();
+        let helper = directory.join("helper");
+        let command = CommandAction::Mount(lurker_core::MountCommand {
+            privilege_mode: PrivilegeMode::Privileged,
+            source: vault,
+            peer_sources: Vec::new(),
+            allow_degraded: false,
+            mountpoint: directory.join("mount"),
+            tag: None,
+            volume_type: VolumeType::Auto,
+            passphrase: Some("managed fixture password".into()),
+            keyfile: None,
+            readonly: false,
+        });
+        for capability in [
+            serde_json::Value::Null,
+            serde_json::json!(true),
+            serde_json::json!("1"),
+            serde_json::json!(1.0),
+            serde_json::json!(0),
+            serde_json::json!(2),
+            serde_json::json!(1),
+        ] {
+            let capabilities = serde_json::json!({
+                "protocol_version":3,"directory_backends":true,
+                "folder_supervision_protocol":1,
+                "trusted_privileged_tools":true,"noninteractive_sudo":true,
+                "dragonfly_directory_protocol":1,
+                "cryptomator_managed_close_protocol":capability
+            });
+            fs::write(&helper, format!(r#"#!/bin/sh
+if [ "$1" = capabilities ]; then
+  printf '%s\n' '{}'
+else
+  cat > "$0.input"
+  printf '%s\n' '{{"ok":true,"logs":[],"error":null}}'
+fi
+"#, capabilities)).unwrap();
+            fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
+            let result = run_helper_checked(&helper, command.clone(), false, true, false, false);
+            let input = directory.join("helper.input");
+            if capability == serde_json::json!(1) {
+                assert!(result.unwrap().ok);
+                assert!(fs::read_to_string(input).unwrap().contains("managed fixture password"));
+            } else {
+                assert!(result.unwrap_err().contains("managed Cryptomator close"));
+                assert!(!input.exists());
+            }
+        }
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn native_macos_sessions_require_guardian_capability_before_stdin() {
+        let _guard = HELPER_TEST_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let directory = std::env::temp_dir().join(format!("lurker-native-guardian-helper-{}", std::process::id()));
+        fs::create_dir(&directory).unwrap();
+        let helper = directory.join("helper");
+        let commands = [
+            CommandAction::Create(lurker_core::CreateCommand {
+                privilege_mode: PrivilegeMode::Privileged,
+                target: directory.join("native.hc"), peer_sources: Vec::new(),
+                size_gb: Some("2.1".into()), force: false,
+                source_kind: lurker_core::SourceKind::File, volume_type: VolumeType::Veracrypt,
+                cipher: lurker_core::CreateCipher::Aes,
+                filesystem: Some(lurker_core::CreateFilesystem::Btrfs),
+                passphrase: Some("synthetic test password".into()), keyfile: None,
+            }),
+            CommandAction::Mount(lurker_core::MountCommand {
+                privilege_mode: PrivilegeMode::Privileged,
+                source: directory.join("native.hc"), peer_sources: Vec::new(), allow_degraded: false,
+                mountpoint: directory.join("mount"), tag: None, volume_type: VolumeType::Auto,
+                passphrase: Some("synthetic test password".into()), keyfile: None, readonly: false,
+            }),
+            CommandAction::Unmount(lurker_core::UnmountCommand {
+                privilege_mode: PrivilegeMode::Privileged,
+                target: directory.join("mount"), tag: None, volume_type: VolumeType::Auto,
+            }),
+        ];
+        let write_helper = |capability: serde_json::Value| {
+            let caps = serde_json::json!({"protocol_version":3,"cryptomator_fence_protocol":1,
+                "macos_native_guardian_protocol":capability});
+            fs::write(&helper, format!("#!/bin/sh\nif [ \"$1\" = capabilities ]; then printf '%s\\n' '{}'; else : > \"${{0}}.ran\"; cat >/dev/null; printf '%s\\n' '{{\"ok\":true,\"logs\":[],\"error\":null}}'; fi\n", caps)).unwrap();
+            fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
+        };
+        for capability in [serde_json::Value::Null, serde_json::json!(true), serde_json::json!("1"),
+            serde_json::json!(1.0), serde_json::json!(0), serde_json::json!(2)] {
+            write_helper(capability);
+            for command in &commands {
+                assert!(lurker_core::request_requires_macos_native_guardian(command));
+                let error = run_helper(&helper, command.clone()).unwrap_err();
+                assert!(error.contains("native macOS filesystem guardian"), "{error}");
+                assert!(!directory.join("helper.ran").exists());
+            }
+        }
+        write_helper(serde_json::json!(1));
+        for command in commands {
+            assert!(run_helper(&helper, command).unwrap().ok);
+        }
+        assert!(directory.join("helper.ran").exists());
         fs::remove_dir_all(directory).unwrap();
     }
 
@@ -690,7 +1014,7 @@ fi
             &helper,
             r#"#!/bin/sh
 if [ "$1" = capabilities ]; then
-  printf '%s\n' '{"protocol_version":3,"directory_backends":true,"folder_supervision_protocol":1,"unprivileged_veracrypt":false}'
+  printf '%s\n' '{"protocol_version":3,"directory_backends":true,"folder_supervision_protocol":1,"dragonfly_directory_protocol":1,"unprivileged_veracrypt":false,"userspace_backend_ready":false}'
 else
   cat >/dev/null
   printf '%s\n' '{"ok":true,"logs":[],"error":null}'
@@ -772,6 +1096,151 @@ fi
         fs::remove_dir_all(directory).unwrap();
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn userspace_readiness_precedes_secrets_but_does_not_block_owned_close() {
+        let _guard = HELPER_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let directory = std::env::temp_dir().join(format!(
+            "lurker-userspace-readiness-{}",
+            std::process::id()
+        ));
+        fs::create_dir(&directory).unwrap();
+        let helper = directory.join("helper");
+        fs::write(&helper, r#"#!/bin/sh
+if [ "$1" = capabilities ]; then
+  if [ "${2-}" = --userspace-readiness ]; then : > "${0}.readiness"; fi
+  printf '%s\n' '{"protocol_version":3,"unprivileged_veracrypt":true,"userspace_backend_protocol":5,"userspace_backend_ready":false,"userspace_backend_error":"Install the host filesystem driver."}'
+else
+  cat > "${0}.request"
+  printf '%s\n' '{"ok":true,"logs":[],"error":null}'
+fi
+"#).unwrap();
+        fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
+        let mount = CommandAction::Mount(lurker_core::MountCommand {
+            privilege_mode: PrivilegeMode::Unprivileged,
+            source: directory.join("vault"),
+            peer_sources: Vec::new(),
+            allow_degraded: false,
+            mountpoint: directory.join("mount"),
+            tag: None,
+            volume_type: VolumeType::Veracrypt,
+            passphrase: Some("fixture password".into()),
+            keyfile: None,
+            readonly: false,
+        });
+        assert_eq!(run_helper(&helper, mount).unwrap_err(), "Install the host filesystem driver.");
+        assert!(directory.join("helper.readiness").exists());
+        assert!(!directory.join("helper.request").exists());
+        fs::remove_file(directory.join("helper.readiness")).unwrap();
+        let close = CommandAction::Unmount(UnmountCommand {
+            privilege_mode: PrivilegeMode::Unprivileged,
+            target: directory.join("mount"),
+            tag: None,
+            volume_type: VolumeType::Veracrypt,
+        });
+        assert!(run_helper(&helper, close).unwrap().ok);
+        assert!(!directory.join("helper.readiness").exists());
+        assert!(directory.join("helper.request").exists());
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn userspace_protocol_five_helpers_accept_optional_readiness_fields() {
+        let _guard = HELPER_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let directory = std::env::temp_dir().join(format!(
+            "lurker-userspace-ready-{}",
+            std::process::id()
+        ));
+        fs::create_dir(&directory).unwrap();
+        let helper = directory.join("helper");
+        for capabilities in [
+            r#"{"protocol_version":3,"unprivileged_veracrypt":true,"userspace_backend_protocol":5,"userspace_backend_ready":true}"#,
+            r#"{"protocol_version":3,"unprivileged_veracrypt":true,"userspace_backend_protocol":5}"#,
+        ] {
+            let script = r#"#!/bin/sh
+if [ "$1" = capabilities ]; then
+  [ "${2-}" = --userspace-readiness ] || exit 64
+  printf '%s\n' '__CAPABILITIES__'
+else
+  cat > "${0}.request"
+  printf '%s\n' '{"ok":true,"logs":[],"error":null}'
+fi
+"#.replace("__CAPABILITIES__", capabilities);
+            fs::write(&helper, script).unwrap();
+            fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
+            let mount = CommandAction::Mount(lurker_core::MountCommand {
+                privilege_mode: PrivilegeMode::Unprivileged,
+                source: directory.join("vault"),
+                peer_sources: Vec::new(),
+                allow_degraded: false,
+                mountpoint: directory.join("mount"),
+                tag: None,
+                volume_type: VolumeType::Veracrypt,
+                passphrase: Some("fixture password".into()),
+                keyfile: None,
+                readonly: false,
+            });
+            assert!(run_helper(&helper, mount).unwrap().ok);
+            assert!(fs::read_to_string(directory.join("helper.request"))
+                .unwrap().contains("fixture password"));
+            fs::remove_file(directory.join("helper.request")).unwrap();
+        }
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn protocol_four_helper_can_close_but_cannot_receive_new_mount_secrets() {
+        let _guard = HELPER_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let directory = std::env::temp_dir().join(format!(
+            "lurker-userspace-legacy-close-{}",
+            std::process::id()
+        ));
+        fs::create_dir(&directory).unwrap();
+        let helper = directory.join("helper");
+        fs::write(&helper, r#"#!/bin/sh
+if [ "$1" = capabilities ]; then
+  printf '%s\n' '{"protocol_version":3,"unprivileged_veracrypt":true,"userspace_backend_protocol":4}'
+else
+  cat > "${0}.request"
+  printf '%s\n' '{"ok":true,"logs":[],"error":null}'
+fi
+"#).unwrap();
+        fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
+        let mount = CommandAction::Mount(lurker_core::MountCommand {
+            privilege_mode: PrivilegeMode::Unprivileged,
+            source: directory.join("vault"),
+            peer_sources: Vec::new(),
+            allow_degraded: false,
+            mountpoint: directory.join("mount"),
+            tag: None,
+            volume_type: VolumeType::Veracrypt,
+            passphrase: Some("must not be transmitted".into()),
+            keyfile: None,
+            readonly: false,
+        });
+        assert!(run_helper(&helper, mount).unwrap_err()
+            .contains("durable userspace backend protocol"));
+        assert!(!directory.join("helper.request").exists());
+        let close = CommandAction::Unmount(UnmountCommand {
+            privilege_mode: PrivilegeMode::Unprivileged,
+            target: directory.join("mount"),
+            tag: None,
+            volume_type: VolumeType::Veracrypt,
+        });
+        assert!(run_helper(&helper, close).unwrap().ok);
+        assert!(!fs::read_to_string(directory.join("helper.request")).unwrap()
+            .contains("must not be transmitted"));
+        fs::remove_dir_all(directory).unwrap();
+    }
+
     #[cfg(not(target_os = "macos"))]
     #[test]
     fn plain_privileged_requests_require_the_trusted_tool_contract() {
@@ -818,7 +1287,7 @@ fi
             std::env::temp_dir().join(format!("lurker-helper-credentials-{}", std::process::id()));
         fs::create_dir(&directory).unwrap();
         let helper = directory.join("helper");
-        fs::write(&helper, "#!/bin/sh\nif [ \"$1\" = capabilities ]; then printf '%s\\n' '{\"protocol_version\":2,\"unprivileged_veracrypt\":true}'; else : > \"${0}.ran\"; fi\n").unwrap();
+        fs::write(&helper, "#!/bin/sh\nif [ \"$1\" = capabilities ]; then printf '%s\\n' '{\"protocol_version\":3,\"macos_native_guardian_protocol\":1,\"unprivileged_veracrypt\":true}'; else : > \"${0}.ran\"; fi\n").unwrap();
         fs::set_permissions(&helper, fs::Permissions::from_mode(0o755)).unwrap();
         let keyfile = CommandAction::Mount(lurker_core::MountCommand {
             privilege_mode: PrivilegeMode::Privileged,

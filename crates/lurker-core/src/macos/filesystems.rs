@@ -1,4 +1,4 @@
-//! Optional filesystems over VeraCrypt's authenticated decrypted image.
+//! Optional filesystems over authenticated native Apple or VeraCrypt storage.
 //! Formatters and filesystem drivers always run as the login user.
 use super::*;
 use crate::CreateFilesystem;
@@ -9,6 +9,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::process::CommandExt;
 use std::thread;
 use std::time::{Duration, Instant};
+mod guardian;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 enum Kind {
@@ -18,13 +19,17 @@ enum Kind {
     Ntfs,
     Zfs,
     Ufs2,
+    // Deliberately unknown to legacy helpers: they must not apply their old
+    // process-disappearance/VM close policy to a guardian-owned provider.
+    NativeGuardianBtrfs,
+    NativeGuardianXfs,
 }
 impl Kind {
     fn name(self) -> &'static str {
         match self {
-            Self::Btrfs => "btrfs",
+            Self::Btrfs | Self::NativeGuardianBtrfs => "btrfs",
             Self::Ext4 => "ext4",
-            Self::Xfs => "xfs",
+            Self::Xfs | Self::NativeGuardianXfs => "xfs",
             Self::Ntfs => "ntfs",
             Self::Zfs => "zfs",
             Self::Ufs2 => "ufs2",
@@ -38,6 +43,7 @@ impl Kind {
             Self::Ntfs => "ttntfs",
             Self::Zfs => "mount_zfs",
             Self::Ufs2 => "fuse-ufs",
+            Self::NativeGuardianBtrfs | Self::NativeGuardianXfs => "lklfuse-macfuse",
         }
     }
     fn formatter(self) -> &'static str {
@@ -48,40 +54,74 @@ impl Kind {
             Self::Ntfs => "mkntfs",
             Self::Zfs => "zpool",
             Self::Ufs2 => "ufs2tool",
+            Self::NativeGuardianBtrfs | Self::NativeGuardianXfs => unreachable!("native guardian owns formatting"),
         }
+    }
+    fn native_guardian(self) -> bool {
+        matches!(self, Self::NativeGuardianBtrfs | Self::NativeGuardianXfs)
     }
 }
 fn requested(filesystem: Option<CreateFilesystem>) -> Option<Kind> {
     match filesystem {
-        Some(CreateFilesystem::Btrfs) => Some(Kind::Btrfs),
+        Some(CreateFilesystem::Btrfs) => Some(Kind::NativeGuardianBtrfs),
         Some(CreateFilesystem::Ext4) => Some(Kind::Ext4),
-        Some(CreateFilesystem::Xfs) => Some(Kind::Xfs),
+        Some(CreateFilesystem::Xfs) => Some(Kind::NativeGuardianXfs),
         Some(CreateFilesystem::Ntfs) => Some(Kind::Ntfs),
         Some(CreateFilesystem::Zfs) => Some(Kind::Zfs),
         Some(CreateFilesystem::Ufs2) => Some(Kind::Ufs2),
         _ => None,
     }
 }
+fn require_persistent_driver(kind: Kind) -> AppResult<()> {
+    if kind.native_guardian() {
+        guardian::available()?;
+    }
+    if kind == Kind::Btrfs {
+        return Err(AppError::new(
+            "macOS Btrfs requires a qualified host-native guardian driver. New sessions cannot use the legacy VM/network transport; existing owned sessions may still close.",
+        ));
+    }
+    if kind == Kind::Xfs {
+        return Err(AppError::new(
+            "The current macOS XFS driver failed normal-close persistence qualification. XFS create/mount is unavailable until a host-native driver is qualified; use another filesystem.",
+        ));
+    }
+    Ok(())
+}
+
 fn tool(name: &str) -> AppResult<PathBuf> {
     if crate::effective_uid() == 0 {
         return Err(AppError::new(
             "External macOS filesystem tools must run as the login user, never as root.",
         ));
     }
-    let executable_path =
-        std::env::current_exe().map_err(|e| AppError::io("Cannot locate filesystem tools", e))?;
-    let directory = executable_path
-        .parent()
-        .ok_or_else(|| AppError::new("Missing executable directory."))?;
-    [directory.join("macos-filesystems").join(name), directory.join("../libexec/lurker/filesystems").join(name), directory.join("../Helpers/filesystems").join(name)]
-        .into_iter().find(|path| executable(path))
-        .ok_or_else(|| AppError::new(if name == "fuse-ufs" {
-            "Private macOS filesystem tool fuse-ufs is missing. Install the qualified UFS2 build and approve the separately installed macFUSE kernel extension.".into()
-        } else if name == "ufs2tool" {
-            "Private macOS filesystem tool ufs2tool is missing. Install the patched free UFS2 formatter and its .NET runtime.".into()
-        } else {
-            format!("Private macOS filesystem tool {name} is missing. Install the qualified FUSE-T filesystem tools; no driver is run with sudo.")
-        }))
+    host_tool_candidates(name)
+        .into_iter()
+        .find(|path| executable(path))
+        .ok_or_else(|| AppError::new(format!(
+            "Host macOS filesystem tool {name} is missing. Install its native formatter/driver separately; filesystem tools are not bundled with Lurker."
+        )))
+}
+
+fn host_tool_candidates(name: &str) -> Vec<PathBuf> {
+    let mut paths = vec![Path::new("/usr/local/libexec/lurker-filesystems").join(name)];
+    if name == "mkfs.ext4" {
+        paths.extend([
+            PathBuf::from("/opt/homebrew/opt/e2fsprogs/sbin/mkfs.ext4"),
+            PathBuf::from("/usr/local/opt/e2fsprogs/sbin/mkfs.ext4"),
+        ]);
+    }
+    paths.extend(
+        [
+            "/usr/local/bin",
+            "/usr/local/sbin",
+            "/opt/homebrew/bin",
+            "/opt/homebrew/sbin",
+        ]
+        .into_iter()
+        .map(|root| Path::new(root).join(name)),
+    );
+    paths
 }
 
 fn ufs2_driver() -> AppResult<PathBuf> {
@@ -89,16 +129,18 @@ fn ufs2_driver() -> AppResult<PathBuf> {
     let output = checked(&driver, &args(&["--lurker-capabilities"]), None)?;
     let capabilities: serde_json::Value = serde_json::from_slice(&output.stdout)
         .map_err(|error| AppError::new(format!("Invalid UFS2 driver capabilities: {error}")))?;
-    if capabilities
-        .get("ufs2_write_protocol")
-        .and_then(serde_json::Value::as_u64)
-        != Some(1)
-    {
+    if !qualified_ufs2_capabilities(&capabilities) {
         return Err(AppError::new(
-            "The UFS2 driver lacks the qualified write/sync implementation. Install the matching free private filesystem tools.",
+            "The UFS2 driver lacks qualified write/sync or complete directory enumeration. Install the matching host filesystem tools.",
         ));
     }
     Ok(driver)
+}
+
+fn qualified_ufs2_capabilities(capabilities: &serde_json::Value) -> bool {
+    ["ufs2_write_protocol", "ufs2_directory_protocol"]
+        .into_iter()
+        .all(|name| capabilities.get(name).and_then(serde_json::Value::as_u64) == Some(1))
 }
 
 fn formatter(kind: Kind) -> AppResult<PathBuf> {
@@ -128,22 +170,41 @@ fn formatter(kind: Kind) -> AppResult<PathBuf> {
 }
 
 pub(super) fn create_args(c: &CreateCommand, size: u64) -> AppResult<Option<Vec<OsString>>> {
-    let Some(kind) = requested(c.filesystem).filter(|_| c.volume_type == VolumeType::Veracrypt)
+    let Some(kind) = requested(c.filesystem)
+        .filter(|_| matches!(c.volume_type, VolumeType::Veracrypt | VolumeType::Apple))
     else {
         return Ok(None);
     };
+    require_persistent_driver(kind)?;
+    if c.volume_type == VolumeType::Apple {
+        if !matches!(kind, Kind::Ext4 | Kind::Ntfs | Kind::Zfs) {
+            return Err(AppError::new(
+                "This filesystem has no qualified native Apple-image device route on macOS.",
+            ));
+        }
+        if c.keyfile.is_some() {
+            return Err(AppError::new(
+                "Apple disk images do not support keyfile authentication.",
+            ));
+        }
+    }
     if crate::effective_uid() == 0 {
         return Err(AppError::new(
             "External macOS filesystem containers must be created as the login user.",
         ));
     }
-    if kind == Kind::Ufs2 {
+    if kind.native_guardian() {
+        let minimum = if kind == Kind::NativeGuardianBtrfs { 2049 } else { 513 };
+        if size < minimum {
+            return Err(AppError::new(format!("Native {} containers require at least {minimum} MiB including encryption headers.", kind.name())));
+        }
+    } else if kind == Kind::Ufs2 {
         ufs2_driver()?;
     } else if !matches!(kind, Kind::Btrfs | Kind::Ntfs | Kind::Zfs) {
         tool(kind.driver())?;
     }
-    if kind == Kind::Btrfs {
-        vm_filesystem::available()?;
+    if kind.native_guardian() {
+        // Driver and formatters are one checked external native prerequisite.
     } else if kind == Kind::Zfs {
         zfs::available()?;
     } else {
@@ -153,6 +214,12 @@ pub(super) fn create_args(c: &CreateCommand, size: u64) -> AppResult<Option<Vec<
         return Err(AppError::new(
             "External macOS filesystem containers require at least 384 MiB.",
         ));
+    }
+    if c.volume_type == VolumeType::Apple {
+        return Ok(Some(crate::workflow::macos_apple_create_args(
+            size,
+            c.filesystem,
+        )?));
     }
     let mut arguments =
         crate::workflow::macos_veracrypt_create_args(c.cipher, size, c.keyfile.as_deref(), None)?;
@@ -167,7 +234,7 @@ fn detect(bytes: &[u8]) -> Option<Kind> {
     if bytes.get(3..11) == Some(b"NTFS    ") {
         Some(Kind::Ntfs)
     } else if bytes.starts_with(b"XFSB") {
-        Some(Kind::Xfs)
+        Some(Kind::NativeGuardianXfs)
     } else if bytes.get(1080..1082) == Some(&[0x53, 0xef])
         && bytes
             .get(1120..1124)
@@ -196,7 +263,7 @@ fn read_image_kind(image: &mut (impl Read + Seek)) -> Option<Kind> {
     let mut superblock = [0; 2048];
     image.read_exact(&mut superblock).ok()?;
     if &superblock[64..72] == b"_BHRfS_M" {
-        return Some(Kind::Btrfs);
+        return Some(Kind::NativeGuardianBtrfs);
     }
     // FreeBSD UFS2's primary superblock starts at 64 KiB. The magic is
     // 1372 bytes into it; the reader supports both filesystem byte orders.
@@ -250,6 +317,7 @@ fn cached_device_reused(attached: &[Image], device: &Path, expected_image: &Path
 struct OpenImage {
     path: PathBuf,
     device: PathBuf,
+    apple: bool,
 }
 fn open_image(
     source: &Path,
@@ -317,11 +385,305 @@ fn identified_image(source: &Path) -> AppResult<OpenImage> {
     Ok(OpenImage {
         path,
         device: device.clone(),
+        apple: false,
     })
+}
+
+fn whole_device(device: &Path) -> bool {
+    device
+        .to_str()
+        .and_then(|value| value.strip_prefix("/dev/disk"))
+        .is_some_and(|number| {
+            !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit())
+        })
+}
+
+fn identified_apple_image(source: &Path) -> AppResult<OpenImage> {
+    select_apple_image(source, images()?)
+}
+fn select_apple_image(source: &Path, images: Vec<Image>) -> AppResult<OpenImage> {
+    let mut attached = images
+        .into_iter()
+        .filter(|image| image.encrypted && same_path(&image.path, source));
+    let image = attached
+        .next()
+        .ok_or_else(|| AppError::new("Authenticated Apple image has no native attachment."))?;
+    if attached.next().is_some() || image.owner.is_some_and(|uid| uid != crate::effective_uid()) {
+        return Err(AppError::new(
+            "Apple image attachment ownership is ambiguous.",
+        ));
+    }
+    let devices: Vec<_> = image
+        .entities
+        .iter()
+        .filter(|entity| whole_device(&entity.device))
+        .collect();
+    if devices.len() != 1 {
+        return Err(AppError::new(
+            "Foreign Apple filesystem needs one identified native virtual disk.",
+        ));
+    }
+    Ok(OpenImage {
+        path: source.into(),
+        device: devices[0].device.clone(),
+        apple: true,
+    })
+}
+
+fn open_apple_image(source: &Path, pass: &[u8], readonly: bool) -> AppResult<OpenImage> {
+    let mut arguments = args(&["attach", "-nomount", "-plist", "-stdinpass", "-nobrowse"]);
+    if readonly {
+        arguments.push("-readonly".into());
+    }
+    arguments.push(source.into());
+    checked(Path::new(HDIUTIL), &arguments, Some(pass))?;
+    identified_apple_image(source)
+}
+
+pub(super) fn create_apple(
+    source: &Path,
+    size_mib: u64,
+    arguments: &[OsString],
+    pass: &[u8],
+) -> AppResult<()> {
+    let blank = source
+        .parent()
+        .ok_or_else(|| AppError::new("Missing private Apple staging directory."))?
+        .join("blank-apple.raw");
+    let file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
+        .open(&blank)
+        .map_err(|error| AppError::io("Reserve blank Apple initialization image", error))?;
+    file.set_len(
+        size_mib
+            .checked_mul(1024 * 1024)
+            .ok_or_else(|| AppError::new("Apple image size overflow."))?,
+    )
+    .and_then(|_| file.sync_all())
+    .map_err(|error| AppError::io("Size blank Apple initialization image", error))?;
+    // This file contains zeros only, never an existing plaintext filesystem.
+    // Native hdiutil creates the encrypted UDIF from its identified virtual disk.
+    let result = checked(
+        Path::new(HDIUTIL),
+        &[
+            "attach".into(),
+            "-nomount".into(),
+            "-plist".into(),
+            "-imagekey".into(),
+            "diskimage-class=CRawDiskImage".into(),
+            blank.as_os_str().into(),
+        ],
+        None,
+    )?;
+    #[derive(Deserialize)]
+    struct Attachment {
+        #[serde(rename = "system-entities")]
+        entities: Vec<Entity>,
+    }
+    let attached: Attachment = decode(&result.stdout)?;
+    let devices: Vec<_> = attached
+        .entities
+        .iter()
+        .filter(|entity| whole_device(&entity.device))
+        .collect();
+    if devices.len() != 1 {
+        return Err(AppError::new(
+            "Blank Apple image has ambiguous virtual devices; retain its private staging directory.",
+        ));
+    }
+    let device = &devices[0].device;
+    validate_native_device(&blank, device)?;
+    let mut create = arguments.to_vec();
+    create.splice(
+        1..1,
+        [OsString::from("-srcdevice"), device.as_os_str().into()],
+    );
+    let initialized = checked(Path::new(HDIUTIL), &create, Some(pass)).map(|_| ());
+    validate_native_device(&blank, device)?;
+    checked(
+        Path::new(HDIUTIL),
+        &["detach".into(), device.as_os_str().into()],
+        None,
+    )?;
+    initialized?;
+    fs::remove_file(blank)
+        .map_err(|error| AppError::io("Remove blank Apple initialization image", error))
+}
+
+fn close_apple_image(source: &Path, device: &Path) -> AppResult<()> {
+    validate_native_device(source, device)?;
+    let image = identified_apple_image(source)?;
+    checked(
+        Path::new(HDIUTIL),
+        &["detach".into(), image.device.into_os_string()],
+        None,
+    )?;
+    Ok(())
+}
+
+fn close_open_image(source: &Path, image: &OpenImage) -> AppResult<()> {
+    if image.apple {
+        close_apple_image(source, &image.device)
+    } else {
+        close_identified_crypto(source, &image.path)
+    }
+}
+
+fn close_session_crypto(session: &Session) -> AppResult<()> {
+    if session.apple {
+        close_apple_image(
+            &session.source,
+            session
+                .native_device
+                .as_ref()
+                .ok_or_else(|| AppError::new("Missing Apple device for normal close."))?,
+        )
+    } else {
+        close_identified_crypto(&session.source, &session.image)
+    }
+}
+
+fn format_apple(source: &Path, kind: Kind, pass: &[u8]) -> AppResult<()> {
+    if !matches!(kind, Kind::Ext4 | Kind::Ntfs | Kind::Zfs) {
+        return Err(AppError::new("Unqualified native Apple filesystem route."));
+    }
+    let image = open_apple_image(source, pass, false)?;
+    if kind == Kind::Zfs {
+        return format_zfs_image(source, image);
+    }
+    let registry = Registry::lock()?;
+    let target = source
+        .parent()
+        .ok_or_else(|| AppError::new("Missing Apple staging directory."))?
+        .join("filesystem-initialize");
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&target)
+        .map_err(|error| AppError::io("Reserve native filesystem initialization", error))?;
+    let (path, mut session) = reserve_session(
+        &registry,
+        source,
+        &target,
+        source,
+        kind,
+        false,
+        Some(image.device.clone()),
+        true,
+    )?;
+    validate_image(&session)?;
+    let mut arguments = if kind == Kind::Ext4 {
+        vec![
+            "-F".into(),
+            "-E".into(),
+            format!("root_owner={}:{}", crate::effective_uid(), unsafe {
+                libc::getegid()
+            })
+            .into(),
+        ]
+    } else {
+        args(&["-F", "-Q", "-s", "512"])
+    };
+    arguments.push(image.device.into_os_string());
+    let result = checked(&formatter(kind)?, &arguments, None).map(|_| ());
+    close_session(&path, &mut session)?;
+    result?;
+    fs::remove_dir(target)
+        .map_err(|error| AppError::io("Remove filesystem initialization directory", error))
+}
+
+pub(super) fn mount_apple_missing(
+    source: &Path,
+    mountpoint: &Path,
+    pass: &[u8],
+    readonly: bool,
+) -> AppResult<bool> {
+    if mount_identity(mountpoint)?.is_some() {
+        return Ok(false);
+    }
+    let registry = Registry::lock()?;
+    if registry
+        .sessions()?
+        .iter()
+        .any(|(_, session)| same_path(&session.source, source))
+    {
+        return Err(AppError::new(
+            "Apple image already owns a filesystem recovery session.",
+        ));
+    }
+    // hdiutil may retain an authenticated, unmounted attachment after its native
+    // filesystem selection failed. Close it before freshly authenticating again.
+    if let Some(image) = images()?
+        .into_iter()
+        .find(|image| same_path(&image.path, source))
+    {
+        if image
+            .entities
+            .iter()
+            .any(|entity| entity.mountpoint.is_some())
+        {
+            return Err(AppError::new(
+                "Apple image has a partially mounted filesystem; preserving its attachment.",
+            ));
+        }
+        let opened = identified_apple_image(source)?;
+        close_apple_image(source, &opened.device)?;
+    }
+    let image = open_apple_image(source, pass, readonly)?;
+    let result = (|| match opened_image_kind(&image) {
+        Some(Kind::Ext4) => start_driver(
+            &registry,
+            source,
+            mountpoint,
+            source,
+            &image.device,
+            Kind::Ext4,
+            readonly,
+            true,
+        ),
+        Some(Kind::Ntfs) => start_native_ntfs(&registry, source, mountpoint, &image, readonly),
+        Some(kind) => {
+            require_persistent_driver(kind)?;
+            Err(AppError::new(
+                "This foreign Apple filesystem has no qualified native device transport.",
+            ))
+        }
+        None => {
+            if Path::new("/usr/local/zfs/bin/zdb").exists() {
+                if let Some((device, pool)) = zfs::resolve_device(&image.device, source)? {
+                    return start_native_zfs(
+                        &registry,
+                        source,
+                        mountpoint,
+                        &OpenImage {
+                            path: source.into(),
+                            device,
+                            apple: true,
+                        },
+                        readonly,
+                        pool,
+                    );
+                }
+            }
+            Ok(false)
+        }
+    })();
+    if !matches!(result, Ok(true))
+        && !registry
+            .sessions()?
+            .iter()
+            .any(|(_, session)| same_path(&session.source, source))
+    {
+        close_open_image(source, &image)?;
+    }
+    result
 }
 
 pub(super) fn format(
     source: &Path,
+    crypto: VolumeType,
     filesystem: Option<CreateFilesystem>,
     pass: &[u8],
     keyfile: Option<&Path>,
@@ -329,8 +691,12 @@ pub(super) fn format(
     let Some(kind) = requested(filesystem) else {
         return Ok(());
     };
-    if kind == Kind::Btrfs {
-        return format_btrfs(source, pass, keyfile);
+    require_persistent_driver(kind)?;
+    if crypto == VolumeType::Apple {
+        return format_apple(source, kind, pass);
+    }
+    if kind.native_guardian() {
+        return guardian::format(source, pass, keyfile, kind);
     }
     if kind == Kind::Ufs2 {
         return format_ufs2(source, pass, keyfile);
@@ -361,6 +727,7 @@ pub(super) fn format(
         ],
         Kind::Zfs => unreachable!("ZFS uses its authenticated native device"),
         Kind::Ufs2 => unreachable!("UFS2 uses its private blank-image formatter"),
+        Kind::NativeGuardianBtrfs | Kind::NativeGuardianXfs => unreachable!("guardian owns native formatting"),
     };
     let result = checked(&formatter(kind)?, &arguments, None).map(|_| ());
     close_identified_crypto(source, image)?;
@@ -463,6 +830,8 @@ fn format_ufs2(source: &Path, pass: &[u8], keyfile: Option<&Path>) -> AppResult<
 }
 #[derive(Serialize, Deserialize)]
 struct Session {
+    #[serde(default)]
+    apple: bool,
     source: PathBuf,
     source_dev: u64,
     source_ino: u64,
@@ -485,6 +854,8 @@ struct Session {
     vm_protocol: Option<u32>,
     #[serde(default)]
     vm_closed: bool,
+    #[serde(default)]
+    guardian: Option<guardian::Lease>,
 }
 struct Registry {
     path: PathBuf,
@@ -602,7 +973,8 @@ fn save(path: &Path, session: &Session) -> AppResult<()> {
     file.sync_all()
         .map_err(|e| AppError::io("Cannot sync filesystem session", e))?;
     fs::rename(path.join("session.tmp"), path.join("session.json"))
-        .map_err(|e| AppError::io("Cannot publish filesystem session", e))
+        .and_then(|_| File::open(path)?.sync_all())
+        .map_err(|e| AppError::io("Cannot publish and sync filesystem session", e))
 }
 fn process_start(pid: u32) -> AppResult<Option<String>> {
     if pid == 0 {
@@ -635,6 +1007,24 @@ fn validate_image(session: &Session) -> AppResult<()> {
         return Err(AppError::new(
             "Container identity changed; preserving filesystem session.",
         ));
+    }
+    if session.apple {
+        if !same_path(&session.source, &session.image)
+            || !images()?
+                .iter()
+                .any(|image| image.encrypted && same_path(&image.path, &session.source))
+        {
+            return Err(AppError::new(
+                "Apple encrypted image identity changed; preserving session.",
+            ));
+        }
+        return validate_native_device(
+            &session.source,
+            session
+                .native_device
+                .as_ref()
+                .ok_or_else(|| AppError::new("Missing Apple virtual device identity."))?,
+        );
     }
     let image = fs::symlink_metadata(&session.image)
         .map_err(|e| AppError::io("Cannot inspect decrypted image", e))?;
@@ -709,6 +1099,7 @@ fn start_native_ntfs(
         Kind::Ntfs,
         readonly,
         Some(image.device.clone()),
+        image.apple,
     )?;
     // hdiutil authorizes this login user's virtual device. FSKit provides the
     // driver; no private binary or native mount command is elevated.
@@ -770,6 +1161,7 @@ pub(super) fn replace_native_ntfs(
     source: &Path,
     mountpoint: &Path,
     readonly: bool,
+    apple: bool,
 ) -> AppResult<()> {
     // Successful writable mounts already satisfy the request. Read-only
     // imports can retain Apple's native driver; only a silent RW downgrade
@@ -784,10 +1176,18 @@ pub(super) fn replace_native_ntfs(
     }) {
         return Ok(());
     }
-    let registry = Registry::lock()?;
-    let image = identified_image(source)?;
+    let image = if apple {
+        identified_apple_image(source)?
+    } else {
+        identified_image(source)?
+    };
     validate_native_device(&image.path, &image.device)?;
-    if !read_veracrypt_volumes(false)?.iter().any(|volume| {
+    let owned = if apple {
+        apple_volumes()?
+    } else {
+        read_veracrypt_volumes(false)?
+    };
+    if !owned.iter().any(|volume| {
         same_path(&volume.source, source)
             && volume
                 .mountpoint
@@ -795,9 +1195,10 @@ pub(super) fn replace_native_ntfs(
                 .is_some_and(|path| same_path(path, mountpoint))
     }) {
         return Err(AppError::new(
-            "Native NTFS mount does not belong to the authenticated VeraCrypt source.",
+            "Native NTFS mount does not belong to the authenticated source.",
         ));
     }
+    let registry = Registry::lock()?;
     checked(
         Path::new(DISKUTIL),
         &["unmount".into(), mountpoint.as_os_str().into()],
@@ -810,7 +1211,7 @@ pub(super) fn replace_native_ntfs(
             .iter()
             .any(|(_, session)| same_path(&session.source, source))
     {
-        close_identified_crypto(source, &image.path)?;
+        close_open_image(source, &image)?;
     }
     result
 }
@@ -874,6 +1275,10 @@ fn remember_zfs_mount(path: &Path, session: &mut Session) -> AppResult<()> {
 }
 
 fn format_zfs(source: &Path, pass: &[u8], keyfile: Option<&Path>) -> AppResult<()> {
+    let image = open_image(source, pass, false, keyfile, false)?;
+    format_zfs_image(source, image)
+}
+fn format_zfs_image(source: &Path, image: OpenImage) -> AppResult<()> {
     let registry = Registry::lock()?;
     let target = source
         .parent()
@@ -883,7 +1288,6 @@ fn format_zfs(source: &Path, pass: &[u8], keyfile: Option<&Path>) -> AppResult<(
         .mode(0o700)
         .create(&target)
         .map_err(|error| AppError::io("Create private ZFS initialization mount", error))?;
-    let image = open_image(source, pass, false, keyfile, false)?;
     let (path, mut session) = reserve_session(
         &registry,
         source,
@@ -892,6 +1296,7 @@ fn format_zfs(source: &Path, pass: &[u8], keyfile: Option<&Path>) -> AppResult<(
         Kind::Zfs,
         false,
         Some(image.device.clone()),
+        image.apple,
     )?;
     // Recovery ownership is durable before zpool can change the authenticated device.
     let (device, identity) = zfs::create(&image.device, &image.path)?;
@@ -903,70 +1308,6 @@ fn format_zfs(source: &Path, pass: &[u8], keyfile: Option<&Path>) -> AppResult<(
     result?;
     close_session(&path, &mut session)?;
     fs::remove_dir(&target).map_err(|error| AppError::io("Remove ZFS initialization mount", error))
-}
-
-fn format_btrfs(source: &Path, pass: &[u8], keyfile: Option<&Path>) -> AppResult<()> {
-    let registry = Registry::lock()?;
-    let target = source
-        .parent()
-        .ok_or_else(|| AppError::new("Missing Btrfs staging directory."))?
-        .join("btrfs-initialize");
-    fs::DirBuilder::new()
-        .mode(0o700)
-        .create(&target)
-        .map_err(|error| AppError::io("Create private Btrfs initialization directory", error))?;
-    let image = open_image(source, pass, false, keyfile, false)?;
-    let (path, mut session) = reserve_session(
-        &registry,
-        source,
-        &target,
-        &image.path,
-        Kind::Btrfs,
-        false,
-        Some(image.device.clone()),
-    )?;
-    vm_filesystem::format(
-        &path,
-        &image.path,
-        &image.device,
-        crate::effective_uid(),
-        unsafe { libc::getegid() },
-    )?;
-    close_session(&path, &mut session)?;
-    fs::remove_dir(&target)
-        .map_err(|error| AppError::io("Remove Btrfs initialization directory", error))
-}
-
-fn start_btrfs(
-    registry: &Registry,
-    source: &Path,
-    mountpoint: &Path,
-    image: &OpenImage,
-    readonly: bool,
-) -> AppResult<bool> {
-    vm_filesystem::available()?;
-    let (path, mut session) = reserve_session(
-        registry,
-        source,
-        mountpoint,
-        &image.path,
-        Kind::Btrfs,
-        readonly,
-        Some(image.device.clone()),
-    )?;
-    session.pid = vm_filesystem::start(&path, &image.path, &image.device, mountpoint, readonly)?;
-    session.process_start = process_start(session.pid)?.ok_or_else(|| {
-        AppError::new("Btrfs VM supervisor exited; preserving its recovery journal.")
-    })?;
-    vm_filesystem::verify_mount(&path, mountpoint, readonly)?;
-    session.mount_identity = mount_identity(mountpoint)?;
-    session.mount_dev = Some(
-        fs::metadata(mountpoint)
-            .map_err(|error| AppError::io("Inspect Btrfs host mount", error))?
-            .dev(),
-    );
-    save(&path, &session)?;
-    Ok(true)
 }
 
 fn start_native_zfs(
@@ -986,6 +1327,7 @@ fn start_native_zfs(
         Kind::Zfs,
         readonly,
         Some(image.device.clone()),
+        image.apple,
     )?;
     session.zfs_pool = Some(pool.clone());
     save(&path, &session)?;
@@ -1001,6 +1343,9 @@ fn start_native_zfs(
 }
 
 fn close_session(path: &Path, session: &mut Session) -> AppResult<()> {
+    if session.kind.native_guardian() {
+        return guardian::close(path, session);
+    }
     validate_image(session)?;
     if session.kind == Kind::Btrfs {
         if session.vm_protocol != Some(vm_filesystem::PROTOCOL) {
@@ -1052,7 +1397,7 @@ fn close_session(path: &Path, session: &mut Session) -> AppResult<()> {
         File::open(&session.image)
             .and_then(|image| image.sync_all())
             .map_err(|error| AppError::io("Sync closed Btrfs crypto image", error))?;
-        close_identified_crypto(&session.source, &session.image)?;
+        close_session_crypto(session)?;
         return fs::remove_dir_all(path)
             .map_err(|error| AppError::io("Remove closed Btrfs session", error));
     }
@@ -1084,7 +1429,7 @@ fn close_session(path: &Path, session: &mut Session) -> AppResult<()> {
         session.mount_identity = None;
         session.mount_dev = None;
         save(path, session)?;
-        close_identified_crypto(&session.source, &session.image)?;
+        close_session_crypto(session)?;
         return fs::remove_dir_all(path)
             .map_err(|error| AppError::io("Cannot remove closed ZFS session", error));
     }
@@ -1121,16 +1466,11 @@ fn close_session(path: &Path, session: &mut Session) -> AppResult<()> {
                 "Filesystem process identity changed; preserving encrypted container.",
             ));
         }
-        // The verified filesystem is already drained and unmounted. Stop only
-        // this session's exact backend; this is orderly transport cleanup.
-        // SAFETY: start identity was checked immediately before the signal.
-        if unsafe { libc::kill(session.pid as libc::pid_t, libc::SIGTERM) } != 0 {
-            return Err(AppError::io(
-                "Cannot stop filesystem transport",
-                std::io::Error::last_os_error(),
-            ));
-        }
-        let deadline = Instant::now() + Duration::from_secs(5);
+        // Disk Arbitration can acknowledge FSKit unmount before the driver's
+        // destroy callback has flushed its filesystem buffers. Let it exit
+        // normally before closing the decrypted image; SIGTERM here can lose
+        // newly written XFS directory entries.
+        let deadline = Instant::now() + Duration::from_secs(10);
         while process_start(session.pid)?.as_deref() == Some(&session.process_start)
             && Instant::now() < deadline
         {
@@ -1138,11 +1478,11 @@ fn close_session(path: &Path, session: &mut Session) -> AppResult<()> {
         }
         if process_start(session.pid)?.as_deref() == Some(&session.process_start) {
             return Err(AppError::new(
-                "Filesystem process has not stopped; preserving encrypted device.",
+                "Filesystem driver is still draining after unmount; preserving encrypted storage. Retry normal close after it exits.",
             ));
         }
     }
-    close_identified_crypto(&session.source, &session.image)?;
+    close_session_crypto(session)?;
     fs::remove_dir_all(path).map_err(|e| AppError::io("Cannot remove closed filesystem session", e))
 }
 fn reserve_session(
@@ -1153,6 +1493,7 @@ fn reserve_session(
     kind: Kind,
     readonly: bool,
     native_device: Option<PathBuf>,
+    apple: bool,
 ) -> AppResult<(PathBuf, Session)> {
     if mount_identity(mountpoint)?.is_some() {
         return Err(AppError::new(
@@ -1178,6 +1519,7 @@ fn reserve_session(
         .create(&path)
         .map_err(|e| AppError::io("Cannot reserve filesystem session", e))?;
     let session = Session {
+        apple,
         source: source.into(),
         source_dev: metadata.dev(),
         source_ino: metadata.ino(),
@@ -1188,12 +1530,16 @@ fn reserve_session(
         image_ino: fs::metadata(image)
             .map_err(|e| AppError::io("Cannot inspect decrypted image", e))?
             .ino(),
-        auxiliary_mount: mount_identity(
-            image
-                .parent()
-                .ok_or_else(|| AppError::new("Missing auxiliary mount directory."))?,
-        )?
-        .ok_or_else(|| AppError::new("Decrypted image has no auxiliary mount."))?,
+        auxiliary_mount: if apple {
+            String::new()
+        } else {
+            mount_identity(
+                image
+                    .parent()
+                    .ok_or_else(|| AppError::new("Missing auxiliary mount directory."))?,
+            )?
+            .ok_or_else(|| AppError::new("Decrypted image has no auxiliary mount."))?
+        },
         mountpoint: mountpoint.into(),
         kind,
         readonly,
@@ -1205,6 +1551,7 @@ fn reserve_session(
         zfs_pool: None,
         vm_protocol: (kind == Kind::Btrfs).then_some(vm_filesystem::PROTOCOL),
         vm_closed: false,
+        guardian: None,
     };
     // Publish recovery ownership before starting a process that can mount.
     if let Err(error) = save(&path, &session) {
@@ -1225,23 +1572,49 @@ fn start(
     else {
         return Ok(false);
     };
+    if kind.native_guardian() {
+        return guardian::start(registry, source, mountpoint, image, kind, readonly, false);
+    }
+    start_driver(
+        registry, source, mountpoint, image, image, kind, readonly, false,
+    )
+}
+fn start_driver(
+    registry: &Registry,
+    source: &Path,
+    mountpoint: &Path,
+    image: &Path,
+    backing: &Path,
+    kind: Kind,
+    readonly: bool,
+    apple: bool,
+) -> AppResult<bool> {
+    require_persistent_driver(kind)?;
     let driver = if kind == Kind::Ufs2 {
         ufs2_driver()?
     } else {
         tool(kind.driver())?
     };
-    let (path, mut session) =
-        reserve_session(registry, source, mountpoint, image, kind, readonly, None)?;
+    let (path, mut session) = reserve_session(
+        registry,
+        source,
+        mountpoint,
+        image,
+        kind,
+        readonly,
+        apple.then(|| backing.to_path_buf()),
+        apple,
+    )?;
     let mut a: Vec<OsString> = match kind {
         Kind::Btrfs => unreachable!("Btrfs uses its supervised Linux guest"),
         Kind::Ext4 => vec![
-            image.as_os_str().into(),
+            backing.as_os_str().into(),
             mountpoint.as_os_str().into(),
             "-o".into(),
             if readonly {
-                "ro,debug,backend=nfs".into()
+                "ro,debug,backend=fskit".into()
             } else {
-                "rw+,debug,backend=nfs".into()
+                "rw+,debug,backend=fskit".into()
             },
         ],
         Kind::Xfs => {
@@ -1250,15 +1623,15 @@ fn start(
                 a.push("-rw".into());
             }
             a.extend([
-                image.as_os_str().into(),
+                backing.as_os_str().into(),
                 "--".into(),
                 mountpoint.as_os_str().into(),
                 "-f".into(),
                 "-o".into(),
                 if readonly {
-                    "backend=smb,ro".into()
+                    "backend=fskit,ro".into()
                 } else {
-                    "backend=smb".into()
+                    "backend=fskit".into()
                 },
             ]);
             a
@@ -1273,9 +1646,10 @@ fn start(
             } else {
                 "rw,nodev,nosuid".into()
             },
-            image.as_os_str().into(),
+            backing.as_os_str().into(),
             mountpoint.as_os_str().into(),
         ],
+        Kind::NativeGuardianBtrfs | Kind::NativeGuardianXfs => unreachable!("guardian has a distinct lifecycle"),
     };
     let log = OpenOptions::new()
         .write(true)
@@ -1318,13 +1692,15 @@ fn start(
         if let Some(identity) = mount_identity(mountpoint)? {
             let expected_transport = match kind {
                 Kind::Btrfs => unreachable!("Btrfs has its own mount lifecycle"),
-                Kind::Xfs => " (smbfs,",
-                Kind::Ext4 => " (nfs,",
+                Kind::Xfs | Kind::Ext4 => " (fuse-t,",
                 Kind::Ntfs => unreachable!("native NTFS has its own mount lifecycle"),
                 Kind::Zfs => unreachable!("native ZFS has its own mount lifecycle"),
                 Kind::Ufs2 => " (macfuse,",
+                Kind::NativeGuardianBtrfs | Kind::NativeGuardianXfs => unreachable!("guardian has a distinct lifecycle"),
             };
-            if !identity.contains(expected_transport) {
+            if !identity.contains(expected_transport)
+                || (matches!(kind, Kind::Ext4 | Kind::Xfs) && !identity.contains(", fskit,"))
+            {
                 return Err(AppError::new(
                     "Filesystem driver published an unexpected transport; preserving session.",
                 ));
@@ -1399,16 +1775,18 @@ pub(super) fn mount_missing(
     let image = open_image(source, pass, readonly, keyfile, false)?;
     let result = (|| {
         let kind = opened_image_kind(&image);
+        if let Some(kind) = kind {
+            require_persistent_driver(kind)?;
+        }
         if kind == Some(Kind::Ntfs) {
             start_native_ntfs(&registry, source, mountpoint, &image, readonly)
-        } else if kind == Some(Kind::Btrfs) {
-            start_btrfs(&registry, source, mountpoint, &image, readonly)
         } else {
             if kind.is_none() && Path::new("/usr/local/zfs/bin/zdb").exists() {
                 if let Some((device, pool)) = zfs::resolve_device(&image.device, &image.path)? {
                     let native = OpenImage {
                         path: image.path.clone(),
                         device,
+                        apple: false,
                     };
                     return start_native_zfs(
                         &registry, source, mountpoint, &native, readonly, pool,
@@ -1446,9 +1824,17 @@ pub(super) fn unmount(target: &Path, kind: VolumeType) -> AppResult<bool> {
     if matches.is_empty() {
         return Ok(false);
     }
-    if matches.len() != 1 || !matches!(kind, VolumeType::Auto | VolumeType::Veracrypt) {
+    if matches.len() != 1
+        || kind != VolumeType::Auto
+            && kind
+                != if matches[0].1.apple {
+                    VolumeType::Apple
+                } else {
+                    VolumeType::Veracrypt
+                }
+    {
         return Err(AppError::new(
-            "Target does not identify one matching VeraCrypt filesystem session.",
+            "Target does not identify one matching encrypted filesystem session.",
         ));
     }
     let (path, session) = &mut matches[0];
@@ -1461,10 +1847,16 @@ pub(super) fn augment(volumes: &mut [Volume]) -> AppResult<()> {
     }
     let registry = Registry::lock()?;
     for (_, session) in registry.sessions()? {
-        validate_image(&session)?;
         if let Some(volume) = volumes.iter_mut().find(|volume| {
-            volume.kind == VolumeType::Veracrypt && same_path(&volume.source, &session.source)
+            volume.kind
+                == (if session.apple {
+                    VolumeType::Apple
+                } else {
+                    VolumeType::Veracrypt
+                })
+                && same_path(&volume.source, &session.source)
         }) {
+            validate_image(&session)?;
             if session.mount_identity.as_ref() == mount_identity(&session.mountpoint)?.as_ref()
                 && session.mount_identity.is_some()
             {
@@ -1480,8 +1872,120 @@ pub(super) fn augment(volumes: &mut [Volume]) -> AppResult<()> {
 mod tests {
     use super::*;
     #[test]
+    fn apple_foreign_format_requires_one_owned_encrypted_virtual_disk() {
+        let source = Path::new("/private/tmp/owned/encrypted.dmg");
+        let image = |encrypted, owner, devices: &[&str]| Image {
+            path: source.into(),
+            encrypted,
+            owner,
+            writable: true,
+            entities: devices
+                .iter()
+                .map(|device| Entity {
+                    device: device.into(),
+                    ..Entity::default()
+                })
+                .collect(),
+        };
+        let selected = select_apple_image(
+            source,
+            vec![image(
+                true,
+                Some(crate::effective_uid()),
+                &["/dev/disk42", "/dev/disk42s1"],
+            )],
+        )
+        .unwrap();
+        assert_eq!(selected.device, Path::new("/dev/disk42"));
+        assert!(selected.apple);
+        assert!(select_apple_image(source, vec![image(false, None, &["/dev/disk42"])]).is_err());
+        assert!(
+            select_apple_image(
+                source,
+                vec![image(
+                    true,
+                    Some(crate::effective_uid() + 1),
+                    &["/dev/disk42"]
+                )]
+            )
+            .is_err()
+        );
+        assert!(
+            select_apple_image(
+                source,
+                vec![image(true, None, &["/dev/disk42", "/dev/disk43"])]
+            )
+            .is_err()
+        );
+        assert!(
+            select_apple_image(
+                source,
+                vec![image(true, None, &["/dev/rdisk42", "/dev/disk42s1"])]
+            )
+            .is_err()
+        );
+        assert!(
+            select_apple_image(
+                source,
+                vec![
+                    image(true, None, &["/dev/disk42"]),
+                    image(true, None, &["/dev/disk43"])
+                ]
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn ufs2_rejects_drivers_that_truncate_directory_enumeration() {
+        assert!(!qualified_ufs2_capabilities(
+            &serde_json::json!({"ufs2_write_protocol": 1})
+        ));
+        assert!(!qualified_ufs2_capabilities(
+            &serde_json::json!({"ufs2_write_protocol": 1, "ufs2_directory_protocol": "1"})
+        ));
+        assert!(qualified_ufs2_capabilities(
+            &serde_json::json!({"ufs2_write_protocol": 1, "ufs2_directory_protocol": 1})
+        ));
+    }
+
+    #[test]
+    fn native_guardian_sessions_are_distinct_from_legacy_lifecycles() {
+        assert_eq!(requested(Some(CreateFilesystem::Xfs)), Some(Kind::NativeGuardianXfs));
+        assert_eq!(requested(Some(CreateFilesystem::Btrfs)), Some(Kind::NativeGuardianBtrfs));
+        assert!(require_persistent_driver(Kind::Xfs).is_err());
+        assert!(require_persistent_driver(Kind::Btrfs).is_err());
+        assert_eq!(serde_json::to_string(&Kind::NativeGuardianXfs).unwrap(), "\"NativeGuardianXfs\"");
+        assert_eq!(serde_json::to_string(&Kind::NativeGuardianBtrfs).unwrap(), "\"NativeGuardianBtrfs\"");
+        for kind in [Kind::Ext4, Kind::Ufs2, Kind::Ntfs, Kind::Zfs] {
+            assert!(require_persistent_driver(kind).is_ok());
+        }
+    }
+
+    #[test]
+    fn external_filesystem_tools_are_host_prerequisites() {
+        for name in ["fuse-ext2", "fuse-xfs", "mkfs.xfs", "fuse-ufs", "ufs2tool"] {
+            let paths = host_tool_candidates(name);
+            assert_eq!(
+                paths[0],
+                Path::new("/usr/local/libexec/lurker-filesystems").join(name)
+            );
+            assert!(paths.iter().all(|path| path.is_absolute()));
+            assert!(
+                paths
+                    .iter()
+                    .all(|path| !path.to_string_lossy().contains("macos-filesystems"))
+            );
+        }
+        assert!(
+            host_tool_candidates("mkfs.ext4")
+                .contains(&PathBuf::from("/opt/homebrew/opt/e2fsprogs/sbin/mkfs.ext4"))
+        );
+    }
+
+    #[test]
     fn external_magic_does_not_guess_unknown_filesystems() {
-        assert_eq!(detect(b"XFSB"), Some(Kind::Xfs));
+        assert_eq!(detect(b"XFSB"), Some(Kind::NativeGuardianXfs));
         assert_eq!(detect(b"APFS"), None);
         assert_eq!(detect(b"NTFS"), None);
         assert_eq!(detect(&[]), None);
@@ -1509,7 +2013,7 @@ mod tests {
         const OFFSET: usize = 65536 + 64;
         let mut image = vec![0; 65536 + 2048];
         image[OFFSET..OFFSET + 8].copy_from_slice(b"_BHRfS_M");
-        assert_eq!(read_image_kind(&mut Cursor::new(&image)), Some(Kind::Btrfs));
+        assert_eq!(read_image_kind(&mut Cursor::new(&image)), Some(Kind::NativeGuardianBtrfs));
         assert_eq!(
             read_image_kind(&mut Cursor::new(&image[..OFFSET + 7])),
             None

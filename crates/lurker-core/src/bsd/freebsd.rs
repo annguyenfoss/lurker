@@ -1,27 +1,30 @@
-//! FreeBSD's native file-backed GELI adapter.
-//!
-//! The shared BSD lifecycle owns staging, publication, mount identity and
-//! recovery. This module only operates on md devices returned by mdconfig;
-//! it deliberately has no physical-device, forced-detach or boot integration.
-use super::{Credential, Registry, Session, args, exec};
-use crate::{AppError, AppResult, CreateCipher, VolumeType};
+//! FreeBSD's native GELI adapter for leased vnode images and inspected GEOM providers.
+//! The shared BSD lifecycle owns publication, mount identity and recovery.
+use super::{args, exec, Credential, Registry, Session};
+use crate::{AppError, AppResult, CreateCipher, CreateFilesystem, VolumeType};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 use std::os::fd::AsRawFd;
-use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+use std::os::unix::fs::{FileTypeExt, MetadataExt, OpenOptionsExt};
 use std::path::Path;
+
+mod physical;
+pub(super) use physical::{ensure_physical_idle, physical_device};
+
+// Protocol preparation only. Writable LKL admission and lifecycle hooks remain
+// gated on the external driver's native qualification.
+#[allow(dead_code)]
+mod lkl;
+
+// Persisted native guardian custody for writable GELI file-container XFS/Btrfs.
+pub(super) mod guardian;
 
 const MDCONFIG: &str = "/sbin/mdconfig";
 const GELI: &str = "/sbin/geli";
 const NEWFS: &str = "/sbin/newfs";
 
-/// Unlike cryptsetup, GELI names the AES component key size here: AES-XTS
-/// accepts 128 or 256, not cryptsetup's combined XTS key size of 512.
-const FORMAT_ARGS: &[&str] = &[
-    "init", "-B", "none", "-e", "AES-XTS", "-l", "256", "-s", "4096",
-];
-const PASSPHRASE_ITERATIONS: &str = "600000";
+const PASSPHRASE_ITERATIONS: &str = crate::workflow::FREEBSD_GELI_PASSPHRASE_ITERATIONS;
 const BACKING_SECTORS: &[u32] = &[512, 1024, 2048, 4096, 8192, 16384, 32768, 65536];
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
@@ -71,12 +74,15 @@ pub(super) fn probe_image(path: &Path) -> AppResult<Option<u32>> {
     let metadata = file
         .metadata()
         .map_err(|e| AppError::io("Failed to inspect image metadata", e))?;
-    if !metadata.is_file() {
+    let length = if metadata.is_file() {
+        metadata.len()
+    } else if metadata.file_type().is_char_device() {
+        physical_device(path)?.bytes
+    } else {
         return Err(AppError::new(
-            "GELI image detection requires a regular file.",
+            "GELI detection requires a regular file or native physical provider.",
         ));
-    }
-    let length = metadata.len();
+    };
     let count = length.min(65536) as usize;
     let mut tail = vec![0; count];
     file.seek(SeekFrom::Start(length - count as u64))
@@ -205,6 +211,15 @@ pub(super) fn detach_file(device: &str) -> AppResult<()> {
 /// Match the kernel's backing vnode identity, not GEOM's printed filename:
 /// libgeom's XML conversion can corrupt Unicode/spaces in that display field.
 pub(super) fn verify_backing(device: &str, path: &Path) -> AppResult<()> {
+    if md_unit(device).is_err() {
+        let info = physical_device(path)?;
+        if info.source == path && Path::new(device) == path {
+            return Ok(());
+        }
+        return Err(AppError::new(
+            "The FreeBSD physical backing does not match its canonical source.",
+        ));
+    }
     md_unit(device)?;
     let metadata = fs::metadata(path)
         .map_err(|e| AppError::io("Failed to inspect the recorded md backing file", e))?;
@@ -304,10 +319,10 @@ pub(super) fn verify_mapping(mapped: &str, backing: &str) -> AppResult<()> {
 }
 
 fn mapping_unit<'a>(mapped: &str, backing: &'a str) -> AppResult<&'a str> {
-    let unit = md_unit(backing)?;
+    let unit = provider_unit(backing)?;
     if mapped != format!("/dev/{unit}.eli") {
         return Err(AppError::new(
-            "The GELI provider does not match the recorded md device.",
+            "The GELI provider does not match the recorded backing device.",
         ));
     }
     Ok(unit)
@@ -352,7 +367,14 @@ pub(super) fn reconcile_detach(registry: &Registry, session: &mut Session) -> Ap
     match intent {
         DetachIntent::Geli => {
             let mapped = session.mapped.as_deref().ok_or_else(conflict)?;
-            verify_backing(backing, &session.source)?;
+            if let Some(proof) = &session.physical {
+                proof.verify(&session.source)?;
+                if Path::new(backing) != session.source {
+                    return Err(conflict());
+                }
+            } else {
+                verify_backing(backing, &session.source)?;
+            }
             if !mapping_is_absent(mapped, backing)? {
                 return Ok(());
             }
@@ -365,7 +387,7 @@ pub(super) fn reconcile_detach(registry: &Registry, session: &mut Session) -> Ap
             session.mapped = None;
         }
         DetachIntent::Md => {
-            if session.mapped.is_some() {
+            if session.physical.is_some() || session.mapped.is_some() {
                 return Err(conflict());
             }
             if backing_identity(backing)?.is_some() {
@@ -393,13 +415,22 @@ fn mapping_matches(listing: &str, unit: &str) -> bool {
 }
 
 pub(super) fn format(device: &str, cipher: CreateCipher, credential: &Credential) -> AppResult<()> {
-    md_unit(device)?;
+    format_with_filesystem(device, cipher, credential, None)
+}
+
+pub(super) fn format_with_filesystem(
+    device: &str,
+    cipher: CreateCipher,
+    credential: &Credential,
+    filesystem: Option<CreateFilesystem>,
+) -> AppResult<()> {
+    provider_unit(device)?;
     if cipher != CreateCipher::Aes {
         return Err(AppError::new(
             "FreeBSD GELI uses the AES-XTS profile; Serpent and Twofish are unavailable.",
         ));
     }
-    let mut argv = args(FORMAT_ARGS);
+    let mut argv = crate::workflow::freebsd_geli_format_args(filesystem);
     let input = match credential {
         Credential::Password(password) => {
             argv.extend(args(&["-i", PASSPHRASE_ITERATIONS, "-J", "-"]));
@@ -417,7 +448,7 @@ pub(super) fn format(device: &str, cipher: CreateCipher, credential: &Credential
 }
 
 pub(super) fn unlock(device: &str, readonly: bool, credential: &Credential) -> AppResult<String> {
-    md_unit(device)?;
+    provider_unit(device)?;
     let mut argv = args(&["attach"]);
     if readonly {
         argv.push("-r".into());
@@ -441,8 +472,8 @@ pub(super) fn unlock(device: &str, readonly: bool, credential: &Credential) -> A
 pub(super) fn close(device: &str) -> AppResult<()> {
     let backing = device
         .strip_suffix(".eli")
-        .ok_or_else(|| AppError::new("Expected a GELI md provider."))?;
-    md_unit(backing)?;
+        .ok_or_else(|| AppError::new("Expected a native GELI provider."))?;
+    provider_unit(backing)?;
     exec(GELI, &args(&["detach", backing]), None)?;
     Ok(())
 }
@@ -450,10 +481,25 @@ pub(super) fn close(device: &str) -> AppResult<()> {
 pub(super) fn make_filesystem(device: &str) -> AppResult<()> {
     let backing = device
         .strip_suffix(".eli")
-        .ok_or_else(|| AppError::new("Expected a GELI md provider."))?;
-    md_unit(backing)?;
+        .ok_or_else(|| AppError::new("Expected a native GELI provider."))?;
+    provider_unit(backing)?;
     exec(NEWFS, &args(&["-U", device]), None)?;
     Ok(())
+}
+
+fn provider_unit(value: &str) -> AppResult<&str> {
+    if let Ok(unit) = md_unit(value) {
+        return Ok(unit);
+    }
+    let inspected = physical_device(Path::new(value))?;
+    if inspected.source != Path::new(value) {
+        return Err(AppError::new(
+            "Physical GELI operations require the canonical provider.",
+        ));
+    }
+    value
+        .strip_prefix("/dev/")
+        .ok_or_else(|| AppError::new("Expected a native GEOM provider."))
 }
 
 fn md_unit(value: &str) -> AppResult<&str> {
@@ -482,7 +528,7 @@ mod tests {
     #[test]
     #[ignore = "requires root and real disposable FreeBSD GELI and md attachments"]
     fn cleanup_reconciles_completed_native_detaches_with_saved_intent() {
-        use super::super::{Identity, cleanup, require_root, unique_id};
+        use super::super::{cleanup, require_root, unique_id, Identity};
         use std::os::unix::fs::DirBuilderExt;
 
         require_root().unwrap();
@@ -512,7 +558,9 @@ mod tests {
             create_target: None,
             peer_sources: Vec::new(),
             backing: Some(backing.clone()),
+            physical: None,
             freebsd_detach: Some(DetachIntent::Geli),
+            freebsd_guardian: None,
             mapped: Some(mapped.clone()),
             mounted: None,
             intended_mountpoint: None,
@@ -740,6 +788,9 @@ pub(super) fn make_selected_filesystem(
 }
 pub(super) fn mount_filesystem(mapped: &str, target: &Path, readonly: bool) -> AppResult<()> {
     filesystems::mount(mapped, target, readonly)
+}
+pub(super) fn filesystem_is_readonly(mapped: &str) -> AppResult<bool> {
+    filesystems::reader_only(mapped)
 }
 pub(super) fn matches_filesystem_mount(mapped: &str, mounted: &super::Mounted) -> bool {
     filesystems::matches_mount(mapped, mounted)

@@ -17,6 +17,23 @@ def command(args, **kw):
     return completed
 
 
+def ntfs_mount_driver():
+    if any(line.split()[-1:] == ['ntfs3'] for line in Path('/proc/filesystems').read_text().splitlines()):
+        return 'ntfs3'
+    modinfo = shutil.which('modinfo')
+    if modinfo and subprocess.run([modinfo, 'ntfs3'], stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL).returncode == 0:
+        return 'ntfs3'
+    if modinfo:
+        description = subprocess.run([modinfo, '-F', 'description', 'ntfs'],
+                                     capture_output=True, text=True)
+        if description.returncode == 0 and any(
+                line.strip() == 'NTFS read-write filesystem driver'
+                for line in description.stdout.splitlines()):
+            return 'ntfs'
+    return 'ntfs-3g'
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--binary', type=Path, required=True)
@@ -27,16 +44,24 @@ def main():
     p.add_argument('--directory-filesystems', default='btrfs,ext4,xfs,ntfs,exfat,fat32')
     p.add_argument('--backends', type=Path, required=True)
     p.add_argument('--userspace-backends', type=Path)
+    p.add_argument('--payload-dir', type=Path,
+                   help='Downloaded common payload directory for the native qualification round')
     p.add_argument('--skip-block', action='store_true')
     p.add_argument('--only-userspace', action='store_true')
+    p.add_argument('--skip-userspace', action='store_true',
+                   help='Run host-native filesystem routes without the LKL compatibility route')
     a = p.parse_args()
+    if a.only_userspace and a.skip_userspace:
+        p.error('--only-userspace and --skip-userspace are mutually exclusive')
     if os.geteuid() == 0:
         p.error('Run the coordinator as the login user; only block cases use sudo')
     a.root.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.environ['PATH'] = '/usr/local/sbin:/usr/sbin:/sbin:' + os.environ.get('PATH', '')
     os.environ['LURKER_BACKEND_DIR'] = str(a.backends)
     os.environ['LURKER_USERSPACE_DIR'] = str(a.userspace_backends or a.backends)
-    result = {'commit': a.commit, 'started': time.time(), 'pid': os.getpid(), 'cases': [], 'status': 'running'}
+    ntfs_driver = ntfs_mount_driver()
+    result = {'commit': a.commit, 'started': time.time(), 'pid': os.getpid(), 'cases': [], 'status': 'running',
+              'ntfs_driver': ntfs_driver}
     receipt = a.root / 'matrix.json'
 
     def save():
@@ -50,6 +75,8 @@ def main():
             '--root', str(root or a.root), '--size-gb', '0.5' if fs in {'xfs', 'hammer2'} else '0.25', '--timeout', '90']
         if directory:
             args.extend(['--mount-root', str(a.root)])
+        if a.payload_dir:
+            args.extend(['--payload-dir', str(a.payload_dir)])
         if backend == 'veracrypt' and not privileged:
             args.append('--unprivileged')
         started = time.time()
@@ -66,11 +93,11 @@ def main():
                     command(([shutil.which('sudo'), '-n'] if privileged else []) + ['rm', '--', source])
                     row['passed_ciphertext_removed'] = True
             elif not native.get('mount_remaining') and native.get('status') != 'passed' and not directory:
-                retained = Path.home() / '.cache/lurker/filesystem-round-retained'
-                retained.mkdir(parents=True, exist_ok=True)
-                destination = retained / path.parent.name
-                command(([shutil.which('sudo'), '-n'] if privileged else []) + ['mv', '--', path.parent, destination])
-                row['retained_fixture'] = str(destination)
+                # A failed FUSE mount can leave its mapper/loop open even when
+                # no mount was published. Moving the backing file would make
+                # its active identity stale and obstruct normal cleanup.
+                row['retained_fixture'] = str(path.parent)
+                row['failed_fixture_preserved_in_place'] = True
         except Exception as error:
             row.update(error=str(error), stdout=proc.stdout[-2000:], stderr=proc.stderr[-2000:])
         result['cases'].append(row)
@@ -82,7 +109,7 @@ def main():
             if not a.only_userspace:
                 for backend in ('luks', 'luks1', 'veracrypt'):
                     run_case(backend, fs, True)
-            if fs in {'btrfs', 'ext4', 'xfs', 'ntfs', 'exfat', 'fat32'}:
+            if not a.skip_userspace and fs in {'btrfs', 'ext4', 'xfs', 'ntfs', 'exfat', 'fat32'}:
                 run_case('veracrypt', fs)
     # Directory formats have their own layout. The label below names their
     # disposable backing filesystem, never an alternate inner format.
@@ -115,8 +142,10 @@ def main():
                     options += [f'uid={os.getuid()}', f'gid={os.getgid()}', 'umask=0077']
                 if fs == 'apfs': options.append('readwrite')
                 args = ['sudo', '-n', 'mount', '-o', ','.join(options)]
-                if fs == 'ntfs': args += ['-t','ntfs-3g']
-                if fs == 'apfs': args += ['-i','-t','apfs']
+                if fs == 'ntfs':
+                    if ntfs_driver != 'ntfs-3g': args.append('-i')
+                    args += ['-t',ntfs_driver]
+                if fs in {'apfs', 'hammer2'}: args += ['-i', '-t', fs]
                 command([*args, image, mount])
             deadline = time.monotonic() + 5
             while not os.path.ismount(mount) and time.monotonic() < deadline:
@@ -140,6 +169,7 @@ def main():
                     last['evidence'] = str(evidence)
                     save()
         except Exception as error:
+            preserve = True
             result['cases'].append({'filesystem':fs,'route':'directory-backing-setup','status':'failed','error':str(error)})
             save()
         finally:

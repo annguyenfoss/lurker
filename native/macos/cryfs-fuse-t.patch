@@ -58,3 +58,23 @@ index e05def0..acd3f57 100644
    target_link_libraries(${PROJECT_NAME} PUBLIC PkgConfig::Fuse)
  endif()
  
+diff --git a/src/fspp/fuse/Fuse.cpp b/src/fspp/fuse/Fuse.cpp
+--- a/src/fspp/fuse/Fuse.cpp
++++ b/src/fspp/fuse/Fuse.cpp
+@@ -812,6 +812,16 @@ int Fuse::chmod(const bf::path &path, ::mode_t mode) {
+ #endif
+   try {
+     ASSERT(is_valid_fspp_path(path), "has to be an absolute path");
++#ifdef __APPLE__
++    // FUSE-T FSKit supplies chmod's permission bits without S_IFMT. CryFS's
++    // internal mode includes the existing type; never let chmod change it.
++    // Resolve through the encrypted filesystem, not the ciphertext backing.
++    struct stat current = {};
++    _fs->lstat(path, &current);
++    if (!(mode & S_IFMT)) {
++      mode = (mode & ~S_IFMT) | (current.st_mode & S_IFMT);
++    }
++#endif
+     _fs->chmod(path, mode);
+ #ifdef FSPP_LOG
+     LOG(DEBUG, "chmod({}, {}): success", path, mode);

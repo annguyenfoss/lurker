@@ -13,25 +13,61 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 PINS = {
     "gocryptfs": ("https://github.com/rfjakob/gocryptfs.git", "756cd453d7afe69fd2a00a7592fd2d9869a6f756", "v2.7.0"),
     "cryfs": ("https://github.com/cryfs/cryfs.git", "5d0cc36785d93e12250696a3ffc928042f2e8d61", "1.0.3"),
 }
-PATCHES = {"cryfs": ["native/folder/cryfs/fsyncdir.patch"]}
+# FreeBSD CryFS uses the verified upstream tree without source patches.
+# Keep other platforms' existing inputs explicit; their native ports have
+# separate qualification and must not inherit FreeBSD's source policy.
+PATCHES = {"cryfs": []}
 PLATFORM_PATCHES = {
-    "Linux": {"cryfs": ["native/folder/cryfs/linux-localstate.patch"]},
-    "Darwin": {"cryfs": ["native/macos/cryfs-fuse-t.patch"]},
+    "Linux": {"cryfs": ["native/folder/cryfs/fsyncdir.patch",
+                        "native/folder/cryfs/linux-localstate.patch",
+                        "native/folder/cryfs/linux-exclusive-publication.patch"]},
+    "Darwin": {"cryfs": ["native/folder/cryfs/fsyncdir.patch",
+                         "native/macos/cryfs-fuse-t.patch",
+                         "native/folder/cryfs/macos-exclusive-publication.patch"]},
     "FreeBSD": {"gocryptfs": ["native/folder/gocryptfs/freebsd-futimes.patch"]},
+    "DragonFly": {"gocryptfs": ["native/folder/gocryptfs/dragonfly/gocryptfs.patch"],
+                  "cryfs": ["native/folder/cryfs/fsyncdir.patch",
+                             "native/folder/cryfs/dragonfly-platform.patch",
+                             "native/folder/cryfs/dragonfly-exclusive-create.patch"]},
+    "NetBSD": {"cryfs": ["native/folder/cryfs/fsyncdir.patch",
+                         "native/folder/cryfs/netbsd-platform.patch"]},
+    "OpenBSD": {"cryfs": ["native/folder/cryfs/fsyncdir.patch",
+                          "native/folder/cryfs/openbsd-platform.patch"]},
 }
 DARWIN_GO_FUSE = ("https://github.com/hanwen/go-fuse.git", "2d50fff207d78c197869fa492eff3a79bc1d8408")
 DARWIN_GO_FUSE_PATCH = "native/macos/gocryptfs-fuse-t.patch"
+DRAGONFLY_GO_FUSE_VERSION = "v2.12.1-0.20261018182834-2d50fff207d7"
+DRAGONFLY_GO_FUSE_PATCH = "native/folder/gocryptfs/dragonfly/go-fuse.patch"
+FREEBSD_LICENSE_ROOT = Path("/usr/local/share/licenses")
+NETBSD_NOTICE_INPUTS = {
+    "boost-license": ("https://raw.githubusercontent.com/NetBSD/pkgsrc/trunk/licenses/boost-license",
+                      "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"),
+    "spdlog-1.17.0": ("https://raw.githubusercontent.com/gabime/spdlog/v1.17.0/LICENSE",
+                      "d678c20826e1392578508e1c78649a1e3c31bda05ef4388d967dbd654461b140"),
+    "fmtlib-12.2.0": ("https://raw.githubusercontent.com/fmtlib/fmt/12.2.0/LICENSE",
+                      "a65fcc5a1095fc33cc37e4fff69366e49d7e92f613558a2b95ed1b70e33758b4"),
+}
+OPENBSD_NOTICE_INPUTS = {
+    "boost-license": ("https://raw.githubusercontent.com/boostorg/boost/boost-1.91.0/LICENSE_1_0.txt",
+                      "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"),
+    "spdlog-1.17.0": NETBSD_NOTICE_INPUTS["spdlog-1.17.0"],
+    "fmt-11.2.0": ("https://raw.githubusercontent.com/fmtlib/fmt/11.2.0/LICENSE",
+                   "07580f2a3b35709ce703d523f447b242f6dfec7582a8c0df102c7fa2849375f8"),
+}
+
 
 
 def selected_patches(name: str, system: str | None = None) -> list[str]:
@@ -215,6 +251,50 @@ def darwin_go_fuse(src: Path, workspace: Path, log, env) -> tuple[list[str], dic
     return flags, {DARWIN_GO_FUSE_PATCH: sha256(patch)}
 
 
+def dragonfly_go_fuse(src: Path, workspace: Path, log, env) -> tuple[list[str], dict[str, str], dict]:
+    """Patch a private copy of the engine's checksum-verified Go-FUSE module."""
+    module = "github.com/hanwen/go-fuse/v2"
+    info = json.loads(capture(["go", "mod", "download", "-json",
+                               module + "@" + DRAGONFLY_GO_FUSE_VERSION], src, env))
+    expected = f"{module} {DRAGONFLY_GO_FUSE_VERSION} {info.get('Sum', '')}"
+    if (info.get("Path") != module or info.get("Version") != DRAGONFLY_GO_FUSE_VERSION
+            or not info.get("Sum") or expected not in (src / "go.sum").read_text().splitlines()):
+        raise RuntimeError("DragonFly Go-FUSE identity differs from the pinned engine checksum")
+    # Verify before replacing the module; a local replace is outside Go's module
+    # checksum verification. Never patch or chmod the shared module cache.
+    run(["go", "mod", "verify"], src, log, env)
+    fuse = workspace / "go-fuse"
+    shutil.copytree(Path(info["Dir"]), fuse)
+    for path in [fuse, *fuse.rglob("*")]:
+        path.chmod(path.stat().st_mode | 0o200)
+    snapshot = workspace / "go-fuse.patch"
+    snapshot.write_bytes((ROOT / DRAGONFLY_GO_FUSE_PATCH).read_bytes())
+    run(["patch", "--batch", "--fuzz=0", "-p1", "-i", str(snapshot)], fuse, log)
+    for suffix in ("mod", "sum"):
+        shutil.copyfile(src / f"go.{suffix}", workspace / f"dragonfly.{suffix}")
+    flags = ["-modfile=" + str(workspace / "dragonfly.mod")]
+    # Go retains replacement paths in binary build metadata even with -trimpath.
+    # The caller supplies this temporary source-relative alias for stable bytes.
+    run(["go", "mod", "edit", *flags, "-replace", f"{module}=./.lurker-dragonfly-go-fuse"], src, log, env)
+    return flags, {DRAGONFLY_GO_FUSE_PATCH: sha256(snapshot)}, {
+        "path": module, "version": info["Version"], "sum": info["Sum"],
+        "go_mod_sum": info.get("GoModSum"),
+    }
+
+
+def build_dragonfly_folder_tool(output: Path, src: Path, log, env) -> dict:
+    source = ROOT / "native/folder/gocryptfs/dragonfly/native.c"
+    binary = output / "lurker-dragonfly-native"
+    run(["cc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror",
+         str(source), "-o", str(binary)], src, log, env)
+    run([str(binary), "--version"], src, log, env)
+    return {"name": binary.name, "sha256": sha256(binary),
+            "source": str(source.relative_to(ROOT)), "source_sha256": sha256(source),
+            "compiler": capture(["cc", "--version"], src).splitlines()[0],
+            "headers": {name: sha256(Path(name)) for name in
+                        ["/usr/include/vfs/fuse/fuse_mount.h", "/usr/include/sys/user.h"]}}
+
+
 def stage_macos_cryfs(binary: Path, output: Path) -> dict:
     """Keep compiler libraries private and use the installed FUSE-T runtime."""
     from macos_backend import FOLDER_FUSE_MOUNT, fuse_runtime_info, sha256 as native_digest, stage_macho
@@ -277,6 +357,273 @@ def conan_boost_include(conan: list[str], options: list[str], src: Path,
     return include, f"/usr/src/boost-{version}/include"
 
 
+def freebsd_runtime_packages(binary: Path, src: Path, licenses: Path,
+                             system: str = "FreeBSD", static_libraries=()) -> tuple[str, list[dict]]:
+    """Retain the actual official-package closure and its notices, not Conan identities."""
+    linked = capture(["ldd", str(binary)], src)
+    if "not found" in linked:
+        raise RuntimeError(system + " CryFS has unresolved native runtime libraries")
+    packages = {}
+    libraries = list(static_libraries)
+    for line in linked.splitlines():
+        fields = line.split()
+        if len(fields) < 3 or fields[1] != "=>" or not fields[2].startswith("/usr/local/"):
+            continue
+        libraries.append(fields[2])
+    for library in libraries:
+        owner = capture(["pkg", "which", "-q", library], src)
+        if owner in packages:
+            packages[owner]["libraries"].append(library)
+            continue
+        name, version, origin = capture(["pkg", "query", "%n %v %o", owner], src).split()
+        license_names = capture(["pkg", "query", "%L", owner], src).splitlines()
+        notice = FREEBSD_LICENSE_ROOT / owner
+        if not notice.is_dir() or not any(p.is_file() for p in notice.rglob("*")):
+            raise RuntimeError(system + " runtime package license missing: " + owner)
+        shutil.copytree(notice, licenses / owner, dirs_exist_ok=True)
+        packages[owner] = {"name": name, "version": version, "origin": origin,
+                           "licenses": license_names, "libraries": [library]}
+    if not packages:
+        raise RuntimeError(system + " CryFS runtime package closure is empty")
+    return linked, [packages[key] for key in sorted(packages)]
+
+
+def build_freebsd_cryfs(src: Path, jobs: int, log, env,
+                       system: str = "FreeBSD") -> tuple[Path, dict]:
+    """Use FreeBSD/DragonFly native build packages and FUSE ABI 2."""
+    for tool in ("cmake", "ninja", "c++", "pkg-config", "pkg", "ldd"):
+        if not shutil.which(tool):
+            raise RuntimeError("Missing " + system + " CryFS build prerequisite: " + tool)
+    run(["pkg-config", "--exists", "fuse"], src, log, env)
+    build = src / "build" / system
+    configure = ["-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=OFF",
+                 "-DCRYFS_UPDATE_CHECKS=OFF", "-DDISABLE_OPENMP=ON", "-DCMAKE_SKIP_RPATH=TRUE",
+                 "-DCMAKE_CXX_FLAGS=-DBOOST_STACKTRACE_GNU_SOURCE_NOT_REQUIRED"]
+    static_libraries = {}
+    if system == "DragonFly":
+        # Native Boost DSOs contain RPATH '.'. Use FindBoost's documented cache
+        # overrides; upstream Dependencies.cmake hardcodes USE_STATIC_LIBS OFF.
+        for component in ("atomic", "chrono", "filesystem", "program_options", "thread"):
+            archive = Path("/usr/local/lib") / ("libboost_" + component + ".a")
+            if not archive.is_file():
+                raise RuntimeError("Missing DragonFly static Boost archive: " + str(archive))
+            static_libraries[str(archive)] = sha256(archive)
+            configure += [f"-DBoost_{component.upper()}_LIBRARY_{mode}={archive}"
+                          for mode in ("RELEASE", "DEBUG")]
+    run(["cmake", "-S", str(src), "-B", str(build), *configure], src, log, env)
+    run(["cmake", "--build", str(build), "--parallel", str(jobs)], src, log, env)
+    return build / "src/cryfs-cli/cryfs", {
+        "native_build": {"provider": system + " packages", "configure": configure,
+                         "static_libraries": static_libraries,
+                         "compiler": capture(["c++", "--version"], src).splitlines()[0],
+                         "fuse_abi": capture(["pkg-config", "--modversion", "fuse"], src),
+                         "packages": capture(["pkg", "query", "%n %v %o", "cmake-core", "ninja",
+                                              "boost-libs", "range-v3", "spdlog", "fusefs-libs", "curl"], src).splitlines()},
+    }
+
+
+
+def netbsd_refuse_environment(build: Path, env: dict, include=Path("/usr/include")) -> tuple[dict, dict]:
+    """Select the actual base API29 headers before pkgsrc SYSTEM includes."""
+    headers = [include / name for name in ("fuse.h", "fuse_opt.h")]
+    if any(not header.is_file() for header in headers):
+        raise RuntimeError("NetBSD base ReFUSE development headers are missing")
+    overlay, pkgconfig = build / "refuse-include", build / "refuse-pkgconfig"
+    overlay.mkdir(parents=True, exist_ok=True)
+    pkgconfig.mkdir(parents=True, exist_ok=True)
+    for header in headers:
+        (overlay / header.name).write_text('#include "' + str(header) + '"\n')
+    contents = ("prefix=/usr\nlibdir=${prefix}/lib\nincludedir=${prefix}/include\n"
+                "Name: NetBSD base ReFUSE\nDescription: Native ReFUSE high-level API29\n"
+                "Version: 2.9\nLibs: -L${libdir} -lrefuse -lpuffs -lutil\n"
+                "Cflags: " + shlex.quote("-Wp,-I," + str(overlay)) + "\n")
+    (pkgconfig / "fuse.pc").write_text(contents)
+    native_env = env.copy()
+    native_env["PKG_CONFIG_PATH"] = ":".join(filter(None, [str(pkgconfig), "/usr/pkg/lib/pkgconfig", env.get("PKG_CONFIG_PATH")]))
+    native_env["LDFLAGS"] = (env.get("LDFLAGS", "") + " -L/usr/pkg/lib -Wl,-rpath,/usr/pkg/lib").strip()
+    return native_env, {"headers": {str(path): sha256(path) for path in headers},
+                        "pkg_config_sha256": sha256(pkgconfig / "fuse.pc"),
+                        "preprocessor_include": "-Wp,-I," + str(overlay)}
+
+
+def netbsd_refuse_symbols(text: str) -> None:
+    symbols = {line.split()[-1].split("@", 1)[0] for line in text.splitlines() if line.split()}
+    if "__fuse_main" not in symbols or any("fuse_main_real" in name for name in symbols):
+        raise RuntimeError("CryFS must use the NetBSD base ReFUSE API29 entry point, not pkgsrc compatibility FUSE")
+
+
+def build_netbsd_cryfs(src: Path, jobs: int, log, env) -> tuple[Path, dict]:
+    for tool in ("cmake", "ninja", "c++", "pkg-config", "pkg_info", "ldd", "nm"):
+        if not shutil.which(tool):
+            raise RuntimeError("Missing NetBSD CryFS build prerequisite: " + tool)
+    build = src / "build/NetBSD"
+    native_env, refuse = netbsd_refuse_environment(build, env)
+    configure = ["-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=OFF",
+                 "-DCRYFS_UPDATE_CHECKS=OFF", "-DDISABLE_OPENMP=ON", "-DCMAKE_SKIP_RPATH=TRUE",
+                 "-DCMAKE_CXX_FLAGS=-DBOOST_STACKTRACE_GNU_SOURCE_NOT_REQUIRED",
+                 "-DCMAKE_PREFIX_PATH=/usr/pkg", "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"]
+    run(["cmake", "-S", str(src), "-B", str(build), *configure], src, log, native_env)
+    run(["cmake", "--build", str(build), "--parallel", str(jobs)], src, log, native_env)
+    binary = build / "src/cryfs-cli/cryfs"
+    symbols = capture(["nm", "-u", str(binary)], src)
+    netbsd_refuse_symbols(symbols)
+    return binary, {"native_build": {
+        "provider": "NetBSD packages and base ReFUSE", "configure": configure,
+        "compiler": capture(["c++", "--version"], src).splitlines()[0],
+        "fuse_provider": "NetBSD base ReFUSE", "fuse_api": 29,
+        "fuse_entrypoint": "__fuse_main", "refuse": refuse,
+        "link_flags": native_env["LDFLAGS"],
+    }}
+
+
+def pinned_native_notice(name: str, inputs: dict, cache: Path, destination: Path) -> dict:
+    url, expected = inputs[name]
+    cache.mkdir(parents=True, exist_ok=True)
+    path = cache / (expected + ".txt")
+    if not path.exists():
+        with urllib.request.urlopen(url, timeout=60) as response:
+            data = response.read(1024 * 1024 + 1)
+        if len(data) > 1024 * 1024 or hashlib.sha256(data).hexdigest() != expected:
+            raise RuntimeError("Native package notice checksum differs: " + name)
+        path.write_bytes(data)
+    if path.is_symlink() or sha256(path) != expected:
+        raise RuntimeError("Native package notice cache differs: " + name)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    copy_notice(path, destination)
+    return {"source": url, "sha256": expected, "notice": str(destination.name)}
+
+
+def pinned_netbsd_notice(name: str, cache: Path, destination: Path) -> dict:
+    return pinned_native_notice(name, NETBSD_NOTICE_INPUTS, cache, destination)
+
+
+def build_openbsd_cryfs(src: Path, jobs: int, log, env) -> tuple[Path, dict]:
+    for tool in ("cmake", "ninja", "c++", "pkg-config", "pkg_info", "ldd", "readelf"):
+        if not shutil.which(tool):
+            raise RuntimeError("Missing OpenBSD CryFS build prerequisite: " + tool)
+    run(["pkg-config", "--exists", "fuse"], src, log, env)
+    abi = capture(["pkg-config", "--modversion", "fuse"], src)
+    if not abi.startswith("2."):
+        raise RuntimeError("OpenBSD CryFS requires the native base FUSE2 ABI")
+    build = src / "build/OpenBSD"
+    configure = ["-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=OFF",
+                 "-DCRYFS_UPDATE_CHECKS=OFF", "-DDISABLE_OPENMP=ON", "-DCMAKE_SKIP_RPATH=TRUE",
+                 "-DCMAKE_CXX_FLAGS=-DBOOST_STACKTRACE_GNU_SOURCE_NOT_REQUIRED",
+                 "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"]
+    run(["cmake", "-S", str(src), "-B", str(build), *configure], src, log, env)
+    run(["cmake", "--build", str(build), "--target", "src/cryfs-cli/cryfs",
+         "--parallel", str(jobs)], src, log, env)
+    return build / "src/cryfs-cli/cryfs", {"native_build": {
+        "provider": "OpenBSD packages and base FUSE", "configure": configure,
+        "compiler": capture(["c++", "--version"], src).splitlines()[0],
+        "fuse_provider": "OpenBSD base FUSE", "fuse_abi": abi, "privilege": "root",
+    }, "runtime": {"privilege": "root", "source_kind": "directory", "native_unveil_protocol": 1}}
+
+
+def openbsd_runtime_packages(binary: Path, src: Path, licenses: Path,
+                             include=Path("/usr/include/fuse")) -> tuple[str, list[dict], dict]:
+    linked = capture(["ldd", str(binary)], src)
+    libraries = []
+    fuse = []
+    for line in linked.splitlines():
+        fields = line.split()
+        if len(fields) >= 7 and fields[2] == "rlib":
+            path = fields[-1]
+            if path.startswith("/usr/local/"):
+                libraries.append(path)
+            if path.startswith("/usr/lib/libfuse.so."):
+                fuse.append(Path(path))
+    if "not found" in linked or len(fuse) != 1 or not libraries:
+        raise RuntimeError("OpenBSD CryFS requires resolved native packages and base FUSE")
+    provider = fuse[0].resolve(strict=True)
+    soname = re.findall(r"\(SONAME\).*?\[([^]]+)\]", capture(["readelf", "-d", str(provider)], src))
+    needed = re.findall(r"\(NEEDED\).*?\[([^]]+)\]", capture(["readelf", "-d", str(binary)], src))
+    if (provider.parent != Path("/usr/lib") or len(soname) != 1
+            or not re.fullmatch(r"libfuse\.so\.[1-9][0-9]*\.[0-9]+", soname[0])
+            or [name for name in needed if name.startswith("libfuse")] != soname
+            or (Path("/usr/lib") / soname[0]).resolve(strict=True) != provider):
+        raise RuntimeError("OpenBSD host FUSE SONAME/engine ABI differs")
+    host_fuse = {"api": "fuse2", "library": soname[0], "path": str(Path("/usr/lib") / soname[0]),
+                 "sha256": sha256(provider)}
+    packages = {}
+    headers = ["/usr/local/include/boost/version.hpp", "/usr/local/include/range/v3/all.hpp"]
+    for path in [*libraries, *headers]:
+        owner = capture(["pkg_info", "-q", "-E", path], src)
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*", owner):
+            raise RuntimeError("Ambiguous OpenBSD native package owner: " + path)
+        if owner not in packages:
+            info = capture(["pkg_info", "-f", owner], src)
+            if re.findall(r"^@name (\S+)$", info, re.M) != [owner]:
+                raise RuntimeError("OpenBSD native package identity differs: " + owner)
+            family, _, version = owner.rpartition("-")
+            if family in {"boost", "range-v3"}:
+                notice, license_name = "boost-license", "BSL-1.0"
+            else:
+                notice = family + "-" + re.sub(r"(?:p[0-9]+)?(?:v[0-9]+)?$", "", version)
+                if notice not in OPENBSD_NOTICE_INPUTS:
+                    raise RuntimeError("Unreviewed OpenBSD native package license/version: " + owner)
+                license_name = "MIT"
+            copied = pinned_native_notice(notice, OPENBSD_NOTICE_INPUTS, src.parent / "native-notices",
+                                           licenses / owner / "LICENSE")
+            origin = re.search(r"^@comment pkgpath=(\S+)", info, re.M)
+            if not origin:
+                raise RuntimeError("OpenBSD native package origin is missing: " + owner)
+            packages[owner] = {"name": family, "version": version, "package": owner,
+                               "origin": origin.group(1), "license": license_name,
+                               "upstream_notice": copied, "libraries": [], "headers": []}
+        packages[owner]["libraries" if path in libraries else "headers"].append(path)
+    for name in ("fuse.h", "fuse_common.h", "fuse_opt.h"):
+        notice, marker, _ = (include / name).read_bytes().partition(b"#ifndef")
+        if not marker or b"Copyright" not in notice or b"Permission to use, copy" not in notice:
+            raise RuntimeError("OpenBSD base FUSE header license notice is missing: " + name)
+        destination = licenses / "OpenBSD-base-FUSE" / (name + ".notice")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(notice)
+    return linked, [packages[key] for key in sorted(packages)], host_fuse
+
+
+def netbsd_runtime_packages(binary: Path, src: Path, licenses: Path, include=Path("/usr/include")) -> tuple[str, list[dict]]:
+    linked = capture(["ldd", str(binary)], src)
+    if "not found" in linked or "/usr/lib/librefuse.so." not in linked or re.search(r"/libfuse(?:3)?\.so", linked):
+        raise RuntimeError("NetBSD CryFS requires resolved base ReFUSE without pkgsrc FUSE/perfuse")
+    libraries = [match.group(1) for match in re.finditer(r"=>\s+(/usr/pkg/\S+)", linked)]
+    headers = ["/usr/pkg/include/boost/version.hpp", "/usr/pkg/include/range/v3/all.hpp"]
+    packages = {}
+    for path in [*libraries, *headers]:
+        owner = capture(["pkg_info", "-Fe", path], src)
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*", owner):
+            raise RuntimeError("Ambiguous NetBSD native package owner: " + path)
+        if owner not in packages:
+            info = capture(["pkg_info", "-B", owner], src)
+            metadata = dict(line.split("=", 1) for line in info.splitlines() if "=" in line)
+            if not info.startswith("Information for " + owner + ":\n"):
+                raise RuntimeError("NetBSD native package identity differs: " + owner)
+            family, _, version = owner.rpartition("-")
+            license_name = metadata.get("LICENSE", "")
+            if license_name == "boost-license" and family in {"boost-libs", "boost-headers", "range-v3"}:
+                notice = "boost-license"
+            else:
+                notice = family + "-" + re.sub(r"nb[0-9]+$", "", version)
+                if license_name != "mit" or notice not in NETBSD_NOTICE_INPUTS:
+                    raise RuntimeError("Unreviewed NetBSD native package license/version: " + owner)
+            copied = pinned_netbsd_notice(notice, src.parent / "native-notices", licenses / owner / "LICENSE")
+            packages[owner] = {"name": family, "version": version, "package": owner,
+                               "origin": metadata.get("PKGPATH"), "license": license_name,
+                               "upstream_notice": copied, "libraries": [], "headers": []}
+        packages[owner]["libraries" if path in libraries else "headers"].append(path)
+    for name in ("fuse.h", "fuse_opt.h"):
+        data = (include / name).read_bytes()
+        notice, marker, _ = data.partition(b"#ifndef")
+        if not marker or b"Copyright" not in notice or b"Redistribution" not in notice:
+            raise RuntimeError("NetBSD base ReFUSE header license notice is missing: " + name)
+        destination = licenses / "NetBSD-base-ReFUSE" / (name + ".notice")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(notice)
+    if not libraries or not packages:
+        raise RuntimeError("NetBSD CryFS native package closure is empty")
+    return linked, [packages[key] for key in sorted(packages)]
+
+
 def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
     url, revision, version = PINS[name]
     logpath = cache / f"{name}.log"
@@ -288,7 +635,10 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
             if not shutil.which("go"):
                 raise RuntimeError("Go 1.26+ is required as a build tool")
             target_os, target_arch = capture(["go", "env", "GOOS", "GOARCH"], pristine).splitlines()
-            source_system = {"linux": "Linux", "darwin": "Darwin", "freebsd": "FreeBSD"}.get(target_os, target_os)
+            source_system = {"linux": "Linux", "darwin": "Darwin", "freebsd": "FreeBSD",
+                             "dragonfly": "DragonFly"}.get(target_os, target_os)
+            if source_system == "DragonFly" and (build_system != "DragonFly" or target_arch != "amd64"):
+                raise RuntimeError("DragonFly directory engines and native mount tool require a native amd64 build")
         src, patches = patched_source(name, pristine, cache, log, system=source_system)
         env = os.environ.copy()
         native_manifest = {}
@@ -306,6 +656,18 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
                 ldflags += " -X github.com/hanwen/go-fuse/v2/fuse.fuseTTransport=fskit"
                 native_manifest = {"mount": FOLDER_FUSE_MOUNT, "go_fuse_revision": DARWIN_GO_FUSE[1],
                                    "external_libraries": []}
+            elif source_system == "DragonFly":
+                workspace = Path(cleanup.enter_context(tempfile.TemporaryDirectory(prefix="dragonfly-go-fuse-", dir=cache)))
+                module_flags, fuse_patches, module = dragonfly_go_fuse(src, workspace, log, env)
+                alias = src / ".lurker-dragonfly-go-fuse"
+                if alias.exists() or alias.is_symlink():
+                    raise RuntimeError("Existing DragonFly Go-FUSE build alias must be reconciled: " + str(alias))
+                alias.symlink_to(workspace / "go-fuse", target_is_directory=True)
+                cleanup.callback(alias.unlink)
+                patches.update(fuse_patches)
+                tags = ["-tags", "without_openssl"]
+                native_manifest = {"go_fuse_module": module, "external_libraries": [],
+                                   "native_mount_adapter": build_dragonfly_folder_tool(output, src, log, env)}
             # Direct build avoids upstream build.bash installing into GOPATH/bin.
             run(["go", "mod", "verify", *module_flags], src, log, env)
             run(["go", "build", "-p", str(jobs), "-mod=readonly", *module_flags, *tags, "-trimpath", "-ldflags=" + ldflags,
@@ -317,6 +679,27 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
                 # Cross-compiled pure-Go artifacts still require native tests.
                 run(["go", "version", "-m", str(output / name)], src, log, env)
             license_paths = [src / "LICENSE"]
+        elif build_system in {"FreeBSD", "DragonFly"}:
+            binary, native_manifest = build_freebsd_cryfs(src, jobs, log, env, system=build_system)
+            if build_system == "DragonFly":
+                native_manifest["native_mount_adapter"] = build_dragonfly_folder_tool(output, src, log, env)
+                native_manifest["runtime"] = {"privilege": "root", "source_kind": "directory", "allocator": "upstream"}
+            shutil.copy2(binary, output / name)
+            run([str(output / name), "--version"], src, log, env)
+            toolchain = capture(["cmake", "--version"], src).splitlines()[0]
+            license_paths = [src / "LICENSE.txt"]
+        elif build_system == "NetBSD":
+            binary, native_manifest = build_netbsd_cryfs(src, jobs, log, env)
+            shutil.copy2(binary, output / name)
+            run([str(output / name), "--version"], src, log, env)
+            toolchain = capture(["cmake", "--version"], src).splitlines()[0]
+            license_paths = [src / "LICENSE.txt"]
+        elif build_system == "OpenBSD":
+            binary, native_manifest = build_openbsd_cryfs(src, jobs, log, env)
+            shutil.copy2(binary, output / name)
+            run([str(output / name), "--version"], src, log, env)
+            toolchain = capture(["cmake", "--version"], src).splitlines()[0]
+            license_paths = [src / "LICENSE.txt"]
         else:
             if not shutil.which("uv"):
                 raise RuntimeError("uv and native CMake/compiler/FUSE development files are build prerequisites")
@@ -376,6 +759,7 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
         for path in dependency_files:
             shutil.copy2(path, license_dir / path.name)
         dependencies = None
+        native_dependencies = ""
         target = {"os": platform.system(), "machine": platform.machine()}
         if name == "gocryptfs":
             dependencies = go_module_notices(src, license_dir / "modules", module_flags)
@@ -383,6 +767,15 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
             (license_dir / "modules.json").write_text(json.dumps(dependencies, indent=2) + "\n")
             runtime_notices = go_runtime_notices(src, license_dir / "go-runtime")
             (license_dir / "go-runtime.json").write_text(json.dumps(runtime_notices, indent=2) + "\n")
+        elif build_system in {"FreeBSD", "DragonFly"}:
+            native_dependencies, dependencies = freebsd_runtime_packages(
+                output / name, src, license_dir / "native", system=build_system,
+                static_libraries=native_manifest["native_build"].get("static_libraries", {}))
+        elif build_system == "NetBSD":
+            native_dependencies, dependencies = netbsd_runtime_packages(output / name, src, license_dir / "native")
+        elif build_system == "OpenBSD":
+            native_dependencies, dependencies, native_manifest["host_fuse"] = openbsd_runtime_packages(
+                output / name, src, license_dir / "native")
         else:
             shutil.copy2(ROOT / "native/folder/cryfs/conan.lock", license_dir / "conan.lock")
             dependencies = json.loads((license_dir / "conan.lock").read_text())
@@ -391,7 +784,6 @@ def build(name: str, cache: Path, output: Path, jobs: int) -> dict:
             for path in (cache / "conan/p").glob("**/p/licenses"):
                 dest = license_dir / "dependencies" / path.parent.parent.name
                 shutil.copytree(path, dest, dirs_exist_ok=True)
-        native_dependencies = ""
         if platform.system() == "Linux":
             probe = subprocess.run(["ldd", str(output / name)], capture_output=True, text=True)
             native_dependencies = probe.stdout + probe.stderr

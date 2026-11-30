@@ -1,11 +1,29 @@
 # Development, build, test, and validation runbook
 
 Lurker's filesystem acceptance goal is **Create + Read/Write** on every targeted
-OS/filesystem pair. There is one mount/unmount workflow. Read-only-only access
-is a reported capability shortcoming, not a feature or a separate required test
-mode. Follow `CODEBASE.md` for this contract across all platforms and frontends.
+OS/filesystem pair. There is one mount/unmount workflow with no access-mode
+selector: use read/write when an eligible driver supports it, otherwise use the
+available reader automatically without an additional warning, prompt or special
+notice. Creation requires writable support. Reader-only support remains visible
+in documentation and must not be disabled by removing the selector. The README
+filesystem benchmark uses VeraCrypt or native OS disk/container encryption;
+directory-backend limits are assessed separately. Routine host prerequisites
+alone do not lower filesystem support. Follow `CODEBASE.md` across all platforms
+and frontends.
+Use [FILESYSTEM_QUALIFICATION.md](FILESYSTEM_QUALIFICATION.md) as the reusable
+functional benchmark, availability labels and two-axis completion/support contract
+for every testing round. The procedures below supply its execution details.
 
 ## Development cycle
+
+The fresh eleven-host round requested on 2026-11-27 follows
+`DIRECTIVES/PLAN/NATIVE_FRESH_20261127/BRIEF.md` and `HOSTS.md` in that directory.
+Its new observations replace prior results for this round: cover all ten
+filesystem rows, all applicable requested encryption methods, containers first,
+then new per-VM qcow2 scratch disks and a small authorized Toshiba USB sample on
+Buran. Follow its eligibility, host-update, deferred-custom-kernel, evidence and
+one-owner-per-host rules. Existing caches and harnesses may be inspected/reused;
+old receipts never count as freshly executed tests.
 
 1. Read the relevant project directives and inspect the working tree and
    index. Use [ENCRYPTION.md](ENCRYPTION.md) to identify the approved routes and
@@ -27,6 +45,107 @@ mode. Follow `CODEBASE.md` for this contract across all platforms and frontends.
    ready. Push validated commits as they land. Deliver the source revision,
    artifact identities, test outcomes, and remaining issues or scope
    exceptions. Preserve unrelated work in the index and working tree.
+
+## First-release technique boundary
+
+Use practical, proven upstream/OS capabilities and established integration
+practices. Do not introduce an unproven Lurker invention to make an unsupported
+capability appear supported. This applies to userspace security/allocator,
+provider and lifecycle designs as well as kernel work. Preserve potentially
+valuable experiments as inactive source samples and design/evidence notes under
+`DIRECTIVES/INVENTIONS/`; remove their dependencies and activation from current
+product, build, packaging and normal test workflows. Archive status is not
+permission to resume or release an experiment. Future reconsideration requires
+an explicit user decision and separate review.
+
+## Kernel integration boundary
+
+Lurker integrates established kernel capabilities; it does not act as an
+experimental kernel developer. Judge a change by its provenance, maturity and
+technical effect, not whether it is needed specifically to make Lurker work.
+The phrase "Lurker-specific kernel patch" is not a reliable scope distinction.
+
+**"Novel" means kernel code or behavior invented by Lurker. Applying an
+established pre-made patch does not count as injecting novel code**, even when
+that patch changes kernel code or is applied specifically to enable Lurker.
+Selecting existing kernel parameters or configuration options, including before
+building a kernel, is generally allowed. This is not a blanket ban on patches
+or on newly written ordinary Lurker userspace code.
+
+**Building a customized kernel to support Lurker is allowed.** Its differences
+may consist of existing parameter/configuration selections and established
+pre-made patches or documented guidelines associated with upstream/mainstream
+projects. Provide the exact configuration changes, patch provenance and build
+instructions so a competent OS user can inspect the settings, apply the same
+established inputs and build the kernel themselves. Users must not need to
+review, adopt or maintain kernel code invented by Lurker to use that route.
+The distinction is established inputs versus Lurker-invented kernel code, not
+stock versus customized kernel or whether source files are patched.
+
+The distribution goal is ordinary downloadable software suitable for mainstream
+Linux distribution and BSD repositories. Prefer setup that a technically
+competent user of that OS can reproduce with established tools and instructions.
+Selecting existing supported parameters and configuration options is generally
+in scope. A reproducible customized configuration is acceptable; do not make
+installation depend on maintaining kernel code invented by Lurker or getting
+our new kernel behavior/interface accepted upstream.
+Patch size alone does not establish suitability: a few lines can change an ABI
+or shutdown ordering and create a lasting maintenance obligation. Routine Lurker
+userspace fixes remain in scope; an established external filesystem capability
+must supply the kernel behavior they use.
+
+- **Allowed:** apply pre-made patches, or follow established patch/configuration
+  guidance, for specific well-known upstream or mainstream kernel, driver or
+  OS projects. Applying such a change for Lurker is still in scope. Building
+  and testing that established configuration to verify Lurker integration is
+  also in scope, subject to the round's host and scheduling restrictions.
+- **Out of scope:** invent unproven, unknown or novel kernel code, kernel ABI
+  changes, lifecycle hooks or experimental ports, then use this project to
+  develop and validate that kernel work. A small patch or a passing local test
+  does not make novel kernel development eligible. Newly publishing our own
+  experimental patch does not turn it into an established upstream solution.
+
+This boundary covers host boot kernels, kernel modules and kernels embedded in
+native userspace tools such as LKL. Calling an embedded kernel a library does
+not exempt its kernel changes. Conversely, ordinary userspace integration is
+not automatically kernel development merely because it uses kernel APIs or
+builds an established kernel-based tool.
+
+Record the existing patch or relevant documented procedure, its upstream or
+mainstream project, and the evidence that the approach is already established
+and tested. Evaluate build, header and linker changes by what they do; neither
+their pathname nor implementation language settles the classification. If a
+route requires novel kernel development and no established alternative is
+available, report the capability limitation and continue other in-scope work.
+Eligible kernel-build work remains deferred until ordinary-route assessment is
+finished unless the user explicitly starts a deferred job. Current exceptions
+are recorded in the round's `BRIEF.md`; they do not authorize experimental
+kernel development.
+
+For OS/filesystem pair handoffs, include the exact established prerequisite
+before scheduling kernel/module/configuration work: upstream/mainstream source
+and version, published patch or documented procedure, patch hash or configuration
+diff, affected source domain and reproducible build/application steps. Reuse the
+previous provenance assessment where its exact inputs still apply. A locally
+invented repair does not become eligible because it is conventional, small,
+passes our tests or could be proposed upstream. No Lurker-maintained kernel
+implementation, ABI, lifecycle hook or experimental kernel port is permitted.
+Normal application/helper integration with existing facilities remains distinct.
+See `DIRECTIVES/PLAN/KERNEL_SCOPE_RECONCILIATION_20261128.md` for the reconciliation
+of completed configured routes and historical cut work; do not restart cut work
+from stale pending/deferred notes.
+
+When a scope audit finds out-of-scope work, document completed experiments:
+what was changed, how it was developed and how far it progressed. Cut all
+partially completed, in-progress and planned out-of-scope work now. Stop its
+running jobs through their owning coordinator, verify terminal state, and remove
+those tasks from actionable plans. This supersedes the earlier instruction not
+to interrupt already-running out-of-scope work. Preserve source, partial
+artifacts, failures and receipts as historical evidence; do not delete them or
+count them as eligible support. Do not restart cut work. Propagate this rule to
+all subagents and audit their completed, current and planned work, including
+descendants. Continue independent in-scope work and established patch/config
+integration; do not cancel it merely because another route is out of scope.
 
 ## Remote execution boundary
 
@@ -133,7 +252,8 @@ from an installed package's results.
    math or computer science PDF, and about one page of plain text. Pin the
    input hashes and expected hashes after appending. The
    [payload harness](../../scripts/test-mounted-payload.py) expects
-   `bitcoin.pdf`, `ethereum.pdf`, `lamport.pdf`, and `page.txt`. Run its
+   `bitcoin.pdf`, `ethereum.pdf`, `transformer.pdf` (or legacy `lamport.pdf`),
+   and `page.txt`. Run its
    `write` phase on the verified mount, then close and reopen the vault.
    The `append` phase verifies the original bytes before it updates the
    text and syncs both that update and the new file. Use `verify` after the
@@ -162,6 +282,11 @@ abrupt power-loss work, which uses [disposable VM clones](../../docs/vm-powerlos
 when required by the task.
 
 ## Remote job setup and evidence
+
+Document every test and experiment in concise factual notes: purpose, exact
+inputs/revision, command and raw-log references, outcome, blocker and cleanup.
+Do not skip failed or partial attempts. Keep raw logs separate from summaries;
+avoid repeated narrative and do not rerun tests solely to expand documentation.
 
 1. Commit the code under test before dispatch. The runner uses Git snapshots.
 2. Check the selected guest's OS, toolchains, CPU/RAM, swap and actual storage

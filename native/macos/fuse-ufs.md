@@ -2,7 +2,8 @@
 
 This development adapter combines a free formatter and a free writable driver.
 UFS2Tool creates the filesystem; fuse-ufs mounts it. Both are BSD-2-Clause.
-macFUSE is installed and approved separately. VeraCrypt continues to use FUSE-T.
+macFUSE is installed and approved separately. VeraCrypt can use the explicitly
+selected native macFUSE build; FUSE-T remains the default build option.
 There is one mount/unmount action, with no selectable access mode.
 
 The upstream writer is **very experimental** and warns of data loss. Passing
@@ -48,6 +49,9 @@ Apply these patches in order to the private fuse-ufs source checkout:
    refuses older reader builds without these write/sync fixes.
 6. `fuse-ufs-cross-parent-directory-guard.patch`: refuse the unsupported directory
    move before touching either directory.
+7. `fuse-ufs-readdir-continuation.patch`: honor nonzero directory offsets so
+   enumeration continues beyond the first reply buffer. Advertise
+   `ufs2_directory_protocol: 1`; Lurker refuses older truncating drivers.
 
 Apply `fuser-0.16-macos-libfuse3.patch`, then
 `fuser-macos-libfuse3-rename.patch` to the private fuser source. The first selects
@@ -72,7 +76,7 @@ target/release/fuse-ufs --lurker-capabilities
 The first offline build requires the locked dependencies to be cached. Fetch
 those explicitly beforehand if needed. Review the lockfile: only fuser's source
 identity should change. Add `--locked` for subsequent builds. Verify linkage to
-`/usr/local/lib/libfuse3.4.dylib` and the exact write-protocol response above.
+`/usr/local/lib/libfuse3.4.dylib` and both `ufs2_write_protocol: 1` and `ufs2_directory_protocol: 1` in the response.
 
 ## Formatter build and staging
 
@@ -86,14 +90,20 @@ export DOTNET_CLI_TELEMETRY_OPTOUT=1
   -c Release -o /absolute/private/ufs2tool-runtime
 ```
 
-In a private filesystem tool directory supported by Lurker (for example
-`<CLI-or-helper-directory>/macos-filesystems/`), stage:
+Install these host prerequisites separately under
+`/usr/local/libexec/lurker-filesystems/`; Lurker does not package filesystem tools
+or discover them relative to its CLI/app. Stage the following files in a private
+build directory, then copy them into that administrator-owned host directory:
 
 - `fuse-ufs`: the patched release executable, mode 0755.
 - `ufs2tool`: this directory's `ufs2tool.sh`, copied with mode 0755.
 - `ufs2tool-runtime/`: the complete .NET build output, including `.dll`,
   `.deps.json`, `.runtimeconfig.json` and dependencies.
 - Original license notices from all three pinned sources.
+
+Build the tools as the login user. Administrator authorization is needed only
+to install the reviewed files and keep the host directory administrator-owned;
+never execute a user-writable private driver or formatter with sudo.
 
 The development launcher uses the separately installed Homebrew .NET 8 runtime;
 this stage is not a relocatable or offline-qualified release package. The

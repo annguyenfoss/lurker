@@ -17,6 +17,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 mod apfs;
 mod filesystems;
+mod veracrypt_device;
 mod vm_filesystem;
 mod zfs;
 
@@ -98,8 +99,8 @@ fn decode<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> AppResult<T> {
 }
 
 fn veracrypt() -> Option<PathBuf> {
-    // Only the private build has the specified FUSE-T dependency. An installed
-    // VeraCrypt.app or PATH binary may instead require macFUSE.
+    // The private build records its qualified FUSE runtime. An unrelated
+    // VeraCrypt.app or PATH binary may require a different runtime.
     let current = std::env::current_exe().ok()?;
     private_veracrypt_candidates(&current)
         .into_iter()
@@ -131,7 +132,7 @@ fn executable(path: &Path) -> bool {
 }
 
 fn require_veracrypt() -> AppResult<PathBuf> {
-    veracrypt().ok_or_else(|| AppError::new("The private FUSE-T VeraCrypt backend is missing. Install a complete Lurker package or build scripts/build-macos-backends.py. Install FUSE-T separately for VeraCrypt operations."))
+    veracrypt().ok_or_else(|| AppError::new("The private VeraCrypt backend is missing. Install a complete Lurker package or build scripts/build-macos-backends.py, with its matching FUSE runtime installed separately."))
 }
 
 pub fn probe_system() -> AppResult<SystemProbe> {
@@ -282,7 +283,7 @@ fn images() -> AppResult<Vec<Image>> {
 
 fn apple_volumes() -> AppResult<Vec<Volume>> {
     let uid = crate::effective_uid();
-    Ok(images()?
+    let mut volumes = images()?
         .into_iter()
         .filter(|i| i.encrypted && i.owner.is_none_or(|owner| owner == uid))
         .map(|i| {
@@ -301,7 +302,9 @@ fn apple_volumes() -> AppResult<Vec<Volume>> {
                 readonly: !i.writable,
             }
         })
-        .collect())
+        .collect::<Vec<_>>();
+    filesystems::augment(&mut volumes)?;
+    Ok(volumes)
 }
 
 fn parse_veracrypt_list(text: &str) -> AppResult<Vec<Volume>> {
@@ -343,7 +346,7 @@ fn parse_veracrypt_list(text: &str) -> AppResult<Vec<Volume>> {
     Ok(result)
 }
 
-fn fuse_t_load_failed(result: &ProcessOutput) -> bool {
+fn fuse_runtime_load_failed(result: &ProcessOutput) -> bool {
     if result.status.signal() != Some(libc::SIGABRT) {
         return false;
     }
@@ -360,11 +363,12 @@ fn fuse_t_load_failed(result: &ProcessOutput) -> bool {
         .and_then(|name| name.to_str());
     loader.starts_with("dyld[")
         && filename.is_some_and(|name| {
-            name == "libfuse-t.dylib" || name.starts_with("libfuse-t-") && name.ends_with(".dylib")
+            matches!(name, "libfuse.2.dylib" | "libfuse.dylib" | "libosxfuse.2.dylib" | "libfuse-t.dylib")
+                || name.starts_with("libfuse-t-") && name.ends_with(".dylib")
         })
 }
 
-fn read_veracrypt_volumes(allow_missing_fuse_t: bool) -> AppResult<Vec<Volume>> {
+fn read_veracrypt_volumes(allow_missing_fuse: bool) -> AppResult<Vec<Volume>> {
     let Some(program) = veracrypt() else {
         return Ok(Vec::new());
     };
@@ -373,12 +377,12 @@ fn read_veracrypt_volumes(allow_missing_fuse_t: bool) -> AppResult<Vec<Volume>> 
         &args(&["-t", "--list", "--verbose", "--non-interactive"]),
         None,
     )?;
-    if fuse_t_load_failed(&result) {
-        if allow_missing_fuse_t {
+    if fuse_runtime_load_failed(&result) {
+        if allow_missing_fuse {
             return Ok(Vec::new());
         }
         return Err(AppError::new(
-            "The private VeraCrypt engine could not load FUSE-T. Install FUSE-T 1.2.9 or later.",
+            "The private VeraCrypt engine could not load its FUSE runtime. Install macFUSE and approve its kernel extension; use a complete native Lurker package.",
         ));
     }
     let text = format!(
@@ -484,14 +488,14 @@ fn plain_image_info(bytes: &[u8]) -> AppResult<Option<bool>> {
 pub fn run(command: CommandAction, output: Output) -> AppResult<()> {
     match &command {
         CommandAction::Create(c) if c.volume_type == VolumeType::Apfs => {
-            return apfs::create(c.clone(), output)
+            return apfs::create(c.clone(), output);
         }
         CommandAction::Mount(c)
             if c.volume_type == VolumeType::Apfs
                 || c.volume_type == VolumeType::Auto
                     && (encrypted_apple(&c.source)? != Some(true) && apfs::detects(&c.source)?) =>
         {
-            return apfs::mount(c.clone(), output)
+            return apfs::mount(c.clone(), output);
         }
         CommandAction::Unmount(c)
             if c.volume_type == VolumeType::Apfs
@@ -504,7 +508,7 @@ pub fn run(command: CommandAction, output: Output) -> AppResult<()> {
                             || v.devices.iter().any(|p| same_path(p, &c.target))
                     }) =>
         {
-            return apfs::unmount(c.clone(), output)
+            return apfs::unmount(c.clone(), output);
         }
         _ => {}
     }
@@ -564,6 +568,9 @@ fn create(c: CreateCommand, output: Output) -> AppResult<()> {
         return Err(AppError::new(
             "Option --type auto is not valid with create.",
         ));
+    }
+    if c.source_kind == SourceKind::Block && c.volume_type == VolumeType::Veracrypt {
+        return veracrypt_device::create(c, output);
     }
     if c.source_kind != SourceKind::File {
         return Err(AppError::new("macOS create supports file containers only."));
@@ -636,9 +643,22 @@ fn create(c: CreateCommand, output: Output) -> AppResult<()> {
         require_veracrypt()?
     };
     arguments.push(temp.as_os_str().into());
-    checked(&program, &arguments, Some(&pass))?;
+    if c.volume_type == VolumeType::Apple && external_format {
+        if let Err(error) = filesystems::create_apple(&temp, size, &arguments, &pass) {
+            std::mem::forget(staging);
+            return Err(error);
+        }
+    } else {
+        checked(&program, &arguments, Some(&pass))?;
+    }
     if external_format {
-        if let Err(error) = filesystems::format(&temp, c.filesystem, &pass, c.keyfile.as_deref()) {
+        if let Err(error) = filesystems::format(
+            &temp,
+            c.volume_type,
+            c.filesystem,
+            &pass,
+            c.keyfile.as_deref(),
+        ) {
             // Preserve the recoverable ciphertext if crypto teardown failed.
             std::mem::forget(staging);
             return Err(error);
@@ -734,9 +754,21 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
     require_type(c.volume_type)?;
     require_no_tag(c.tag.as_deref())?;
     let source = existing(&c.source)?;
-    if !source.is_file() {
-        return Err(AppError::new("macOS supports file containers only."));
-    }
+    let device = if source.is_file() {
+        None
+    } else {
+        if !matches!(c.volume_type, VolumeType::Auto | VolumeType::Veracrypt) {
+            return Err(AppError::new(
+                "This macOS backend requires a file container.",
+            ));
+        }
+        Some(veracrypt_device::identity(&source)?)
+    };
+    let device_program = if device.is_some() {
+        Some(veracrypt_device::backend()?)
+    } else {
+        None
+    };
     let mountpoint = target_path(&c.mountpoint)?;
     if mountpoint.exists()
         && (!mountpoint.is_dir()
@@ -747,24 +779,28 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
     {
         return Err(AppError::new("Mount point must be an empty directory."));
     }
-    let apple = encrypted_apple(&source)?;
+    let apple = if device.is_some() {
+        None
+    } else {
+        encrypted_apple(&source)?
+    };
     let kind = match (c.volume_type, apple) {
         (_, Some(false)) => {
             return Err(AppError::new(
                 "Refusing to mount an unencrypted disk image.",
-            ))
+            ));
         }
         (VolumeType::Auto, Some(true)) => VolumeType::Apple,
         (VolumeType::Auto, None) => VolumeType::Veracrypt,
         (VolumeType::Apple, None) => {
             return Err(AppError::new(
                 "Source is not an Apple encrypted disk image.",
-            ))
+            ));
         }
         (VolumeType::Veracrypt, Some(true)) => {
             return Err(AppError::new(
                 "Source is an Apple encrypted disk image, not VeraCrypt.",
-            ))
+            ));
         }
         (kind, _) => kind,
     };
@@ -793,7 +829,11 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
     };
     let (program, mut arguments) = if kind == VolumeType::Apple {
         pass.push(0);
-        let mut a = args(&["attach", "-plist", "-stdinpass", "-nobrowse", "-mountpoint"]);
+        // Honor stored ownership instead of Darwin's removable-volume
+        // noowners policy, which makes private files accessible to other UIDs.
+        let mut a = args(&[
+            "attach", "-plist", "-stdinpass", "-nobrowse", "-owners", "on", "-mountpoint",
+        ]);
         a.push(mountpoint.as_os_str().into());
         if c.readonly {
             a.push("-readonly".into());
@@ -816,14 +856,25 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
         if c.readonly {
             a.push("--mount-options=ro".into());
         }
-        (require_veracrypt()?, a)
+        (
+            if let Some(program) = device_program {
+                program
+            } else {
+                require_veracrypt()?
+            },
+            a,
+        )
     };
     arguments.push(source.as_os_str().into());
     if kind == VolumeType::Veracrypt {
         arguments.push(mountpoint.as_os_str().into());
     }
+    if let Some(device) = &device {
+        device.revalidate()?;
+    }
     if let Err(error) = checked(&program, &arguments, Some(&pass)) {
         if kind == VolumeType::Veracrypt
+            && device.is_none()
             && (error.message.contains("no mountable file systems")
                 || error.message.contains("Unable to invoke task"))
             && filesystems::mount_missing(
@@ -833,6 +884,17 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
                 c.readonly,
                 c.keyfile.as_deref(),
             )?
+        {
+            output.msg2(&format!(
+                "Mounted {} at {}",
+                source.display(),
+                mountpoint.display()
+            ));
+            return Ok(());
+        }
+        if kind == VolumeType::Apple
+            && error.message.contains("no mountable file systems")
+            && filesystems::mount_apple_missing(&source, &mountpoint, &pass, c.readonly)?
         {
             output.msg2(&format!(
                 "Mounted {} at {}",
@@ -865,8 +927,34 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
         }
         return Err(error);
     }
-    if kind == VolumeType::Veracrypt {
-        filesystems::replace_native_ntfs(&source, &mountpoint, c.readonly)?;
+    if kind == VolumeType::Apple
+        && filesystems::mount_apple_missing(&source, &mountpoint, &pass, c.readonly)?
+    {
+        output.msg2(&format!(
+            "Mounted {} at {}",
+            source.display(),
+            mountpoint.display()
+        ));
+        return Ok(());
+    }
+    if let Some(device) = &device {
+        device.revalidate()?;
+        if let Err(error) = veracrypt_device::validate_mount(&mountpoint) {
+            for volume in vera_volumes()?
+                .into_iter()
+                .filter(|v| same_path(&v.source, &source))
+            {
+                detach(&volume)?;
+            }
+            return Err(error);
+        }
+    } else {
+        filesystems::replace_native_ntfs(
+            &source,
+            &mountpoint,
+            c.readonly,
+            kind == VolumeType::Apple,
+        )?;
     }
     output.msg2(&format!(
         "Mounted {} at {}",
@@ -924,6 +1012,11 @@ fn detach(volume: &Volume) -> AppResult<()> {
             None,
         )?;
     } else {
+        let program = if volume.source.starts_with("/dev") {
+            veracrypt_device::backend()?
+        } else {
+            require_veracrypt()?
+        };
         // Some VeraCrypt macOS builds force-detach internally, even without
         // --force. Let Disk Arbitration reject busy filesystems before closing
         // the encrypted mapping, so ordinary unmount never discards open data.
@@ -935,7 +1028,7 @@ fn detach(volume: &Volume) -> AppResult<()> {
             )?;
         }
         checked(
-            &require_veracrypt()?,
+            &program,
             &[
                 "-t".into(),
                 "--non-interactive".into(),
@@ -1006,21 +1099,23 @@ mod tests {
     }
 
     #[test]
-    fn recognizes_only_fuse_t_dynamic_loader_failure() {
+    fn recognizes_only_supported_fuse_dynamic_loader_failure() {
         let mut result = ProcessOutput {
             status: std::process::ExitStatus::from_raw(libc::SIGABRT),
             stdout: Vec::new(),
             stderr: b"dyld[123]: Library not loaded: /usr/local/lib/libfuse-t.dylib\n".to_vec(),
         };
-        assert!(fuse_t_load_failed(&result));
+        assert!(fuse_runtime_load_failed(&result));
+        result.stderr = b"dyld[123]: Library not loaded: /usr/local/lib/libfuse.2.dylib\n".to_vec();
+        assert!(fuse_runtime_load_failed(&result));
         result.stderr =
             b"dyld[123]: Library not loaded: @loader_path/libfuse-t-1.2.9.dylib\n".to_vec();
-        assert!(fuse_t_load_failed(&result));
+        assert!(fuse_runtime_load_failed(&result));
         result.stderr = b"dyld[123]: Library not loaded: @loader_path/libwx.dylib\n".to_vec();
-        assert!(!fuse_t_load_failed(&result));
+        assert!(!fuse_runtime_load_failed(&result));
         result.status = std::process::ExitStatus::from_raw(1 << 8);
         result.stderr = b"dyld[123]: Library not loaded: /usr/local/lib/libfuse-t.dylib\n".to_vec();
-        assert!(!fuse_t_load_failed(&result));
+        assert!(!fuse_runtime_load_failed(&result));
     }
 
     #[test]

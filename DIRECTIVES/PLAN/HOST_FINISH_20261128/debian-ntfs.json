@@ -1,0 +1,10 @@
+{
+  "suite": "debian-host-finish-installed-ntfs",
+  "privilege_route": "login-user-installed-cli-and-helper",
+  "inner_filesystem": "ntfs",
+  "stages": [
+    {"name": "install", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-install.py"]], "timeout": 300},
+    {"name": "ntfs-cases", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-cases.py", "ntfs", "--run", "ntfs-installed-1"]], "timeout": 1800}
+  ],
+  "artifacts": []
+}

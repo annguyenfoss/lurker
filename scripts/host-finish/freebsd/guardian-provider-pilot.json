@@ -1,0 +1,10 @@
+{
+  "suite": "freebsd-real-guardian-geli512-provider-pilot",
+  "privilege_route": "login controller; native root tools and verified administrator-controlled guardian; actual worker drops all host IDs to caller before BIND/LKL",
+  "stages": [
+    {"name": "snapshot-tool", "commands": [["{python}", "scripts/host-finish/freebsd/snapshot-controls.py"]], "timeout": 90},
+    {"name": "initial-harness-normal-recovery", "commands": [["{python}", "scripts/host-finish/freebsd/guardian-provider-pilot.py", "--recover-initial-harness"]], "timeout": 120},
+    {"name": "real-xfs-btrfs-geli512-pilot", "commands": [["{python}", "scripts/host-finish/freebsd/guardian-provider-pilot.py"]], "timeout": 1200}
+  ],
+  "artifacts": []
+}

@@ -1,0 +1,6 @@
+{
+  "suite": "freebsd-guardian-spawn-regression",
+  "privilege_route": "login-user",
+  "stages": [{"name": "guardian-spawn", "commands": [["{python}", "scripts/host-finish/freebsd/guardian-controls.py", "--only", "spawn"]], "timeout": 180}],
+  "artifacts": []
+}

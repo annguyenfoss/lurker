@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "kind": "separately-installed-native-host-filesystem-driver",
+  "target_os": "DragonFly",
+  "name": "fusefs-lkl",
+  "version": "4.16.g20180628_5",
+  "license": "GPL-2.0-only",
+  "upstream": "https://github.com/lkl/linux",
+  "source_revision": "86dd3afb590eccc1903611bdaa8bac87757eb80d",
+  "source_archive_sha256": "d63cccf64ab8938389b0054e3e68ee467100bfc98475b1864ab7dac542d51317",
+  "source_archive_bytes": 164254140,
+  "DPorts_revision": "91731d0e53e99b4ed0ab75677c9325d741a85123",
+  "DPorts_origin": "filesystems/lkl",
+  "official_patches": [
+    {
+      "name": "patch-arch_lkl_Kconfig",
+      "url": "https://raw.githubusercontent.com/DragonFlyBSD/DPorts/91731d0e53e99b4ed0ab75677c9325d741a85123/filesystems/lkl/files/patch-arch_lkl_Kconfig",
+      "sha256": "6fbd96666085b6658ee4ae6418fc627c324c417d573aabf45fcc6ff9ffb01e4f"
+    },
+    {
+      "name": "patch-arch_lkl_Makefile",
+      "url": "https://raw.githubusercontent.com/DragonFlyBSD/DPorts/91731d0e53e99b4ed0ab75677c9325d741a85123/filesystems/lkl/files/patch-arch_lkl_Makefile",
+      "sha256": "9643fc707c6242e38017023b0e1b48f143f2e7ac46348272c198cb1af5290516"
+    },
+    {
+      "name": "patch-arch_lkl_include_uapi_asm_host__ops.h",
+      "url": "https://raw.githubusercontent.com/DragonFlyBSD/DPorts/91731d0e53e99b4ed0ab75677c9325d741a85123/filesystems/lkl/files/patch-arch_lkl_include_uapi_asm_host__ops.h",
+      "sha256": "3c817231e9b07d74f9d946a466b2d503813399b50e90105b772e6869347bbb67"
+    },
+    {
+      "name": "patch-tools_lkl_Makefile",
+      "url": "https://raw.githubusercontent.com/DragonFlyBSD/DPorts/91731d0e53e99b4ed0ab75677c9325d741a85123/filesystems/lkl/files/patch-tools_lkl_Makefile",
+      "sha256": "cfb6a6d1ea93e8f15ebcddb61aef659b28ad843e788fed484cc416edc3c503b6"
+    },
+    {
+      "name": "patch-tools_lkl_Makefile.autoconf",
+      "url": "https://raw.githubusercontent.com/DragonFlyBSD/DPorts/91731d0e53e99b4ed0ab75677c9325d741a85123/filesystems/lkl/files/patch-tools_lkl_Makefile.autoconf",
+      "sha256": "d9c44960322240f9266e929ce4ad2288d38d1c8b0cf1e46308c46306499a398f"
+    },
+    {
+      "name": "patch-tools_lkl_Targets",
+      "url": "https://raw.githubusercontent.com/DragonFlyBSD/DPorts/91731d0e53e99b4ed0ab75677c9325d741a85123/filesystems/lkl/files/patch-tools_lkl_Targets",
+      "sha256": "b70063fd07507813ea54984d7fc709f3fd7bb80445d3c85a083145e282d2222e"
+    },
+    {
+      "name": "patch-tools_lkl_lib_virtio__blk.c",
+      "url": "https://raw.githubusercontent.com/DragonFlyBSD/DPorts/91731d0e53e99b4ed0ab75677c9325d741a85123/filesystems/lkl/files/patch-tools_lkl_lib_virtio__blk.c",
+      "sha256": "38e2ea6c21ae0caba4840826917df94585bc561d313b1c9633b23888c0ffd03a"
+    }
+  ],
+  "DragonFly_patches": [
+    "patches/0001-dragonfly-modpost-relocations.patch",
+    "patches/0002-dragonfly-posix-host.patch",
+    "patches/0003-dragonfly-uapi-native-macros.patch",
+    "patches/0004-durable-block-flush.patch",
+    "patches/0005-dragonfly-fuse-errno-boundary.patch",
+    "patches/0006-checked-filesystem-drain.patch",
+    "patches/0007-native-orderly-fuse-destroy.patch",
+    "patches/0008-authenticated-fuse-requests-and-handles.patch",
+    "patches/0009-native-unmounted-channel-lifecycle.patch",
+    "patches/0010-native-capacity-proof.patch"
+  ],
+  "native_build_prerequisites": [
+    "GNU make",
+    "GCC",
+    "GNU binutils",
+    "bison",
+    "GNU bc",
+    "GNU sed",
+    "GNU stat",
+    "Python3",
+    "host FUSE2 headers/library"
+  ],
+  "jobs": 1,
+  "ufs2_config": "not enabled; UFS configuration/formatter validation dependent on this cut prototype is not actionable",
+  "runtime_qualification": "Historical native diagnostics only; kernel-dependent route cut, no mounted foreground-client or product admission. No pending validation queue.",
+  "distribution": "External host prerequisite; never include filesystem driver or FUSE in the Lurker private package.",
+  "kernel_driver_config": [
+    "BTRFS_FS=y",
+    "XFS_FS=y"
+  ],
+  "DragonFly_source_files": [
+    {
+      "path": "dragonfly-timer.h",
+      "target": "tools/lkl/lib/dragonfly-timer.h",
+      "sha256": "9483fe195c2ead32361ee28d5c786f15e6112b636cd1c99f56df34bc673b3229"
+    },
+    {
+      "path": "dragonfly-errno.h",
+      "target": "tools/lkl/dragonfly-errno.h",
+      "sha256": "7d99f890b9bcea5c5e356c48e84e8fdff8e921bf34acc8ab2f068e2ecd26144a"
+    },
+    {
+      "path": "dragonfly-credentials.h",
+      "target": "tools/lkl/dragonfly-credentials.h",
+      "sha256": "9ae52c2c0e90c0862bc935a81cd7d7baeff473e15aa7b2e08ee2dde33fe09887"
+    },
+    {
+      "path": "dragonfly-handles.h",
+      "target": "tools/lkl/dragonfly-handles.h",
+      "sha256": "c0f5b7808bceb753e7d3140fd2e4fee6374feab5b73424ac0e0877a071669f2b"
+    },
+    {
+      "path": "dragonfly-lifecycle.h",
+      "target": "tools/lkl/dragonfly-lifecycle.h",
+      "sha256": "37ae29dba627600e190bc102f8739bc60150a031004e26266e737e9b498a3974"
+    },
+    {
+      "path": "dragonfly-channel.h",
+      "target": "tools/lkl/dragonfly-channel.h",
+      "sha256": "04ebce13d26580e9cd6067fefd29a95a22cb8abe872a23e277144a9527ce4d94"
+    }
+  ],
+  "host_features": {
+    "FUSE": 2,
+    "native_timers": "nonblocking cancellation; explicit host-op callback drain after CPU/clock shutdown and before freeing guest memory",
+    "native_thread_id": "pthread_getthreadid_np",
+    "host_network_adapters": false,
+    "syscall_hijack_library": false
+  },
+  "native_static_FUSE2_recipe": "../fuse2/recipe.json",
+  "native_client_contract": {
+    "foreground": true,
+    "single_threaded": true,
+    "types": [
+      "btrfs",
+      "xfs"
+    ],
+    "memory_MiB_default": 128,
+    "mount_publication": "external trusted native controller after readiness pipe; requires administrator-owned target/alias ancestry",
+    "mount_source": "exact protected symlink to the inherited /dev/fuse vnode",
+    "kernel_mount_flags": "default_permissions|allow_other plus NOSUID|NODEV|NOEXEC",
+    "cleanup": "Native observer outside all served callbacks; exact captured FUSE FSID must first return fhstatfs EOPNOTSUPP, then empty global inventory plus ESTALE in qualified root/non-chroot/non-jail context; checked observer join, internal drain and sticky error checks.",
+    "product_admission": false,
+    "credential_failure": "Sticky poisoned state; no new filesystem requests until verified complete restoration; registered cleanup capabilities only; retain source/channel until global absence; final exit1 even after recovery.",
+    "halt_failure": "Negative halt retains channel/source; retry every50ms and retry verified credential restoration; only actual halt0 authorizes cleanup, with historical error retained.",
+    "admin_context": "Protected diagnostic controller must launch outside chroot/jail; client checks jail.jailed=0 and invariant held root-directory identity. This does not qualify a general product supervisor.",
+    "status": "historical-unqualified-design; dependent work cut"
+  },
+  "status": "cut-preserved-experimental-source-manifest",
+  "actionable": false,
+  "kernel_dependent_build_or_execution_allowed": false,
+  "scope_cut": {
+    "date": "2026-11-27",
+    "record": "SCOPE_CUT.md",
+    "reason": "Locally invented timer_quiesce kernel host-operations ABI and shutdown hook; novel kernel behavior is outside scope.",
+    "handling": "Preserve all source/artifacts/evidence; no restart, workaround or upstream-interface project. Independent userspace work remains separate.",
+    "allowed_boundary": "Established pre-made kernel patches remain allowed even if applied specifically for Lurker; existing supported parameters/configuration before build remain allowed. Novel means kernel code/behavior invented by Lurker, not all source patches or userspace work."
+  }
+}

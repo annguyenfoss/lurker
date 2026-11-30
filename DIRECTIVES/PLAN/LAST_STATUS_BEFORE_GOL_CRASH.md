@@ -1,0 +1,284 @@
+# Last status report before the GOL crash
+
+Saved on 2026-11-27 from the report supplied by the user. This is a historical
+status snapshot, not a new verification of its claims or current running jobs.
+The original report's timestamp and tested source revision were not supplied.
+References to work “in progress” below describe the reported pre-crash state;
+reconcile checkpoints and live processes before resuming.
+
+Related unfinished goal: `DIRECTIVES/PLAN/UNFINISHED_NATIVE_FILESYSTEM_GOAL.md`.
+
+The supplied report follows, with its status wording and scores preserved.
+
+---
+
+The fresh assessment separates finished work, documentation-only closeout, and remaining technical work. Previously FINISHED entries remain closed.
+
+Support scores describe the recorded native routes; they do not imply every encryption-method combination is qualified.
+
+## FINISHED
+
+- Arch Linux, Gentoo
+  - ext4, Btrfs, XFS, APFS, UFS1, UFS2, HAMMER2, exFAT, ZFS
+    - Completion: FINISHED
+    - Completion note: Required work and factual closeout are complete.
+    - Filesystem support: 5/5
+    - Support note: Qualified Create + Read/Write, persistence, permissions and namespace operations. External-driver requirements apply; UFS1 needs the matching write-enabled module.
+    - Status: Functional on the qualified configurations.
+    - Completed: Original matrices, frontend/reboot checks and all 36 supplemental namespace scopes per host. Arch’s actual GUI physical-storage lifecycle also passed.
+    - In progress: None for these pairs.
+    - Remaining: None.
+- Debian
+  - ext4, Btrfs, XFS, APFS, UFS1, exFAT, ZFS
+    - Completion: FINISHED
+    - Completion note: Qualification, supplemental checks and reporting are complete.
+    - Filesystem support: 5/5
+    - Support note: Qualified native workflows, including the documented external drivers and configured UFS1 route.
+    - Status: Functional.
+    - Completed: Original matrices and 28 namespace scopes, with caller I/O, protected-data checks and normal closes.
+    - In progress: None for these pairs.
+    - Remaining: None.
+- Ubuntu
+  - ext4, Btrfs, XFS, APFS, UFS1, HAMMER2, exFAT, ZFS
+    - Completion: FINISHED
+    - Completion note: Each filesystem completed its retained qualification and four namespace scopes.
+    - Filesystem support: 5/5
+    - Support note: Qualified Create + Read/Write and persistence; documented driver/module prerequisites apply.
+    - Status: Functional.
+    - Completed: Original matrices, frontends, reboot checks and namespace operations with normal closes.
+    - In progress: None for these pairs.
+    - Remaining: None.
+- OpenBSD
+  - UFS1, UFS2, NTFS
+    - Completion: FINISHED
+    - Completion note: Final review found no retained implementation or verification task.
+    - Filesystem support: 5/5
+    - Support note: Selected CRYPTO, RAID1C, VeraCrypt and CryFS routes satisfy the benchmark within their recorded scopes.
+    - Status: Qualified Create + Read/Write.
+    - Completed: Container/device workflows, caller and foreign-user checks, frontends, representative conformance and reboot persistence.
+    - In progress: None.
+    - Remaining: None.
+  - exFAT
+    - Completion: FINISHED
+    - Completion note: Working routes and the bounded CryFS limitation are fully assessed.
+    - Filesystem support: 4/5
+    - Support note: Three block-encryption routes passed. CryFS lacks safe atomic publication on the tested provider.
+    - Status: Functional through qualified block-encryption methods.
+    - Completed: Product workflows, permissions, persistence and native reproduction of the CryFS limitation.
+    - In progress: None.
+    - Remaining: None; the CryFS restriction is a closed limitation.
+  - ext4, XFS, APFS
+    - Completion: FINISHED
+    - Completion note: Available native capabilities have been assessed; no eligible writable implementation remains queued.
+    - Filesystem support: 1/5
+    - Support note: Reader capabilities exist, but they do not establish a full Lurker workflow.
+    - Status: Full Create + Read/Write unavailable.
+    - Completed: Tool/driver assessment and limitation handling.
+    - In progress: None.
+    - Remaining: None within the assessed scope.
+  - Btrfs, HAMMER2, ZFS
+    - Completion: FINISHED
+    - Completion note: Unavailable-route assessments are complete; cut kernel work is excluded.
+    - Filesystem support: 0/5
+    - Support note: No qualified eligible native Create + Read/Write route.
+    - Status: Required workflow unavailable.
+    - Completed: Capability and scope assessments.
+    - In progress: None.
+    - Remaining: None within the assessed scope.
+- macOS
+  - UFS1, HAMMER2
+    - Completion: FINISHED
+    - Completion note: Bounded native-route assessment is complete.
+    - Filesystem support: 0/5
+    - Support note: No qualified native formatter/writable-driver combination.
+    - Status: Full Create + Read/Write unavailable.
+    - Completed: Capability assessment and safe rejection.
+    - In progress: None.
+    - Remaining: None within the assessed scope.
+- FreeBSD
+  - APFS
+    - Completion: FINISHED
+    - Completion note: Assessment is complete; no eligible writable implementation remains queued.
+    - Filesystem support: 1/5
+    - Support note: Diagnostic readers exist; native creation and writable operation remain unqualified.
+    - Status: Full Create + Read/Write unavailable.
+    - Completed: Tool and driver assessment.
+    - In progress: None.
+    - Remaining: None within the assessed scope.
+- NetBSD
+  - Btrfs, XFS, APFS
+    - Completion: FINISHED
+    - Completion note: Eligible-route assessments are complete; cut experimental-kernel work is excluded.
+    - Filesystem support: 0/5
+    - Support note: No complete eligible native Create + Read/Write route qualified.
+    - Status: Required workflow unavailable.
+    - Completed: Capability and source-scope assessments.
+    - In progress: None.
+    - Remaining: None within the assessed scope.
+- DragonFly BSD
+  - XFS, APFS
+    - Completion: FINISHED
+    - Completion note: Reader/writer capability assessment is complete.
+    - Filesystem support: 1/5
+    - Support note: Diagnostic readers exist; writable Lurker workflows remain unqualified.
+    - Status: Full Create + Read/Write unavailable.
+    - Completed: Available-route assessment.
+    - In progress: None.
+    - Remaining: None within the assessed scope.
+  - Btrfs, UFS2, ZFS
+    - Completion: FINISHED
+    - Completion note: Assessments are complete; no eligible actionable route remains queued.
+    - Filesystem support: 0/5
+    - Support note: No qualified native formatter/writable-driver combination.
+    - Status: Required workflow unavailable.
+    - Completed: Native capability and scope assessments.
+    - In progress: None.
+    - Remaining: None within the assessed scope.
+
+## 5/5 — DOCUMENTATION-ONLY CLOSEOUT
+
+- Fedora
+  - ext4, Btrfs, XFS, APFS, UFS1, HAMMER2, exFAT, ZFS
+    - Completion: 5/5
+    - Completion note: Testing is complete; only terminal evidence collection, index and short report remain.
+    - Filesystem support: 5/5
+    - Support note: Qualified native workflows and all four namespace scopes per filesystem passed. Conditional drivers/configurations remain documented.
+    - Status: Functional; no test job running.
+    - Completed: Original matrices plus 32 successful namespace scopes as UID 1300, with protected-data checks and normal closes.
+    - In progress: Evidence and report closeout only.
+    - Remaining: Finish that bounded closeout.
+
+## STILL ONGOING
+
+- Arch Linux, Debian, Fedora, Gentoo, openSUSE, Ubuntu
+  - NTFS
+    - Completion: 4/5
+    - Completion note: A small shared initialization fix exists; affected product and namespace qualification remain.
+    - Filesystem support: 4/5
+    - Support note: Create + Read/Write and persistence work. openSUSE proved that a newly formatted root could permit foreign listing/creation despite private mount masks; the other hosts are held for coordinated validation.
+    - Status: Functional, with a newly identified fresh-root privacy defect under correction.
+    - Completed: Native diagnosis and a fix that initializes only newly created roots. Its first four openSUSE product workflows passed, including all 48 foreign-access denials.
+    - In progress: Candidate qualification; other hosts await the named fix.
+    - Remaining: Finish affected checks and release the correction without changing existing filesystem permissions on ordinary open.
+- Debian, Fedora, Ubuntu
+  - UFS2
+    - Completion: 3/5
+    - Completion note: The driver’s deletion failure needs diagnosis, an eligible fix or precise limitation, and focused retesting. Its cause is not yet established.
+    - Filesystem support: 3/5
+    - Support note: Earlier creation, Read/Write and persistence passed, but the new namespace sequence failed at unlink and the filesystem daemon disappeared.
+    - Status: Partial functionality; affected routes quarantined.
+    - Completed: Failure reproduction on each host, evidence preservation and scoped normal recovery.
+    - In progress: Failure assessment; further UFS2 tests are stopped.
+    - Remaining: Resolve the driver failure and requalify deletion and close behaviour. Passed Arch/Gentoo results remain separate.
+- Debian
+  - HAMMER2
+    - Completion: 4/5
+    - Completion note: Only four supplemental namespace scopes remain, requiring its already-qualified kernel cohort.
+    - Filesystem support: 5/5
+    - Support note: Native Create + Read/Write was qualified on the documented 7.3 kernel and external module.
+    - Status: Functional on that qualified cohort.
+    - Completed: Original product, persistence and permission qualification.
+    - In progress: None.
+    - Remaining: Schedule the existing kernel cohort and finish the small supplement.
+- openSUSE
+  - ext4, Btrfs, XFS, APFS, UFS1, HAMMER2, exFAT, ZFS
+    - Completion: 4/5
+    - Completion note: Ordinary qualification is complete; remaining targeted benchmark evidence needs resolution.
+    - Filesystem support: 4/5
+    - Support note: Native Create + Read/Write works. This score reflects unfinished supplemental evidence, not a newly observed failure.
+    - Status: Usable through qualified configurations.
+    - Completed: Original matrices, reboot/frontend checks and relevant caller/foreign-user checks.
+    - In progress: No new filesystem implementation; shared NTFS work currently occupies the host.
+    - Remaining: Close only the uncovered namespace/permission checks and report their scope.
+  - UFS2
+    - Completion: 4/5
+    - Completion note: Focused qualification is held while the newly exposed shared-driver problem is assessed.
+    - Filesystem support: 4/5
+    - Support note: Earlier native workflows passed; the new failure has not been reproduced on openSUSE.
+    - Status: Previously qualified basic workflows; additional tests held.
+    - Completed: Original UFS2 lifecycle and prerequisite qualification.
+    - In progress: None.
+    - Remaining: Resolve applicability of the driver finding, then finish the focused checks.
+- macOS
+  - APFS, ext4, NTFS, exFAT, ZFS, UFS2
+    - Completion: 4/5
+    - Completion note: A small representative verification batch remains; these were incorrectly labelled documentation-only.
+    - Filesystem support: 4/5
+    - Support note: Selected creation, Read/Write and persistence workflows passed. Explicit unrelated-user denial and mounted deletion evidence remain incomplete. UFS2 also retains its Apple mapped-device synchronization restriction.
+    - Status: Usable through the documented routes.
+    - Completed: Packaged workflows, repeated payload reopens, helper/desktop checks, cleanup and authorized hardware samples.
+    - In progress: None; evidence gaps are identified.
+    - Remaining: Resolve existing references or run the smallest targeted privacy/deletion checks; no full matrix repeat is needed.
+  - Btrfs, XFS
+    - Completion: 2/5
+    - Completion note: Major work remains before the first safe, complete product route: public service lifecycle, core integration, provider handling and installed qualification.
+    - Filesystem support: 2/5
+    - Support note: Native formatting and writable driver controls exist; complete encrypted Lurker workflows remain unqualified.
+    - Status: Working host-tool prototypes; product admission guarded.
+    - Completed: Formatter/I/O controls, released library qualification and first guardian/worker compile/refusal checks.
+    - In progress: None currently.
+    - Remaining: Finish service termination, core/session integration, encrypted-provider/Create workflows and product qualification.
+- FreeBSD
+  - ext4, UFS1, UFS2, HAMMER2, NTFS, exFAT, ZFS
+    - Completion: 3/5
+    - Completion note: Real Cryptomator qualification and subsequent method/package/frontend checks remain substantial; broader shutdown qualification is also unfinished.
+    - Filesystem support: 4/5
+    - Support note: Existing methods provide Create + Read/Write. Shutdown coverage and backend-specific restrictions prevent a full score; NTFS/exFAT retain PEFS/CryFS limitations.
+    - Status: Usable through qualified methods.
+    - Completed: Installed matrices, caller permissions, frontends, configured service reboot proof and Cryptomator provider/client controls.
+    - In progress: The real pilot is held at its memory preflight; no mounted Cryptomator test has run.
+    - Remaining: Provide adequate resources, run the pilot, then finish affected workflows, packaging and shutdown checks.
+  - Btrfs, XFS
+    - Completion: 3/5
+    - Completion note: Substantial service, worker and core-session integration remains before actual product qualification.
+    - Filesystem support: 2/5
+    - Support note: Native formatter and writable driver controls passed; product write admission remains disabled.
+    - Status: Experimental writable route.
+    - Completed: Payload, flush/error, checked-halt and guardian primitive controls.
+    - In progress: Guardian service source implementation; not yet frozen or compiled.
+    - Remaining: Finish service/worker integration and qualify actual encrypted workflows, frontends, packaging and persistence.
+- NetBSD
+  - UFS1, UFS2, ext4, HAMMER2, NTFS
+    - Completion: 4/5
+    - Completion note: Only a small explicit mounted-deletion/absence proof remains.
+    - Filesystem support: 4/5
+    - Support note: CGD and CryFS payload workflows, caller permissions and representative reboot checks passed. Existing ReFUSE/application limitations remain documented.
+    - Status: Functional with documented prerequisites.
+    - Completed: Installed matrices, rename/persistence checks, privacy and frontends.
+    - In progress: None.
+    - Remaining: Focused deletion verification and a finite correction to stale ledger references.
+  - exFAT
+    - Completion: 4/5
+    - Completion note: The usable CGD route needs the same small deletion proof.
+    - Filesystem support: 4/5
+    - Support note: CGD works; CryFS atomic publication fails on the tested provider and remains a bounded limitation.
+    - Status: Functional through CGD.
+    - Completed: Container/device workflows, permissions and native failure diagnosis.
+    - In progress: None.
+    - Remaining: Verify deletion on CGD and finish the ledger correction; no speculative CryFS workaround.
+  - ZFS
+    - Completion: 4/5
+    - Completion note: A focused encrypted-CGD lifecycle and configured reboot batch remains, using the already proven export mechanism.
+    - Filesystem support: 3/5
+    - Support note: Normal creation, Read/Write and close/reopen passed; encrypted mounted-reboot persistence remains unqualified.
+    - Status: Usable with normal close.
+    - Completed: Standalone configured reboot, native ABI checks and ten guardian fault controls.
+    - In progress: None; the fresh encrypted fixture gate is awaiting release.
+    - Remaining: Qualify the real CGD chain, deletion, configured reboot and normal postboot reopening.
+- DragonFly BSD
+  - ext4, UFS1, HAMMER2, NTFS, exFAT
+    - Completion: 3/5
+    - Completion note: Native filesystem work is complete; substantial retained directory-engine integration remains.
+    - Filesystem support: 5/5
+    - Support note: Qualified LUKS1 and VeraCrypt container/device routes satisfy the functional benchmark. This does not qualify the unfinished directory engines.
+    - Status: Functional native disk-encryption routes.
+    - Completed: Product matrices, permissions, frontends, reboot persistence, operational recovery verification and a fresh durable ABI proof.
+    - In progress: None.
+    - Remaining: Review/build the userspace port, implement the safe mount broker/close lifecycle and qualify directory-engine workflows.
+
+## Changes since the previous full report
+
+- Newly FINISHED: Arch’s nine non-NTFS groups; Gentoo’s nine; Debian’s seven listed above; Ubuntu’s eight; and OpenBSD’s four previously at 5/5.
+- Actual newly exposed defects: NTFS3 fresh-root privacy on openSUSE, and UFS2 deletion/daemon failures independently on Debian, Fedora and Ubuntu.
+- Assessment corrections: The six macOS and six NetBSD rows previously at 5/5 still need small verification batches.
+- Important distinction: These are status downgrades based on better evidence. We have not demonstrated that a recent code change caused previously passing identical operations to regress.

@@ -1,0 +1,14 @@
+{
+  "original_commit": "e927e40bb235815343302677531d48f1afa4f939",
+  "candidate_commit": "682c8fa39b4c9a14a00bed94572cd47e90eed339",
+  "scope": "All tracked Linux userspace backend/build inputs excluding Markdown documentation; original artifact envelope and payload bytes also verified before reuse",
+  "identical_sha256": {
+    "native/linux-userspace/build-host-filesystem.py": "dcb17bf8c1eace71f8ca6831ff6bfff25448d63452ba7d963f50c9e00122b9d3",
+    "native/linux-userspace/patches/host-io-error.patch": "76dc54054dccc06c5be0d3fd966b319a5edf94948fb2b7fad395ef450ddaa5aa",
+    "native/linux-userspace/patches/lkl.patch": "05de9e7a2db08085225b5425f8d861ad18a7c01da1a29fc7e9933faa6037e773",
+    "native/linux-userspace/patches/veracrypt-create.patch": "0067d48890c671ad5bbb63c6c5c4f3dc3cf1616a460725d85c90e00c3cfda844",
+    "native/linux-userspace/patches/veracrypt.patch": "d529932e7fe053daaa942b2897b9bea9a5558fb701bb63c34bdfcc9711c71fec",
+    "native/linux-userspace/tests/sticky_io.c": "59bc258eaf75ec87c577f4ddcaf6ff4ab00507105badfcf95482d315731feea6",
+    "scripts/build-linux-userspace.py": "179efd6e3b25dea053c0e8e4605ca20952c6751b3dc8a574bd4649788861b3ad"
+  }
+}

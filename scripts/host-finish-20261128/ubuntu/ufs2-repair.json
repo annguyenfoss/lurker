@@ -1,0 +1,44 @@
+{
+  "suite": "ubuntu-ufs2-userspace-repair-gate",
+  "stages": [
+    {
+      "name": "native-driver-build",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/ufs2-repair.py",
+          "build"
+        ]
+      ],
+      "timeout": 1600
+    },
+    {
+      "name": "matched-cryptomator-gate",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/ufs2-diagnose.py",
+          "candidate"
+        ]
+      ],
+      "timeout": 650
+    },
+    {
+      "name": "install-external-prerequisite",
+      "commands": [
+        [
+          "env",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "/home/adjutant/.local/bin/python",
+          "scripts/host-finish-20261128/ubuntu/ufs2-repair.py",
+          "install"
+        ]
+      ],
+      "timeout": 180
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "suite": "gentoo-ntfs-trusted-install",
+  "stages": [
+    {
+      "name": "portage-upgrade",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/gentoo-recipes/install-driver.py"
+        ]
+      ],
+      "timeout": 1000
+    }
+  ]
+}

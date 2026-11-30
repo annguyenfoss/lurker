@@ -1,7 +1,8 @@
-//! Native BSD file-container lifecycle, shared by small OS adapters.
+//! Native BSD container and partition lifecycle, shared by small OS adapters.
 //!
 //! Only recorded, identity-checked resources are closed. No forced unmount,
-//! physical-device formatting or implicit privilege escalation occurs here.
+//! implicit privilege escalation occurs here. Physical creation requires force
+//! and an independently identified, idle native data partition.
 use crate::{
     ActiveVolume, AppError, AppResult, CommandAction, CreateCommand, MountCommand, Output,
     PrivilegeMode, SourceKind, SystemProbe, ToolStatus, UnmountCommand, VolumeType,
@@ -20,6 +21,7 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 mod filesystems;
+mod physical;
 mod staging;
 
 #[cfg(target_os = "freebsd")]
@@ -32,6 +34,8 @@ mod veracrypt;
 use freebsd as native;
 #[cfg(target_os = "netbsd")]
 mod netbsd;
+#[cfg(target_os = "netbsd")]
+pub(crate) mod netbsd_access;
 #[cfg(target_os = "netbsd")]
 use netbsd as native;
 #[cfg(target_os = "openbsd")]
@@ -50,6 +54,12 @@ use dragonfly as native;
 use dragonfly::veracrypt as dragonfly_vc;
 
 const STATE: &str = "/var/run/lurker-bsd";
+
+pub(super) struct PhysicalDevice {
+    source: PathBuf,
+    bytes: u64,
+    metadata_id: Option<String>,
+}
 
 pub(super) enum Credential {
     Password(Vec<u8>),
@@ -95,7 +105,7 @@ impl Identity {
         })
     }
     fn matches(&self, path: &Path) -> bool {
-        Self::read(path).is_ok_and(|now| now.dev == self.dev && now.ino == self.ino)
+        fs::metadata(path).is_ok_and(|now| now.dev() == self.dev && now.ino() == self.ino)
     }
 }
 
@@ -115,6 +125,9 @@ struct Mounted {
 struct InitializationDirectory {
     path: PathBuf,
     identity: Option<Identity>,
+    #[cfg(target_os = "freebsd")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    owner: Option<u32>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -131,10 +144,15 @@ struct Session {
     #[serde(default)]
     veracrypt_proof: Option<veracrypt::RecoveryProof>,
     identity: Identity,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    physical: Option<physical::BackingIdentity>,
     backing: Option<String>,
     #[cfg(target_os = "freebsd")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     freebsd_detach: Option<freebsd::DetachIntent>,
+    #[cfg(target_os = "freebsd")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    freebsd_guardian: Option<freebsd::guardian::Lease>,
     #[cfg(target_os = "netbsd")]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     netbsd_detach: Option<netbsd::DetachIntent>,
@@ -310,7 +328,7 @@ fn private_owned(path: &Path, directory: bool) -> AppResult<()> {
 fn require_root() -> AppResult<()> {
     if crate::effective_uid() != 0 {
         return Err(AppError::new(
-            "Native BSD file-container operations require root; run the CLI through sudo or doas.",
+            "Native BSD storage operations require root; run the CLI through sudo or doas.",
         ));
     }
     Ok(())
@@ -404,6 +422,7 @@ fn managed_veracrypt(registry: &Registry) -> AppResult<Vec<veracrypt::ManagedAtt
             dev: session.identity.dev,
             ino: session.identity.ino,
             mapped: mapped.clone(),
+            physical: session.physical.clone(),
         });
     }
     Ok(managed)
@@ -507,6 +526,9 @@ fn params_path(path: &Path) -> PathBuf {
 }
 
 fn create(c: CreateCommand, output: Output) -> AppResult<()> {
+    if c.source_kind == SourceKind::Block {
+        return physical::create(c, output);
+    }
     let owner = crate::new_filesystem::invoking_owner()?;
     let backend = check_backend(c.volume_type)?;
     filesystems::validate(c.filesystem, backend)?;
@@ -598,9 +620,12 @@ fn create(c: CreateCommand, output: Output) -> AppResult<()> {
         source: source.clone(),
         create_target: Some(target.clone()),
         identity,
+        physical: None,
         backing: None,
         #[cfg(target_os = "freebsd")]
         freebsd_detach: None,
+        #[cfg(target_os = "freebsd")]
+        freebsd_guardian: None,
         #[cfg(target_os = "netbsd")]
         netbsd_detach: None,
         #[cfg(target_os = "openbsd")]
@@ -697,7 +722,7 @@ fn create(c: CreateCommand, output: Output) -> AppResult<()> {
         }
         #[cfg(target_os = "freebsd")]
         {
-            native::format(backing, c.cipher, &credential)?;
+            native::format_with_filesystem(backing, c.cipher, &credential, c.filesystem)?;
             session.mapped = Some(native::unlock(backing, false, &credential)?);
         }
         #[cfg(target_os = "dragonfly")]
@@ -714,7 +739,9 @@ fn create(c: CreateCommand, output: Output) -> AppResult<()> {
             })?;
             if matches!(
                 vc_filesystem,
-                crate::CreateFilesystem::Hammer2 | crate::CreateFilesystem::Ufs1
+                crate::CreateFilesystem::Hammer2
+                    | crate::CreateFilesystem::Ufs1
+                    | crate::CreateFilesystem::Ext4
             ) {
                 initialize_new_filesystem_owner(&registry, &mut session, owner)?;
             }
@@ -782,25 +809,68 @@ fn initialize_new_filesystem_owner(
     owner: crate::new_filesystem::Owner,
 ) -> AppResult<()> {
     // The OS mount-name limit must not constrain encrypted-image parent paths.
+    let mapped = session
+        .mapped
+        .clone()
+        .ok_or_else(|| AppError::new("New filesystem has no recorded crypto mapping."))?;
+    #[cfg(target_os = "freebsd")]
+    let guarded = freebsd::guardian::filesystem_type(&mapped)?;
     let target = registry.directory.join(format!("init-{}", session.id));
+    #[cfg(target_os = "freebsd")]
+    let target = if guarded.is_some() {
+        if owner.uid == 0 {
+            return Err(AppError::new(
+                "Native XFS/Btrfs creation requires an invoking login user.",
+            ));
+        }
+        freebsd::guardian::initialization_target(&session.id)?
+    } else {
+        target
+    };
     session.initialization_directory = Some(InitializationDirectory {
         path: target.clone(),
         identity: None,
+        #[cfg(target_os = "freebsd")]
+        owner: guarded.map(|_| owner.uid),
     });
     registry.save(session)?;
     fs::create_dir(&target)
         .map_err(|e| AppError::io("Create new filesystem initialization mountpoint", e))?;
     fs::set_permissions(&target, fs::Permissions::from_mode(0o700))
         .map_err(|e| AppError::io("Protect new filesystem mountpoint", e))?;
+    #[cfg(target_os = "freebsd")]
+    if guarded.is_some() {
+        // This exclusively created, unmounted leaf has no existing data. Its
+        // root-controlled parent prevents replacement after ownership transfer.
+        let leaf = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+            .open(&target)
+            .map_err(|e| AppError::io("Open new initialization leaf", e))?;
+        if unsafe { libc::fchown(leaf.as_raw_fd(), owner.uid, owner.gid) } != 0 {
+            return Err(AppError::io(
+                "Assign private initialization leaf",
+                std::io::Error::last_os_error(),
+            ));
+        }
+        leaf.sync_all()
+            .map_err(|e| AppError::io("Sync initialization leaf", e))?;
+    }
     session.initialization_directory.as_mut().unwrap().identity = Some(Identity::read(&target)?);
     session.intended_mountpoint = Some(target.to_owned());
     registry.save(session)?;
     sync_directory(&registry.directory)?;
+    if target.parent() != Some(registry.directory.as_path()) {
+        sync_directory(target.parent().unwrap())?;
+    }
     verify_session(session)?;
-    let mapped = session
-        .mapped
-        .clone()
-        .ok_or_else(|| AppError::new("New filesystem has no recorded crypto mapping."))?;
+    #[cfg(target_os = "freebsd")]
+    if let Some(kind) = guarded {
+        freebsd::guardian::mount(registry, session, &target, kind)?;
+    } else {
+        mount_filesystem(&mapped, &target, false)?;
+    }
+    #[cfg(not(target_os = "freebsd"))]
     match session.backend {
         #[cfg(target_os = "dragonfly")]
         VolumeType::Veracrypt => dragonfly_vc::mount(registry, session, &target, owner)?,
@@ -845,7 +915,20 @@ fn remove_initialization_directory(registry: &Registry, session: &mut Session) -
     let Some(record) = &session.initialization_directory else {
         return Ok(());
     };
-    if record.path != registry.directory.join(format!("init-{}", session.id)) {
+    let expected = registry.directory.join(format!("init-{}", session.id));
+    #[cfg(target_os = "freebsd")]
+    let expected = if let Some(owner) = record.owner {
+        if owner == 0 {
+            return Err(AppError::new("Invalid initialization leaf owner."));
+        }
+        let expected = Path::new(freebsd::guardian::INITIALIZATION_PARENT)
+            .join(format!("init-{}", session.id));
+        crate::trust::trusted_runtime_directory(expected.parent().unwrap())?;
+        expected
+    } else {
+        expected
+    };
+    if record.path != expected {
         return Err(AppError::new(
             "Initialization directory is outside its reserved journal path.",
         ));
@@ -869,11 +952,22 @@ fn remove_initialization_directory(registry: &Registry, session: &mut Session) -
                     "Initialization directory identity changed; preserve its journal.",
                 ));
             }
+            #[cfg(target_os = "freebsd")]
+            if let Some(owner) = record.owner {
+                if metadata.uid() != owner || metadata.mode() & 0o7777 != 0o700 {
+                    return Err(AppError::new(
+                        "Initialization leaf ownership changed; preserve its journal.",
+                    ));
+                }
+            } else {
+                private_owned(&record.path, true)?;
+            }
+            #[cfg(not(target_os = "freebsd"))]
             private_owned(&record.path, true)?;
             // remove_dir refuses any unexpected entry; never traverse/recurse.
             fs::remove_dir(&record.path)
                 .map_err(|e| AppError::io("Remove empty initialization directory", e))?;
-            sync_directory(&registry.directory)?;
+            sync_directory(record.path.parent().unwrap())?;
         }
     }
     session.initialization_directory = None;
@@ -914,18 +1008,19 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
         return Err(AppError::new("Native BSD mounts do not support tags."));
     }
     let source = fs::canonicalize(&c.source).map_err(|e| AppError::io("Resolve container", e))?;
-    if !fs::metadata(&source)
-        .map_err(|e| AppError::io("Inspect container", e))?
-        .is_file()
-    {
-        return Err(AppError::new(
-            "Native BSD disk containers must be regular files.",
-        ));
-    }
-    let identity = Identity::read(&source)?;
+    let metadata = fs::metadata(&source).map_err(|e| AppError::io("Inspect container", e))?;
+    let (identity, physical_backing) = if metadata.is_file() {
+        (Identity::read(&source)?, None)
+    } else {
+        let (identity, proof) = physical::capture(&source)?;
+        (identity, Some(proof))
+    };
     let backend = mount_backend(c.volume_type, &source)?;
     let registry = Registry::open()?;
     registry.ensure_unused(&source)?;
+    if physical_backing.is_some() {
+        physical::ensure_idle(&source)?;
+    }
     #[cfg(any(target_os = "freebsd", target_os = "openbsd"))]
     if backend == VolumeType::Veracrypt {
         veracrypt::ensure_source_available_with_managed(&source, &managed_veracrypt(&registry)?)?;
@@ -987,9 +1082,12 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
         source: source.clone(),
         create_target: None,
         identity,
+        physical: physical_backing,
         backing: None,
         #[cfg(target_os = "freebsd")]
         freebsd_detach: None,
+        #[cfg(target_os = "freebsd")]
+        freebsd_guardian: None,
         #[cfg(target_os = "netbsd")]
         netbsd_detach: None,
         #[cfg(target_os = "openbsd")]
@@ -1026,12 +1124,17 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
             capture_veracrypt_recovery(&registry, &mut session)?;
         }
         if session.mapped.is_none() {
-            #[cfg(target_os = "dragonfly")]
-            native::attach_backing(&registry, &mut session)?;
-            #[cfg(not(target_os = "dragonfly"))]
-            {
-                session.backing = Some(attach_native_file(&source, c.readonly)?);
+            if session.physical.is_some() {
+                session.backing = Some(source.to_string_lossy().into_owned());
                 registry.save(&session)?;
+            } else {
+                #[cfg(target_os = "dragonfly")]
+                native::attach_backing(&registry, &mut session)?;
+                #[cfg(not(target_os = "dragonfly"))]
+                {
+                    session.backing = Some(attach_native_file(&source, c.readonly)?);
+                    registry.save(&session)?;
+                }
             }
             verify_session(&session)?;
             #[cfg(target_os = "openbsd")]
@@ -1063,7 +1166,7 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
                         session.backing.as_deref().unwrap(),
                         c.readonly,
                         &credential,
-                        &params_path(&source),
+                        &physical::params_path(&session)?,
                     )?);
                 }
                 #[cfg(target_os = "dragonfly")]
@@ -1090,22 +1193,49 @@ fn mount(c: MountCommand, output: Output) -> AppResult<()> {
                 registry.save(&session)?;
             }
         }
+        // Crypto acquisition uses the ordinary writable transport. Access to
+        // the inner filesystem is selected from its known native driver.
+        session.readonly = c.readonly
+            || filesystems::reader_only(session.mapped.as_deref().unwrap())?;
+        registry.save(&session)?;
+        #[cfg(target_os = "openbsd")]
+        let reader_view = if session.backend == VolumeType::Veracrypt && session.readonly {
+            let proof = session.veracrypt_proof.as_ref()
+                .ok_or_else(|| AppError::new("Missing VeraCrypt reader source identity."))?;
+            Some(veracrypt::reader_image(&session.source, session.mapped.as_deref().unwrap(), proof)?)
+        } else {
+            None
+        };
         #[cfg(target_os = "dragonfly")]
         if let Some((_, owner)) = &vc {
             dragonfly_vc::mount(&registry, &mut session, &target, *owner)?;
         } else {
-            mount_filesystem(session.mapped.as_deref().unwrap(), &target, c.readonly)?;
+            mount_filesystem(session.mapped.as_deref().unwrap(), &target, session.readonly)?;
         }
-        #[cfg(not(target_os = "dragonfly"))]
-        mount_filesystem(session.mapped.as_deref().unwrap(), &target, c.readonly)?;
+        #[cfg(target_os = "freebsd")]
+        if !session.readonly {
+            if let Some(kind) = freebsd::guardian::filesystem_type(session.mapped.as_deref().unwrap())? {
+                freebsd::guardian::mount(&registry, &mut session, &target, kind)?;
+            } else {
+                mount_filesystem(session.mapped.as_deref().unwrap(), &target, false)?;
+            }
+        } else {
+            mount_filesystem(session.mapped.as_deref().unwrap(), &target, true)?;
+        }
+        #[cfg(target_os = "openbsd")]
+        native::mount_filesystem_with_view(
+            session.mapped.as_deref().unwrap(), &target, session.readonly, reader_view.as_deref(),
+        )?;
+        #[cfg(target_os = "netbsd")]
+        mount_filesystem(session.mapped.as_deref().unwrap(), &target, session.readonly)?;
         session.mounted = mounts()?.into_iter().find(|m| m.target == target);
         let mounted = session.mounted.as_ref().ok_or_else(|| AppError::new("Mount succeeded but native mount identity is missing; preserve session for recovery."))?;
         let matches = match session.backend {
             #[cfg(target_os = "dragonfly")]
             VolumeType::Veracrypt => dragonfly_vc::matches_mount(&session, mounted),
             _ => {
-                filesystems::matches_mount(session.mapped.as_deref().unwrap(), mounted)
-                    && mounted.readonly == c.readonly
+                matches_session_filesystem(&session, mounted)
+                    && mounted.readonly == session.readonly
             }
         };
         if !matches {
@@ -1233,6 +1363,7 @@ fn mount_pefs(c: MountCommand, output: Output) -> AppResult<()> {
             "PEFS mountpoint must be empty and unmounted.",
         ));
     }
+    pefs::validate_placement(&source, &target)?;
     let mut session = Session {
         version: 1,
         id: unique_id(),
@@ -1240,8 +1371,10 @@ fn mount_pefs(c: MountCommand, output: Output) -> AppResult<()> {
         source: source.clone(),
         create_target: None,
         identity,
+        physical: None,
         backing: None,
         freebsd_detach: None,
+        freebsd_guardian: None,
         mapped: None,
         mounted: None,
         peer_sources: Vec::new(),
@@ -1397,6 +1530,9 @@ fn unmount_matching(c: UnmountCommand, output: Output, source_only: bool) -> App
 }
 
 fn verify_session(s: &Session) -> AppResult<()> {
+    if let Some(physical) = &s.physical {
+        physical.verify(&s.source)?;
+    }
     #[cfg(target_os = "openbsd")]
     if s.backend == VolumeType::Raid1c {
         return raid1c::verify(s);
@@ -1443,7 +1579,29 @@ fn verify_session(s: &Session) -> AppResult<()> {
     Ok(())
 }
 
+fn matches_session_filesystem(session: &Session, mounted: &Mounted) -> bool {
+    let Some(mapped) = session.mapped.as_deref() else { return false; };
+    #[cfg(target_os = "openbsd")]
+    if session.backend == VolumeType::Veracrypt && session.readonly {
+        let view = session.veracrypt_proof.as_ref().map(veracrypt::reader_image_path);
+        return native::matches_filesystem_mount_with_view(mapped, mounted, view.as_deref());
+    }
+    filesystems::matches_mount(mapped, mounted)
+}
+
 fn cleanup(registry: &Registry, s: &mut Session) -> AppResult<()> {
+    #[cfg(target_os = "freebsd")]
+    freebsd::guardian::reconcile(registry, s)?;
+    // Reconcile interrupted detaches only after proving that a physical
+    // provider still has its recorded geometry and partition identity.
+    if let Some(physical) = &s.physical {
+        if !s.identity.matches(&s.source) {
+            return Err(AppError::new(
+                "Physical BSD device node changed; preserve its recorded resources.",
+            ));
+        }
+        physical.verify(&s.source)?;
+    }
     #[cfg(target_os = "openbsd")]
     if s.backend == VolumeType::Raid1c {
         return raid1c::cleanup(registry, s);
@@ -1502,13 +1660,15 @@ fn cleanup(registry: &Registry, s: &mut Session) -> AppResult<()> {
         s.intended_mountpoint = None;
         registry.save(s)?;
     }
+    #[cfg(target_os = "freebsd")]
+    freebsd::guardian::released(s)?;
     if let Some(mapped) = &s.mapped {
         if mounts()?.iter().any(|m| {
             #[cfg(target_os = "dragonfly")]
             if s.backend == VolumeType::Veracrypt {
                 return dragonfly_vc::mount_uses_mapper(m, mapped);
             }
-            filesystems::matches_mount(mapped, m)
+            matches_session_filesystem(s, m)
         }) {
             return Err(AppError::new(
                 "The crypto device still has a mounted filesystem; leave session recoverable.",
@@ -1556,30 +1716,32 @@ fn cleanup(registry: &Registry, s: &mut Session) -> AppResult<()> {
     #[cfg(target_os = "dragonfly")]
     dragonfly::linear::release(registry, s)?;
     #[cfg(target_os = "openbsd")]
-    if s.backend == VolumeType::Softraid && s.backing.is_some() {
+    if s.backend == VolumeType::Softraid && s.backing.is_some() && s.physical.is_none() {
         openbsd::detach_backing(registry, s)?;
     }
     if let Some(backing) = &s.backing {
         native::verify_backing(backing, &s.source)?;
-        #[cfg(target_os = "dragonfly")]
-        {
-            if s.backend == VolumeType::Veracrypt {
-                dragonfly_vc::sync_backing(s)?;
+        if s.physical.is_none() {
+            #[cfg(target_os = "dragonfly")]
+            {
+                if s.backend == VolumeType::Veracrypt {
+                    dragonfly_vc::sync_backing(s)?;
+                }
+                s.dragonfly_backing_detach_requested = true;
+                registry.save(s)?;
             }
-            s.dragonfly_backing_detach_requested = true;
-            registry.save(s)?;
+            #[cfg(target_os = "netbsd")]
+            {
+                s.netbsd_detach = Some(netbsd::DetachIntent::Vnd);
+                registry.save(s)?;
+            }
+            #[cfg(target_os = "freebsd")]
+            if s.backend == VolumeType::Geli {
+                s.freebsd_detach = Some(freebsd::DetachIntent::Md);
+                registry.save(s)?;
+            }
+            native::detach_file(backing)?;
         }
-        #[cfg(target_os = "netbsd")]
-        {
-            s.netbsd_detach = Some(netbsd::DetachIntent::Vnd);
-            registry.save(s)?;
-        }
-        #[cfg(target_os = "freebsd")]
-        if s.backend == VolumeType::Geli {
-            s.freebsd_detach = Some(freebsd::DetachIntent::Md);
-            registry.save(s)?;
-        }
-        native::detach_file(backing)?;
         s.backing = None;
         #[cfg(target_os = "freebsd")]
         {
@@ -1597,6 +1759,8 @@ fn cleanup(registry: &Registry, s: &mut Session) -> AppResult<()> {
             "A VeraCrypt attachment exists without a recorded device identity; preserve this session for explicit recovery.",
         ));
     }
+    #[cfg(target_os = "freebsd")]
+    freebsd::guardian::retire(registry, s)?;
     remove_initialization_directory(registry, s)?;
     registry.remove(s)
 }
@@ -1820,12 +1984,20 @@ fn exec_in_locale(
             });
         }
     }
-    let mut child = command
+    command
         .args(argv)
         .env_clear()
         .env("LC_ALL", locale)
         .env("PATH", "/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin:/usr/pkg/sbin:/usr/pkg/bin")
-        .env("HOME", "/root")
+        .env("HOME", "/root");
+    // FreeBSD's optional UBLIO cache can loop on a short final-provider read.
+    // Keep native NTFS I/O and GELI geometry intact; disable that cache only
+    // for the two trusted native NTFS tools, never from inherited environment.
+    #[cfg(target_os = "freebsd")]
+    if matches!(program, "/usr/local/sbin/mkntfs" | "/usr/local/bin/ntfs-3g") {
+        command.env("NTFS_USE_UBLIO", "0");
+    }
+    let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -1906,6 +2078,36 @@ fn sync_directory(path: &Path) -> AppResult<()> {
     File::open(path)
         .and_then(|f| f.sync_all())
         .map_err(|e| AppError::io("Sync directory", e))
+}
+
+#[cfg(any(target_os = "netbsd", target_os = "openbsd", target_os = "freebsd"))]
+pub(crate) fn folder_mount_identity(path: &Path) -> AppResult<Option<String>> {
+    let mut matches = mounts()?.into_iter().filter(|entry| entry.target == path);
+    let Some(mount) = matches.next() else {
+        return Ok(None);
+    };
+    if matches.next().is_some() {
+        return Err(AppError::new(
+            "Multiple native mounts occupy the folder mountpoint; preserve the session.",
+        ));
+    }
+    // Native names may be truncated. The kernel fsid and exact target identify
+    // a visible mount independently of display text or command argv. FreeBSD
+    // NOWAIT may skip busy entries: None is NOT authority to release resources.
+    serde_json::to_string(&serde_json::json!({
+        "fsid": mount.fsid, "source": mount.source,
+        "target": mount.target, "filesystem": mount.filesystem,
+    }))
+    .map(|value| Some(format!("{}-fsid:{value}", std::env::consts::OS)))
+    .map_err(|e| AppError::new(format!("Cannot record native folder mount identity: {e}")))
+}
+
+#[cfg(target_os = "openbsd")]
+pub(crate) fn folder_runtime_probe(program: &str, args: &[OsString]) -> AppResult<String> {
+    if !matches!(program, "/usr/bin/readelf" | "/usr/bin/ldd") {
+        return Err(AppError::new("Unexpected native folder runtime inspection tool."));
+    }
+    exec_in_locale(program, args, None, "C", None, Duration::from_secs(30), None)
 }
 
 fn mounts() -> AppResult<Vec<Mounted>> {
@@ -2045,9 +2247,12 @@ mod tests {
             create_target: None,
             peer_sources: Vec::new(),
             identity: Identity::read(&source).unwrap(),
+            physical: None,
             backing: None,
             #[cfg(target_os = "freebsd")]
             freebsd_detach: None,
+            #[cfg(target_os = "freebsd")]
+            freebsd_guardian: None,
             #[cfg(target_os = "netbsd")]
             netbsd_detach: None,
             #[cfg(target_os = "openbsd")]
@@ -2076,6 +2281,8 @@ mod tests {
         session.initialization_directory = Some(InitializationDirectory {
             path: target.clone(),
             identity: Some(Identity::read(&target).unwrap()),
+            #[cfg(target_os = "freebsd")]
+            owner: None,
         });
         registry.save(&session).unwrap();
         let held = directory.join("held");
@@ -2180,9 +2387,12 @@ mod tests {
             source: source.clone(),
             create_target: Some(target.clone()),
             identity: Identity::read(&source).unwrap(),
+            physical: None,
             backing: None,
             #[cfg(target_os = "freebsd")]
             freebsd_detach: None,
+            #[cfg(target_os = "freebsd")]
+            freebsd_guardian: None,
             #[cfg(target_os = "netbsd")]
             netbsd_detach: None,
             #[cfg(target_os = "openbsd")]
@@ -2267,12 +2477,10 @@ mod tests {
         .unwrap();
         assert!(!record_path.exists());
         let staged_path = source.to_string_lossy();
-        assert!(
-            messages
-                .entries()
-                .iter()
-                .any(|entry| entry.message.contains(staged_path.as_ref()))
-        );
+        assert!(messages
+            .entries()
+            .iter()
+            .any(|entry| entry.message.contains(staged_path.as_ref())));
         assert!(native::verify_mapping(&mapped, session.backing.as_deref().unwrap()).is_err());
         assert!(native::verify_backing(session.backing.as_deref().unwrap(), &source).is_err());
         assert!(session.identity.matches(&source));
@@ -2361,23 +2569,19 @@ mod tests {
             assert_eq!(fs::read(&marker).unwrap(), b"durably committed Auto data");
             close();
             let before = digest(&source);
-            assert!(
-                mount(
-                    mount_request(&source, "incorrect Auto credential"),
-                    Output::silent()
-                )
-                .is_err()
-            );
+            assert!(mount(
+                mount_request(&source, "incorrect Auto credential"),
+                Output::silent()
+            )
+            .is_err());
             assert_eq!(digest(&source), before);
             assert!(!mounts().unwrap().iter().any(|m| m.target == mountpoint));
-            assert!(
-                !Registry::open()
-                    .unwrap()
-                    .records()
-                    .unwrap()
-                    .iter()
-                    .any(|s| s.source == source)
-            );
+            assert!(!Registry::open()
+                .unwrap()
+                .records()
+                .unwrap()
+                .iter()
+                .any(|s| s.source == source));
         }
         let unknown = directory.join("random unknown image");
         let mut random = File::open("/dev/urandom").unwrap();
@@ -2398,14 +2602,12 @@ mod tests {
         assert!(mount(mount_request(&unknown, passphrase), Output::silent()).is_err());
         assert_eq!(digest(&unknown), before);
         assert!(!mounts().unwrap().iter().any(|m| m.target == mountpoint));
-        assert!(
-            !Registry::open()
-                .unwrap()
-                .records()
-                .unwrap()
-                .iter()
-                .any(|s| s.source == unknown)
-        );
+        assert!(!Registry::open()
+            .unwrap()
+            .records()
+            .unwrap()
+            .iter()
+            .any(|s| s.source == unknown));
         fs::remove_dir_all(directory).unwrap();
     }
 
@@ -2475,14 +2677,12 @@ mod tests {
             before
         );
         assert!(!mounts().unwrap().iter().any(|m| m.target == mountpoint));
-        assert!(
-            !Registry::open()
-                .unwrap()
-                .records()
-                .unwrap()
-                .iter()
-                .any(|s| s.identity.dev == identity.dev && s.identity.ino == identity.ino)
-        );
+        assert!(!Registry::open()
+            .unwrap()
+            .records()
+            .unwrap()
+            .iter()
+            .any(|s| s.identity.dev == identity.dev && s.identity.ino == identity.ino));
         assert!(!fs::read_dir(&directory).unwrap().any(|e| {
             e.unwrap()
                 .file_name()
@@ -2575,14 +2775,12 @@ mod tests {
             )
             .unwrap();
         }
-        assert!(
-            !Registry::open()
-                .unwrap()
-                .records()
-                .unwrap()
-                .iter()
-                .any(|s| s.source.starts_with(&directory))
-        );
+        assert!(!Registry::open()
+            .unwrap()
+            .records()
+            .unwrap()
+            .iter()
+            .any(|s| s.source.starts_with(&directory)));
         fs::remove_dir_all(directory).unwrap();
     }
 }

@@ -1,0 +1,59 @@
+{
+  "run": "20261128T161134Z-3efd387d",
+  "source": "deef414c935d9510bd18cd7c4d2b55f52fd6ba7f",
+  "files": [
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T161134Z-3efd387d-dragonflybsd/archive-and-product-isolation.log",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/invention-withdrawal/archive-and-product-isolation.log",
+      "sha256": "4f83c4bf2163cf7b078dea9832a6d298bfd3432f1680ee4f0c6aa7abb472bbb6",
+      "bytes": 240
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T161134Z-3efd387d-dragonflybsd/exfat-normal-close.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/invention-withdrawal/exfat-normal-close.json",
+      "sha256": "be384a5141bb5c501d903bf7dcc38610958c2243c6467340c8c32947c967bdc2",
+      "bytes": 10829
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T161134Z-3efd387d-dragonflybsd/normal-close-worker-free-exfat-backing.log",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/invention-withdrawal/normal-close-worker-free-exfat-backing.log",
+      "sha256": "75199b4695d2212ce36c85cb682ae8000cd94160129c89ef2ad7d8ed3b3de9e7",
+      "bytes": 270
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T161134Z-3efd387d-dragonflybsd/shared-builder-regression.log",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/invention-withdrawal/shared-builder-regression.log",
+      "sha256": "fb592bc68250da043e5b6f59e7f49b5e8a3c9996b0f3a595f3ba76950df0040b",
+      "bytes": 118
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T161134Z-3efd387d-dragonflybsd/result.json",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/invention-withdrawal/result.json",
+      "sha256": "fe57013a97572fe782e8127bb9454849c603afad5e7c7fe491a235cddb0d97e3",
+      "bytes": 4545
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T161134Z-3efd387d-dragonflybsd/workspace-check.log",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/invention-withdrawal/workspace-check.log",
+      "sha256": "1bfa11eb475bfd8d0cc879f65e9e54dad8d614f9b99d94cc450bb1276b185ea8",
+      "bytes": 8232
+    },
+    {
+      "native": "/tmp/lurker-matrix-1300/runs/20261128T161134Z-3efd387d-dragonflybsd/workspace-test.log",
+      "local": "/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/dragonflybsd/validation/invention-withdrawal/workspace-test.log",
+      "sha256": "68daa4e05189489df2e50539f11476cf75c5f21038d943f42e0a03102f54b482",
+      "bytes": 35283
+    }
+  ],
+  "status": "passed",
+  "collected": "2026-11-28T16:31:28.315095+00:00",
+  "workspace_test_counts": {
+    "passed": 134,
+    "failed": 0,
+    "skipped": 5
+  },
+  "shared_builder_tests": {
+    "passed": 19,
+    "failed": 0
+  }
+}

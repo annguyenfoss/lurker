@@ -61,10 +61,11 @@ fn create_device(ctx: &mut AppContext, command: CreateCommand) -> AppResult<()> 
         if !Path::new("/sys/module").join(module).exists() {
             // Resolve module/signing prerequisites before creating a header,
             // especially for explicitly destructive physical-device requests.
-            let modprobe = crate::trusted_system_executable("modprobe")?;
+            let (modprobe, arguments) =
+                crate::system::linux_module_invocation("modprobe", &[module.into()])?;
             let loaded = ctx.capture_command(
                 &modprobe,
-                &[module.into()],
+                &arguments,
                 true,
                 "Load filesystem driver before storage mutation",
             )?;
@@ -391,6 +392,7 @@ fn luks_create_device(
                 command.keyfile.as_deref(),
                 profile,
                 command.volume_type == VolumeType::Luks1,
+                command.filesystem,
             )?;
 
             ctx.output.msg2(&format!(
@@ -447,6 +449,7 @@ fn luks_create_device(
                 command.keyfile.as_deref(),
                 profile,
                 command.volume_type == VolumeType::Luks1,
+                command.filesystem,
             )?;
 
             ctx.output.msg2(&format!(
@@ -1284,10 +1287,10 @@ fn mount_open_mapper(
         }
     }
     let mut args = Vec::new();
-    // A distro may also ship a read-only mount.apfs helper. Request the
-    // selected native kernel adapter explicitly instead of invoking it.
-    if filesystem_type.as_deref() == Some("apfs") {
-        args.extend(["-i".into(), "-t".into(), "apfs".into()]);
+    // Name separately installed native drivers explicitly so mount can load
+    // them after a reboot, without selecting an older read-only helper.
+    if let Some(filesystem @ ("apfs" | "hammer2")) = filesystem_type.as_deref() {
+        args.extend(["-i".into(), "-t".into(), filesystem.into()]);
     }
     let mut options: Vec<String> = Vec::new();
     if filesystem_type
@@ -1306,8 +1309,13 @@ fn mount_open_mapper(
         ]);
     }
     if filesystem_type.as_deref() == Some("ntfs") {
-        // The installed NTFS-3G helper is the portable Linux read/write route.
-        args.extend([OsString::from("-t"), OsString::from("ntfs-3g")]);
+        // Prefer the writable native driver; retain NTFS-3G on hosts without it.
+        let driver = crate::system::linux_ntfs_mount_driver();
+        if driver != "ntfs-3g" {
+            // mount.ntfs can be an alias for the userspace NTFS-3G helper.
+            args.push("-i".into());
+        }
+        args.extend([OsString::from("-t"), OsString::from(driver)]);
     }
     if filesystem_type.as_deref() == Some("apfs") && !readonly {
         // The separately installed upstream Linux APFS module requires this
@@ -1363,32 +1371,28 @@ fn mount_open_mapper(
     args.push(mountpoint.as_os_str().to_os_string());
     let mount = ctx.mount_path()?.to_path_buf();
     ctx.run_command(&mount, &args, true, false, "Failed to mount filesystem")?;
+    let mounted = wait_for_native_mount(&mapper_path, mountpoint, readonly)?;
     // A UFS module compiled without writes can silently accept a writable
     // request as a read-only mount. Do not report that request as successful.
-    if filesystem_type.as_deref() == Some("ufs") && !readonly {
-        if let Some(mounted) = read_mountinfo()?
-            .into_iter()
-            .find(|m| m.mount_point == mountpoint && m.readonly)
-        {
-            let directory = OpenOptions::new()
-                .read(true)
-                .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC)
-                .open(mountpoint)
-                .map_err(|e| AppError::io("Inspect read-only UFS mount", e))?;
-            if descriptor_mount_id(&directory)? != mounted.mount_id {
-                return Err(AppError::new("UFS mount identity changed; preserving it."));
-            }
-            drop(directory);
-            let umount = crate::trusted_system_executable("umount")?;
-            ctx.run_command(
-                &umount,
-                &[mountpoint.as_os_str().to_os_string()],
-                true,
-                false,
-                "Close read-only UFS mount",
-            )?;
-            return Err(AppError::new("Writable UFS1 requires CONFIG_UFS_FS_WRITE in the matching kernel module; the installed driver mounted read-only."));
+    if filesystem_type.as_deref() == Some("ufs") && !readonly && mounted.readonly {
+        let directory = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC)
+            .open(mountpoint)
+            .map_err(|e| AppError::io("Inspect read-only UFS mount", e))?;
+        if descriptor_mount_id(&directory)? != mounted.mount_id {
+            return Err(AppError::new("UFS mount identity changed; preserving it."));
         }
+        drop(directory);
+        let umount = crate::trusted_system_executable("umount")?;
+        ctx.run_command(
+            &umount,
+            &[mountpoint.as_os_str().to_os_string()],
+            true,
+            false,
+            "Close read-only UFS mount",
+        )?;
+        return Err(AppError::new("Writable UFS1 requires CONFIG_UFS_FS_WRITE in the matching kernel module; the installed driver mounted read-only."));
     }
     Ok(())
 }
@@ -1491,9 +1495,13 @@ fn block_device_tree_has_mounts(ctx: &mut AppContext, device_path: &Path) -> App
         .any(|line| !line.trim().is_empty()))
 }
 
-fn luks_format_arguments(profile: &CreateCipherProfile, luks1: bool) -> Vec<OsString> {
+fn luks_format_arguments(
+    profile: &CreateCipherProfile,
+    luks1: bool,
+    filesystem: Option<CreateFilesystem>,
+) -> Vec<OsString> {
     if !luks1 {
-        return profile.format_args.iter().map(OsString::from).collect();
+        return luks2_format_args(profile, filesystem);
     }
     let cipher = profile
         .format_args
@@ -1532,10 +1540,11 @@ fn luks_format(
     keyfile: Option<&Path>,
     profile: &CreateCipherProfile,
     luks1: bool,
+    filesystem: Option<CreateFilesystem>,
 ) -> AppResult<()> {
     let privileged = is_block_device_target(target);
     let mut args = vec![OsString::from("-v")];
-    args.extend(luks_format_arguments(profile, luks1));
+    args.extend(luks_format_arguments(profile, luks1, filesystem));
     let cryptsetup = ctx.cryptsetup_path().to_path_buf();
     if let Some(keyfile) = keyfile {
         args.extend([
@@ -1916,6 +1925,14 @@ fn format_filesystem(
             // mount so supported distribution tools still produce mode 0700.
             initialize_native_root(ctx, device_path.as_os_str(), "ext4", None, owner)?
         }
+        CreateFilesystem::Ntfs => {
+            // Mount masks govern newly created entries, but mkntfs can leave
+            // the existing root world-accessible. Initialize only this freshly
+            // formatted root; ordinary unlock preserves existing metadata.
+            let driver = crate::system::linux_ntfs_mount_driver();
+            let options = format!("uid={},gid={},umask=0077", owner.uid, owner.gid);
+            initialize_native_root(ctx, device_path.as_os_str(), driver, Some(&options), owner)?
+        }
         _ => {}
     }
     Ok(())
@@ -1989,6 +2006,14 @@ fn mount_fuse_filesystem(
         ctx.output
             .warn(String::from_utf8_lossy(&output.stderr).trim());
     }
+    wait_for_native_mount(mapper, mountpoint, readonly).map(|_| ())
+}
+
+fn wait_for_native_mount(
+    mapper: &Path,
+    mountpoint: &Path,
+    readonly: bool,
+) -> AppResult<crate::linux::MountInfo> {
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
         if let Some(mount) = read_mountinfo()?
@@ -2004,7 +2029,7 @@ fn mount_fuse_filesystem(
             {
                 return Err(AppError::new("Native filesystem driver published an unexpected mount identity; preserving it."));
             }
-            return Ok(());
+            return Ok(mount);
         }
         if Instant::now() >= deadline {
             return Err(AppError::new(
@@ -2257,7 +2282,7 @@ fn initialize_native_root(
     } else {
         let mount = crate::trusted_system_executable("mount")?;
         let mut args: Vec<OsString> = vec!["-t".into(), filesystem.into()];
-        if filesystem == "apfs" {
+        if matches!(filesystem, "apfs" | "ntfs3" | "ntfs") {
             args.insert(0, "-i".into());
         }
         if let Some(options) = options {
@@ -2316,6 +2341,22 @@ fn initialize_native_root(
                 false,
                 "Protect new filesystem root",
             )?;
+        }
+        if matches!(filesystem, "ntfs" | "ntfs3" | "ntfs-3g") {
+            let protected = directory
+                .metadata()
+                .map_err(|e| AppError::io("Verify new NTFS root permissions", e))?;
+            if protected.uid() != owner.uid
+                || protected.gid() != owner.gid
+                || protected.mode() & 0o777 != 0o700
+            {
+                return Err(AppError::new(
+                    "The NTFS driver did not protect the new filesystem root; creation cannot finish.",
+                ));
+            }
+            directory
+                .sync_all()
+                .map_err(|e| AppError::io("Sync new NTFS root permissions", e))?;
         }
         Ok(())
     })();
@@ -2699,7 +2740,8 @@ mod tests {
             CreateCipher::Serpent,
             CreateCipher::Twofish,
         ] {
-            let args = luks_format_arguments(cipher_profile(cipher), true);
+            let args =
+                luks_format_arguments(cipher_profile(cipher), true, Some(CreateFilesystem::Ufs1));
             let values: Vec<_> = args.iter().map(|arg| arg.to_str().unwrap()).collect();
             assert!(values.windows(2).any(|pair| pair == ["--type", "luks1"]));
             assert!(values.windows(2).any(|pair| pair == ["--pbkdf", "pbkdf2"]));
@@ -2707,6 +2749,55 @@ mod tests {
             assert!(!values.iter().any(|value| value.starts_with("--pbkdf-")
                 || *value == "--sector-size"
                 || *value == "argon2id"));
+        }
+    }
+
+    #[test]
+    fn ufs1_luks2_geometry_preserves_every_cipher_and_kdf_argument() {
+        for cipher in [
+            CreateCipher::Aes,
+            CreateCipher::Serpent,
+            CreateCipher::Twofish,
+        ] {
+            let profile = cipher_profile(cipher);
+            let args = luks_format_arguments(profile, false, Some(CreateFilesystem::Ufs1));
+            let values: Vec<_> = args.iter().map(|arg| arg.to_str().unwrap()).collect();
+            assert_eq!(
+                values.iter().filter(|&&arg| arg == "--sector-size").count(),
+                1
+            );
+            assert!(
+                values
+                    .windows(2)
+                    .any(|pair| pair == ["--sector-size", "512"])
+            );
+            let without_sector = |input: &[&str]| {
+                let mut result = Vec::new();
+                let mut iter = input.iter();
+                while let Some(&arg) = iter.next() {
+                    if arg == "--sector-size" {
+                        iter.next();
+                    } else {
+                        result.push(arg.to_string());
+                    }
+                }
+                result
+            };
+            assert_eq!(without_sector(&values), without_sector(profile.format_args));
+            for filesystem in [
+                None,
+                Some(CreateFilesystem::Btrfs),
+                Some(CreateFilesystem::Ufs2),
+            ] {
+                assert_eq!(
+                    luks_format_arguments(profile, false, filesystem),
+                    profile
+                        .format_args
+                        .iter()
+                        .map(OsString::from)
+                        .collect::<Vec<_>>()
+                );
+            }
         }
     }
 

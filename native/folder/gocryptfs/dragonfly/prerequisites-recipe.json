@@ -1,0 +1,11 @@
+{
+  "suite": "dragonfly-directory-upstream-prerequisite-controls",
+  "privilege_route": "login user; no mounts or archived code execution",
+  "stages": [
+    {
+      "name": "native-upstream-prerequisites",
+      "commands": [["{python}", "scripts/test-dragonfly-directory-prerequisites.py"]],
+      "timeout": 180
+    }
+  ]
+}

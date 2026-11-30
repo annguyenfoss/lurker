@@ -1,0 +1,15 @@
+{
+  "suite": "gentoo-ntfs-old-metadata-baseline",
+  "stages": [
+    {
+      "name": "old-metadata-baseline",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/gentoo-recipes/baseline.py"
+        ]
+      ],
+      "timeout": 700
+    }
+  ]
+}

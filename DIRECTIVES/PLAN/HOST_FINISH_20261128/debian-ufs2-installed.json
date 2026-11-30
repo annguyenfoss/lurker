@@ -1,0 +1,11 @@
+{
+  "suite": "debian-host-finish-installed-ufs2-requalification",
+  "privilege_route": "login-user-installed-cli-and-helper",
+  "inner_filesystem": "ufs2",
+  "stages": [
+    {"name": "install-prerequisite", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-ufs2-install.py"]], "timeout": 180},
+    {"name": "ufs2-product-scopes", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-cases.py", "ufs2", "--run", "ufs2-installed-1", "--ufs2-driver-sha256", "0526e98913c851c8c8781f174f295e57dcdae082c8c1889dbd6c22337e6ec65c"]], "timeout": 1800},
+    {"name": "layered-reopen", "commands": [["env", "PYTHONDONTWRITEBYTECODE=1", "{python}", "DIRECTIVES/PLAN/HOST_FINISH_20261128/debian-reopen-scopes.py", "ufs2-installed-1"]], "timeout": 600}
+  ],
+  "artifacts": []
+}

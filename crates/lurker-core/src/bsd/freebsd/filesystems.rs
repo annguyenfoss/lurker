@@ -1,6 +1,6 @@
 //! FreeBSD inner filesystems. Native kernel drivers are preferred; FUSE engines
 //! are system packages and receive an explicit source name for mount identity.
-use super::super::{Mounted, args, exec};
+use super::super::{args, exec, Mounted};
 use crate::{AppError, AppResult, CreateFilesystem, VolumeType};
 use std::{
     fs::File,
@@ -9,15 +9,12 @@ use std::{
 };
 
 pub(super) fn validate(selected: Option<CreateFilesystem>, backend: VolumeType) -> AppResult<()> {
-    if selected == Some(CreateFilesystem::Ntfs) && backend == VolumeType::Geli {
-        return Err(AppError::new(
-            "FreeBSD's packaged mkntfs does not complete on GELI's fixed 4096-byte providers; NTFS creation requires VeraCrypt.",
-        ));
-    }
-    if selected == Some(CreateFilesystem::Xfs) {
-        return Err(AppError::new(
-            "The packaged FreeBSD LKL driver supports read-only XFS imports only; its append writes fail, so XFS creation is unavailable.",
-        ));
+    if matches!(selected, Some(CreateFilesystem::Xfs | CreateFilesystem::Btrfs)) {
+        return if matches!(backend, VolumeType::Geli | VolumeType::Veracrypt) {
+            Ok(())
+        } else {
+            Err(AppError::new("FreeBSD XFS/Btrfs creation requires a native GELI or private VeraCrypt guardian route."))
+        };
     }
     match selected {
         None
@@ -43,10 +40,14 @@ pub(super) fn format(mapped: &str, selected: Option<CreateFilesystem>) -> AppRes
         CreateFilesystem::Ufs1 => exec("/sbin/newfs", &args(&["-O", "1", "-U", mapped]), None)?,
         CreateFilesystem::Ufs2 => exec("/sbin/newfs", &args(&["-O", "2", "-U", mapped]), None)?,
         CreateFilesystem::Ext4 => exec("/usr/local/sbin/mkfs.ext4", &args(&["-F", mapped]), None)?,
-        CreateFilesystem::Xfs => exec("/usr/local/sbin/mkfs.xfs", &args(&["-f", mapped]), None)?,
+        filesystem @ (CreateFilesystem::Xfs | CreateFilesystem::Btrfs) => {
+            return format_lkl(mapped, filesystem);
+        }
         CreateFilesystem::Ntfs => {
             // ntfs-3g's FreeBSD formatter otherwise assumes 512-byte sectors,
-            // which cannot be written through the fixed 4096-byte GELI profile.
+            // while GELI may expose 4096-byte logical sectors. Native NTFS commands
+            // also disable the port's UBLIO cache in the shared executor: its
+            // partial final-block retry loops on GELI's shorter provider.
             let info = exec("/usr/sbin/diskinfo", &args(&[mapped]), None)?;
             let sector = sector_size(mapped, &info)?;
             let sectors = info
@@ -101,6 +102,56 @@ pub(super) fn format(mapped: &str, selected: Option<CreateFilesystem>) -> AppRes
     Ok(())
 }
 
+/// These host formatters operate only on the freshly created decrypted provider.
+/// Existing filesystems never enter this path during ordinary open.
+fn format_lkl(mapped: &str, filesystem: CreateFilesystem) -> AppResult<()> {
+    let info = exec("/usr/sbin/diskinfo", &args(&[mapped]), None)?;
+    let sectors = lkl_sector_count(mapped, &info)?;
+    match filesystem {
+        CreateFilesystem::Xfs => {
+            exec("/usr/local/sbin/mkfs.xfs", &args(&["-f", mapped]), None)?;
+        }
+        CreateFilesystem::Btrfs => {
+            // The native FreeBSD formatter route converts a fresh empty NTFS
+            // filesystem. Its provider and crypto geometry remain unchanged.
+            // The shared executor disables this port's unsafe UBLIO retry path.
+            exec(
+                "/usr/local/sbin/mkntfs",
+                &args(&["-F", "-Q", "-s", "512", mapped, &sectors.to_string()]),
+                None,
+            )?;
+            exec("/usr/local/sbin/ntfs2btrfs", &args(&[mapped]), None)?;
+        }
+        _ => {
+            return Err(AppError::new(
+                "Unexpected FreeBSD host filesystem formatter.",
+            ))
+        }
+    }
+    Ok(())
+}
+
+/// The qualified external driver needs 512-byte providers. Check the exact
+/// native source, media length and sector count before a formatter can write.
+fn lkl_sector_count(mapped: &str, info: &str) -> AppResult<u64> {
+    let mut fields = info.split_whitespace();
+    let source = fields.next();
+    let sector = fields.next().and_then(|value| value.parse::<u32>().ok());
+    let bytes = fields.next().and_then(|value| value.parse::<u64>().ok());
+    let sectors = fields.next().and_then(|value| value.parse::<u64>().ok());
+    if info.lines().filter(|line| !line.trim().is_empty()).count() != 1
+        || source != Some(mapped)
+        || sector != Some(512)
+        || bytes.is_none_or(|length| length == 0)
+        || sectors.is_none_or(|count| count == 0 || count.checked_mul(512) != bytes)
+    {
+        return Err(AppError::new(
+            "FreeBSD XFS/Btrfs creation requires the exact decrypted provider with consistent 512-byte native geometry.",
+        ));
+    }
+    Ok(sectors.unwrap())
+}
+
 fn probe(mapped: &str) -> AppResult<String> {
     let mut file = File::open(mapped).map_err(|e| AppError::io("Open decrypted filesystem", e))?;
     let mut bytes = [0; 4096];
@@ -142,6 +193,14 @@ fn probe(mapped: &str) -> AppResult<String> {
         "ufs" | "zfs" | "hammer2" => Ok(value.trim().into()),
         _ => Err(AppError::new("Unsupported FreeBSD inner filesystem.")),
     }
+}
+
+pub(super) fn guardian_type(mapped: &str) -> AppResult<Option<&'static str>> {
+    Ok(match probe(mapped)?.as_str() {
+        "xfs" => Some("xfs"),
+        "btrfs" => Some("btrfs"),
+        _ => None,
+    })
 }
 
 fn pool_name(mapped: &str) -> AppResult<String> {
@@ -187,6 +246,10 @@ fn verify_pool(mapped: &str, pool: &str) -> AppResult<()> {
     Ok(())
 }
 
+pub(super) fn reader_only(mapped: &str) -> AppResult<bool> {
+    Ok(probe(mapped)? == "apfs")
+}
+
 pub(super) fn mount(mapped: &str, target: &Path, readonly: bool) -> AppResult<()> {
     let fs = probe(mapped)?;
     let mode = if readonly { "ro" } else { "rw" };
@@ -198,7 +261,7 @@ pub(super) fn mount(mapped: &str, target: &Path, readonly: bool) -> AppResult<()
     let (program, mut argv) = match fs.as_str() {
         "apfs" if readonly => {
             let input = apfs_input(mapped)?;
-            let mut argv = args(&["-X", &format!("ro,fsname={mapped}")]);
+            let mut argv = args(&["-X", &format!("ro,allow_other,default_permissions,fsname={mapped}")]);
             argv.push(input.as_os_str().into());
             ("/usr/local/bin/fsapfsmount", argv)
         }
@@ -369,7 +432,32 @@ fn sector_size(mapped: &str, info: &str) -> AppResult<u32> {
 mod tests {
     use super::*;
     #[test]
+    fn lkl_formatter_geometry_requires_exact_consistent_512_byte_provider() {
+        assert_eq!(
+            lkl_sector_count("/dev/md0.eli", "/dev/md0.eli 512 2147483136 4194303 0 0\n").unwrap(),
+            4194303
+        );
+        for info in [
+            "/dev/md1.eli 512 2147483136 4194303",
+            "/dev/md0.eli 4096 2147479552 524287",
+            "/dev/md0.eli 512 2147483136 4194304",
+            "/dev/md0.eli 512 0 0",
+            "/dev/md0.eli 512 512 18446744073709551615",
+            "/dev/md0.eli 512 invalid 18446744073709551615",
+            "/dev/md0.eli 512 512 1\n/dev/md1.eli 512 512 1",
+        ] {
+            assert!(lkl_sector_count("/dev/md0.eli", info).is_err(), "{info}");
+        }
+        for filesystem in [CreateFilesystem::Btrfs, CreateFilesystem::Xfs] {
+            assert!(validate(Some(filesystem), VolumeType::Geli).is_ok());
+            assert!(validate(Some(filesystem), VolumeType::Veracrypt).is_ok());
+            assert!(validate(Some(filesystem), VolumeType::Cgd).is_err());
+        }
+    }
+
+    #[test]
     fn ntfs_sector_geometry_must_describe_the_exact_decrypted_device() {
+        assert!(validate(Some(CreateFilesystem::Ntfs), VolumeType::Geli).is_ok());
         assert_eq!(
             sector_size("/dev/md0.eli", "/dev/md0.eli 4096 536866816 131071 0 0").unwrap(),
             4096

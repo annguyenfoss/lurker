@@ -1,0 +1,30 @@
+{
+  "suite": "opensuse-installed-ufs2-completion",
+  "privilege_route": "installed-helper-login-caller",
+  "inner_filesystem": "ufs2",
+  "stages": [
+    {
+      "name": "ufs2-namespace-four-scopes",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-supplement.py",
+          "ufs2",
+          "dd5745c5b67b656492b028830a4dec0857bab5b4912c16ec94415cbb9fc11529"
+        ]
+      ],
+      "timeout": 1200
+    },
+    {
+      "name": "prepared-128mib-ufs2-permission",
+      "commands": [
+        [
+          "{python}",
+          "DIRECTIVES/PLAN/HOST_FINISH_20261128/recipes/opensuse-ufs2-permission.py",
+          "dd5745c5b67b656492b028830a4dec0857bab5b4912c16ec94415cbb9fc11529"
+        ]
+      ],
+      "timeout": 600
+    }
+  ]
+}

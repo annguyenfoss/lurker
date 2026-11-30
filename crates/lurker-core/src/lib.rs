@@ -8,6 +8,7 @@ mod api;
 mod bsd;
 mod credentials;
 mod error;
+pub mod file_crypto;
 mod folder;
 #[cfg(target_os = "linux")]
 mod keyslots;
@@ -51,6 +52,9 @@ pub use model::{
     ColorMode, CreateCipher, PrivilegeMode, ResolvedTargetKind, SourceKind, VolumeType,
 };
 pub use output::{Output, OutputBuffer, OutputEntry, OutputLevel};
+#[cfg(target_os = "linux")]
+pub use userspace::unprivileged_veracrypt_readiness;
+
 pub use trust::{trusted_privileged_executable, trusted_system_executable};
 #[cfg(not(target_os = "macos"))]
 pub use trust::trusted_privileged_storage_source;
@@ -111,10 +115,39 @@ pub fn run_configured_close(command: UnmountCommand, output: Output) -> AppResul
     folder::unmount_source(command, output)
 }
 
-/// Directory engines must remain in the login user's session even when an
-/// older frontend sends the default privileged mode. PEFS uses its native BSD
-/// authorization route and is intentionally excluded by the folder adapter.
+/// Directory engines normally remain in the login user's session even when
+/// an older frontend requests privileged mode. PEFS and OpenBSD CryFS require
+/// native authorization; OpenBSD CryFS then limits root identity to its mount
+/// acquisition while ordinary vault I/O runs as the invoking account.
+/// DragonFly CryFS runs its trusted engine as root with the upstream allocator.
 pub fn request_requires_user_session(command: &CommandAction) -> AppResult<bool> {
+    #[cfg(target_os = "dragonfly")]
+    {
+        if command.volume_type() == VolumeType::Cryfs { return Ok(false); }
+        if matches!(command.volume_type(), VolumeType::Gocryptfs | VolumeType::Cryptomator) {
+            return Ok(matches!(command, CommandAction::Create(_)));
+        }
+        if command.volume_type() == VolumeType::Auto {
+            match command {
+                CommandAction::Unmount(_) => return Ok(false),
+                CommandAction::Mount(c) if c.source.is_dir()
+                    && matches!(folder::detect_type(&c.source)?, VolumeType::Gocryptfs | VolumeType::Cryfs | VolumeType::Cryptomator) => return Ok(false),
+                _ => (),
+            }
+        }
+    }
+    #[cfg(target_os = "openbsd")]
+    {
+        if command.volume_type() == VolumeType::Cryfs { return Ok(false); }
+        if command.volume_type() == VolumeType::Auto {
+            match command {
+                CommandAction::Unmount(_) => return Ok(false),
+                CommandAction::Mount(c) if c.source.is_dir()
+                    && folder::detect_type(&c.source)? == VolumeType::Cryfs => return Ok(false),
+                _ => (),
+            }
+        }
+    }
     if native_directory_request(command) {
         return Ok(false);
     }
@@ -126,6 +159,43 @@ pub fn request_requires_user_session(command: &CommandAction) -> AppResult<bool>
 /// execution, and an older helper cannot be trusted to detect a fenced vault.
 pub fn request_requires_cryptomator_fence(command: &CommandAction) -> AppResult<bool> {
     Ok(folder::requires_fence_protocol(command.volume_type(), cfg!(target_os = "macos")))
+}
+
+/// An older helper must not use generic unmount/signals for a FreeBSD managed
+/// Cryptomator session. Fence Auto requests before format/session detection too.
+pub fn request_requires_cryptomator_managed_close(command: &CommandAction) -> bool {
+    folder::requires_managed_protocol(command.volume_type(), cfg!(target_os = "freebsd"))
+}
+
+/// Native FreeBSD mounts may select the external XFS/Btrfs guardian only after
+/// decryption. Fence explicit native and Auto open/close before sending secrets.
+pub fn request_requires_freebsd_native_guardian(command: &CommandAction) -> bool {
+    if !cfg!(target_os = "freebsd") {
+        return false;
+    }
+    match command {
+        CommandAction::Create(c) => {
+            matches!(
+                c.volume_type,
+                VolumeType::Geli | VolumeType::Veracrypt | VolumeType::Auto
+            ) && matches!(
+                c.filesystem,
+                Some(CreateFilesystem::Xfs | CreateFilesystem::Btrfs)
+            )
+        }
+        CommandAction::Mount(_) | CommandAction::Unmount(_) => matches!(
+            command.volume_type(),
+            VolumeType::Geli | VolumeType::Veracrypt | VolumeType::Auto
+        ),
+        CommandAction::Keyslots(_) => false,
+    }
+}
+
+/// An Auto/VC request may discover a native guardian-owned filesystem. Require
+/// the matching helper before secrets or operations, including owned close.
+pub fn request_requires_macos_native_guardian(command: &CommandAction) -> bool {
+    cfg!(target_os = "macos")
+        && matches!(command.volume_type(), VolumeType::Auto | VolumeType::Veracrypt)
 }
 
 fn native_directory_request(command: &CommandAction) -> bool {
@@ -238,7 +308,10 @@ pub fn list_native_active_volumes() -> AppResult<Vec<ActiveVolume>> {
                 "Native volume listing requires administrator authorization.",
             ));
         }
-        bsd::list_active_volumes()
+        let mut volumes = bsd::list_active_volumes()?;
+        #[cfg(any(target_os = "openbsd", target_os = "dragonfly"))]
+        volumes.extend(folder::list_active_volumes()?);
+        Ok(volumes)
     }
     #[cfg(not(any(
         target_os = "freebsd",
@@ -340,13 +413,27 @@ pub fn effective_uid() -> u32 {
     unsafe { libc::geteuid() }
 }
 
-/// Internal frontend entry point for a login-user directory backend monitor.
+/// Internal frontend entry point for the platform directory backend monitor.
 pub fn run_folder_supervisor_if_requested() -> Option<i32> {
-    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "freebsd"))]
+    #[cfg(any(
+        target_os = "linux",
+        target_os = "macos",
+        target_os = "freebsd",
+        target_os = "netbsd",
+        target_os = "openbsd",
+        target_os = "dragonfly"
+    ))]
     {
         folder::run_supervisor_if_requested()
     }
-    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "freebsd")))]
+    #[cfg(not(any(
+        target_os = "linux",
+        target_os = "macos",
+        target_os = "freebsd",
+        target_os = "netbsd",
+        target_os = "openbsd",
+        target_os = "dragonfly"
+    )))]
     {
         None
     }
@@ -361,5 +448,25 @@ pub fn run_macos_filesystem_supervisor_if_requested() -> Option<i32> {
     #[cfg(not(target_os = "macos"))]
     {
         None
+    }
+}
+
+#[cfg(all(test, target_os = "openbsd"))]
+mod openbsd_directory_policy_tests {
+    use super::*;
+    #[test]
+    fn automatic_directory_authorization_is_exclusive_to_actual_cryfs() {
+        let root = tempfile::tempdir().unwrap();
+        let command = CommandAction::Mount(MountCommand {
+            privilege_mode: PrivilegeMode::Privileged,
+            source: root.path().to_owned(), peer_sources: Vec::new(), allow_degraded: false,
+            mountpoint: root.path().join("mount"), tag: None, volume_type: VolumeType::Auto,
+            passphrase: None, keyfile: None, readonly: false,
+        });
+        for (marker, authorized) in [("cryfs.config", true), ("vault.cryptomator", false), ("gocryptfs.conf", false)] {
+            let path = root.path().join(marker); std::fs::write(&path, b"{}").unwrap();
+            assert_eq!(request_requires_user_session(&command).unwrap(), !authorized, "{marker}");
+            std::fs::remove_file(path).unwrap();
+        }
     }
 }
