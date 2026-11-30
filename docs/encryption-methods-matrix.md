@@ -4,6 +4,10 @@ Research date: 2026-11-12. Platforms: Windows, macOS, Linux, FreeBSD, NetBSD, Dr
 
 This note records the existing survey of platform availability, integration interfaces, security and recovery limitations, maintenance, and licensing. Assessments describe research findings; product scope and implementation plans are maintained separately. Licensing eligibility does not override maintenance or platform-support qualifications.
 
+The [full OS/encryption effort assessment](os-encryption-effort.md) consolidates
+the original WIP/Planned pairs and current securefs plans, with numerical
+feasibility scores and separate code/testing burdens.
+
 The [2026-12-01 native LUKS assessment](native-luks-feasibility.md) records the
 LUKS1-first investigation order, QEMU's local userspace candidate, per-OS code
 and testing effort, and the unproven integration gates. It supplements this

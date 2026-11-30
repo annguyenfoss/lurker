@@ -62,6 +62,10 @@ Age, GnuPG OpenPGP, and OpenSSL CMS are approved for one-file encryption and dec
 
 ## Planned integration batches
 
+The [OS/encryption effort assessment](../../docs/os-encryption-effort.md) records
+numerical feasibility scores, reusable engines, missing native adapters and
+code/testing burdens. It is research, not a change to qualification or profiles.
+
 - **Batch 1** — DragonFly BSD VeraCrypt via native `tcplay`/device mapper and macOS APFS encrypted data volumes via `diskutil` now have native lifecycle coverage. securefs on Linux, macOS and FreeBSD remains planned. See `docs/support-status.md` for the qualified source kinds and artifacts.
 - **Batch 2** — VeraCrypt on NetBSD.
 - **Batch 3**

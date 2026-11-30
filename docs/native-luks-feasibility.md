@@ -3,6 +3,9 @@
 Research recorded: 2026-12-01. Scope: LUKS1/LUKS2 on macOS, FreeBSD,
 NetBSD and OpenBSD, with DragonFly BSD's existing LUKS1 route as a comparison.
 
+Numerical scores for these pairs and the directory-engine/native-port
+assessments are consolidated in the [full OS/encryption effort note](os-encryption-effort.md).
+
 **Recommendation: investigate LUKS1 on FreeBSD first, then assess NetBSD.**
 Prove a native writable storage path before attempting LUKS2 on these targets.
 LUKS1 has a simpler format and a mature reusable userspace engine in QEMU.
