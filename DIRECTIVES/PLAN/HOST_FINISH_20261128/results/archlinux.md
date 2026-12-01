@@ -106,7 +106,7 @@ All commands, native identities, binary/engine hashes, strict helper replies,
 worker wait statuses and payload digests are retained under the private evidence
 root (paths in the ledger are relative to its extracted archive):
 
-`/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-archlinux/target/goal-validation/host-finish-20261128/archlinux/`
+`/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/archlinux/`
 
 Archive `evidence.tar.gz` SHA-256:
 `dbd27d5d9f9c5f1f01511e05aba428b5ef22a46b8947ec0f561ee8a26198aa5b`.
@@ -142,3 +142,14 @@ Installed package is the intentional host change. Temporary shared coordination
 ownership is released only after this accounting. The user subsequently authorized merging this Arch branch into main and pushing.
 That integration does not relabel the historical package as a test of later main
 changes, resolve other hosts, or claim a public release.
+
+## Worktree closure and evidence relocation — 2026-11-28
+
+After merge to main and push, the user authorized closing the Arch branch and
+worktree. All 286 ignored files (165,960,759 bytes), including raw evidence and
+five runner source snapshots, were moved to the canonical checkout under their
+original relative target/ paths and verified individually by size and SHA-256.
+The local branch and worktree were removed; no corresponding remote branch was
+present. Historical absolute paths inside raw receipts remain unchanged.
+Preservation inventory: target/goal-validation/archlinux-worktree-preservation-20261128/manifest.json.
+This relocation does not change the outstanding identity-evidence note above.

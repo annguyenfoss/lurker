@@ -101,16 +101,16 @@ approximately1.7GiB free. Recorded maintenance checked no pending pacman upgrade
 against the existing repository database; this read-only audit makes no new
 claim about refreshed remote repositories.
 
-The committed final report is at the following path in the dedicated worktree,
-rather than the goal prompt's suggested results/archlinux.md location:
+The current committed final report is at the following canonical path:
 
-/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-archlinux/DIRECTIVES/PLAN/HOST_FINISH_20261128/archlinux/results.md
+/home/adjutant/workspace/engineering/adjutant/lurker/DIRECTIVES/PLAN/HOST_FINISH_20261128/results/archlinux.md
 
 Its final checkpoint supersedes the initial pending-evidence table in progress.md.
-The report-location difference is a navigation detail, not missing qualification.
+At initial inspection it occupied archlinux/results.md in the dedicated worktree;
+that old tracked path now points to the current report.
 Original private evidence, including the failed attempts, is at:
 
-/home/adjutant/workspace/engineering/adjutant/lurker-host-finish-20261128-archlinux/target/goal-validation/host-finish-20261128/archlinux/
+/home/adjutant/workspace/engineering/adjutant/lurker/target/goal-validation/host-finish-20261128/archlinux/
 
 This audit's raw VM observations and independent evidence comparisons are at:
 
@@ -121,3 +121,15 @@ NTFS reboot or power-loss campaign was assigned or is implied. Historical
 completed coverage retains its original identity. No late-stage deep-memory or
 kernel-debug work is required here. The host result is committed on its isolated
 branch; cross-host integration/merge/release remains separate later work.
+
+## Subsequent integration and worktree closure
+
+The host branch was subsequently merged into main as 1c3b6ba and pushed. The
+current host report is at the canonical results/archlinux.md path shown above;
+its later scope/identity-evidence notes supersede this earlier audit where they
+differ. On the user's cleanup instruction, all 286 ignored evidence files were
+moved into the canonical checkout and individually hash-verified before the
+local branch/worktree were removed. No corresponding remote branch existed.
+The evidence paths above now point to the preserved canonical copies. Original
+raw receipt paths remain historical. The detailed relocation inventory is
+target/goal-validation/archlinux-worktree-preservation-20261128/manifest.json.
