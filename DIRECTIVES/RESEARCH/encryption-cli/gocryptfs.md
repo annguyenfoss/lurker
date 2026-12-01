@@ -22,7 +22,7 @@ fusermount3 -u MOUNTPOINT                         Linux normal unmount
 umount MOUNTPOINT                                Native unmount where applicable
 ```
 
-The main actions `-init`, `-passwd`, `-info`, and `-fsck` are mutually exclusive. There is no gocryptfs unmount subcommand. Reverse mode reads existing plaintext and generates ciphertext on demand; it is not an in-place encryption operation. `-fsck` checks rather than repairs damaged ciphertext and reports corruption with exit code 26. Source [1, 7].
+The main actions `-init`, `-passwd`, `-info`, and `-fsck` are mutually exclusive. There is no gocryptfs unmount subcommand. Reverse mode reads existing plaintext and generates ciphertext on demand; it is not an in-place encryption operation. `-fsck` checks rather than repairs damaged ciphertext and reports corruption with exit code 26. Source [1, 6].
 
 ## Cryptographic and format choices
 
@@ -39,9 +39,9 @@ The main actions `-init`, `-passwd`, `-info`, and `-fsck` are mutually exclusive
 | `-raw64=false` | Legacy padded filename encoding; default uses unpadded Base64. |
 | `-longnames=false` | Legacy recovery knob for pre-v0.9 layouts using explicit master keys; normally ignored. |
 
-The master key is always **32 bytes / 256 bits**. AES-SIV derives a 64-byte combined authentication/encryption key; its `AES-SIV-512` implementation label does not mean a 512-bit AES primitive. All content backends use 16-byte authentication tags. File-content cipher choice is recorded in configuration and cannot be changed by supplying a different mount flag to a normal existing vault. Source [3, 8].
+The master key is always **32 bytes / 256 bits**. AES-SIV derives a 64-byte combined authentication/encryption key; its `AES-SIV-512` implementation label does not mean a 512-bit AES primitive. All content backends use 16-byte authentication tags. File-content cipher choice is recorded in configuration and cannot be changed by supplying a different mount flag to a normal existing vault. Source [3, 7].
 
-The password KDF produces a 32-byte wrapping key. Generated configurations use a random 32-byte salt, scrypt `r=8`, `p=1`, and `N=2^scryptn`; default logN 16 requires approximately 64 MiB. There is no CLI selector for a different password-hash algorithm, hash output size, salt length, scrypt r/p, AES key size or authentication-tag size. Password changes rewrap the existing master key rather than re-encrypt every stored file. Source [4, 7].
+The password KDF produces a 32-byte wrapping key. Generated configurations use a random 32-byte salt, scrypt `r=8`, `p=1`, and `N=2^scryptn`; default logN 16 requires approximately 64 MiB. There is no CLI selector for a different password-hash algorithm, hash output size, salt length, scrypt r/p, AES key size or authentication-tag size. Password changes rewrap the existing master key rather than re-encrypt every stored file. Source [4, 6].
 
 ## Credentials and recovery
 
@@ -55,7 +55,7 @@ The password KDF produces a 32-byte wrapping key. Generated configurations use a
 | `-masterkey=stdin` | Bypass password/config recovery using the raw master key. Nondefault format choices must be supplied explicitly. |
 | `-config FILE` | Override configuration path for actions using configuration. |
 
-`-passwd` updates the encrypted master-key record; FIDO2-protected vaults reject password changes. Master-key recovery can reset a forgotten password but cannot establish that an incorrectly supplied master key is valid. Preserve the original configuration until recovery is verified. No public-key recipients, independent LUKS-style keyslots, signing, key certification, or signature-verification actions exist. Source [1, 7].
+`-passwd` updates the encrypted master-key record; FIDO2-protected vaults reject password changes. Master-key recovery can reset a forgotten password but cannot establish that an incorrectly supplied master key is valid. Preserve the original configuration until recovery is verified. No public-key recipients, independent LUKS-style keyslots, signing, key certification, or signature-verification actions exist. Source [1, 6].
 
 ## Mount and operational flag inventory
 
@@ -102,5 +102,5 @@ Pinned upstream sources avoid confusing current development options with Lurker'
 3. Crypto constants and derivation — https://raw.githubusercontent.com/rfjakob/gocryptfs/v2.7.0/internal/cryptocore/cryptocore.go
 4. Scrypt parameters — https://raw.githubusercontent.com/rfjakob/gocryptfs/v2.7.0/internal/configfile/scrypt.go
 5. Xray actions — https://raw.githubusercontent.com/rfjakob/gocryptfs/v2.7.0/gocryptfs-xray/xray_main.go
-7. Action dispatch — https://raw.githubusercontent.com/rfjakob/gocryptfs/v2.7.0/main.go
-8. Mount configuration and cipher selection — https://raw.githubusercontent.com/rfjakob/gocryptfs/v2.7.0/mount.go
+6. Action dispatch — https://raw.githubusercontent.com/rfjakob/gocryptfs/v2.7.0/main.go
+7. Mount configuration and cipher selection — https://raw.githubusercontent.com/rfjakob/gocryptfs/v2.7.0/mount.go
