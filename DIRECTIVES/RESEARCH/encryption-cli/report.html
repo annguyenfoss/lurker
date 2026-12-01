@@ -1,12 +1,12 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Encryption CLI — parameter comparison · Lurker</title><style>
 
-:root{color-scheme:light;--paper:#fafaf7;--ink:#202822;--muted:#58645b;--line:#dce2d9;--green:#285b3d;--wash:#eef3e9;--label:188px;--explain:230px}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header,main,footer{max-width:1920px;margin:auto;padding:30px 36px}header{padding-bottom:18px}.eyebrow{font-size:11px;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--green)}h1{font-size:clamp(28px,3vw,44px);line-height:1.15;letter-spacing:-.035em;margin:14px 0}header p{max-width:850px;margin:10px 0;color:var(--muted)}nav{display:flex;gap:8px 24px;flex-wrap:wrap;margin:24px 0 0}a{color:var(--green);text-underline-offset:3px}nav a{font-weight:650}.controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}label{font-weight:650}input{width:min(480px,100%);padding:10px 13px;border:1px solid #b8c5b5;border-radius:5px;font:inherit;background:white;color:inherit}input:focus-visible,.table-wrap:focus-visible{outline:3px solid #90b7a0;outline-offset:2px}#filter-status{font-size:12px;color:var(--muted)}.legend{display:flex;flex-wrap:wrap;gap:8px 24px;padding:16px 0;color:var(--muted);font-size:12px}.legend strong{color:var(--ink)}main{padding-top:0}section{padding-top:30px;margin-bottom:18px;scroll-margin-top:12px}.section-heading{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}h2{font-size:24px;margin:0 0 8px;letter-spacing:-.025em}.count{font:12px ui-monospace,monospace;color:var(--muted)}.section-note{max-width:1150px;color:var(--muted);font-size:13px;margin:0 0 15px}.scroll-hint{font-size:12px;color:var(--muted);margin:0 0 7px}.table-wrap{max-height:74vh;overflow:auto;border:1px solid #cbd4c7;border-radius:5px;background:#fff;position:relative;isolation:isolate}table{border-collapse:separate;border-spacing:0;min-width:100%;table-layout:fixed}caption{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}th,td{padding:12px 14px;vertical-align:top;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}thead th{position:sticky;top:0;z-index:4;background:#e7eddf;box-shadow:0 1px 0 #bac8b5;font-size:14px}thead th a{color:var(--ink)}thead small{display:block;font-size:11px;line-height:1.4;color:var(--muted);font-weight:400;margin-top:4px}tr>:first-child{position:sticky;left:0;width:var(--label);min-width:var(--label);max-width:var(--label);background:#f1f5ec;z-index:2}thead tr>:first-child{z-index:6;background:#dce7d4}tr>:nth-child(2){width:var(--explain);min-width:var(--explain);max-width:var(--explain);background:#f9faf6;color:var(--muted);font-size:12px}thead tr>:nth-child(2){background:#e7eddf;color:var(--ink);font-size:14px}td{font-size:12px;line-height:1.6}td.method{width:255px;min-width:255px;max-width:255px}tbody th{font-size:12px;font-weight:650}tbody tr:hover td{background:#f3f7ed}tbody tr:hover th{background:#e8f0df}code{font:11.5px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;color:#214c35;background:#f0f4ed;padding:1px 3px;border-radius:3px;overflow-wrap:anywhere}.empty{color:#9aa49a;text-align:center}tr[hidden]{display:none}footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px;padding-top:22px;padding-bottom:38px}.footnotes{max-width:1050px}.footnotes p{margin:7px 0}@media(max-width:700px){header,main,footer{padding-left:16px;padding-right:16px}:root{--label:140px;--explain:180px}.table-wrap{max-height:70vh}th,td{padding:10px}.controls{gap:8px}h2{font-size:21px}}@media print{body{background:white}header,main,footer{padding:8mm;max-width:none}nav,.controls,.scroll-hint{display:none}.table-wrap{max-height:none;overflow:visible;border:0}table{width:100%;table-layout:fixed}td.method{min-width:0;width:auto;max-width:none}tr>:first-child,tr>:nth-child(2){position:static;min-width:0;width:9%;max-width:none}thead th{position:static}th,td,code{font-size:7px!important;padding:3px}section{break-before:page}section:first-of-type{break-before:auto}tr{break-inside:avoid}a{color:inherit;text-decoration:none}}
-</style></head><body><header><div class="eyebrow">Lurker / Research / 2026-12-01</div><h1>Encryption CLI parameter comparison</h1><p>Upstream actions and parameters, grouped by what they do. Each method has its own column; each row compares one functional group. These capabilities extend beyond Lurker’s current CLI.</p><nav aria-label="Report sections">
+:root{color-scheme:light;--paper:#fafaf7;--ink:#202822;--muted:#58645b;--line:#dce2d9;--green:#285b3d;--wash:#eef3e9;--label:188px;--explain:230px}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header,main,footer{max-width:1920px;margin:auto;padding:30px 36px}header{padding-bottom:18px}.eyebrow{font-size:11px;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--green)}h1{font-size:clamp(28px,3vw,44px);line-height:1.15;letter-spacing:-.035em;margin:14px 0}header p{max-width:850px;margin:10px 0;color:var(--muted)}nav{display:flex;gap:8px 24px;flex-wrap:wrap;margin:24px 0 0}a{color:var(--green);text-underline-offset:3px}nav a{font-weight:650}.controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}label{font-weight:650}input{width:min(480px,100%);padding:10px 13px;border:1px solid #b8c5b5;border-radius:5px;font:inherit;background:white;color:inherit}input:focus-visible,.table-wrap:focus-visible{outline:3px solid #90b7a0;outline-offset:2px}#filter-status{font-size:12px;color:var(--muted)}.legend{display:flex;flex-wrap:wrap;gap:8px 24px;padding:16px 0;color:var(--muted);font-size:12px}.legend strong{color:var(--ink)}main{padding-top:0}section{padding-top:30px;margin-bottom:18px;scroll-margin-top:12px}.section-heading{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}h2{font-size:24px;margin:0 0 8px;letter-spacing:-.025em}.count{font:12px ui-monospace,monospace;color:var(--muted)}.section-note{max-width:1150px;color:var(--muted);font-size:13px;margin:0 0 15px}.scroll-hint{font-size:12px;color:var(--muted);margin:0 0 7px}.table-wrap{max-height:74vh;overflow:auto;border:1px solid #cbd4c7;border-radius:5px;background:#fff;position:relative;isolation:isolate}table{border-collapse:separate;border-spacing:0;min-width:100%;table-layout:fixed}caption{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}th,td{padding:12px 14px;vertical-align:top;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}thead th{position:sticky;top:0;z-index:4;background:#e7eddf;box-shadow:0 1px 0 #bac8b5;font-size:14px}thead th a{color:var(--ink)}thead small{display:block;font-size:11px;line-height:1.4;color:var(--muted);font-weight:400;margin-top:4px}tr>:first-child{position:sticky;left:0;width:var(--label);min-width:var(--label);max-width:var(--label);background:#f1f5ec;z-index:2}thead tr>:first-child{z-index:6;background:#dce7d4}tr>:nth-child(2){width:var(--explain);min-width:var(--explain);max-width:var(--explain);background:#f9faf6;color:var(--muted);font-size:12px}thead tr>:nth-child(2){background:#e7eddf;color:var(--ink);font-size:14px}td{font-size:12px;line-height:1.6}td.lurker{width:300px;min-width:300px;max-width:300px;background:#f1f5fa;border-right:2px solid #c4cfdd}thead th.lurker{background:#dfe7f0}tbody tr:hover td.lurker{background:#e8eff7}td.method{width:255px;min-width:255px;max-width:255px}tbody th{font-size:12px;font-weight:650}tbody tr:hover td{background:#f3f7ed}tbody tr:hover th{background:#e8f0df}code{font:11.5px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;color:#214c35;background:#f0f4ed;padding:1px 3px;border-radius:3px;overflow-wrap:anywhere}.empty{color:#9aa49a;text-align:center}tr[hidden]{display:none}footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px;padding-top:22px;padding-bottom:38px}.footnotes{max-width:1050px}.footnotes p{margin:7px 0}@media(max-width:700px){header,main,footer{padding-left:16px;padding-right:16px}:root{--label:140px;--explain:180px}.table-wrap{max-height:70vh}th,td{padding:10px}.controls{gap:8px}h2{font-size:21px}}@media print{body{background:white}header,main,footer{padding:8mm;max-width:none}nav,.controls,.scroll-hint{display:none}.table-wrap{max-height:none;overflow:visible;border:0}table{width:100%;table-layout:fixed}td.method,td.lurker{min-width:0;width:auto;max-width:none}tr>:first-child,tr>:nth-child(2){position:static;min-width:0;width:9%;max-width:none}thead th{position:static}th,td,code{font-size:7px!important;padding:3px}section{break-before:page}section:first-of-type{break-before:auto}tr{break-inside:avoid}a{color:inherit;text-decoration:none}}
+</style></head><body><header><div class="eyebrow">Lurker / Research / 2026-12-01</div><h1>Encryption CLI parameter comparison</h1><p>Upstream actions and parameters, grouped by what they do. Each method has its own column; each row compares one functional group. The third column maps each group to Lurker’s current public CLI and notes gaps or mismatched terminology.</p><nav aria-label="Report sections">
 <a href="#disk">Disk / partition / container</a>
 <a href="#directory">Directory encryption</a>
 <a href="#file">File encryption</a>
 <a href="README.md">Research index</a></nav></header><main><div class="controls"><label for="filter">Find a function or parameter</label><input id="filter" type="search" placeholder="e.g. hash, password, signature, --cipher" autocomplete="off"><span id="filter-status" role="status" aria-live="polite"></span></div><div class="legend"><span><strong>Fixed / no selector</strong> — implemented, but not user-tunable here.</span><span><strong>—</strong> — no corresponding CLI control in the researched scope.</span><span><strong>External / development</strong> — outside the released tool interface.</span></div>
-<section id="disk"><div class="section-heading"><h2>Disk / partition / container</h2><span class="count" data-total="44">9 methods · 44 groups</span></div><p class="section-note">Modern cryptsetup 2.8.9 is the LUKS baseline. DragonFly’s 1.1.2-derived LUKS1 interface is older; do not assume modern flags there. VeraCrypt cells describe the Unix CLI; tcplay differences are called out. Apple commands are scoped to macOS 27.2.1. GELI and CGD settings follow the OS versions recorded in their references.</p><p class="scroll-hint">Scroll across for methods and down for parameter groups. Method headings link to detailed references.</p><div class="table-wrap" role="region" aria-label="Disk / partition / container comparison" tabindex="0"><table><caption>Disk / partition / container — upstream CLI functions and parameters</caption><thead><tr><th scope="col">Parameter group</th><th scope="col">Brief explanation</th>
+<section id="disk"><div class="section-heading"><h2>Disk / partition / container</h2><span class="count" data-total="44">9 methods · 44 groups</span></div><p class="section-note">Modern cryptsetup 2.8.9 is the LUKS baseline. DragonFly’s 1.1.2-derived LUKS1 interface is older; do not assume modern flags there. VeraCrypt cells describe the Unix CLI; tcplay differences are called out. Apple commands are scoped to macOS 27.2.1. GELI and CGD settings follow the OS versions recorded in their references.</p><p class="scroll-hint">Scroll across for methods and down for parameter groups. Method headings link to detailed references.</p><div class="table-wrap" role="region" aria-label="Disk / partition / container comparison" tabindex="0"><table><caption>Disk / partition / container — upstream CLI functions and parameters</caption><thead><tr><th scope="col">Parameter group</th><th scope="col">Brief explanation</th><th scope="col" class="lurker">Lurker CLI<small>Current actions / parameters · gaps noted</small></th>
 <th scope="col"><a href="cryptsetup.md">LUKS1</a><small>cryptsetup 2.8.9</small></th>
 <th scope="col"><a href="cryptsetup.md">LUKS2</a><small>cryptsetup 2.8.9</small></th>
 <th scope="col"><a href="veracrypt.md">VeraCrypt</a><small>1.26.31 / DragonFly tcplay</small></th>
@@ -17,7 +17,7 @@
 <th scope="col"><a href="softraid.md">softraid CRYPTO</a><small>bioctl</small></th>
 <th scope="col"><a href="softraid.md">softraid RAID1C</a><small>bioctl</small></th>
 </tr></thead><tbody>
-<tr id="disk-1"><th scope="row">Create / initialize</th><td>Establish encryption metadata and initial credentials.</td>
+<tr id="disk-1"><th scope="row">Create / initialize</th><td>Establish encryption metadata and initial credentials.</td><td class="lurker"><code>lurker create --type TYPE FILE SIZE_GB</code> or <code>DEVICE --force</code>; <code>lurker createvc</code> is a VeraCrypt-only alias. Host-dependent defaults.</td>
 <td class="method"><code>luksFormat --type luks1</code></td>
 <td class="method"><code>luksFormat --type luks2</code></td>
 <td class="method"><code>--create</code>, <code>--volume-type normal|hidden</code>; tcplay: <code>--create --device</code></td>
@@ -28,7 +28,7 @@
 <td class="method"><code>-c C -l CHUNK softraid0</code></td>
 <td class="method"><code>-c 1C -l CHUNKS softraid0</code></td>
 </tr>
-<tr id="disk-2"><th scope="row">Unlock / activate</th><td>Authenticate and expose decrypted storage; filesystem mounting may be separate.</td>
+<tr id="disk-2"><th scope="row">Unlock / activate</th><td>Authenticate and expose decrypted storage; filesystem mounting may be separate.</td><td class="lurker"><code>lurker mount [--type TYPE] SOURCE MOUNTPOINT</code>. Omitted type means auto-detect; no generic open-without-mount action.</td>
 <td class="method"><code>open DEV NAME --type luks</code></td>
 <td class="method"><code>open DEV NAME --type luks</code></td>
 <td class="method"><code>--mount</code> / positional volume; tcplay: <code>--map NAME --device DEV</code></td>
@@ -39,7 +39,7 @@
 <td class="method">Same <code>-c C</code> action assembles existing metadata</td>
 <td class="method">Same <code>-c 1C</code> action assembles existing metadata</td>
 </tr>
-<tr id="disk-3"><th scope="row">Close / deactivate</th><td>Remove decrypted access after filesystem users are finished.</td>
+<tr id="disk-3"><th scope="row">Close / deactivate</th><td>Remove decrypted access after filesystem users are finished.</td><td class="lurker"><code>lurker unmount [--type TYPE] TARGET</code>; <code>umount</code> is an alias. <code>session-close</code> is a Linux/BSD shutdown hook, not suspend.</td>
 <td class="method"><code>close NAME</code></td>
 <td class="method"><code>close NAME</code></td>
 <td class="method"><code>--unmount TARGET</code>; omission closes all. tcplay: <code>--unmap NAME</code></td>
@@ -50,7 +50,7 @@
 <td class="method"><code>-d VOLUME</code></td>
 <td class="method"><code>-d VOLUME</code></td>
 </tr>
-<tr id="disk-4"><th scope="row">Inspect / identify</th><td>Read format metadata, active state, or available algorithms.</td>
+<tr id="disk-4"><th scope="row">Inspect / identify</th><td>Read format metadata, active state, or available algorithms.</td><td class="lurker"><code>lurker keyslots SOURCE</code> inspects Linux LUKS slots. <code>lurker list</code> lists active native BSD volumes only. No general dump or format-test command.</td>
 <td class="method"><code>isLuks</code>, <code>luksDump</code>, <code>luksUUID</code>, <code>status</code></td>
 <td class="method">Same; <code>luksDump --dump-json-metadata</code> adds JSON</td>
 <td class="method"><code>--list</code>, <code>--volume-properties</code>; tcplay: <code>--info</code>, <code>--info-mapped</code></td>
@@ -61,7 +61,7 @@
 <td class="method"><code>bioctl softraid0</code>, <code>-v VOLUME</code>, sensors</td>
 <td class="method">Same; includes member and rebuild state</td>
 </tr>
-<tr id="disk-5"><th scope="row">Cipher selection</th><td>Choose the payload encryption algorithm.</td>
+<tr id="disk-5"><th scope="row">Cipher selection</th><td>Choose the payload encryption algorithm.</td><td class="lurker"><code>create --cipher aes|serpent|twofish</code> for LUKS/VeraCrypt. Other native profiles are fixed; Apple accepts AES only. Create-only.</td>
 <td class="method"><code>--cipher</code> / <code>-c</code>: e.g. AES, Serpent, Twofish</td>
 <td class="method"><code>--cipher</code> / <code>-c</code>; kernel support governs availability</td>
 <td class="method"><code>--encryption</code>: AES, Serpent, Twofish, Camellia, Kuznyechik</td>
@@ -72,7 +72,7 @@
 <td class="method">Fixed AES-XTS-256</td>
 <td class="method">Fixed AES-XTS-256</td>
 </tr>
-<tr id="disk-6"><th scope="row">Mode / cipher cascades</th><td>Choose the encryption construction or chain of ciphers.</td>
+<tr id="disk-6"><th scope="row">Mode / cipher cascades</th><td>Choose the encryption construction or chain of ciphers.</td><td class="lurker">— Fixed profiles; no mode or cascade selector.</td>
 <td class="method">Cipher specification, e.g. <code>aes-xts-plain64</code></td>
 <td class="method">Cipher specification, e.g. <code>aes-xts-plain64</code></td>
 <td class="method">Fixed XTS; cascades selected by <code>--encryption</code>. tcplay uses comma-separated chains</td>
@@ -83,7 +83,7 @@
 <td class="method">Fixed XTS; no cascade selector</td>
 <td class="method">Fixed XTS; no cascade selector</td>
 </tr>
-<tr id="disk-7"><th scope="row">Data-key size</th><td>Select payload-key bits; XTS combines two component keys.</td>
+<tr id="disk-7"><th scope="row">Data-key size</th><td>Select payload-key bits; XTS combines two component keys.</td><td class="lurker">— Fixed profiles; no key-size flag.</td>
 <td class="method"><code>--key-size BITS</code> / <code>-s</code>; XTS 512 = 2 × 256</td>
 <td class="method"><code>--key-size BITS</code> / <code>-s</code>; XTS 512 = 2 × 256</td>
 <td class="method">Fixed 2 × 256 bits per XTS cipher; no size flag</td>
@@ -94,7 +94,7 @@
 <td class="method">Fixed 2 × 256 bits</td>
 <td class="method">Fixed 2 × 256 bits</td>
 </tr>
-<tr id="disk-8"><th scope="row">Password KDF</th><td>Select the algorithm that derives protection from a password.</td>
+<tr id="disk-8"><th scope="row">Password KDF</th><td>Select the algorithm that derives protection from a password.</td><td class="lurker">— Fixed per-backend profiles; no KDF selector.</td>
 <td class="method">PBKDF2 only</td>
 <td class="method"><code>--pbkdf pbkdf2|argon2i|argon2id</code></td>
 <td class="method"><code>--hash</code> selects PBKDF2 hash or <code>Argon2id</code>; tcplay: compiled PBKDF2 profiles only</td>
@@ -105,7 +105,7 @@
 <td class="method">Fixed native KDF; new metadata uses bcrypt_pbkdf</td>
 <td class="method">Fixed native KDF; new metadata uses bcrypt_pbkdf</td>
 </tr>
-<tr id="disk-9"><th scope="row">Password hash / PRF</th><td>Select the KDF hash or pseudorandom function, distinct from the payload cipher.</td>
+<tr id="disk-9"><th scope="row">Password hash / PRF</th><td>Select the KDF hash or pseudorandom function, distinct from the payload cipher.</td><td class="lurker">— No password-hash/PRF flag.</td>
 <td class="method"><code>--hash HASH</code> / <code>-h</code>; shared across slots</td>
 <td class="method"><code>--hash HASH</code> for applicable PBKDF2 settings; not Argon2’s hash</td>
 <td class="method"><code>--hash SHA-512|SHA-256|BLAKE2s-256|Whirlpool|Streebog</code>; tcplay: <code>--pbkdf-prf</code></td>
@@ -116,7 +116,7 @@
 <td class="method">No documented selector</td>
 <td class="method">No documented selector</td>
 </tr>
-<tr id="disk-10"><th scope="row">Hash output length</th><td>Select digest bytes/bits independently of the algorithm name.</td>
+<tr id="disk-10"><th scope="row">Hash output length</th><td>Select digest bytes/bits independently of the algorithm name.</td><td class="lurker">— No hash-output-size flag.</td>
 <td class="method">No independent selector</td>
 <td class="method">No independent selector</td>
 <td class="method">No independent selector</td>
@@ -127,7 +127,7 @@
 <td class="method">No documented selector</td>
 <td class="method">No documented selector</td>
 </tr>
-<tr id="disk-11"><th scope="row">KDF time / iterations</th><td>Control password-processing effort or target calibration time.</td>
+<tr id="disk-11"><th scope="row">KDF time / iterations</th><td>Control password-processing effort or target calibration time.</td><td class="lurker">— Hardcoded costs; no iteration or target-time flag.</td>
 <td class="method"><code>--iter-time MS</code>; <code>--pbkdf-force-iterations N</code></td>
 <td class="method">Same; iteration meaning depends on PBKDF</td>
 <td class="method"><code>--pim N</code>; <code>0</code> means default. tcplay iteration count comes from PRF profile</td>
@@ -138,7 +138,7 @@
 <td class="method"><code>-r auto|ROUNDS</code> on create/password change</td>
 <td class="method"><code>-r auto|ROUNDS</code> on create/password change</td>
 </tr>
-<tr id="disk-12"><th scope="row">KDF memory / parallelism</th><td>Control memory-hard derivation resource costs.</td>
+<tr id="disk-12"><th scope="row">KDF memory / parallelism</th><td>Control memory-hard derivation resource costs.</td><td class="lurker">— Hardcoded costs; no memory/parallelism flags.</td>
 <td class="method">PBKDF2 has no such controls</td>
 <td class="method">Argon2: <code>--pbkdf-memory KiB</code>, <code>--pbkdf-parallel N</code></td>
 <td class="method">Argon2id PIM controls memory/time; parallelism fixed 1; no raw cost flags</td>
@@ -149,7 +149,7 @@
 <td class="method">Not exposed</td>
 <td class="method">Not exposed</td>
 </tr>
-<tr id="disk-13"><th scope="row">Salt / random input</th><td>Control derivation salt or generated-key randomness.</td>
+<tr id="disk-13"><th scope="row">Salt / random input</th><td>Control derivation salt or generated-key randomness.</td><td class="lurker">—</td>
 <td class="method">Random salt fixed by format; <code>--use-random|--use-urandom</code> selects key RNG</td>
 <td class="method">Same; no salt-size CLI control</td>
 <td class="method"><code>--random-source FILE</code>; no salt-size flag. tcplay: <code>--weak-keys</code> entropy-source switch</td>
@@ -160,7 +160,7 @@
 <td class="method">Native random salt; no selector</td>
 <td class="method">Native random salt; no selector</td>
 </tr>
-<tr id="disk-14"><th scope="row">Password input</th><td>Choose interactive or noninteractive password transport.</td>
+<tr id="disk-14"><th scope="row">Password input</th><td>Choose interactive or noninteractive password transport.</td><td class="lurker">Passwords are prompted by <code>create</code>, <code>mount</code>, <code>add-key</code>, <code>remove-key</code>. No public password/stdin/FD option.</td>
 <td class="method">Prompt, keyfile/stdin; line input differs from <code>--key-file -</code> bytes</td>
 <td class="method">Same</td>
 <td class="method">Prompt or <code>--stdin --non-interactive</code>; <code>--password</code> is an argv alternative</td>
@@ -171,7 +171,7 @@
 <td class="method"><code>-s</code> stdin; <code>-p PASSFILE</code> requires root-owned 0600 file</td>
 <td class="method">Same</td>
 </tr>
-<tr id="disk-15"><th scope="row">Binary keyfiles / combined credentials</th><td>Supply key material and distinguish required components from alternative unlock paths.</td>
+<tr id="disk-15"><th scope="row">Binary keyfiles / combined credentials</th><td>Supply key material and distinguish required components from alternative unlock paths.</td><td class="lurker"><code>--key-file FILE</code> for LUKS/VeraCrypt/GELI; binary material. Password OR keyfile, not combined. <code>--new-key-file</code> is add-key only.</td>
 <td class="method"><code>--key-file</code>, offset/size; each slot is an alternative credential</td>
 <td class="method">Same</td>
 <td class="method"><code>--keyfiles</code>; password + keyfiles are combined required inputs. tcplay: repeated <code>--keyfile</code></td>
@@ -182,7 +182,7 @@
 <td class="method">Native <code>-k KEYDISK</code>, not a binary file</td>
 <td class="method">Native <code>-k KEYDISK</code>, not a binary file</td>
 </tr>
-<tr id="disk-16"><th scope="row">Credential verification only</th><td>Check credentials without establishing normal decrypted access.</td>
+<tr id="disk-16"><th scope="row">Credential verification only</th><td>Check credentials without establishing normal decrypted access.</td><td class="lurker">—</td>
 <td class="method"><code>open --test-passphrase</code></td>
 <td class="method"><code>open --test-passphrase</code></td>
 <td class="method">tcplay <code>--info</code> authenticates without mapping; no dedicated Unix test-only action</td>
@@ -193,7 +193,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-17"><th scope="row">Change credentials</th><td>Replace password or wrapping policy without rotating payload keys.</td>
+<tr id="disk-17"><th scope="row">Change credentials</th><td>Replace password or wrapping policy without rotating payload keys.</td><td class="lurker">Linux LUKS: <code>add-key</code> then <code>remove-key</code>. No direct change-password action or equivalent maintenance for other methods.</td>
 <td class="method"><code>luksChangeKey</code></td>
 <td class="method"><code>luksChangeKey</code>; <code>luksConvertKey</code> changes PBKDF policy</td>
 <td class="method"><code>--change</code>; <code>--new-password</code>, <code>--new-keyfiles</code>, <code>--new-pim</code>, <code>--new-hash</code>; tcplay: <code>--modify</code></td>
@@ -204,7 +204,7 @@
 <td class="method"><code>-P VOLUME</code>; optional <code>-r</code></td>
 <td class="method"><code>-P VOLUME</code>; optional <code>-r</code></td>
 </tr>
-<tr id="disk-18"><th scope="row">Alternative credentials / slots</th><td>Add, select, prioritize or remove independent unlocking records.</td>
+<tr id="disk-18"><th scope="row">Alternative credentials / slots</th><td>Add, select, prioritize or remove independent unlocking records.</td><td class="lurker"><code>keyslots</code>, <code>add-key [--slot N] [--new-key-file FILE]</code>, <code>remove-key --slot N</code>; <code>--key-file</code> authenticates. Linux privileged LUKS only; no GELI slot CLI.</td>
 <td class="method">8 slots; <code>luksAddKey</code>, <code>luksRemoveKey</code>, <code>luksKillSlot</code>; <code>--key-slot</code></td>
 <td class="method">Up to 32 slot IDs; same actions; <code>--new-key-slot</code>; <code>config --priority</code></td>
 <td class="method">No LUKS-style independent credential slots; <code>--slot</code> identifies an active mount</td>
@@ -215,7 +215,7 @@
 <td class="method">No independently managed keyslots</td>
 <td class="method">No independently managed keyslots</td>
 </tr>
-<tr id="disk-19"><th scope="row">Hardware / external key retrieval</th><td>Use token plugins, hardware credentials, or public-key recovery.</td>
+<tr id="disk-19"><th scope="row">Hardware / external key retrieval</th><td>Use token plugins, hardware credentials, or public-key recovery.</td><td class="lurker">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method"><code>token</code> actions; <code>--token-id</code>, <code>--token-type</code>, <code>--token-only</code>; external plugins</td>
 <td class="method">PKCS #11/EMV keyfile actions; <code>--token-lib</code>, <code>--token-pin</code></td>
@@ -226,7 +226,7 @@
 <td class="method"><code>-k KEYDISK</code></td>
 <td class="method"><code>-k KEYDISK</code></td>
 </tr>
-<tr id="disk-20"><th scope="row">Keyslot encryption / token metadata</th><td>Tune credential-record encryption or manage token associations.</td>
+<tr id="disk-20"><th scope="row">Keyslot encryption / token metadata</th><td>Tune credential-record encryption or manage token associations.</td><td class="lurker">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method"><code>--keyslot-cipher</code>, <code>--keyslot-key-size</code>; <code>token add|remove|import|export|unassign</code></td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
@@ -237,7 +237,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-21"><th scope="row">Header / configuration location</th><td>Choose external metadata required to unlock the payload.</td>
+<tr id="disk-21"><th scope="row">Header / configuration location</th><td>Choose external metadata required to unlock the payload.</td><td class="lurker">CGD sidecars are managed automatically. No detached-header or arbitrary parameters-file option.</td>
 <td class="method"><code>--header FILE</code> for detached header</td>
 <td class="method"><code>--header FILE</code>; metadata/keyslot-size format controls are tool/version-specific</td>
 <td class="method">Internal/backup headers; tcplay: <code>--use-hdr-file</code>, <code>--use-hidden-hdr-file</code></td>
@@ -248,7 +248,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-22"><th scope="row">Header / metadata recovery</th><td>Back up or restore metadata that protects existing data keys.</td>
+<tr id="disk-22"><th scope="row">Header / metadata recovery</th><td>Back up or restore metadata that protects existing data keys.</td><td class="lurker">— No header-backup/restore action; CGD recovery files remain required.</td>
 <td class="method"><code>luksHeaderBackup|luksHeaderRestore --header-backup-file</code></td>
 <td class="method">Same; <code>repair</code> handles supported metadata recovery</td>
 <td class="method"><code>--backup-headers</code>, <code>--restore-headers</code>; tcplay: backup header/file controls</td>
@@ -259,7 +259,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-23"><th scope="row">Expose / supply raw data keys</th><td>Recover or supply actual encryption keys, bypassing password wrapping.</td>
+<tr id="disk-23"><th scope="row">Expose / supply raw data keys</th><td>Recover or supply actual encryption keys, bypassing password wrapping.</td><td class="lurker">—</td>
 <td class="method"><code>luksDump --dump-volume-key</code>; <code>--volume-key-file</code> / keyring</td>
 <td class="method">Same; unbound slots require special handling</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
@@ -270,7 +270,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-24"><th scope="row">Payload reencryption / key rotation</th><td>Rewrite stored data under a new key or encryption profile.</td>
+<tr id="disk-24"><th scope="row">Payload reencryption / key rotation</th><td>Rewrite stored data under a new key or encryption profile.</td><td class="lurker">— No payload reencryption or cipher-conversion command. <code>add-key</code> changes access, not the data key.</td>
 <td class="method"><code>reencrypt</code> offline legacy path; preserve working files</td>
 <td class="method"><code>reencrypt</code>; online/resumable controls, cipher/sector/new-key choices</td>
 <td class="method">Credential change does not change payload cipher; no general CLI conversion action</td>
@@ -281,7 +281,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-25"><th scope="row">Reencryption staging / resilience</th><td>Control conversion phases, working space, recovery and progress.</td>
+<tr id="disk-25"><th scope="row">Reencryption staging / resilience</th><td>Control conversion phases, working space, recovery and progress.</td><td class="lurker">—</td>
 <td class="method">Legacy <code>--block-size</code>, <code>--use-directio</code>, <code>--use-fsync</code>, <code>--write-log</code></td>
 <td class="method"><code>--init-only</code>, <code>--resume-only</code>, <code>--active-name</code>, <code>--resilience</code>, <code>--hotzone-size</code>, <code>--reduce-device-size</code></td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
@@ -292,7 +292,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-26"><th scope="row">Format version / compatibility</th><td>Select or convert metadata formats independently of the cipher.</td>
+<tr id="disk-26"><th scope="row">Format version / compatibility</th><td>Select or convert metadata formats independently of the cipher.</td><td class="lurker"><code>--type luks1</code> selects LUKS1; <code>--type luks</code> creates LUKS2 on Linux. Note: <code>--type luks2</code> is not accepted. No format-convert action.</td>
 <td class="method"><code>--type luks1</code>; <code>convert --type luks2</code> subject to constraints</td>
 <td class="method"><code>convert --type luks1</code> only for compatible metadata/PBKDF2 slots</td>
 <td class="method">Normal/hidden layout; tcplay PRF suffix <code>-VC</code> selects VeraCrypt header family</td>
@@ -303,7 +303,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-27"><th scope="row">Size / geometry / alignment</th><td>Choose capacity, offsets or encryption-sector geometry.</td>
+<tr id="disk-27"><th scope="row">Size / geometry / alignment</th><td>Choose capacity, offsets or encryption-sector geometry.</td><td class="lurker"><code>create FILE SIZE_GB</code> uses positional size; device creation takes no size. No sector-size, offset or alignment flags.</td>
 <td class="method">Header geometry; LUKS1 sectors fixed 512 bytes; mapping <code>--size</code></td>
 <td class="method"><code>--sector-size</code>; mapping <code>--size</code>; offset/layout controls</td>
 <td class="method"><code>--size</code>; tcplay uses backing device size, prompts hidden size</td>
@@ -314,7 +314,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-28"><th scope="row">Resize / compact</th><td>Change logical capacity or reclaim physical image storage.</td>
+<tr id="disk-28"><th scope="row">Resize / compact</th><td>Change logical capacity or reclaim physical image storage.</td><td class="lurker">—</td>
 <td class="method"><code>resize NAME</code> changes mapping, not filesystem</td>
 <td class="method">Same</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
@@ -325,7 +325,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-29"><th scope="row">Filesystem / mount placement</th><td>Select inner filesystem or where plaintext is mounted.</td>
+<tr id="disk-29"><th scope="row">Filesystem / mount placement</th><td>Select inner filesystem or where plaintext is mounted.</td><td class="lurker"><code>create --filesystem TYPE</code>; <code>mount SOURCE MOUNTPOINT</code>. Availability varies by OS/backend; native APFS is APFS-only.</td>
 <td class="method">External formatter and mount tool</td>
 <td class="method">External formatter and mount tool</td>
 <td class="method"><code>--filesystem</code>, <code>--fs-options</code>; positional mountpoint</td>
@@ -336,7 +336,7 @@
 <td class="method">External formatter and mount tool</td>
 <td class="method">External formatter and mount tool</td>
 </tr>
-<tr id="disk-30"><th scope="row">Access / I/O / discard policy</th><td>Control native write access, performance flags or allocation disclosure.</td>
+<tr id="disk-30"><th scope="row">Access / I/O / discard policy</th><td>Control native write access, performance flags or allocation disclosure.</td><td class="lurker">No <code>--readonly</code> control; access follows the driver. Linux <code>--privileged</code> / <code>--unprivileged</code> selects execution route, not read/write mode.</td>
 <td class="method"><code>--readonly</code>, <code>--allow-discards</code>, <code>--perf-*</code>; <code>refresh</code></td>
 <td class="method">Same; <code>--persistent</code> records supported activation flags</td>
 <td class="method"><code>--mount-options ro,nokernelcrypto,…</code>; tcplay: <code>--allow-trim</code>, no read-only switch</td>
@@ -347,7 +347,7 @@
 <td class="method">No read-only crypto-attach flag</td>
 <td class="method">No read-only crypto-attach flag</td>
 </tr>
-<tr id="disk-31"><th scope="row">Suspend / resume</th><td>Temporarily remove active keys and block I/O without ordinary close.</td>
+<tr id="disk-31"><th scope="row">Suspend / resume</th><td>Temporarily remove active keys and block I/O without ordinary close.</td><td class="lurker">—</td>
 <td class="method"><code>luksSuspend</code>, <code>luksResume</code></td>
 <td class="method"><code>luksSuspend</code>, <code>luksResume</code></td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
@@ -358,7 +358,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-32"><th scope="row">Erase credentials / destroy metadata</th><td>Remove access records; backups can retain usable credentials.</td>
+<tr id="disk-32"><th scope="row">Erase credentials / destroy metadata</th><td>Remove access records; backups can retain usable credentials.</td><td class="lurker"><code>remove-key --slot N</code> removes one Linux LUKS credential. No erase-all action. Create <code>--force</code> is not a key-erasure command.</td>
 <td class="method"><code>erase</code> / <code>luksErase</code></td>
 <td class="method">Same; OPAL factory reset is a separate entire-drive operation</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
@@ -369,7 +369,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-33"><th scope="row">Hidden volumes / write protection</th><td>Create hidden storage and protect it while opening the outer volume.</td>
+<tr id="disk-33"><th scope="row">Hidden volumes / write protection</th><td>Create hidden storage and protect it while opening the outer volume.</td><td class="lurker">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method"><code>--volume-type hidden</code>, <code>--protect-hidden</code>, <code>--protection-*</code>; tcplay: <code>--hidden</code>, <code>--protect-hidden</code></td>
@@ -380,7 +380,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-34"><th scope="row">Mirroring / degraded recovery</th><td>Manage redundant encrypted members and rebuild state.</td>
+<tr id="disk-34"><th scope="row">Mirroring / degraded recovery</th><td>Manage redundant encrypted members and rebuild state.</td><td class="lurker">OpenBSD <code>--type raid1c</code>; <code>--member PATH</code> for create/mount; <code>mount --degraded</code> for existing recovery. No rebuild/offline action.</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
@@ -391,7 +391,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method"><code>-l CHUNKS</code>; existing single-member assembly; <code>-O</code> offline, <code>-R</code> rebuild</td>
 </tr>
-<tr id="disk-35"><th scope="row">Boot / automatic activation</th><td>Configure automatic assembly, boot behavior or batch activation.</td>
+<tr id="disk-35"><th scope="row">Boot / automatic activation</th><td>Configure automatic assembly, boot behavior or batch activation.</td><td class="lurker"><code>session-close --type TYPE [--timeout 1..300] ABSOLUTE_SOURCE</code> is a Linux/BSD close hook. No boot auto-unlock or enrollment CLI.</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method"><code>--auto-mount devices,favorites</code>; Windows boot controls differ</td>
@@ -402,7 +402,7 @@
 <td class="method"><code>-C noauto</code> disables automatic assembly</td>
 <td class="method"><code>-C noauto</code> disables automatic assembly</td>
 </tr>
-<tr id="disk-36"><th scope="row">Ephemeral keys</th><td>Use fresh nonrecoverable keys for temporary storage.</td>
+<tr id="disk-36"><th scope="row">Ephemeral keys</th><td>Use fresh nonrecoverable keys for temporary storage.</td><td class="lurker">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
@@ -413,7 +413,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-37"><th scope="row">Integrity / credential structure checks</th><td>Select authentication or checks used to recognize valid decrypted data.</td>
+<tr id="disk-37"><th scope="row">Integrity / credential structure checks</th><td>Select authentication or checks used to recognize valid decrypted data.</td><td class="lurker">— Automatic backend checks; no integrity algorithm, verification-policy or repair flag.</td>
 <td class="method">XTS alone has no sector authentication</td>
 <td class="method"><code>--integrity</code>, <code>--integrity-key-size</code>; optional integrity layout controls</td>
 <td class="method">Header authentication/checks; XTS does not authenticate payload sectors</td>
@@ -424,7 +424,7 @@
 <td class="method">Native key checks; XTS payload not authenticated</td>
 <td class="method">Mirroring is redundancy, not a sector MAC</td>
 </tr>
-<tr id="disk-38"><th scope="row">Volume labels / identity / hints</th><td>Change human-readable names, UUIDs or password reminders.</td>
+<tr id="disk-38"><th scope="row">Volume labels / identity / hints</th><td>Change human-readable names, UUIDs or password reminders.</td><td class="lurker"><code>mount/unmount -t TAG</code> names a Linux LUKS mapper. Note: this is not a persistent label/UUID; no password-hint control.</td>
 <td class="method"><code>luksUUID --uuid UUID</code></td>
 <td class="method">Same; <code>config --label --subsystem</code></td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
@@ -435,7 +435,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-39"><th scope="row">Shared derivation / subkeys</th><td>Reuse one password derivation to derive distinct device keys.</td>
+<tr id="disk-39"><th scope="row">Shared derivation / subkeys</th><td>Reuse one password derivation to derive distinct device keys.</td><td class="lurker">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
@@ -446,7 +446,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-40"><th scope="row">Standalone image checksums</th><td>Calculate an image digest independently of password derivation or signatures.</td>
+<tr id="disk-40"><th scope="row">Standalone image checksums</th><td>Calculate an image digest independently of password derivation or signatures.</td><td class="lurker">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
@@ -457,7 +457,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-41"><th scope="row">Benchmark / self-test</th><td>Measure algorithms or run tool self-tests.</td>
+<tr id="disk-41"><th scope="row">Benchmark / self-test</th><td>Measure algorithms or run tool self-tests.</td><td class="lurker">—</td>
 <td class="method"><code>benchmark</code> cipher/PBKDF controls</td>
 <td class="method"><code>benchmark</code> cipher/PBKDF controls</td>
 <td class="method"><code>--test</code> algorithm self-tests</td>
@@ -468,7 +468,7 @@
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="disk-42"><th scope="row">Output / diagnostics / interaction</th><td>Choose machine output, logging, prompts or debug information.</td>
+<tr id="disk-42"><th scope="row">Output / diagnostics / interaction</th><td>Choose machine output, logging, prompts or debug information.</td><td class="lurker"><code>--color auto|always|never</code>, <code>-h/--help</code>, <code>lurker help</code>. No public JSON, debug, quiet or batch mode.</td>
 <td class="method"><code>--verbose</code>, <code>--debug</code>, <code>--batch-mode</code>, <code>--test-args</code></td>
 <td class="method">Same; <code>--debug-json</code>, JSON metadata/progress</td>
 <td class="method"><code>--text</code>, <code>--non-interactive</code>, <code>--verbose</code>; Windows slash syntax differs</td>
@@ -479,7 +479,7 @@
 <td class="method"><code>-v</code>, <code>-h</code> human-readable sizes; <code>-s</code> input mode</td>
 <td class="method">Same</td>
 </tr>
-<tr id="disk-43"><th scope="row">Exceptional close / force</th><td>Bypass ordinary safeguards or defer deactivation; action-specific.</td>
+<tr id="disk-43"><th scope="row">Exceptional close / force</th><td>Bypass ordinary safeguards or defer deactivation; action-specific.</td><td class="lurker"><code>create -F/--force</code> permits replacement/device creation only. Note: it cannot force mount/unmount; normal close can refuse busy volumes.</td>
 <td class="method"><code>close --deferred|--cancel-deferred</code></td>
 <td class="method">Same</td>
 <td class="method"><code>--force</code>; Linux <code>--emergency-unmount</code></td>
@@ -490,7 +490,7 @@
 <td class="method"><code>-C force</code> overrides creation metadata checks, not ordinary close</td>
 <td class="method">Same</td>
 </tr>
-<tr id="disk-44"><th scope="row">Signing / key certification</th><td>Authenticate documents or certify public-key identities.</td>
+<tr id="disk-44"><th scope="row">Signing / key certification</th><td>Authenticate documents or certify public-key identities.</td><td class="lurker">—</td>
 <td class="method">Not provided</td>
 <td class="method">Not provided</td>
 <td class="method">Not provided</td>
@@ -502,413 +502,413 @@
 <td class="method">Not provided</td>
 </tr>
 </tbody></table></div></section>
-<section id="directory"><div class="section-heading"><h2>Directory encryption</h2><span class="count" data-total="33">4 methods · 33 groups</span></div><p class="section-note">gocryptfs 2.7.0 and CryFS stable 1.0.3 are the researched baselines. Cryptomator CLI 0.6.2 only unlocks existing vaults; development-only create and Lurker’s private Java adapter are explicitly labeled. PEFS follows the pinned FreeBSD source reference.</p><p class="scroll-hint">Scroll across for methods and down for parameter groups. Method headings link to detailed references.</p><div class="table-wrap" role="region" aria-label="Directory encryption comparison" tabindex="0"><table><caption>Directory encryption — upstream CLI functions and parameters</caption><thead><tr><th scope="col">Parameter group</th><th scope="col">Brief explanation</th>
+<section id="directory"><div class="section-heading"><h2>Directory encryption</h2><span class="count" data-total="33">4 methods · 33 groups</span></div><p class="section-note">gocryptfs 2.7.0 and CryFS stable 1.0.3 are the researched baselines. Cryptomator CLI 0.6.2 only unlocks existing vaults; development-only create and Lurker’s private Java adapter are explicitly labeled. PEFS follows the pinned FreeBSD source reference.</p><p class="scroll-hint">Scroll across for methods and down for parameter groups. Method headings link to detailed references.</p><div class="table-wrap" role="region" aria-label="Directory encryption comparison" tabindex="0"><table><caption>Directory encryption — upstream CLI functions and parameters</caption><thead><tr><th scope="col">Parameter group</th><th scope="col">Brief explanation</th><th scope="col" class="lurker">Lurker CLI<small>Current actions / parameters · gaps noted</small></th>
 <th scope="col"><a href="gocryptfs.md">gocryptfs</a><small>2.7.0</small></th>
 <th scope="col"><a href="cryfs.md">CryFS</a><small>stable 1.0.3</small></th>
 <th scope="col"><a href="cryptomator.md">Cryptomator</a><small>CLI 0.6.2 / development</small></th>
 <th scope="col"><a href="pefs.md">PEFS</a><small>FreeBSD pefs</small></th>
 </tr></thead><tbody>
-<tr id="directory-1"><th scope="row">Create / initialize</th><td>Create vault metadata and data keys.</td>
+<tr id="directory-1"><th scope="row">Create / initialize</th><td>Create vault metadata and data keys.</td><td class="lurker"><code>lurker create --type gocryptfs|cryfs|cryptomator|pefs DIRECTORY</code>. No size, <code>--cipher</code> or <code>--force</code>.</td>
 <td class="method"><code>-init CIPHERDIR</code></td>
 <td class="method">Ordinary invocation initializes when config is absent</td>
 <td class="method">Released CLI: absent. Development: <code>create</code>; Lurker adapter: <code>init</code></td>
 <td class="method">No format action; <code>addchain -fZ</code> can initialize a verifier chain</td>
 </tr>
-<tr id="directory-2"><th scope="row">Unlock / mount</th><td>Expose plaintext through a filesystem mount.</td>
+<tr id="directory-2"><th scope="row">Unlock / mount</th><td>Expose plaintext through a filesystem mount.</td><td class="lurker"><code>lurker mount --type BACKEND DIRECTORY MOUNTPOINT</code>; auto-detection also available. Same public action for all four.</td>
 <td class="method"><code>CIPHERDIR MOUNTPOINT</code></td>
 <td class="method"><code>CIPHERDIR MOUNTPOINT</code></td>
 <td class="method"><code>unlock VAULT --mounter CLASS</code>; Lurker adapter uses its own <code>mount</code></td>
 <td class="method"><code>mount FROM MOUNTPOINT</code>, then <code>addkey</code></td>
 </tr>
-<tr id="directory-3"><th scope="row">Close / unmount</th><td>Remove the plaintext view and finish the session.</td>
+<tr id="directory-3"><th scope="row">Close / unmount</th><td>Remove the plaintext view and finish the session.</td><td class="lurker"><code>lurker unmount [--type BACKEND] MOUNTPOINT</code>; <code>umount</code> alias. <code>session-close</code> takes the absolute source instead.</td>
 <td class="method">External <code>fusermount3 -u</code> / <code>umount</code></td>
 <td class="method"><code>cryfs-unmount</code>; <code>--immediate</code> is non-waiting, not force-discard</td>
 <td class="method">Ctrl+C / shutdown hook; no standalone lock subcommand</td>
 <td class="method"><code>unmount</code> / <code>umount</code></td>
 </tr>
-<tr id="directory-4"><th scope="row">Inspect / identify</th><td>Read vault metadata, mounts, keys or supported algorithms.</td>
+<tr id="directory-4"><th scope="row">Inspect / identify</th><td>Read vault metadata, mounts, keys or supported algorithms.</td><td class="lurker">— No directory-vault info/scan/list-keys action. BSD <code>lurker list</code> concerns native registered volumes, not a general vault inventory.</td>
 <td class="method"><code>-info</code>, <code>-version</code>; xray inspects encrypted blocks</td>
 <td class="method"><code>--show-ciphers</code>, <code>--version</code></td>
 <td class="method"><code>list-mounters --withDisplayName</code>; <code>--version</code></td>
 <td class="method"><code>mount</code> lists mounts; <code>showalgs</code>, <code>showkeys</code> / <code>status</code>, <code>getkey</code></td>
 </tr>
-<tr id="directory-5"><th scope="row">Cipher selection</th><td>Choose file-content encryption at initialization.</td>
+<tr id="directory-5"><th scope="row">Cipher selection</th><td>Choose file-content encryption at initialization.</td><td class="lurker">— Fixed directory profiles. Explicit <code>--cipher</code> is rejected for directory creation.</td>
 <td class="method">Default AES-256-GCM; <code>-aessiv</code> or <code>-xchacha</code></td>
 <td class="method"><code>--cipher NAME</code>; 21 compiled choices across AES/Twofish/Serpent/CAST/MARS/XChaCha</td>
 <td class="method">No CLI selector; development create fixes <code>SIV_GCM</code></td>
 <td class="method"><code>-a ALG</code>: AES / Camellia variants</td>
 </tr>
-<tr id="directory-6"><th scope="row">Cipher mode / authentication</th><td>Choose construction and understand tamper-detection properties.</td>
+<tr id="directory-6"><th scope="row">Cipher mode / authentication</th><td>Choose construction and understand tamper-detection properties.</td><td class="lurker">—</td>
 <td class="method">AES-GCM, AES-SIV or XChaCha20-Poly1305 authenticate contents</td>
 <td class="method">GCM/Poly1305 authenticate; CFB alternatives do not</td>
 <td class="method">Suite fixes AES-SIV names / AES-GCM contents; legacy suite supported for opening</td>
 <td class="method">XTS in algorithm name; not authenticated file contents</td>
 </tr>
-<tr id="directory-7"><th scope="row">Data-key size</th><td>Select data-key strength independently of password derivation.</td>
+<tr id="directory-7"><th scope="row">Data-key size</th><td>Select data-key strength independently of password derivation.</td><td class="lurker">— No key-size flag; native profiles fixed.</td>
 <td class="method">Master key fixed 256 bits; AES-SIV derives 512 combined bits; no size flag</td>
 <td class="method">Encoded in <code>--cipher</code>, e.g. <code>aes-128-gcm</code>, <code>aes-256-gcm</code></td>
 <td class="method">Fixed two 256-bit masterkeys; no size flag</td>
 <td class="method">Encoded in <code>aes128|192|256-xts</code> / Camellia names; per-component XTS bits</td>
 </tr>
-<tr id="directory-8"><th scope="row">Password KDF / hash</th><td>Choose derivation algorithm or its hash.</td>
+<tr id="directory-8"><th scope="row">Password KDF / hash</th><td>Choose derivation algorithm or its hash.</td><td class="lurker">— No directory KDF/hash selector.</td>
 <td class="method">Fixed scrypt; no password-hash selector</td>
 <td class="method">Fixed scrypt; no CLI KDF/hash selector</td>
 <td class="method">scrypt wrapping fixed by library/format; no CLI selector</td>
 <td class="method">PBKDF2-HMAC-SHA-512; no hash/KDF selector</td>
 </tr>
-<tr id="directory-9"><th scope="row">KDF cost / memory</th><td>Control password-processing effort.</td>
+<tr id="directory-9"><th scope="row">KDF cost / memory</th><td>Control password-processing effort.</td><td class="lurker">— Fixed per-backend costs; no cost flags.</td>
 <td class="method"><code>-scryptn LOG2_N</code> 10–28; init/password change; r=8, p=1 fixed</td>
 <td class="method">No CLI cost controls; new defaults N=2^20, r=4, p=8</td>
 <td class="method">No CLI cost controls; researched library defaults N=32768, r=8</td>
 <td class="method"><code>-i N</code> primary; <code>-I N</code> child; default 50000</td>
 </tr>
-<tr id="directory-10"><th scope="row">Salt / hash output length</th><td>Control random derivation salt or digest length.</td>
+<tr id="directory-10"><th scope="row">Salt / hash output length</th><td>Control random derivation salt or digest length.</td><td class="lurker">—</td>
 <td class="method">No selector; generated salt 32 bytes</td>
 <td class="method">No selector; generated salt 32 bytes</td>
 <td class="method">No selector; researched library salt 8 bytes</td>
 <td class="method">No salt/hash-output-size selector</td>
 </tr>
-<tr id="directory-11"><th scope="row">Password input</th><td>Supply passwords through prompts, files or controlled channels.</td>
+<tr id="directory-11"><th scope="row">Password input</th><td>Supply passwords through prompts, files or controlled channels.</td><td class="lurker">Create/mount prompt for a password. No public passfile/stdin/external-password option.</td>
 <td class="method">Prompt; repeated <code>-passfile</code> concatenates first lines; <code>-extpass</code> external supplier</td>
 <td class="method">Prompt; <code>CRYFS_FRONTEND=noninteractive</code> reads stdin</td>
 <td class="method">Exactly one of <code>--password:stdin|env|file</code>; file is UTF-8 text</td>
 <td class="method"><code>-j</code> primary / <code>-J</code> child passfile; <code>-p/-P</code> suppress prompts</td>
 </tr>
-<tr id="directory-12"><th scope="row">Keyfiles / required components</th><td>Supply binary material or combine credential components.</td>
+<tr id="directory-12"><th scope="row">Keyfiles / required components</th><td>Supply binary material or combine credential components.</td><td class="lurker">PEFS only: <code>--key-file FILE</code> uses binary material instead of password. gocryptfs/CryFS/Cryptomator reject keyfiles.</td>
 <td class="method">Passfiles are password text, not binary keyfiles</td>
 <td class="method">No public keyfile interface</td>
 <td class="method">No binary-keyfile CLI interface</td>
 <td class="method"><code>-k</code> primary / <code>-K</code> child; may mix with passphrase; repeated inputs combine</td>
 </tr>
-<tr id="directory-13"><th scope="row">Hardware authentication</th><td>Use an external device or credential plugin.</td>
+<tr id="directory-13"><th scope="row">Hardware authentication</th><td>Use an external device or credential plugin.</td><td class="lurker">—</td>
 <td class="method"><code>-fido2 DEVICE</code>, <code>-fido2-assert-option</code></td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="directory-14"><th scope="row">Change password</th><td>Rewrap existing keys or migrate to a new credential.</td>
+<tr id="directory-14"><th scope="row">Change password</th><td>Rewrap existing keys or migrate to a new credential.</td><td class="lurker">— No directory-backend password-change command.</td>
 <td class="method"><code>-passwd</code>; optional <code>-scryptn</code>; FIDO2 vaults reject password changes</td>
 <td class="method">No stable 1.x action; migrate to new vault</td>
 <td class="method">No inspected CLI action; desktop/library workflows separate</td>
 <td class="method">No direct password-change action; a new parent chain can reach the existing child key</td>
 </tr>
-<tr id="directory-15"><th scope="row">Loaded keys / per-directory policy</th><td>Manage active keys and which key protects new files.</td>
+<tr id="directory-15"><th scope="row">Loaded keys / per-directory policy</th><td>Manage active keys and which key protects new files.</td><td class="lurker">— No PEFS addkey/delkey/flushkeys/setkey interface.</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method"><code>addkey</code>, <code>delkey</code>, <code>flushkeys</code>, <code>getkey</code>, <code>setkey</code>; <code>-x</code> loads a missing key</td>
 </tr>
-<tr id="directory-16"><th scope="row">Keychain relationships</th><td>Manage encrypted parent-to-child key paths.</td>
+<tr id="directory-16"><th scope="row">Keychain relationships</th><td>Manage encrypted parent-to-child key paths.</td><td class="lurker">— PEFS verifier chain managed internally; no keychain-administration action.</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method"><code>addchain</code>, <code>delchain</code>, <code>showchains</code>; <code>.pefs.db</code>; <code>-c/-C</code> require/disable lookup; deprecated <code>randomchain</code></td>
 </tr>
-<tr id="directory-17"><th scope="row">Recovery / raw key access</th><td>Recover keys or retain metadata required for access.</td>
+<tr id="directory-17"><th scope="row">Recovery / raw key access</th><td>Recover keys or retain metadata required for access.</td><td class="lurker">— No raw-key export/import or recovery-key command.</td>
 <td class="method"><code>-masterkey=stdin</code>; xray <code>-dumpmasterkey</code>; preserve config</td>
 <td class="method">Preserve <code>cryfs.config</code> and ciphertext; no key-export/recovery CLI</td>
 <td class="method">Preserve masterkey/config/ciphertext; recovery-key functions are desktop/library, not CLI</td>
 <td class="method">Preserve <code>.pefs.db</code>, exact KDF profile and encrypted filenames; fingerprints are not key exports</td>
 </tr>
-<tr id="directory-18"><th scope="row">Configuration location</th><td>Choose vault metadata paths or per-client state.</td>
+<tr id="directory-18"><th scope="row">Configuration location</th><td>Choose vault metadata paths or per-client state.</td><td class="lurker">— Lurker discovers/manages native metadata; no <code>--config</code> or state-directory option.</td>
 <td class="method"><code>-config FILE</code></td>
 <td class="method"><code>--config FILE</code>; <code>CRYFS_LOCAL_STATE_DIR</code> retains rollback history</td>
 <td class="method">Vault directory contains <code>masterkey.cryptomator</code> and <code>vault.cryptomator</code></td>
 <td class="method"><code>.pefs.db</code>; <code>.pefs.conf</code> is a symlink carrying <code>ALGORITHM:ITERATIONS</code></td>
 </tr>
-<tr id="directory-19"><th scope="row">Name encryption / length</th><td>Control how names are encrypted, encoded or shortened.</td>
+<tr id="directory-19"><th scope="row">Name encryption / length</th><td>Control how names are encrypted, encoded or shortened.</td><td class="lurker">—</td>
 <td class="method"><code>-plaintextnames</code>, <code>-deterministic-names</code>, <code>-longnamemax</code>, legacy <code>-raw64/-longnames</code></td>
 <td class="method">Names are part of encrypted filesystem structure; no separate name-cipher flag</td>
 <td class="method">Suite-fixed AES-SIV; <code>--maxCleartextNameLength</code> limits names, not shortening threshold</td>
 <td class="method">Encrypted names contain per-file metadata; no separate name-cipher flag</td>
 </tr>
-<tr id="directory-20"><th scope="row">Block / chunk size</th><td>Select storage granularity, not cipher key or hash size.</td>
+<tr id="directory-20"><th scope="row">Block / chunk size</th><td>Select storage granularity, not cipher key or hash size.</td><td class="lurker">—</td>
 <td class="method">Format-defined; no general chunk-size flag</td>
 <td class="method"><code>--blocksize BYTES</code>; source default 16384</td>
 <td class="method">Format-defined; no CLI chunk-size flag</td>
 <td class="method">No general CLI chunk-size selector</td>
 </tr>
-<tr id="directory-21"><th scope="row">Reverse encrypted view</th><td>Expose ciphertext on demand from a plaintext source.</td>
+<tr id="directory-21"><th scope="row">Reverse encrypted view</th><td>Expose ciphertext on demand from a plaintext source.</td><td class="lurker">—</td>
 <td class="method"><code>-reverse</code>; initialize with <code>-init -reverse</code>; AES-SIV; read-only encrypted view</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="directory-22"><th scope="row">Exclude paths / filesystem boundaries</th><td>Filter data included in a view.</td>
+<tr id="directory-22"><th scope="row">Exclude paths / filesystem boundaries</th><td>Filter data included in a view.</td><td class="lurker">—</td>
 <td class="method">Reverse: <code>-exclude</code>, <code>-exclude-wildcard</code>, <code>-exclude-from</code>, <code>-one-file-system</code></td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="directory-23"><th scope="row">Format / legacy compatibility</th><td>Control old format handling or upgrades.</td>
+<tr id="directory-23"><th scope="row">Format / legacy compatibility</th><td>Control old format handling or upgrades.</td><td class="lurker"><code>--type BACKEND</code> selects the method, not a vault-format version. No migration/upgrade flag.</td>
 <td class="method">Legacy <code>-hkdf=false</code>, filename compatibility flags; master-key recovery needs matching format</td>
 <td class="method"><code>--allow-filesystem-upgrade</code> permits format change; stable 1.x only</td>
 <td class="method">No released CLI migration action; development create fixes format 8</td>
 <td class="method">Cipher/iteration declaration must match existing encrypted files</td>
 </tr>
-<tr id="directory-24"><th scope="row">Integrity scan / rollback policy</th><td>Check corruption or control acceptance of history changes.</td>
+<tr id="directory-24"><th scope="row">Integrity scan / rollback policy</th><td>Check corruption or control acceptance of history changes.</td><td class="lurker">— No fsck or ignore-integrity flag; checks are backend-controlled.</td>
 <td class="method"><code>-fsck</code> checks, does not repair; xray inspection is not full authentication</td>
 <td class="method"><code>--allow-integrity-violations</code>, <code>--allow-replaced-filesystem</code>, <code>--missing-block-is-integrity-violation</code></td>
 <td class="method">No inspected CLI health-check action; vault format authenticates metadata/content</td>
 <td class="method">Verifier chain plus <code>addkey -c</code> checks credentials; no general fsck action</td>
 </tr>
-<tr id="directory-25"><th scope="row">Mount provider / transport</th><td>Choose the host filesystem transport and mount identity.</td>
+<tr id="directory-25"><th scope="row">Mount provider / transport</th><td>Choose the host filesystem transport and mount identity.</td><td class="lurker"><code>mount SOURCE MOUNTPOINT</code> selects plaintext location only. Transport/provider is chosen internally.</td>
 <td class="method">FUSE; <code>-fsname</code>, <code>-nonempty</code>, <code>-ko</code>, <code>-o</code></td>
 <td class="method">FUSE; <code>-o</code> / <code>--fuse-option</code></td>
 <td class="method"><code>--mounter CLASS</code>, <code>--mountPoint</code>, <code>--volumeName</code>, <code>--volumeId</code></td>
 <td class="method">Native kernel filesystem; <code>mount -o</code> delegates to OS</td>
 </tr>
-<tr id="directory-26"><th scope="row">Permissions / access policy</th><td>Control plaintext visibility and native mount permissions.</td>
+<tr id="directory-26"><th scope="row">Permissions / access policy</th><td>Control plaintext visibility and native mount permissions.</td><td class="lurker">No <code>--readonly</code>, <code>--allow-other</code> or arbitrary FUSE options. Linux privilege flags choose execution route, not file access permissions.</td>
 <td class="method"><code>-ro/-rw</code>, <code>-allow_other</code>, <code>-acl</code>, <code>-force_owner</code>, <code>-dev/-exec/-suid</code> pairs</td>
 <td class="method">Provider-specific <code>-o</code> flags; <code>allow_other</code> and <code>allow_root</code> mutually exclusive</td>
 <td class="method">Repeat <code>--mountOption</code> / <code>-mop</code>; replaces provider defaults; no first-class readonly flag</td>
 <td class="method">Native mount options; kernel module required</td>
 </tr>
-<tr id="directory-27"><th scope="row">WebDAV / network endpoint</th><td>Configure optional loopback access transport.</td>
+<tr id="directory-27"><th scope="row">WebDAV / network endpoint</th><td>Configure optional loopback access transport.</td><td class="lurker">— No WebDAV fallback or loopback endpoint flags.</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method"><code>--loopbackHostName</code>, <code>--loopbackPort</code>; provider-specific WebDAV; not in Lurker adapter</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="directory-28"><th scope="row">Performance / caching / xattrs</th><td>Tune implementation behavior without changing the encryption format.</td>
+<tr id="directory-28"><th scope="row">Performance / caching / xattrs</th><td>Tune implementation behavior without changing the encryption format.</td><td class="lurker">—</td>
 <td class="method"><code>-openssl</code>, <code>-noprealloc</code>, <code>-serialize_reads</code>, <code>-kernel_cache</code>, <code>-sharedstorage</code>, <code>-noxattr</code>, <code>-readdirplus</code></td>
 <td class="method">FUSE options depend on host implementation</td>
 <td class="method">Provider-specific mount options</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="directory-29"><th scope="row">Foreground / idle shutdown</th><td>Control process lifetime and automatic unmount.</td>
+<tr id="directory-29"><th scope="row">Foreground / idle shutdown</th><td>Control process lifetime and automatic unmount.</td><td class="lurker"><code>session-close --type BACKEND [--timeout SECONDS] ABSOLUTE_SOURCE</code> on Linux/BSD. It is a shutdown hook, not idle auto-lock; no foreground switch.</td>
 <td class="method"><code>-fg/-f</code>, <code>-idle DURATION</code>, <code>-notifypid</code></td>
 <td class="method"><code>--foreground</code>, <code>--unmount-idle MINUTES</code></td>
 <td class="method"><code>unlock</code> remains in foreground; shutdown hook attempts normal close</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="directory-30"><th scope="row">Logging / tracing / machine output</th><td>Configure observability and diagnostics.</td>
+<tr id="directory-30"><th scope="row">Logging / tracing / machine output</th><td>Configure observability and diagnostics.</td><td class="lurker"><code>--color</code>, <code>-h/--help</code>; no public engine debug, trace or JSON flags.</td>
 <td class="method"><code>-quiet</code>, <code>-debug</code>, <code>-fusedebug</code>, <code>-nosyslog</code>, CPU/memory/trace files</td>
 <td class="method"><code>--logfile</code>, <code>--version</code>; <code>CRYFS_NO_UPDATE_CHECK</code></td>
 <td class="method"><code>-v/--verbose</code>; <code>list-mounters --withDisplayName</code></td>
 <td class="method">Action-specific <code>-v</code> and <code>-t</code> test modes</td>
 </tr>
-<tr id="directory-31"><th scope="row">Path translation / forensic inspection</th><td>Translate names or inspect encoded encrypted blocks.</td>
+<tr id="directory-31"><th scope="row">Path translation / forensic inspection</th><td>Translate names or inspect encoded encrypted blocks.</td><td class="lurker">—</td>
 <td class="method"><code>-ctlsock</code>; xray <code>-encrypt-paths</code>, <code>-decrypt-paths</code>, <code>-0</code>, <code>-aessiv/-xchacha</code></td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="directory-32"><th scope="row">Benchmark / testing switches</th><td>Measure crypto or expose explicit development-only controls.</td>
+<tr id="directory-32"><th scope="row">Benchmark / testing switches</th><td>Measure crypto or expose explicit development-only controls.</td><td class="lurker">—</td>
 <td class="method"><code>-speed</code>; <code>-zerokey</code> is testing-only, unsafe for real data</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 </tr>
-<tr id="directory-33"><th scope="row">Signing / key certification</th><td>Sign documents or certify public keys.</td>
+<tr id="directory-33"><th scope="row">Signing / key certification</th><td>Sign documents or certify public keys.</td><td class="lurker">—</td>
 <td class="method">Not provided</td>
 <td class="method">Not provided</td>
 <td class="method">Not provided; vault JWT authentication is internal</td>
 <td class="method">Not provided</td>
 </tr>
 </tbody></table></div></section>
-<section id="file"><div class="section-heading"><h2>File encryption</h2><span class="count" data-total="39">3 methods · 39 groups</span></div><p class="section-note">age describes Go CLI 1.4.0, not Lurker’s embedded Rust age 0.12.1. GnuPG includes a dated upstream source snapshot; newer commands require version checks. OpenSSL covers CMS plus related key, signature and certificate commands, with 3.5 / 4.1 boundaries noted in its reference.</p><p class="scroll-hint">Scroll across for methods and down for parameter groups. Method headings link to detailed references.</p><div class="table-wrap" role="region" aria-label="File encryption comparison" tabindex="0"><table><caption>File encryption — upstream CLI functions and parameters</caption><thead><tr><th scope="col">Parameter group</th><th scope="col">Brief explanation</th>
+<section id="file"><div class="section-heading"><h2>File encryption</h2><span class="count" data-total="39">3 methods · 39 groups</span></div><p class="section-note">age describes Go CLI 1.4.0, not Lurker’s embedded Rust age 0.12.1. GnuPG includes a dated upstream source snapshot; newer commands require version checks. OpenSSL covers CMS plus related key, signature and certificate commands, with 3.5 / 4.1 boundaries noted in its reference.</p><p class="scroll-hint">Scroll across for methods and down for parameter groups. Method headings link to detailed references.</p><div class="table-wrap" role="region" aria-label="File encryption comparison" tabindex="0"><table><caption>File encryption — upstream CLI functions and parameters</caption><thead><tr><th scope="col">Parameter group</th><th scope="col">Brief explanation</th><th scope="col" class="lurker">Lurker CLI<small>Current actions / parameters · gaps noted</small></th>
 <th scope="col"><a href="age.md">age</a><small>Go CLI 1.4.0</small></th>
 <th scope="col"><a href="gnupg.md">GnuPG / OpenPGP</a><small>gpg 2.x; snapshot 2026-11-30</small></th>
 <th scope="col"><a href="openssl.md">OpenSSL CMS</a><small>OpenSSL 3.5 / 4.1</small></th>
 </tr></thead><tbody>
-<tr id="file-1"><th scope="row">Encrypt / decrypt</th><td>Protect or recover file/stream contents.</td>
+<tr id="file-1"><th scope="row">Encrypt / decrypt</th><td>Protect or recover file/stream contents.</td><td class="lurker"><code>lurker encrypt|decrypt --type age|gnupg|openssl INPUT OUTPUT</code>. Only these operations; no signing action.</td>
 <td class="method"><code>-e</code> default; <code>-d</code>; one input file or stdin</td>
 <td class="method"><code>--encrypt</code>, <code>--symmetric</code>, <code>--decrypt</code>; supported combinations</td>
 <td class="method"><code>cms -encrypt|-decrypt</code>; direct-key <code>-EncryptedData_encrypt|-EncryptedData_decrypt</code> differs</td>
 </tr>
-<tr id="file-2"><th scope="row">Input / output / replacement</th><td>Select data files and control publication of output.</td>
+<tr id="file-2"><th scope="row">Input / output / replacement</th><td>Select data files and control publication of output.</td><td class="lurker">Exactly two positional file paths; one regular input file. <code>-F/--force</code> replaces output. No stdin/stdout or multifile mode.</td>
 <td class="method"><code>-o/--output</code>; overwrites; input omitted = stdin</td>
 <td class="method"><code>--output</code>; file/stdin; <code>--multifile</code> families for separate files</td>
 <td class="method"><code>-in</code>, <code>-out</code>; direct output can be partial on failure</td>
 </tr>
-<tr id="file-3"><th scope="row">Encoding / text normalization</th><td>Select binary fidelity, armor or envelope representation.</td>
+<tr id="file-3"><th scope="row">Encoding / text normalization</th><td>Select binary fidelity, armor or envelope representation.</td><td class="lurker">— No armor/output-format flag. age writes binary and accepts armored input; OpenSSL CMS uses a fixed encoding path.</td>
 <td class="method"><code>-a/--armor</code>; decryption detects armor</td>
 <td class="method"><code>--armor</code>, <code>--enarmor</code>, <code>--dearmor</code>; clear-sign canonicalizes text</td>
 <td class="method">CMS <code>-inform/-outform DER|PEM|SMIME</code>; <code>-binary</code>; <code>-stream</code> may produce BER</td>
 </tr>
-<tr id="file-4"><th scope="row">Cipher selection</th><td>Choose payload encryption algorithm.</td>
+<tr id="file-4"><th scope="row">Cipher selection</th><td>Choose payload encryption algorithm.</td><td class="lurker">— No file-encryption <code>--cipher</code>; age/OpenSSL profiles fixed; GnuPG selection delegated to its controlled native invocation.</td>
 <td class="method">Fixed ChaCha20-Poly1305 payload</td>
 <td class="method"><code>--cipher-algo</code>; <code>--personal-cipher-preferences</code></td>
 <td class="method">CMS cipher switch, e.g. <code>-aes-256-gcm</code>; CMS does not support every EVP cipher</td>
 </tr>
-<tr id="file-5"><th scope="row">Data-key size</th><td>Select symmetric-key bits, distinct from public-key size.</td>
+<tr id="file-5"><th scope="row">Data-key size</th><td>Select symmetric-key bits, distinct from public-key size.</td><td class="lurker">— No file-key-size selector.</td>
 <td class="method">Fixed 128-bit random file key; derived payload key 256 bits</td>
 <td class="method">Encoded in cipher name, e.g. AES128/AES256</td>
 <td class="method">Encoded in cipher switch; e.g. AES-128-GCM/AES-256-GCM</td>
 </tr>
-<tr id="file-6"><th scope="row">Password KDF / hash</th><td>Select derivation algorithm or digest used for passphrases.</td>
+<tr id="file-6"><th scope="row">Password KDF / hash</th><td>Select derivation algorithm or digest used for passphrases.</td><td class="lurker">— No KDF or digest selector.</td>
 <td class="method">Ordinary passphrase mode fixed scrypt</td>
 <td class="method"><code>--s2k-mode</code>, <code>--s2k-digest-algo</code>, <code>--s2k-cipher-algo</code></td>
 <td class="method">CMS has no general PBKDF selector suite; <code>pkcs8</code> and <code>kdf</code> have separate controls</td>
 </tr>
-<tr id="file-7"><th scope="row">KDF effort / memory / salt</th><td>Tune passphrase work factors, with command-specific scope.</td>
+<tr id="file-7"><th scope="row">KDF effort / memory / salt</th><td>Tune passphrase work factors, with command-specific scope.</td><td class="lurker">— No cost/salt flags.</td>
 <td class="method">Ordinary CLI: no flags. Batchpass plugin: work-factor env controls; fixed scrypt r=8, p=1</td>
 <td class="method"><code>--s2k-count</code> encoded byte-count, not PBKDF2 iterations; no reviewed Argon2 tuning flags</td>
 <td class="method"><code>pkcs8 -iter</code>, <code>-saltlen</code>, <code>-scrypt_N/r/p</code>; <code>kdf -kdfopt</code>; not CMS password flags</td>
 </tr>
-<tr id="file-8"><th scope="row">Hash output length</th><td>Choose digest output size independently where supported.</td>
+<tr id="file-8"><th scope="row">Hash output length</th><td>Choose digest output size independently where supported.</td><td class="lurker">— No hash-output-length flag.</td>
 <td class="method">No selector; fixed SHA-256 derivation/header MAC</td>
 <td class="method">No generic selector; digest name defines length</td>
 <td class="method">SHA digests have fixed lengths; <code>dgst -xoflen BYTES</code> is SHAKE-specific</td>
 </tr>
-<tr id="file-9"><th scope="row">Passphrase input</th><td>Supply shared passphrases or private-key storage passwords.</td>
+<tr id="file-9"><th scope="row">Passphrase input</th><td>Supply shared passphrases or private-key storage passwords.</td><td class="lurker"><code>--passphrase</code> prompts. GnuPG <code>--key-file FILE</code> reads first-line password text. Note: OpenSSL uses that same flag for a shared AES key instead.</td>
 <td class="method"><code>-p</code> prompt; no literal password flag. Optional batchpass FD/env input</td>
 <td class="method"><code>--passphrase-fd</code>, <code>--passphrase-file</code>; batch/loopback agent policy applies</td>
 <td class="method"><code>-passin/-passout</code> accept fd/file/etc; CMS <code>-pwri_password</code> takes literal argv text</td>
 </tr>
-<tr id="file-10"><th scope="row">Public recipients</th><td>Select independent public-key or certificate recipients.</td>
+<tr id="file-10"><th scope="row">Public recipients</th><td>Select independent public-key or certificate recipients.</td><td class="lurker">Repeat <code>--public-key</code>. Note: age expects a recipient FILE, GnuPG a full fingerprint or key FILE, OpenSSL a certificate FILE; not a uniform literal-key option.</td>
 <td class="method">Repeat <code>-r RECIPIENT</code> / <code>-R FILE</code>; <code>-e -i IDENTITY</code> derives recipients</td>
 <td class="method">Repeat <code>--recipient</code>; <code>--recipient-file</code>; hidden recipient variants</td>
 <td class="method">Repeat CMS <code>-recip CERT</code>; trailing certificate operands also supported</td>
 </tr>
-<tr id="file-11"><th scope="row">Private identities</th><td>Select private keys for decryption.</td>
+<tr id="file-11"><th scope="row">Private identities</th><td>Select private keys for decryption.</td><td class="lurker">age/OpenSSL: <code>--private-key FILE</code>; OpenSSL optionally <code>--certificate FILE</code>. Note: GnuPG uses its keyring/agent and rejects <code>--private-key</code>.</td>
 <td class="method">Repeat <code>-i FILE</code>; native/plugin identities, supported SSH or encrypted identity files</td>
 <td class="method">Local keyring/agent; <code>--try-secret-key</code>, <code>--try-all-secrets</code></td>
 <td class="method">CMS <code>-inkey FILE_OR_URI</code>, <code>-recip CERT</code>, <code>-passin</code></td>
 </tr>
-<tr id="file-12"><th scope="row">Shared raw key input</th><td>Supply symmetric key bytes directly rather than a password.</td>
+<tr id="file-12"><th scope="row">Shared raw key input</th><td>Supply symmetric key bytes directly rather than a password.</td><td class="lurker">OpenSSL <code>--key-file FILE</code>: 32 raw bytes or 64 hex digits. Note: GnuPG interprets this flag as a passphrase file; age rejects it.</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method">No ordinary raw payload-key selector in this reference</td>
 <td class="method">CMS <code>-secretkey HEX</code>, <code>-secretkeyid</code>; KEK recipient differs from direct EncryptedData key</td>
 </tr>
-<tr id="file-13"><th scope="row">Credential combination policy</th><td>Understand whether recipients are alternatives or required together.</td>
+<tr id="file-13"><th scope="row">Credential combination policy</th><td>Understand whether recipients are alternatives or required together.</td><td class="lurker">age: passphrase OR recipients. GnuPG: passphrase/key-file plus recipients allowed. OpenSSL encrypt can combine all three; decrypt selects one route.</td>
 <td class="method">Multiple recipients are alternatives; passphrase mode cannot combine with recipients</td>
 <td class="method"><code>--encrypt --symmetric</code> permits either recipient key or passphrase</td>
 <td class="method">CMS supports certificate/password/KEK recipient mechanisms; tool/library composition differs</td>
 </tr>
-<tr id="file-14"><th scope="row">Public-key algorithm / generation</th><td>Generate private identities and select their algorithm.</td>
+<tr id="file-14"><th scope="row">Public-key algorithm / generation</th><td>Generate private identities and select their algorithm.</td><td class="lurker">— No key-generation command. <code>lurker keys --type gnupg</code> only lists keys.</td>
 <td class="method"><code>age-keygen</code>; 1.4 default hybrid PQ; <code>-pq=false</code> classic X25519</td>
 <td class="method"><code>--full-generate-key</code>, <code>--quick-generate-key</code>; ALGO/USAGE/EXPIRE; <code>--quick-add-key</code></td>
 <td class="method"><code>genpkey -algorithm</code>, <code>-pkeyopt</code>; RSA, EC, EdDSA, version/provider-dependent PQ algorithms</td>
 </tr>
-<tr id="file-15"><th scope="row">Public-key size / curve / parameter set</th><td>Select asymmetric strength, not payload-key or digest bits.</td>
+<tr id="file-15"><th scope="row">Public-key size / curve / parameter set</th><td>Select asymmetric strength, not payload-key or digest bits.</td><td class="lurker">—</td>
 <td class="method">Native schemes fixed; supported SSH RSA ≥2048 bits / Ed25519</td>
 <td class="method">Algorithm spec, e.g. <code>rsa4096</code>, <code>ed25519</code>, <code>cv25519</code></td>
 <td class="method"><code>rsa_keygen_bits</code>, <code>ec_paramgen_curve</code>; fixed Ed25519 and algorithm-specific PQ sets</td>
 </tr>
-<tr id="file-16"><th scope="row">Public-key extraction / format conversion</th><td>Derive public material or import/export keys.</td>
+<tr id="file-16"><th scope="row">Public-key extraction / format conversion</th><td>Derive public material or import/export keys.</td><td class="lurker">— No import/export/conversion action; <code>--public-key</code> selects an existing recipient, not extraction.</td>
 <td class="method"><code>age-keygen -y</code>; not a key-type conversion</td>
 <td class="method"><code>--import</code>, <code>--export</code>, <code>--export-secret-keys</code>, <code>--export-secret-subkeys</code>, <code>--export-ssh-key</code></td>
 <td class="method"><code>pkey -pubout</code>, <code>-pubin</code>, <code>-outform</code>; <code>pkcs8</code>; <code>pkcs12</code> key/cert containers</td>
 </tr>
-<tr id="file-17"><th scope="row">Protect stored private keys</th><td>Change storage protection without changing public identity.</td>
+<tr id="file-17"><th scope="row">Protect stored private keys</th><td>Change storage protection without changing public identity.</td><td class="lurker">— No private-key password-change action. age may prompt when reading a protected identity file.</td>
 <td class="method">Passphrase-encrypt identity file with <code>age -p</code>; use encrypted file with <code>-i</code></td>
 <td class="method"><code>--change-passphrase</code> / <code>--passwd</code>; agent-managed protection</td>
 <td class="method"><code>pkey</code> serialization cipher; <code>pkcs8 -v2/-v2prf/-iter/-scrypt</code>; not payload crypto</td>
 </tr>
-<tr id="file-18"><th scope="row">Inspect / validate keys</th><td>Inspect fingerprints, parameters or key consistency.</td>
+<tr id="file-18"><th scope="row">Inspect / validate keys</th><td>Inspect fingerprints, parameters or key consistency.</td><td class="lurker"><code>lurker keys --type gnupg</code> lists usable encryption-key fingerprints/labels. Note: not a general key manager or signature/certificate validator.</td>
 <td class="method">Public extraction with <code>age-keygen -y</code>; no trust database</td>
 <td class="method"><code>--list-keys</code>, <code>--list-secret-keys</code>, <code>--show-keys</code>, <code>--fingerprint</code>, <code>--check-signatures</code></td>
 <td class="method"><code>pkey -check/-pubcheck/-text_pub</code>; <code>x509 -text/-fingerprint/-pubkey</code></td>
 </tr>
-<tr id="file-19"><th scope="row">Inspect ciphertext / packets</th><td>Read envelope structure without assuming successful decryption.</td>
+<tr id="file-19"><th scope="row">Inspect ciphertext / packets</th><td>Read envelope structure without assuming successful decryption.</td><td class="lurker">—</td>
 <td class="method"><code>age-inspect [--json]</code></td>
 <td class="method"><code>--list-packets</code> diagnostic interface</td>
 <td class="method"><code>cms -cmsout -print -noout</code></td>
 </tr>
-<tr id="file-20"><th scope="row">Embedded / detached signatures</th><td>Sign data and verify the signature with public material.</td>
+<tr id="file-20"><th scope="row">Embedded / detached signatures</th><td>Sign data and verify the signature with public material.</td><td class="lurker">— No sign or verify command for any file backend.</td>
 <td class="method">No native signing or signature verification</td>
 <td class="method"><code>--sign</code>, <code>--detach-sign</code>, <code>--clear-sign</code>, <code>--verify</code></td>
 <td class="method"><code>cms -sign/-verify</code>; detached default, <code>-nodetach</code> embeds; <code>dgst</code> / <code>pkeyutl</code> for raw signatures</td>
 </tr>
-<tr id="file-21"><th scope="row">Signer selection / signature hash</th><td>Choose signing identity and compatible digest/padding.</td>
+<tr id="file-21"><th scope="row">Signer selection / signature hash</th><td>Choose signing identity and compatible digest/padding.</td><td class="lurker">— No signer or signature-digest flags.</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method"><code>--local-user</code>, <code>--default-key</code>, <code>--digest-algo</code>, preferences; exact subkey <code>FPR!</code></td>
 <td class="method">CMS <code>-signer</code>, <code>-inkey</code>, <code>-md</code>, <code>-keyopt</code>; <code>dgst -sha256</code>; <code>pkeyutl -digest/-pkeyopt</code></td>
 </tr>
-<tr id="file-22"><th scope="row">Public-key certification</th><td>Sign a public-key/identity binding; private keys are not published.</td>
+<tr id="file-22"><th scope="row">Public-key certification</th><td>Sign a public-key/identity binding; private keys are not published.</td><td class="lurker">— No OpenPGP key-certification or X.509 issuance action.</td>
 <td class="method">No key-certification interface</td>
 <td class="method"><code>--sign-key</code>, <code>--lsign-key</code>, quick variants; <code>--cert-digest-algo</code></td>
 <td class="method">Issue X.509 certificate via <code>x509 -req -CA/-CAkey</code> or <code>ca</code>; not OpenPGP certification</td>
 </tr>
-<tr id="file-23"><th scope="row">Certification request / self-signing</th><td>Create proof-of-possession requests or self-signed identity documents.</td>
+<tr id="file-23"><th scope="row">Certification request / self-signing</th><td>Create proof-of-possession requests or self-signed identity documents.</td><td class="lurker">— No CSR or self-signed-certificate command.</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method">Key generation produces OpenPGP self-signatures; no X.509 CSR workflow</td>
 <td class="method"><code>req -new</code>, <code>req -verify</code>, <code>req -x509</code>; subject/extensions/digest controls</td>
 </tr>
-<tr id="file-24"><th scope="row">Trust / identity validation</th><td>Evaluate who a signer is and whether their authority is accepted.</td>
+<tr id="file-24"><th scope="row">Trust / identity validation</th><td>Evaluate who a signer is and whether their authority is accepted.</td><td class="lurker">— No trust-management/verification action; GnuPG still enforces native recipient policy.</td>
 <td class="method">Encryption authenticates ciphertext, not a named sender</td>
 <td class="method">Ownertrust, trustdb, TOFU; trust signatures; <code>--assert-signer</code> / fingerprint policy</td>
 <td class="method"><code>verify</code>, CMS CAfile/CApath/CAstore; purpose/name/time/policy/CRL controls</td>
 </tr>
-<tr id="file-25"><th scope="row">Signature attributes / receipts</th><td>Control extra signed metadata or add signers and receipts.</td>
+<tr id="file-25"><th scope="row">Signature attributes / receipts</th><td>Control extra signed metadata or add signers and receipts.</td><td class="lurker">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method">Certification notation/preferences and local/trust signature forms</td>
 <td class="method">CMS <code>-resign</code>, <code>-cades</code>, <code>-noattr</code>, <code>-no_signing_time</code>, receipt request/sign/verify actions</td>
 </tr>
-<tr id="file-26"><th scope="row">Signature verification policy</th><td>Control required checks and avoid mistaking bypassed checks for verification.</td>
+<tr id="file-26"><th scope="row">Signature verification policy</th><td>Control required checks and avoid mistaking bypassed checks for verification.</td><td class="lurker">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method">Exit/status records, <code>VALIDSIG</code>, expected fingerprint; good-signature text alone insufficient</td>
 <td class="method">CMS <code>-content</code>, chain checks; <code>-noverify/-nosigs</code> bypass checks; 4.1 <code>-verify_partial</code> changes all-signer policy</td>
 </tr>
-<tr id="file-27"><th scope="row">Subkeys / identity / expiry</th><td>Maintain long-lived key identities and their delegated capabilities.</td>
+<tr id="file-27"><th scope="row">Subkeys / identity / expiry</th><td>Maintain long-lived key identities and their delegated capabilities.</td><td class="lurker">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method"><code>--quick-add-key</code>, <code>--quick-add-uid</code>, <code>--quick-set-primary-uid</code>, <code>--quick-set-expire</code>; edit-key menus</td>
 <td class="method">Certificate validity/extensions and issuance; not OpenPGP-style editable identities</td>
 </tr>
-<tr id="file-28"><th scope="row">Revocation / deletion</th><td>Withdraw credentials or remove local copies; old ciphertext retains old access.</td>
+<tr id="file-28"><th scope="row">Revocation / deletion</th><td>Withdraw credentials or remove local copies; old ciphertext retains old access.</td><td class="lurker">— No revocation or key-deletion commands.</td>
 <td class="method">No revocation mechanism; rotate recipients by making new ciphertext</td>
 <td class="method">Revocation certificates; UID/subkey/certification revocation; local delete is not revocation</td>
 <td class="method"><code>ca -revoke</code>, <code>-gencrl</code>; verification must enable suitable revocation checks</td>
 </tr>
-<tr id="file-29"><th scope="row">Recipient replacement</th><td>Change who can decrypt an existing message.</td>
+<tr id="file-29"><th scope="row">Recipient replacement</th><td>Change who can decrypt an existing message.</td><td class="lurker">— No recipient-editor action; decrypt and encrypt a new output.</td>
 <td class="method">No in-place CLI action; decrypt and encrypt again</td>
 <td class="method">Newer <code>--add-recipients</code>, <code>--change-recipients</code>; version-gate; removes symmetric packets</td>
 <td class="method">Create a new envelope; no general ordinary CMS recipient-editor action in reference</td>
 </tr>
-<tr id="file-30"><th scope="row">Key discovery / publishing</th><td>Locate or publish public keys; network operations have external effects.</td>
+<tr id="file-30"><th scope="row">Key discovery / publishing</th><td>Locate or publish public keys; network operations have external effects.</td><td class="lurker"><code>keys --type gnupg</code> lists local candidates only. No keyserver fetch/publish; implicit discovery is disabled.</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method"><code>--locate-keys</code>, <code>--receive-keys</code>, <code>--send-keys</code>, <code>--refresh-keys</code>, keyserver settings</td>
 <td class="method">Certificate chain inputs/trust stores; no OpenPGP-style keyserver workflow</td>
 </tr>
-<tr id="file-31"><th scope="row">Hardware / plugins / providers</th><td>Select external private-key implementations or algorithm providers.</td>
+<tr id="file-31"><th scope="row">Hardware / plugins / providers</th><td>Select external private-key implementations or algorithm providers.</td><td class="lurker">— No plugin/provider/card selectors. GnuPG may use its existing agent; that is not a Lurker hardware-management action.</td>
 <td class="method"><code>-j PLUGIN</code> or explicit plugin identities; <code>age-plugin-*</code> from PATH</td>
 <td class="method"><code>--card-status</code>, <code>--card-edit</code>, <code>--change-pin</code>, key-to-card/TPM actions</td>
 <td class="method"><code>-provider</code>, <code>-provider-path</code>, <code>-propquery</code>; key URIs; engine removed in 4.0</td>
 </tr>
-<tr id="file-32"><th scope="row">Post-quantum policy</th><td>Select or require PQ-capable recipients where implemented.</td>
+<tr id="file-32"><th scope="row">Post-quantum policy</th><td>Select or require PQ-capable recipients where implemented.</td><td class="lurker">— No PQ policy flag. Note: current age parser does not accept the Go age 1.4 default native <code>age1pq1…</code> recipients.</td>
 <td class="method">Hybrid native default in 1.4; <code>AGE_PQC_REQUIRED</code>, <code>AGE_PQC_WARNINGS</code>; no classic/PQ mixing</td>
 <td class="method">Current-source <code>pqc</code> generation and <code>--require-pqc-encryption</code>; version/build dependent</td>
 <td class="method">Provider/algorithm-dependent ML-KEM / ML-DSA etc; CMS KEM controls 3.6+</td>
 </tr>
-<tr id="file-33"><th scope="row">Compression / chunking / metadata</th><td>Control message packing and non-crypto metadata.</td>
+<tr id="file-33"><th scope="row">Compression / chunking / metadata</th><td>Control message packing and non-crypto metadata.</td><td class="lurker">— No selectors; GnuPG adapter disables compression and embedded original filename.</td>
 <td class="method">Fixed 64 KiB payload chunks; no built-in compression</td>
 <td class="method"><code>--compress-algo</code>, levels/preferences; OCB <code>--chunk-size</code>; <code>--set-filename</code></td>
 <td class="method">CMS <code>-compress/-uncompress</code> build-dependent; MIME/text flags; streaming encoding</td>
 </tr>
-<tr id="file-34"><th scope="row">Authentication / integrity mode</th><td>Distinguish integrity protection from identity-bearing signatures.</td>
+<tr id="file-34"><th scope="row">Authentication / integrity mode</th><td>Distinguish integrity protection from identity-bearing signatures.</td><td class="lurker">—</td>
 <td class="method">Fixed AEAD chunks/header MAC; no sender identity</td>
 <td class="method">CFB+MDC / compatible OCB controls: <code>--use-ocb-sym</code>, <code>--force-ocb</code></td>
 <td class="method">CMS AES-GCM authenticates ciphertext; envelope alone does not identify sender</td>
 </tr>
-<tr id="file-35"><th scope="row">Standalone digest / MAC / KDF</th><td>Use adjacent primitives without implying a complete encrypted-file format.</td>
+<tr id="file-35"><th scope="row">Standalone digest / MAC / KDF</th><td>Use adjacent primitives without implying a complete encrypted-file format.</td><td class="lurker">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method"><code>--print-md</code>, <code>--print-mds</code></td>
 <td class="method"><code>dgst</code>, <code>mac</code>, <code>kdf</code>; <code>pkeyutl -derive/-encap/-decap</code> are separate primitives</td>
 </tr>
-<tr id="file-36"><th scope="row">CA issuance database / lifecycle</th><td>Maintain certificate issuance state and serial/revocation records.</td>
+<tr id="file-36"><th scope="row">CA issuance database / lifecycle</th><td>Maintain certificate issuance state and serial/revocation records.</td><td class="lurker">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method empty" aria-label="No corresponding CLI control">—</td>
 <td class="method"><code>ca -config/-policy/-extensions</code>, serial/database state, <code>-updatedb/-status</code>; x509 micro-CA lacks full database</td>
 </tr>
-<tr id="file-37"><th scope="row">Machine output / automation</th><td>Control prompts, status channels and batch processing.</td>
+<tr id="file-37"><th scope="row">Machine output / automation</th><td>Control prompts, status channels and batch processing.</td><td class="lurker">File subcommands have <code>-h/--help</code>, but no status-FD, batch or JSON flags. Note: they bypass the volume parser, so <code>--color</code> is not accepted.</td>
 <td class="method"><code>--version</code>; batchpass descriptor input; inspection JSON</td>
 <td class="method"><code>--batch</code>, <code>--no-tty</code>, <code>--pinentry-mode loopback</code>, <code>--status-fd</code>, <code>--with-colons</code>, <code>--command-fd</code></td>
 <td class="method">Per-command <code>-help</code>, <code>version -a</code>, <code>list</code>; passphrase FD input; CA <code>-batch</code></td>
 </tr>
-<tr id="file-38"><th scope="row">Environment / local state</th><td>Choose local configuration, keyrings or runtime policy.</td>
+<tr id="file-38"><th scope="row">Environment / local state</th><td>Choose local configuration, keyrings or runtime policy.</td><td class="lurker">— No homedir/config/provider flags; GnuPG normally uses existing user state. Explicit passphrase decryption isolates its temporary GPG home.</td>
 <td class="method">PQC policy variables; batchpass <code>AGE_PASSPHRASE_FD</code> and work-factor variables</td>
 <td class="method"><code>--homedir</code>, <code>--options</code>, <code>--no-options</code>; agent/keybox state</td>
 <td class="method">OpenSSL configuration, providers, properties and trust stores</td>
 </tr>
-<tr id="file-39"><th scope="row">Algorithm discovery</th><td>Discover what the installed version actually supports.</td>
+<tr id="file-39"><th scope="row">Algorithm discovery</th><td>Discover what the installed version actually supports.</td><td class="lurker">— No algorithm/version listing action; <code>help</code> only describes the Lurker interface.</td>
 <td class="method">Versioned CLI help; native recipient scheme determined by key type</td>
 <td class="method"><code>--version</code>, <code>--dump-options</code>, <code>--list-config</code></td>
 <td class="method"><code>list -cipher-algorithms|-digest-algorithms|-public-key-algorithms|-kdf-algorithms|-providers</code></td>
 </tr>
 </tbody></table></div></section>
-</main><footer><div class="footnotes"><p><strong>Scope and evidence.</strong> This report summarizes the 15 tool references in the <a href="README.md">research index</a>. LUKS1/LUKS2 and CRYPTO/RAID1C have separate method columns. DragonFly tcplay is an alternate VeraCrypt interface: see <a href="tcplay.md">tcplay.md</a>; Windows VeraCrypt slash switches are in <a href="veracrypt.md">veracrypt.md</a>. Planned-only securefs, BitLocker and EFS are excluded.</p><p><strong>Reading crypto parameters.</strong> Data-key bits, public-key size, hash output length and KDF costs are different quantities. GELI’s authentication hash is not its password-KDF hash. Credential changes usually rewrap existing data keys; they do not rotate all stored data.</p><p><strong>Version boundaries.</strong> Follow the linked references for exact source revisions and action-specific constraints. A flag listed for one action is not necessarily global. Apple image commands are distinct from APFS volume encryption. OpenSSL key-container KDF flags are distinct from CMS controls. Read-only/force options shown here describe upstream tools and do not add Lurker product controls.</p><p><strong>Research, not runtime qualification.</strong> Commands were reviewed from manuals, source and read-only help; storage, key-management and signing examples were not executed. Current Lurker profiles remain defined in <a href="../../LLM/ENCRYPTION.md">DIRECTIVES/LLM/ENCRYPTION.md</a>. This report needs no network access or external assets.</p></div></footer><script>
+</main><footer><div class="footnotes"><p><strong>Scope and evidence.</strong> This report summarizes the 15 tool references in the <a href="README.md">research index</a>. LUKS1/LUKS2 and CRYPTO/RAID1C have separate method columns. DragonFly tcplay is an alternate VeraCrypt interface: see <a href="tcplay.md">tcplay.md</a>; Windows VeraCrypt slash switches are in <a href="veracrypt.md">veracrypt.md</a>. Planned-only securefs, BitLocker and EFS are excluded.</p><p><strong>Lurker CLI mapping.</strong> Checked against <code>crates/lurker-cli/src/cli.rs</code>, <code>file_cli.rs</code>, and core credential/backend validation on 2026-12-01. Command fragments omit the <code>lurker</code> prefix when clear. Empty dashes indicate no corresponding public CLI control. Native tool options in the method columns are not Lurker flags. <code>--type</code> values and available actions remain OS-dependent.</p><p><strong>Reading crypto parameters.</strong> Data-key bits, public-key size, hash output length and KDF costs are different quantities. GELI’s authentication hash is not its password-KDF hash. Credential changes usually rewrap existing data keys; they do not rotate all stored data.</p><p><strong>Version boundaries.</strong> Follow the linked references for exact source revisions and action-specific constraints. A flag listed for one action is not necessarily global. Apple image commands are distinct from APFS volume encryption. OpenSSL key-container KDF flags are distinct from CMS controls. Read-only/force options shown here describe upstream tools and do not add Lurker product controls.</p><p><strong>Research, not runtime qualification.</strong> Commands were reviewed from manuals, source and read-only help; storage, key-management and signing examples were not executed. Current Lurker profiles remain defined in <a href="../../LLM/ENCRYPTION.md">DIRECTIVES/LLM/ENCRYPTION.md</a>. This report needs no network access or external assets.</p></div></footer><script>
 const input=document.getElementById('filter');
 const sections=[...document.querySelectorAll('main section')];
 function filterRows(){
@@ -917,7 +917,7 @@ function filterRows(){
   const rows=[...section.querySelectorAll('tbody tr')];let visible=0;
   for(const row of rows){const content=row.textContent.toLowerCase();row.hidden=!terms.every(term=>content.includes(term));if(!row.hidden)visible++;}
   total+=rows.length;shown+=visible;
-  section.querySelector('.count').textContent=`${section.querySelectorAll('thead th').length-2} methods · ${visible} / ${rows.length} groups`;
+  section.querySelector('.count').textContent=`${section.querySelectorAll('thead th').length-3} methods · ${visible} / ${rows.length} groups`;
  }
  document.getElementById('filter-status').textContent=terms.length?`${shown} of ${total} parameter groups match`:`${total} parameter groups across 3 tables`;
 }
