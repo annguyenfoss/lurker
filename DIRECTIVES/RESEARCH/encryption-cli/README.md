@@ -5,6 +5,12 @@ Researched on 2026-12-01. Each reference contains a command cheatsheet, action
 and parameter details, cryptographic choices, credential and recovery operations,
 source references, and the boundary between upstream functionality and Lurker.
 
+Open the [HTML parameter comparison](report.html) for three searchable tables:
+disk/partition/container, directory, and file encryption. The first two columns
+name each functional parameter group and briefly explain it; the remaining
+columns compare the encryption methods. The report is self-contained and works
+offline. The references below provide the detailed evidence and version limits.
+
 This is capability research, not a proposal to expose every option in Lurker.
 Existing product policies and fixed profiles in `DIRECTIVES/LLM/ENCRYPTION.md`
 remain authoritative. Examples describe upstream tools, not `lurker` commands.
