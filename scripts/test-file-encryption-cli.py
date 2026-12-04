@@ -30,11 +30,16 @@ def main():
     gpg = shutil.which("gpg")
     if gpg is None:
         raise RuntimeError("GnuPG executable is missing from PATH")
+    age_keygen = shutil.which("age-keygen")
+    if age_keygen is None:
+        raise RuntimeError("Upstream age-keygen with -pq support is required")
+    if b"--require-pqc-encryption" not in subprocess.check_output([gpg, "--dump-options"], timeout=15).splitlines():
+        raise RuntimeError("GnuPG with --require-pqc-encryption is required")
     openssl = find_openssl()
     versions = {"gpg": tool_version(gpg, "--version"), "openssl": tool_version(openssl, "version")}
     results = []
     with tempfile.TemporaryDirectory(prefix="lurker-file-crypto-", dir="/tmp") as directory:
-        run_cases(Path(directory), cli, gpg, openssl, pdf, logs, helpers["terminal"], results)
+        run_cases(Path(directory), cli, age_keygen, gpg, openssl, pdf, logs, helpers["terminal"], results)
     receipt = {
         "commit": os.environ.get("LURKER_TEST_SOURCE_COMMIT"),
         "binary_sha256": helpers["file_hash"](cli),
@@ -65,7 +70,7 @@ def find_openssl():
     raise RuntimeError("A compatible OpenSSL executable is missing")
 
 
-def run_cases(directory, cli, gpg, openssl, pdf, logs, terminal, results):
+def run_cases(directory, cli, age_keygen, gpg, openssl, pdf, logs, terminal, results):
     source = directory / "sample.pdf"
     source.write_bytes(pdf)
     passphrase = secrets.token_urlsafe(32)
@@ -126,9 +131,11 @@ def run_cases(directory, cli, gpg, openssl, pdf, logs, terminal, results):
     age_public = []
     age_private = []
     for person in ("Alice", "Bob"):
-        identity = directory / f"{person}.ssh"
-        fixture("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", identity)
-        age_public.extend(["--public-key", identity.with_suffix(".ssh.pub")])
+        identity = directory / f"{person}.agekey"
+        recipient = identity.with_suffix(".recipient")
+        fixture(age_keygen, "-pq", "-o", identity)
+        recipient.write_bytes(fixture(age_keygen, "-y", identity))
+        age_public.extend(["--public-key", recipient])
         age_private.append((["--private-key", identity], None))
     case("age-recipients", "age", age_public, age_private)
     reject("age-wrong-passphrase", "age", age_password, "--passphrase", password="wrong-" + passphrase)
@@ -143,12 +150,10 @@ def run_cases(directory, cli, gpg, openssl, pdf, logs, terminal, results):
             homes.append(home)
             os.environ["GNUPGHOME"] = str(home)
             fixture(gpg, "--batch", "--pinentry-mode", "loopback", "--passphrase", "",
-                    "--quick-generate-key", f"{person} <{person.lower()}@lurker.test>", "ed25519", "cert", "0")
+                    "--quick-generate-key", f"{person} <{person.lower()}@lurker.test>", "pqc", "default", "0")
             keys = fixture(gpg, "--batch", "--with-colons", "--list-keys").decode().splitlines()
             fingerprint = next(line.split(":")[9] for line in keys if line.startswith("fpr:"))
             fingerprints.append(fingerprint)
-            fixture(gpg, "--batch", "--pinentry-mode", "loopback", "--passphrase", "",
-                    "--quick-add-key", fingerprint, "cv25519", "encr", "0")
             public = directory / f"{person}.asc"
             public.write_bytes(fixture(gpg, "--batch", "--armor", "--export", fingerprint))
             gpg_public.extend(["--public-key", public])
@@ -173,11 +178,16 @@ def run_cases(directory, cli, gpg, openssl, pdf, logs, terminal, results):
 
     cms_public = []
     cms_private = []
-    for person in ("Alice", "Bob"):
+    fixture(openssl, "req", "-new", "-x509", "-newkey", "ML-DSA-65", "-noenc",
+            "-subj", "/CN=Lurker fixture CA", "-keyout", "ca.key", "-out", "ca.crt")
+    for serial, person in enumerate(("Alice", "Bob"), 1):
         keyfile = directory / f"{person}.key"
         certificate = directory / f"{person}.crt"
-        fixture(openssl, "req", "-new", "-x509", "-newkey", "rsa:2048", "-noenc",
-                "-subj", f"/CN={person}", "-keyout", keyfile, "-out", certificate)
+        public = directory / f"{person}.pub"
+        fixture(openssl, "genpkey", "-algorithm", "ML-KEM-1024", "-out", keyfile)
+        fixture(openssl, "pkey", "-in", keyfile, "-pubout", "-out", public)
+        fixture(openssl, "x509", "-new", "-force_pubkey", public, "-subj", f"/CN={person}",
+                "-CA", "ca.crt", "-CAkey", "ca.key", "-set_serial", serial, "-out", certificate)
         cms_public.extend(["--public-key", certificate])
         cms_private.append((["--private-key", keyfile, "--certificate", certificate], None))
     cms_key = ["--key-file", shared_key]
