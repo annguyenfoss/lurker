@@ -58,7 +58,7 @@ prerequisites alone do not lower a cell. Follow `CODEBASE.md`.
 
 ## Single-file CLI encryption
 
-Age, GnuPG OpenPGP, and OpenSSL CMS are approved for one-file encryption and decryption in the CLI. Age uses the bundled Rust library and its standard payload and passphrase profiles. New recipient encryption requires hybrid post-quantum native or tagged age keys. GnuPG uses installed tooling and the user's existing keyring. Recipient encryption requires `--require-pqc-encryption`. Passphrase encryption uses AES-256 and iterated, salted SHA-512 S2K with a count of 65011712. OpenSSL CMS uses installed OpenSSL and creates AES-256-GCM recipient envelopes. The file commands run without elevation. The [file encryption plan](../PLAN/FILE_ENCRYPTION.md) records the supported credentials and native validation scope.
+Age, GnuPG OpenPGP, and OpenSSL CMS are approved for one-file encryption and decryption in the CLI. Age uses the bundled Rust library and its standard payload and passphrase profiles. New recipient encryption requires hybrid post-quantum native or tagged age keys. GnuPG uses installed tooling and the user's existing keyring. Recipient encryption requires `--require-pqc-encryption`. Passphrase encryption uses AES-256 and iterated, salted SHA-512 S2K with a count of 65011712. OpenSSL CMS uses installed OpenSSL and creates AES-256-GCM recipient envelopes. Certificate encryption accepts ML-KEM-768 and ML-KEM-1024 recipient keys. The file commands run without elevation. The [file encryption plan](../PLAN/FILE_ENCRYPTION.md) records the supported credentials and native validation scope.
 
 ## Planned integration batches
 

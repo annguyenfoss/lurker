@@ -1,5 +1,5 @@
-//! OpenSSL CMS file encryption. The CLI handles certificate-only operations.
-//! Shared credentials use the same CMS format through the installed libcrypto.
+//! OpenSSL CMS file operations. Encryption and shared-credential decryption
+//! use libcrypto. Private-key decryption uses the matching OpenSSL CLI.
 
 mod library;
 
@@ -13,7 +13,10 @@ use std::process::{Command, Stdio};
 
 pub(super) fn run(request: &FileRequest, staged: &Path) -> AppResult<()> {
     let openssl = Openssl::find()?;
-    if request.passphrase.is_some() || request.key_file.is_some() {
+    if request.operation == FileOperation::Encrypt
+        || request.passphrase.is_some()
+        || request.key_file.is_some()
+    {
         return library::run(&openssl, request, staged);
     }
 
@@ -23,30 +26,17 @@ pub(super) fn run(request: &FileRequest, staged: &Path) -> AppResult<()> {
         .arg("-in")
         .arg(&request.input);
     command.arg("-out").arg(staged);
-    match request.operation {
-        FileOperation::Encrypt => {
-            command.args(["-encrypt", "-aes-256-gcm", "-stream", "-outform", "DER"]);
-            for recipient in &request.public_keys {
-                command.arg("-recip").arg(recipient);
-            }
-            command.stdin(Stdio::null());
-        }
-        FileOperation::Decrypt => {
-            command.args(["-decrypt", "-inform", "DER"]);
-            let key = request.private_key.as_ref().ok_or_else(|| {
-                AppError::new(
-                    "OpenSSL CMS decryption needs a private key, AES keyfile, or passphrase.",
-                )
-            })?;
-            command.arg("-inkey").arg(key);
-            if let Some(certificate) = &request.certificate {
-                command.arg("-recip").arg(certificate);
-            }
-            // OpenSSL prompts on its terminal only if the private key needs a
-            // passphrase. Do not put that passphrase in the command arguments.
-            command.stdin(Stdio::inherit());
-        }
+    command.args(["-decrypt", "-inform", "DER"]);
+    let key = request.private_key.as_ref().ok_or_else(|| {
+        AppError::new("OpenSSL CMS decryption needs a private key, AES keyfile, or passphrase.")
+    })?;
+    command.arg("-inkey").arg(key);
+    if let Some(certificate) = &request.certificate {
+        command.arg("-recip").arg(certificate);
     }
+    // OpenSSL prompts on its terminal only if the private key needs a
+    // passphrase. Do not put that passphrase in the command arguments.
+    command.stdin(Stdio::inherit());
     let status = command
         .stdout(Stdio::null())
         .status()

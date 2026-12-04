@@ -27,6 +27,7 @@ enum Bio {}
 enum Cms {}
 enum Cipher {}
 enum Certificate {}
+enum PublicKey {}
 enum Recipient {}
 
 macro_rules! openssl_api {
@@ -60,6 +61,8 @@ openssl_api! {
     aes_cbc: "EVP_aes_256_cbc" => unsafe extern "C" fn() -> *const Cipher,
     read_pem_certificate: "PEM_read_bio_X509" => unsafe extern "C" fn(*mut Bio, *mut *mut Certificate, Option<unsafe extern "C" fn(*mut c_char, c_int, c_int, *mut c_void) -> c_int>, *mut c_void) -> *mut Certificate,
     read_der_certificate: "d2i_X509_bio" => unsafe extern "C" fn(*mut Bio, *mut *mut Certificate) -> *mut Certificate,
+    certificate_pubkey: "X509_get0_pubkey" => unsafe extern "C" fn(*mut Certificate) -> *mut PublicKey,
+    pubkey_is_a: "EVP_PKEY_is_a" => unsafe extern "C" fn(*const PublicKey, *const c_char) -> c_int,
     certificate_free: "X509_free" => unsafe extern "C" fn(*mut Certificate),
     allocate: "CRYPTO_malloc" => unsafe extern "C" fn(usize, *const c_char, c_int) -> *mut c_void,
     clear_free: "CRYPTO_clear_free" => unsafe extern "C" fn(*mut c_void, usize, *const c_char, c_int),
@@ -161,10 +164,24 @@ impl Api {
         for path in &request.public_keys {
             let path = Path::new(path);
             let certificate = self.certificate(path)?;
+            // Check the same parsed certificate that will be added to the envelope.
+            let public_key = unsafe { (self.certificate_pubkey)(certificate.as_ptr()) };
+            let post_quantum = !public_key.is_null()
+                && unsafe {
+                    (self.pubkey_is_a)(public_key, c"ML-KEM-768".as_ptr()) == 1
+                        || (self.pubkey_is_a)(public_key, c"ML-KEM-1024".as_ptr()) == 1
+                };
+            if !post_quantum {
+                return Err(AppError::new(format!(
+                    "CMS recipient {} requires an ML-KEM-768 or ML-KEM-1024 public key.",
+                    path.display()
+                )));
+            }
             if unsafe { (self.add_certificate)(cms.as_ptr(), certificate.as_ptr(), 0) }.is_null() {
-                return Err(
-                    self.error(&format!("Add CMS recipient certificate {}", path.display()))
-                );
+                return Err(self.error(&format!(
+                    "Add CMS recipient certificate {} (requires OpenSSL CMS ML-KEM support)",
+                    path.display()
+                )));
             }
         }
 

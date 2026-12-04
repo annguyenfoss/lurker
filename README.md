@@ -338,7 +338,7 @@ Choose `--type age`, `--type gnupg` or `--type openssl` (CMS).
 
 - **age** accepts a passphrase or post-quantum public recipient files (`age1pq1…` and `age1tagpq1…`).
 - **GnuPG** accepts a passphrase, a passphrase supplied through `--key-file`, post-quantum encryption keys, or a combination of shared and public-key credentials. Public-key encryption requires a GnuPG build supporting `--require-pqc-encryption`.
-- **OpenSSL CMS** uses AES-256-GCM and accepts a passphrase, a shared AES `--key-file`, X.509 certificates, or any combination.
+- **OpenSSL CMS** uses AES-256-GCM and accepts a passphrase, a shared AES `--key-file`, ML-KEM-768 or ML-KEM-1024 X.509 recipient certificates, or any combination. Certificate encryption requires matching OpenSSL and libcrypto builds with CMS ML-KEM support.
 
 Repeat `--public-key` for multiple recipients. Use `--private-key` for age or CMS decryption. GnuPG finds the matching private key in its existing setup. Each enrolled credential can decrypt independently.
 
