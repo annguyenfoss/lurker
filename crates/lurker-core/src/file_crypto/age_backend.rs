@@ -88,7 +88,7 @@ fn read_recipients(path: &Path, recipients: &mut Vec<Box<dyn Recipient>>) -> App
         }
         let recipient = parse_recipient(line).ok_or_else(|| {
             AppError::new(format!(
-                "Invalid or unsupported age recipient in {path:?} on line {}.",
+                "Expected a post-quantum age recipient (age1pq1 or age1tagpq1) in {path:?} on line {}.",
                 index + 1,
             ))
         })?;
@@ -101,16 +101,10 @@ fn read_recipients(path: &Path, recipients: &mut Vec<Box<dyn Recipient>>) -> App
 }
 
 fn parse_recipient(line: &str) -> Option<Box<dyn Recipient>> {
-    if let Ok(recipient) = line.parse::<age::x25519::Recipient>() {
+    if let Ok(recipient) = line.parse::<age::pq::Recipient>() {
         return Some(Box::new(recipient));
     }
-    if let Ok(recipient) = line.parse::<age::tag::Recipient>() {
-        return Some(Box::new(recipient));
-    }
-    if let Ok(recipient) = line.parse::<age::tagpq::Recipient>() {
-        return Some(Box::new(recipient));
-    }
-    line.parse::<age::ssh::Recipient>()
+    line.parse::<age::tagpq::Recipient>()
         .ok()
         .map(|recipient| Box::new(recipient) as Box<dyn Recipient>)
 }

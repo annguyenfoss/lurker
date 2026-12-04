@@ -336,7 +336,7 @@ lurker decrypt --type age --passphrase encrypted_my_data restored_my_data
 
 Choose `--type age`, `--type gnupg` or `--type openssl` (CMS).
 
-- **age** accepts a passphrase or public recipient files.
+- **age** accepts a passphrase or post-quantum public recipient files (`age1pq1…` and `age1tagpq1…`).
 - **GnuPG** accepts a passphrase, a passphrase supplied through `--key-file`, public keys, or a combination of shared and public-key credentials.
 - **OpenSSL CMS** uses AES-256-GCM and accepts a passphrase, a shared AES `--key-file`, X.509 certificates, or any combination.
 
