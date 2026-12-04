@@ -461,16 +461,6 @@ fn required_value<'a>(label: &str, value: &'a str) -> Result<&'a str, String> {
     }
 }
 
-// The existing Generate button must never return a fixed example password.
-pub fn generate_passphrase() -> Result<String, String> {
-    use std::io::Read;
-    let mut random = [0u8; 16];
-    std::fs::File::open("/dev/urandom")
-        .and_then(|mut file| file.read_exact(&mut random))
-        .map_err(|e| format!("Could not read system randomness: {e}"))?;
-    Ok(random.iter().map(|byte| format!("{byte:02x}")).collect())
-}
-
 #[cfg(test)]
 mod tests {
     use super::{build_create_command, build_mount_command, volume_rows};
@@ -842,10 +832,12 @@ mod tests {
 
     #[test]
     fn generated_passphrases_use_system_randomness() {
-        let first = super::generate_passphrase().unwrap();
-        let second = super::generate_passphrase().unwrap();
-        assert_eq!(first.len(), 32);
-        assert!(first.bytes().all(|b| b.is_ascii_hexdigit()));
+        let first = lurker_core::generate_passphrase().unwrap();
+        let second = lurker_core::generate_passphrase().unwrap();
+        assert_eq!(first.len(), 43);
+        assert!(first
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')));
         assert_ne!(first, second);
     }
 

@@ -44,6 +44,7 @@ pub use api::{
     ActiveVolume, CommandAction, CreateCommand, CreateFilesystem, KeyslotOperation, KeyslotsCommand,
     MountCommand, NativeVolumeListResponse, OperationResponse, SystemProbe, ToolStatus, UnmountCommand,
 };
+pub use credentials::{generate_keyfile, generate_passphrase};
 pub use error::{AppError, AppResult};
 #[doc(hidden)]
 #[cfg(target_os = "linux")]

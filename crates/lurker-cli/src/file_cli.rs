@@ -8,6 +8,8 @@ pub const HELP: &str = "\nFile encryption:\n\
   lurker encrypt --type age|gnupg|openssl [CREDENTIALS] INPUT OUTPUT\n\
   lurker decrypt --type age|gnupg|openssl [CREDENTIALS] INPUT OUTPUT\n\
   lurker keys --type gnupg\n\
+  lurker generate-passphrase\n\
+  lurker generate-keyfile FILE\n\
   --passphrase             Ask for the shared passphrase\n\
   --key-file FILE          GnuPG passphrase file or OpenSSL shared AES key file\n\
   --public-key RECIPIENT   Encrypt to this recipient (repeatable)\n\
@@ -22,12 +24,17 @@ pub const HELP: &str = "\nFile encryption:\n\
 enum Action {
     File(FileRequest, bool),
     Keys,
+    GeneratePassphrase,
+    GenerateKeyfile(PathBuf),
     Help,
 }
 
 pub fn run_if_selected(args: &[OsString]) -> Option<i32> {
     let command = args.first()?.to_str()?;
-    if !matches!(command, "encrypt" | "decrypt" | "keys") {
+    if !matches!(
+        command,
+        "encrypt" | "decrypt" | "keys" | "generate-passphrase" | "generate-keyfile"
+    ) {
         return None;
     }
     let output = Output::new(ColorMode::Auto);
@@ -39,6 +46,11 @@ pub fn run_if_selected(args: &[OsString]) -> Option<i32> {
             }
             Ok(())
         }
+        Action::GeneratePassphrase => {
+            output.raw_stdout(&format!("{}\n", lurker_core::generate_passphrase()?));
+            Ok(())
+        }
+        Action::GenerateKeyfile(path) => lurker_core::generate_keyfile(&path),
         Action::Help => {
             output.raw_stdout(HELP);
             Ok(())
@@ -54,6 +66,22 @@ pub fn run_if_selected(args: &[OsString]) -> Option<i32> {
 }
 
 fn parse(command: &str, args: &[OsString]) -> AppResult<Action> {
+    match (command, args) {
+        ("generate-passphrase" | "generate-keyfile", [option])
+            if option == "--help" || option == "-h" =>
+        {
+            return Ok(Action::Help);
+        }
+        ("generate-passphrase", []) => return Ok(Action::GeneratePassphrase),
+        ("generate-keyfile", [path]) => return Ok(Action::GenerateKeyfile(path.into())),
+        ("generate-passphrase", _) => {
+            return Err(AppError::new("Usage: lurker generate-passphrase"))
+        }
+        ("generate-keyfile", _) => {
+            return Err(AppError::new("Usage: lurker generate-keyfile FILE"))
+        }
+        _ => {}
+    }
     let mut args = args.iter();
     let mut backend = None;
     let mut public_keys = Vec::new();

@@ -5,6 +5,38 @@ use std::os::fd::AsRawFd;
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::Path;
 
+fn random_unlock_secret() -> AppResult<[u8; 32]> {
+    let mut secret = [0; 32];
+    File::open("/dev/urandom")
+        .and_then(|mut random| random.read_exact(&mut secret))
+        .map_err(|error| AppError::io("Could not read system randomness", error))?;
+    Ok(secret)
+}
+
+pub fn generate_passphrase() -> AppResult<String> {
+    use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+    Ok(URL_SAFE_NO_PAD.encode(random_unlock_secret()?))
+}
+
+pub fn generate_keyfile(path: &Path) -> AppResult<()> {
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let mut staged = tempfile::Builder::new()
+        .prefix(".lurker-key-")
+        .tempfile_in(parent)
+        .map_err(|error| AppError::io("Could not stage keyfile", error))?;
+    staged
+        .write_all(&random_unlock_secret()?)
+        .and_then(|()| staged.as_file().sync_all())
+        .map_err(|error| AppError::io("Could not write keyfile", error))?;
+    staged
+        .persist_noclobber(path)
+        .map_err(|error| AppError::io("Could not publish keyfile", error.error))?;
+    Ok(())
+}
+
 // Configure the terminal before showing the prompt. rpassword's convenience
 // prompt prints first, which can echo a fast paste before its raw mode starts.
 struct PasswordTerminal {

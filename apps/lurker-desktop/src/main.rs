@@ -76,12 +76,12 @@ fn bind_callbacks(window: &MainWindow, state: &AppState) {
     let gs = state.clone();
     window.on_generate_passphrase(move || {
         if let Some(window) = gs.window.upgrade() {
-            match logic::generate_passphrase() {
+            match lurker_core::generate_passphrase() {
                 Ok(passphrase) => {
                     window.set_create_passphrase(passphrase.into());
                     window.set_create_confirm("".into());
                 }
-                Err(message) => gs.push_toast("err", "Passphrase generation failed", &message),
+                Err(error) => gs.push_toast("err", "Passphrase generation failed", &error.message),
             }
         }
     });

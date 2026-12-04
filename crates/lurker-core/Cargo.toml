@@ -11,6 +11,7 @@ libc = "0.2.191"
 serde_json.workspace = true
 rpassword = "7.5"
 age = { version = "0.13.0", default-features = false, features = ["armor", "legacy-decrypt", "ssh"] }
+base64 = "0.23"
 libloading = "0.8"
 tempfile = "3"
 

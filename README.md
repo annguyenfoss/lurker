@@ -327,6 +327,13 @@ Lurker chooses the native format for your OS. Use administrator authorization wh
 
 FreeBSD GELI and VeraCrypt XFS/Btrfs containers and guarded data partitions require the separately installed native guardian and an empty, private mountpoint owned by the login user below administrator-controlled ancestors. VeraCrypt partitions also require the current private backend with native device-cache flush support. See `native/freebsd/lkl/README.md` for the driver build and mountpoint prerequisites, and `DIRECTIVES/PLAN/HOST_FINISH_20261128/results/freebsd.md` for exact installed qualification, desktop validation and the required opt-in shutdown setup.
 
+## Generate unlock credentials
+
+Use `lurker generate-passphrase` or the desktop **Generate** button to create a
+passphrase from 32 random bytes. Use `lurker generate-keyfile FILE` to save 32
+random bytes in a private file. Supply these credentials when creating a vault
+or adding a LUKS keyslot.
+
 ## Encrypt and decrypt a file
 
 ```bash
