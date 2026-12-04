@@ -9,6 +9,27 @@
 
 Both frontends share `lurker-core`. Desktop privilege escalation goes through `lurker-helper`.
 
+## CLI Terminology
+
+Use these terms consistently in specifications, documentation, help text and
+reviews, including when discussing proposed CLI interfaces:
+
+| Term | Meaning | Example |
+| --- | --- | --- |
+| Command | The complete invocation | `lurker mount --type veracrypt vault.hc /mnt/vault` |
+| Subcommand | The operation name following `lurker` | `mount` |
+| Action | The behavior performed by a subcommand or UI control | Mounting a vault |
+| Option | A named CLI setting | `--type` |
+| Flag | An option that takes no value | `--force` |
+| Option value | The value supplied to an option | `veracrypt` after `--type` |
+| Positional argument | An input identified by its position | `vault.hc`, `/mnt/vault` |
+
+Call operation names **subcommands** when describing CLI syntax. Use **action**
+when describing behavior. Prefer **option**, **option value** or **positional
+argument** over the generic word **parameter** when the distinction is known.
+These wording conventions also apply to CLI comparison reports. Internal API
+identifiers such as `CommandAction` retain their existing names.
+
 ## Cross-platform Architecture
 
 Before implementing another platform or bundled backend, read `DIRECTIVES/PLAN/CROSS_PLATFORMS.md`, especially its reuse boundaries and KVM validation topology. The core now dispatches to Linux/macOS, native BSD adapters and a shared directory-backend lifecycle. Native packaging and functional qualification remain separate from compilation. The selected matrix records scope, not successful native qualification. Keep unfinished or untested pairs labeled accordingly.
