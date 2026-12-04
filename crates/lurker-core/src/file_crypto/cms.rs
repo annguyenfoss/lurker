@@ -12,7 +12,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 pub(super) fn run(request: &FileRequest, staged: &Path) -> AppResult<()> {
-    let openssl = Openssl::find()?;
+    let certificate_encryption =
+        request.operation == FileOperation::Encrypt && !request.public_keys.is_empty();
+    let openssl = Openssl::find(certificate_encryption, request.private_key.is_some())?;
     if request.operation == FileOperation::Encrypt
         || request.passphrase.is_some()
         || request.key_file.is_some()
@@ -54,19 +56,22 @@ struct Openssl {
 }
 
 impl Openssl {
-    fn find() -> AppResult<Self> {
+    fn find(require_kem: bool, prefer_kem: bool) -> AppResult<Self> {
         let path = env::var_os("PATH").unwrap_or_default();
         let candidates = env::split_paths(&path)
             .filter(|directory| directory.is_absolute())
             .map(|directory| directory.join("openssl"))
             .chain([
                 PathBuf::from("/usr/local/bin/eopenssl"),
+                PathBuf::from("/opt/homebrew/opt/openssl@4/bin/openssl"),
+                PathBuf::from("/usr/local/opt/openssl@4/bin/openssl"),
                 PathBuf::from("/opt/homebrew/opt/openssl@3/bin/openssl"),
                 PathBuf::from("/usr/local/opt/openssl@3/bin/openssl"),
                 PathBuf::from("/usr/local/bin/openssl"),
                 PathBuf::from("/usr/pkg/bin/openssl"),
                 PathBuf::from("/usr/bin/openssl"),
             ]);
+        let mut fallback = None;
         for candidate in candidates {
             let Some(executable) = backend_path(&candidate) else {
                 continue;
@@ -81,16 +86,26 @@ impl Openssl {
             };
             if probe.status.success() {
                 if let Some(version) = openssl_version(&String::from_utf8_lossy(&probe.stdout)) {
-                    return Ok(Self {
+                    let openssl = Self {
                         executable,
                         version,
-                    });
+                    };
+                    if (!require_kem && !prefer_kem) || cms_kem_version(&openssl.version) {
+                        return Ok(openssl);
+                    }
+                    if !require_kem {
+                        fallback.get_or_insert(openssl);
+                    }
                 }
             }
         }
-        Err(AppError::new(
-            "OpenSSL 3 or newer is required for CMS. Install OpenSSL or add its executable to PATH.",
-        ))
+        fallback.ok_or_else(|| {
+            AppError::new(if require_kem {
+                "CMS certificate encryption requires OpenSSL 3.6 or newer with ML-KEM support."
+            } else {
+                "OpenSSL 3 or newer is required for CMS. Install OpenSSL or add its executable to PATH."
+            })
+        })
     }
 
     fn library_candidates(&self) -> impl Iterator<Item = PathBuf> {
@@ -125,6 +140,13 @@ impl Openssl {
             paths
         })
     }
+}
+
+fn cms_kem_version(version: &str) -> bool {
+    let mut parts = version.split('.');
+    let major = parts.next().and_then(|part| part.parse::<u32>().ok());
+    let minor = parts.next().and_then(|part| part.parse::<u32>().ok());
+    matches!((major, minor), (Some(3), Some(6..)) | (Some(4..), _))
 }
 
 fn openssl_version(description: &str) -> Option<String> {

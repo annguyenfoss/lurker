@@ -60,14 +60,17 @@ def find_openssl():
     for candidate in (
         shutil.which("openssl"),
         shutil.which("eopenssl"),
+        "/opt/homebrew/opt/openssl@4/bin/openssl",
         "/opt/homebrew/opt/openssl@3/bin/openssl",
         "/usr/local/bin/openssl",
         "/usr/pkg/bin/openssl",
     ):
         if candidate and os.access(candidate, os.X_OK):
             if tool_version(candidate, "version")["version"].startswith("OpenSSL "):
-                return candidate
-    raise RuntimeError("A compatible OpenSSL executable is missing")
+                help_output = subprocess.run([candidate, "cms", "-help"], capture_output=True, timeout=15)
+                if b"-recip_kdf" in help_output.stderr + help_output.stdout:
+                    return candidate
+    raise RuntimeError("OpenSSL with CMS ML-KEM support is required")
 
 
 def run_cases(directory, cli, age_keygen, gpg, openssl, pdf, logs, terminal, results):
